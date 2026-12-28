@@ -1,4 +1,4 @@
-import { canWriteData, getPersistenceSnapshot, readStoredValue, subscribeData, writeStoredValue } from '@/lib/persistence';
+import { canWriteData, getPersistenceSnapshot, isDataLoaded, readStoredValue, subscribeData, writeStoredValue } from '@/lib/persistence';
 import { readDisplayHint } from '@/lib/display-hint';
 import { LOCALES, type Locale } from '@/i18n/locales';
 import type { PathLocale } from '@/i18n/path-locales';
@@ -57,8 +57,7 @@ function fromNavigator(): Locale {
 // the language last shown on this device stands in for the stored one, so
 // the page does not switch to the browser language and back.
 function fallback(): Locale {
-  const { mode } = getPersistenceSnapshot();
-  if (mode !== 'guest' && mode !== 'account') {
+  if (!isDataLoaded(getPersistenceSnapshot())) {
     const { locale } = readDisplayHint();
     if (locale) return locale;
   }

@@ -216,6 +216,8 @@ build. See [Vercel environment variables](https://vercel.com/docs/environment-va
 - The first login offers import of all supported device data or a fresh start.
   Import is a single atomic write; it never deletes the guest data. Later
   logins load the server document and never automatically re-import guest data.
+  Until it is chosen the app works on the device's data
+  ([A new account](#a-new-account)).
 - Signing out clears account memory, removes the copy and restores guest data.
   Account changes never get copied into guest storage, but for one press
   ([Deleted accounts](#changes-for-an-account-that-is-gone)). Another user, or
@@ -239,6 +241,32 @@ build. See [Vercel environment variables](https://vercel.com/docs/environment-va
   paginated tables.
 - The service worker caches public pages and assets only (`docs/offline.md`); auth/account
   routes and API requests are excluded. Supabase requests bypass it entirely.
+
+## A new account
+
+An account without a row in `account_data` has not been started: whether to
+bring this device's data in or to start fresh is still to be chosen
+(`mode: 'choice'` in `lib/persistence.ts`). The account dialog asks, and may be
+closed without an answer.
+
+- **Until then the app works as signed out**: every page shows this device's
+  data, and saves to it, solves too (`solveSource` in `lib/solve-store.ts`).
+  Nothing goes to the server. A line atop every page (`AccountChoice`) says the
+  choice is open and opens the dialog; it steps aside while timing. The user's
+  id is noted on the device (`cfop:account-choice:v1`) while it is open, so the
+  line has its place from the first paint.
+- **Import** takes the device's data as it is when pressed, with what was done
+  while undecided. What is done while that save is still on its way is added
+  once it arrives. The device keeps its data whatever is chosen.
+- **Started elsewhere meanwhile**, in another tab or on another device: looked
+  for when the page is shown again, when the connection is back and when
+  another tab writes the account's copy. The page then goes on with the
+  account's data, never under a running timer. What was done here since stays
+  on the device.
+- **Signing out**, or a session the server refuses, goes back to the device's
+  data, which was on screen all along.
+
+`scripts/verify-account-start-browser.mts` checks this in the browser.
 
 ## The copy on the device
 

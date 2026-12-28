@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
+import { isDataLoaded } from '@/lib/persistence';
 import { noteShownLocale, subscribeWords, wantWords, wordsMissing } from '@/i18n/words';
 import { LOCALE_PENDING_ATTRIBUTE, writeDisplayHint } from '@/lib/display-hint';
 
@@ -18,8 +19,7 @@ export function HtmlLang(): null {
   const { locale, wanted, byPage } = useLocale();
   const coming = useSyncExternalStore(subscribeWords, () => wanted !== locale && !wordsMissing(wanted), () => false);
   const mounted = useMounted();
-  const { mode } = usePersistence();
-  const loaded = mode === 'guest' || mode === 'account';
+  const loaded = isDataLoaded(usePersistence());
   useEffect(() => { noteShownLocale(locale); }, [locale]);
   useEffect(() => (mounted && wanted !== locale ? wantWords(wanted) : undefined), [mounted, wanted, locale]);
   useEffect(() => {

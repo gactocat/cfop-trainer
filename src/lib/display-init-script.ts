@@ -1,3 +1,4 @@
+import { ACCOUNT_CHOICE_ATTRIBUTE, ACCOUNT_CHOICE_KEY } from '@/lib/account-choice';
 import { ALL_CASES, VIEW_KEY } from '@/lib/case-view-store';
 import { DISPLAY_HINT_KEY, LOCALE_OFFER_ATTRIBUTE, LOCALE_OFFER_CLOSED_KEY, LOCALE_PENDING_ATTRIBUTE, OWN_DATA_ATTRIBUTE } from '@/lib/display-hint';
 import { LOCALES, WORDS_FOLDER, WORDS_GLOBAL } from '@/i18n/locales';
@@ -40,6 +41,7 @@ const FILE_QUERY = process.env.WORD_FILES_QUERY ?? '';
  * chosen in the guest settings (LocaleUrl then moves to that one's page);
  * with none chosen and a browser in another language, the line offering it
  * (LocaleOffer) has its place kept.
+ * So has the line of a new account whose start is not chosen yet (AccountChoice).
  * When the language is not the one prerendered, the prerendered text is
  * hidden until the client has rendered it in the right language (HtmlLang
  * removes the attribute), with a timeout so a failed script never leaves the
@@ -77,6 +79,7 @@ export const DISPLAY_INIT_SCRIPT = `(function () {
     }).then(function (all) { return words.here[locale] = all; });
     words.coming[locale].catch(function () {});
   }
+  try { if (localStorage.getItem(${JSON.stringify(ACCOUNT_CHOICE_KEY)}) !== null) d.setAttribute(${JSON.stringify(ACCOUNT_CHOICE_ATTRIBUTE)}, ''); } catch (e) {}
   var page = prefix ? folders[prefix[1]] : 'en';
   fetchWords(page);
   try {

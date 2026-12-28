@@ -146,7 +146,7 @@ jobs:
         env:
           NEXT_DEPLOYMENT_ID: dpl_check
       - run: npx playwright install --with-deps chromium webkit
-      - name: Verify a signed-in user's solves reach the account, also those left on the device before, practising offline, short share links, the pages kept for offline use, the hold timer with the page busy, and developer mode's sample data
+      - name: Verify a signed-in user's solves reach the account, also those left on the device before, practising offline, a new account whose start is not chosen, short share links, the pages kept for offline use, the hold timer with the page busy, and developer mode's sample data
         env:
           NEXT_DEPLOYMENT_ID: dpl_check
         run: |
@@ -155,6 +155,7 @@ jobs:
           curl -sf -o /dev/null http://localhost:3000/oll || { cat /tmp/next-start.log; exit 1; }
           node scripts/verify-solves-reach-account.mts http://localhost:3000
           node scripts/verify-offline-account.mts http://localhost:3000
+          node scripts/verify-account-start-browser.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-share-link-browser.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-offline-pages.mts http://localhost:3000
           node scripts/verify-hold-timer-browser.mts http://localhost:3000

@@ -11,7 +11,7 @@ import { addLeaveGuard } from '@/lib/leave-guard';
 import { noteGoneAccounts, noteWaiting } from '@/lib/account-waiting';
 import {
   getPersistenceSnapshot, lockSession, notifyGuestStorageChanged, openAccount, sessionUnanswered, setStorageOnline, tidyCopies, wouldLose,
-  activateAccountStorage, activateGuestStorage, reportGuestStorageError, type AccountBackend,
+  activateAccountStorage, activateGuestStorage, lookForStart, reportGuestStorageError, type AccountBackend,
 } from '@/lib/persistence';
 
 let started = false;
@@ -118,7 +118,9 @@ export async function startAccountSession() {
     signedIn: (userId) => { const stored = storedUserId(); return stored === undefined || stored === userId; },
     ended: (userId, why) => {
       if (why === 'gone') void forgetStoredSession().catch(() => {});
-      lockSession();
+      // Its start not chosen yet: this device's data was on screen, and stays.
+      if (getPersistenceSnapshot().mode === 'choice') activateGuestStorage();
+      else lockSession();
       if (why === 'gone') void noteWaiting(userId, true);
     },
     save: async (data, revision, writeId, expectedUserId) => {
@@ -161,7 +163,7 @@ export async function startAccountSession() {
       if (!userId || explicitSignOut) activateGuestStorage();
       else if (getPersistenceSnapshot().error !== 'session') {
         // Refused. Where nothing of theirs was shown yet, the app goes on as a guest's.
-        if (mode === 'account' || mode === 'choice') lockSession();
+        if (mode === 'account') lockSession();
         else activateGuestStorage();
         void noteWaiting(userId, false);
       }
@@ -175,6 +177,8 @@ export async function startAccountSession() {
     const { mode, userId } = getPersistenceSnapshot();
     if (userId && mode !== 'boot' && mode !== 'guest' && !explicitSignOut && storedUserId() === null) acceptSession(null);
   };
+  // The app does this as it finds its connection again (native-runtime.ts).
+  if (!isNativeApp()) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void lookForStart(); });
   if (!isNativeApp()) {
     window.addEventListener('storage', stillSignedIn);
     window.addEventListener('pageshow', stillSignedIn);

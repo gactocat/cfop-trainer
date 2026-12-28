@@ -42,7 +42,7 @@ export const SECTION_ICON = {
 } as const;
 
 export const CUBE_ICON = <SmartCubeIcon />;
-const ACCOUNT_ICON = <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" /></Icon>;
+export const ACCOUNT_ICON = <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" /></Icon>;
 // Two scripts for the language; a palette for the theme, so its row does not
 // look like one of the theme's own choices (a screen, a sun, a moon).
 const LANGUAGE_ICON = <Icon><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6" /></Icon>;

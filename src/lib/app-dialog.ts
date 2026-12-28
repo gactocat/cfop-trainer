@@ -23,12 +23,13 @@ export const closeAppDialog = () => openAppDialog(null);
 // A sign-in is on its way without the form: an email link opened the app.
 export function awaitSignIn() { awaitingSignIn = true; }
 // Run on every change of the account or the dialog. Signed out (a guest, or
-// a session that ended) with the dialog open, it waits for a sign-in; once
+// a session that ended) or with a new account's start to choose, with the
+// dialog open, it waits for that; once
 // the account has loaded, and its first-login choice is made, it closes.
 // A password recovery keeps it open for the new password.
 export function followSignIn(state: Pick<PersistenceState, 'mode' | 'userId' | 'error'>, recovery: boolean) {
   if (recovery) { awaitingSignIn = false; return; }
-  if (current === 'account' && (state.mode === 'guest' || (state.mode === 'boot' && state.error === 'session'))) awaitingSignIn = true;
+  if (current === 'account' && (state.mode === 'guest' || state.mode === 'choice' || (state.mode === 'boot' && state.error === 'session'))) awaitingSignIn = true;
   else if (state.mode === 'account' && state.userId) {
     const close = awaitingSignIn && current === 'account';
     awaitingSignIn = false;

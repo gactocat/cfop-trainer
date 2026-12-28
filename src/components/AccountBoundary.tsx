@@ -3,7 +3,7 @@ import { Fragment, useEffect, type ReactNode } from 'react';
 import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
 import { startAccountSession } from '@/lib/account-session';
-import { holdAccountChanges, isWritable, reloadAccount } from '@/lib/persistence';
+import { holdAccountChanges, isDataLoaded, isWritable, reloadAccount } from '@/lib/persistence';
 import { practicePageOf } from '@/lib/practice-pages';
 import { isSharedPage } from '@/lib/share-link/share-link';
 import { openAccountDialog } from '@/lib/app-dialog';
@@ -32,7 +32,8 @@ export function StorageStatus({ floating = false }: { floating?: boolean }) {
   const message = state.error ? `account.error.${state.error}` as const
     : state.mode === 'boot' || state.mode === 'loading' || state.mode === 'guest' ? null
     : state.stalled && state.online ? (!state.kept || state.mode === 'choice' ? 'account.stalled' : floating ? null : 'account.stalled.kept')
-    : state.mode === 'choice' ? 'account.choose'
+    // Over a page AccountChoice says it.
+    : state.mode === 'choice' ? (floating ? null : 'account.choose')
     : state.online ? null
       // Storage stopped answering: for now this page alone holds what was changed.
       : state.stuck ? (state.dirty ? 'account.stalled' : null) : !state.kept ? 'account.offline' : floating ? null : 'account.offline.kept';
@@ -81,7 +82,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const state = usePersistence();
   const { t } = useT();
-  const ready = state.mode === 'guest' || state.mode === 'account';
+  const ready = isDataLoaded(state);
   // Before the session is known (the prerendered page, and every reload) or
   // while the account loads, the page waits with the Loader, shown only
   // after a moment; the sign-in link is for an account that needs attention.
@@ -96,7 +97,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const preview = !NATIVE && pending && state.mode === 'boot' && (CASE_PAGE.test(pathname) || LIST_PAGE.test(pathname));
   return <>
     <StorageStatus floating />
-    <Fragment key={Math.max(state.generation, 1)}>
+    {/* A new account's start puts other data on the page than this device's: drawn anew, as after a sign-in. */}
+    <Fragment key={`${Math.max(state.generation, 1)}${state.mode === 'choice' ? '-device' : ''}`}>
       {preview && <div {...{ [PREVIEW_LOADER_ATTRIBUTE]: '' }}><LoaderArea page loader="size-6 text-[#43bd89]" delayed /></div>}
       {ready || preview ? <WritableArea preview={preview}>{children}</WritableArea> : pending ? (
         <LoaderArea page loader="size-6 text-[#43bd89]" delayed />

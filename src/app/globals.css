@@ -377,6 +377,15 @@ html[data-locale-offer] .locale-offer {
   display: flex;
 }
 
+/* The line of a new account whose start is not chosen yet (AccountChoice),
+   its place kept from the first paint by the head script. */
+.account-choice {
+  display: none;
+}
+html[data-account-choice] .account-choice {
+  display: flex;
+}
+
 /* A case's page drawn before the session is known (AccountBoundary): on a
    device with data of its own (display-init-script.ts) it is not shown, the
    Loader is, as on every page that waits; elsewhere the Loader is not. */

@@ -3,6 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
+import { isDataLoaded } from '@/lib/persistence';
 import type { Translator } from '@/hooks/useT';
 import { caseLabels, LEARNED, LEARNING, type CaseLabel } from '@/lib/case-labels';
 import { ALL_CASES, getCaseViews, getServerCaseViews, setCaseView, subscribeCaseViews } from '@/lib/case-view-store';
@@ -39,9 +40,9 @@ export function useCaseLabels(practice: Practice): CaseLabels {
   const store = STORES[practice];
   const records = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
   const views = useSyncExternalStore(subscribeCaseViews, getCaseViews, getServerCaseViews);
-  const { mode } = usePersistence();
+  const state = usePersistence();
   // In the browser only: a build without accounts is a guest's on the server too.
-  const ready = useMounted() && (mode === 'guest' || mode === 'account');
+  const ready = useMounted() && isDataLoaded(state);
   const view = ready ? views[practice] : undefined;
   const labels = useMemo(() => caseLabels(practice, records), [practice, records]);
   return useMemo(() => ({

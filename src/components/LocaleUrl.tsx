@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 import { useLocale } from '@/hooks/useLocale';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
+import { isDataLoaded } from '@/lib/persistence';
 import { appPath, hasLocalePages, localePath, pathLocale, UNLISTED_LOCALE_PATHS } from '@/lib/locale-path';
 import { getChosenSnapshot, getServerChosenSnapshot, noteLinkLocale, notePublicPage, subscribe } from '@/lib/locale-store';
 import { pageRenamed } from '@/lib/page-motion';
@@ -47,8 +48,7 @@ export function LocaleUrl(): null {
   const chosen = useSyncExternalStore(subscribe, getChosenSnapshot, getServerChosenSnapshot);
   const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
   const mounted = useMounted();
-  const { mode } = usePersistence();
-  const loaded = mode === 'guest' || mode === 'account';
+  const loaded = isDataLoaded(usePersistence());
   const [, interrupt] = useReducer((times: number) => times + 1, 0);
   // The page whose URL could not follow for want of a connection.
   const behind = useRef<string | null>(null);

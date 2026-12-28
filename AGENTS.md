@@ -7,7 +7,8 @@ Optional Supabase accounts (email/password; Google and Apple behind
 `docs/auth/google-apple-setup.md`; the app signs in natively in
 `NativeBridge.swift` and hands Supabase the ID token) save user data to PostgreSQL through
 Auth and an ownership-checked RPC, with a copy on the device until sign-out so
-the app opens and works offline (`docs/accounts.md`).
+the app opens and works offline; a new account works on the device's data until
+its start is chosen (`AccountChoice`, `docs/accounts.md`).
 Next.js has eight API routes: `/api/supabase-keepalive`, a read-only request
 that Vercel Cron (`vercel.json`) sends so the Free Supabase project does not
 pause, `/api/dev-note`, which passes a developer-mode note on to a webhook,
@@ -52,7 +53,9 @@ verify the affected screen in the browser; `npm run build` is what Vercel runs.
 CI (`.github/workflows/ci.yml`) runs the same three steps on every PR, the
 `scripts/verify-*.mts` checks it lists, `verify-solves-reach-account.mts` and
 `verify-offline-account.mts` (also on the iOS web files) and
-`verify-share-link-browser.mts` (the Share dialog's short link, and one opened) on builds with a
+`verify-share-link-browser.mts` (the Share dialog's short link, and one opened) and
+`verify-account-start-browser.mts` (a new account whose start is not chosen: every
+page works on the device's data and says so) on builds with a
 stand-in Supabase (there too `verify-sample-data-browser.mts`: developer mode's sample data on
 the screens that show it, and `verify-hold-timer-browser.mts`: holding to start
 the timer, and the times saved, while the page's thread is blocked, and a finger that stops it and rests pressing nothing of the result, in Chromium and WebKit), and browser checks against the

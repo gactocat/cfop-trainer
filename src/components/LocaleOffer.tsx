@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
+import { isDataLoaded } from '@/lib/persistence';
 import { LOCALE_OFFER_WORDS } from '@/i18n/locales';
 import { LOCALE_OFFER_ATTRIBUTE, LOCALE_OFFER_CLOSED_KEY } from '@/lib/display-hint';
 import { pathLocale } from '@/lib/locale-path';
@@ -27,8 +28,7 @@ function readClosed(): boolean {
  */
 export function LocaleOffer() {
   const mounted = useMounted();
-  const { mode } = usePersistence();
-  const loaded = mode === 'guest' || mode === 'account';
+  const loaded = isDataLoaded(usePersistence());
   const chosen = useSyncExternalStore(subscribe, getChosenSnapshot, getServerChosenSnapshot);
   const closed = useSyncExternalStore(subscribeClosed, readClosed, () => true);
   const browser = mounted ? localeForLanguage(navigator.language) : null;

@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {
   activateAccountStorage, activateGuestStorage, canWriteData, flushAccount, getPersistenceSnapshot,
   initializeAccount, lockSession, readStoredValue, reloadAccount,
-  setStorageOnline, type AccountBackend,
+  lookForStart, setStorageOnline, type AccountBackend,
 } from '@/lib/persistence';
 import { createLocalStore } from '@/lib/local-store';
 import { createSelectionPresetsStore } from '@/lib/selection-presets-store';
 import { getSnapshot as getLocale, setLocale } from '@/lib/locale-store';
 import type { AccountData } from '@/lib/account-data';
 import { DATA_KEYS, parseAccountData } from '@/lib/account-data';
+import { setTimerFocus } from '@/lib/timer-focus';
 import { createRenewal } from '@/lib/session-renewal';
 
 const guest = new Map<string, string>();
@@ -17,7 +18,7 @@ const guest = new Map<string, string>();
 // import choice (cfop:solve-import:v1) sit beside it.
 const guestData = (map: Map<string, string>) => new Map([...map].filter(([k]) => (DATA_KEYS as readonly string[]).includes(k)));
 Object.defineProperty(globalThis, 'window', { configurable: true, value: {
-  localStorage: { getItem: (key: string) => guest.get(key) ?? null, setItem: (key: string, value: string) => guest.set(key, value) },
+  localStorage: { getItem: (key: string) => guest.get(key) ?? null, setItem: (key: string, value: string) => guest.set(key, value), removeItem: (key: string) => guest.delete(key) },
 } });
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const key = 'pll-app:random-solves:v1';
@@ -56,10 +57,14 @@ const originalGuest = new Map(guest);
 setStorageOnline(true);
 await activateAccountStorage('user-a', 'a@example.test', backend);
 assert.equal(getPersistenceSnapshot().mode, 'choice');
-assert.deepEqual(store.getSnapshot(), []);
-assert.equal(presets.getSnapshot().length, 0);
-assert.equal(canWriteData(), false);
+// Until it is chosen how to start, the app works on this device's data, as signed out.
+assert.deepEqual(store.getSnapshot(), [1]);
+assert.equal(getLocale(), 'ja');
+assert.equal(presets.getSnapshot().length, 1);
+assert.equal(canWriteData(), true);
+assert.equal(guest.get('cfop:account-choice:v1'), 'user-a', 'noted, so the line that says so has its place from the first paint');
 await initializeAccount(true);
+assert.equal(guest.has('cfop:account-choice:v1'), false);
 assert.equal(getPersistenceSnapshot().mode, 'account');
 assert.deepEqual(store.getSnapshot(), [1]);
 assert.equal(getLocale(), 'ja');
@@ -177,6 +182,66 @@ await flushAccount();
 assert.equal(getPersistenceSnapshot().mode, 'account');
 assert.deepEqual(store.getSnapshot(), []);
 assert.deepEqual(guestData(guest), guestData(originalGuest));
+
+// Undecided, the device's data is used and kept; nothing of it reaches the
+// server before the choice, and signing out goes back to it.
+activateGuestStorage();
+server = null;
+const savesBefore = saveCount;
+await activateAccountStorage('user-d', 'd@example.test', backend);
+store.mutate((values) => [...values, 21]);
+await tick();
+assert.equal(guest.get(key), '[1,21]', 'kept on the device');
+assert.deepEqual([saveCount, server], [savesBefore, null], 'and nowhere else');
+setStorageOnline(false);
+assert.equal(canWriteData(), true, 'also without a connection');
+store.mutate((values) => [...values, 22]);
+setStorageOnline(true);
+await tick();
+activateGuestStorage();
+assert.deepEqual(store.getSnapshot(), [1, 21, 22], 'signed out while undecided');
+assert.equal(guest.has('cfop:account-choice:v1'), false);
+
+// What is done while the choice cannot be sent comes along, and the device keeps it too.
+await activateAccountStorage('user-d', 'd@example.test', backend);
+fail = true;
+await initializeAccount(true);
+assert.equal(getPersistenceSnapshot().mode, 'choice');
+store.mutate((values) => [...values, 23]);
+fail = false;
+await flushAccount();
+await tick();
+assert.equal(getPersistenceSnapshot().mode, 'account');
+assert.equal(server!.data[key], '[1,21,22,23]');
+assert.equal(guest.get(key), '[1,21,22,23]');
+store.mutate((values) => [...values, 24]);
+await tick();
+assert.equal(guest.get(key), '[1,21,22,23]', 'once started, the device\'s data is left as it is');
+
+// Started on another device meanwhile: found when looked for, but not under a running timer.
+activateGuestStorage();
+server = null;
+await activateAccountStorage('user-e', 'e@example.test', backend);
+server = { data: { [key]: '[31]' }, revision: 1, writeId: crypto.randomUUID() };
+setTimerFocus(true);
+await lookForStart();
+assert.equal(getPersistenceSnapshot().mode, 'choice');
+store.mutate((values) => [...values, 25]);
+setTimerFocus(false);
+await new Promise((resolve) => { setTimeout(resolve, 20); });
+assert.equal(getPersistenceSnapshot().mode, 'account');
+assert.deepEqual(store.getSnapshot(), [31]);
+assert.equal(guest.get(key), '[1,21,22,23,25]', 'what was timed stays on the device');
+assert.equal(server.data[key], '[31]', 'and is not put into the account');
+// Pressed before that was found: this device's data and the account's together.
+activateGuestStorage();
+server = null;
+await activateAccountStorage('user-f', 'f@example.test', backend);
+server = { data: { [locale]: 'fr' }, revision: 1, writeId: crypto.randomUUID() };
+await initializeAccount(false);
+assert.deepEqual([getPersistenceSnapshot().mode, server.data], ['account', { [locale]: 'fr' }]);
+for (const [k, value] of originalGuest) guest.set(k, value);
+
 // Failed reads cannot fall back to a guest document or enable writes.
 activateGuestStorage();
 await activateAccountStorage('user-c', 'c@example.test', {

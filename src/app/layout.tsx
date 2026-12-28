@@ -11,6 +11,7 @@ import { SupportTrail } from '@/components/SupportTrail';
 import { WordsGate } from '@/components/WordsGate';
 import { WebAnalytics } from '@/components/WebAnalytics';
 import { AccountBoundary, AccountSession } from '@/components/AccountBoundary';
+import { AccountChoice } from '@/components/AccountChoice';
 import { AccountWaiting } from '@/components/AccountWaiting';
 import { ColorTheme } from '@/components/ColorTheme';
 import { PressFeedback } from '@/components/PressFeedback';
@@ -100,6 +101,7 @@ export default function RootLayout({
           {/* Its content moves between pages; the header stays (PageTransition). */}
           <PageTransition>
             <main data-ui="AppMain" className="mx-auto w-full max-w-6xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom),var(--test-cube-inset,0px))] flex-1">
+              <AccountChoice />
               <AccountBoundary>{children}</AccountBoundary>
             </main>
           </PageTransition>

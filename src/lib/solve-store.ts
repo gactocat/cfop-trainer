@@ -310,6 +310,8 @@ let halted = false;
  */
 function solveSource(): SolveSource {
   const { mode, userId, error } = getPersistenceSnapshot();
+  // Not chosen yet how the account starts: the device's, as all else is until then.
+  if (mode === 'choice') return { kind: 'device' };
   if (userId) return { kind: mode === 'account' ? 'account' : 'waiting', userId };
   const stored = storedUserId();
   if (stored) return { kind: 'waiting', userId: stored };

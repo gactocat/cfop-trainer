@@ -3,6 +3,8 @@ import { deviceCopies, isSameCopy, waits, type AccountCopy, type CopyStore } fro
 import { differs, intoGuest, mergeAccountData, onlyChanges, writeKey } from '@/lib/account-merge';
 import { readGuestValue, writeGuestValue } from '@/lib/guest-storage';
 import { rememberSolveImport } from '@/lib/solve/solve-import';
+import { noteChoice } from '@/lib/account-choice';
+import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
 
 // Where the stored values live: a guest's on the device (guest-storage.ts), a
 // signed-in user's in their account. The account's are in memory while the
@@ -11,6 +13,10 @@ import { rememberSolveImport } from '@/lib/solve/solve-import';
 // without waiting for the session or the server, and what is done without a
 // connection waits there and is sent later. The rules, and how two devices'
 // changes are merged, are in docs/accounts.md.
+//
+// `choice` is a new account that has no data on the server yet: whether to
+// take this device's data in or start fresh is still to be chosen. Until then
+// the app works on the device's data, as signed out.
 
 export type PersistenceState = {
   mode: 'boot' | 'guest' | 'loading' | 'choice' | 'account';
@@ -108,6 +114,8 @@ const listeners = new Set<() => void>();
 const dataListeners = new Set<() => void>();
 function update(patch: Partial<PersistenceState>) {
   state = { ...state, ...patch };
+  if (patch.mode === 'choice') noteChoice(state.userId);
+  else if (patch.mode === 'account' || patch.mode === 'guest') noteChoice(null);
   listeners.forEach((listener) => listener());
 }
 function invalidate() { dataListeners.forEach((listener) => listener()); }
@@ -121,19 +129,23 @@ export function subscribeData(listener: () => void) {
   dataListeners.add(listener);
   return () => { dataListeners.delete(listener); };
 }
+/** The app works on this device's own data: signed out, or a new account's start is not chosen yet. */
+const onDevice = (now: PersistenceState) => now.mode === 'guest' || now.mode === 'choice';
+/** What is read is somebody's data, not a stand-in until it is there. */
+export const isDataLoaded = (now: Pick<PersistenceState, 'mode'>) => now.mode === 'guest' || now.mode === 'choice' || now.mode === 'account';
 /** An account's data can be changed without a connection when the changes are kept on this device. */
-export const isWritable = (now: PersistenceState) => now.mode === 'guest' || (now.mode === 'account' && !now.error && (now.online || now.kept || now.stuck));
+export const isWritable = (now: PersistenceState) => onDevice(now) || (now.mode === 'account' && !now.error && (now.online || now.kept || now.stuck));
 export const canWriteData = () => isWritable(state);
 export function readStoredValue(key: string): string | null {
   if (typeof window === 'undefined') return null;
-  if (state.mode === 'guest') return readGuestValue(key);
+  if (onDevice(state)) return readGuestValue(key);
   // While it loads there may be changes waiting, but not the data they belong to.
-  if (state.mode !== 'account' && state.mode !== 'choice') return null;
+  if (state.mode !== 'account') return null;
   return (view ?? own.data)[key] ?? null;
 }
 export function writeStoredValue(key: string, value: string) {
   if (!canWriteData()) throw new Error('Storage is read-only');
-  if (state.mode === 'guest') {
+  if (onDevice(state)) {
     try {
       const generation = state.generation;
       const write = writeGuestValue(key, value);
@@ -141,7 +153,7 @@ export function writeStoredValue(key: string, value: string) {
         void write.then(() => {
           if (state.generation === generation && state.error === 'local') update({ error: null });
         }).catch(() => {
-          if (state.generation === generation && state.mode === 'guest') update({ error: 'local' });
+          if (state.generation === generation && onDevice(state)) update({ error: 'local' });
         });
       } else if (state.error === 'local') update({ error: null });
     }
@@ -380,6 +392,7 @@ function adopt(theirs: AccountCopy) {
 }
 /** Another tab wrote the copy. */
 async function hear() {
+  if (state.mode === 'choice') return lookForStart();
   if (!copies || copyStopped || state.mode !== 'account' || !state.userId) return;
   const { generation, userId } = state;
   try {
@@ -434,6 +447,7 @@ function leave(everything = false) {
   const known = mode === 'account' ? mine : null;
   const inPageOnly = known !== null && !everything && onlyHere();
   own = nothing();
+  brought = null;
   view = null;
   forgetCopy();
   backend = null;
@@ -604,7 +618,8 @@ let loadSequence = 0;
 let pulling = false;
 /** The server's version, merged with what is here; whether it was reached. */
 async function pull(anew = false): Promise<boolean> {
-  if (state.mode === 'choice') return true;
+  // Chosen here, and on its way to the server.
+  if (state.mode === 'choice' && state.dirty) return true;
   if (!backend || !state.userId || !session || !state.online || (pulling && !anew)) return false;
   const current = ++loadSequence;
   const { generation, userId } = state;
@@ -621,11 +636,17 @@ async function pull(anew = false): Promise<boolean> {
       return false;
     }
     if (!still()) return false;
+    if (row && state.mode === 'choice' && getTimerFocus()) { afterTimer(); return true; }
     if (row !== 'same' && !receive(row, asked) && state.mode === 'loading') throw new Error('An older version was loaded');
     seen = true;
     failures = 0;
     // Changes that waited for a row that is gone begin a new one: nothing to choose.
-    if (row === null && state.mode !== 'account' && !waits(own)) update({ mode: 'choice', dirty: false, stalled: false, error: null });
+    if (row === null && state.mode !== 'account' && !waits(own)) {
+      if (state.mode !== 'choice') {
+        update({ mode: 'choice', dirty: false, stalled: false, error: null });
+        invalidate();
+      }
+    }
     else if (state.mode !== 'account' || state.error) {
       update({ mode: 'account', dirty: isDirty(), stalled: false, error: null });
       invalidate();
@@ -680,17 +701,56 @@ export async function reloadAccount() {
   update({ refreshing: false });
   await flushAccount();
 }
+/** A new account may have been started in another tab or on another device since this one asked. */
+export async function lookForStart() {
+  if (state.mode !== 'choice' || state.dirty) return;
+  seen = false;
+  await catchUp();
+}
+let waitingForTimer = false;
+/** The page is not changed under a running timer: looked at again once it stops. */
+function afterTimer() {
+  if (waitingForTimer) return;
+  waitingForTimer = true;
+  const stop = subscribeTimerFocus(() => {
+    if (getTimerFocus()) return;
+    stop();
+    waitingForTimer = false;
+    // After what was timed is recorded, so it stays with the data it was begun on.
+    setTimeout(() => { void lookForStart(); }, 0);
+  });
+}
+
+function guestData(): AccountData {
+  const data: AccountData = {};
+  for (const key of DATA_KEYS) {
+    const value = readGuestValue(key);
+    if (value !== null) data[key] = value;
+  }
+  return data;
+}
+/** The device's data as it was sent with a new account's start, until the server has it. */
+let brought: AccountData | null = null;
+/** A new account is started: what was done on the device while that was on its way comes along too. */
+function begun() {
+  const before = brought;
+  brought = null;
+  if (!before || !state.userId) return;
+  rememberSolveImport(state.userId, 'wanted');
+  try { own = { ...own, data: mergeAccountData({ base: before, mine: guestData(), theirs: own.data }) }; }
+  catch { /* It stays on the device. */ }
+}
 export async function initializeAccount(importGuest: boolean) {
   if (state.mode !== 'choice' || !state.online || state.saving) return;
-  const imported: AccountData = {};
+  let imported: AccountData = {};
   if (importGuest) {
-    try {
-      for (const key of DATA_KEYS) {
-        const value = readGuestValue(key);
-        if (value !== null) imported[key] = value;
-      }
-    } catch { update({ error: 'local' }); return; }
+    try { imported = guestData(); }
+    catch { update({ error: 'local' }); return; }
   }
+  brought = importGuest ? imported : null;
+  // An answer on its way to whether it was started elsewhere: the save finds that out now.
+  loadSequence++;
+  pulling = false;
   // Solves live outside this document; the same choice brings them in (solve-library.ts).
   if (state.userId) rememberSolveImport(state.userId, importGuest ? 'wanted' : 'declined');
   own = { data: imported, base: {}, revision: 0, sent: null };
@@ -762,6 +822,7 @@ export async function flushAccount() {
         failures = 0;
         seen = true;
         const opened = state.mode !== 'account';
+        if (opened) begun();
         update({ mode: 'account', dirty: isDirty(), stalled: false, error: null });
         if (opened) invalidate();
         void keep();
@@ -781,6 +842,7 @@ export async function flushAccount() {
             receive(row, asked);
             if (row && state.mode === 'choice') {
               // Begun in another tab or on another device since it was asked here.
+              begun();
               update({ mode: 'account', dirty: isDirty(), error: null });
               invalidate();
             }
@@ -852,8 +914,8 @@ function saved(): Promise<void> {
 export function setStorageOnline(online: boolean) {
   if (online !== state.online) update({ online });
   // Back online: load what could not be, and send at once what waits.
-  if (online) void catchUp();
+  if (online) void (state.mode === 'choice' ? lookForStart().then(flushAccount) : catchUp());
 }
 export function notifyGuestStorageChanged() {
-  if (state.mode === 'guest') invalidate();
+  if (onDevice(state)) invalidate();
 }

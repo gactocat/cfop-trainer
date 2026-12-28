@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
+import { isDataLoaded } from '@/lib/persistence';
 import { usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { readDisplayHint, type ThemeChoice } from '@/lib/display-hint';
 
@@ -18,12 +19,12 @@ const getServerSnapshot = () => false;
 export function useColorTheme() {
   const systemDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const { settings, update } = usePracticeSettings();
-  const { mode } = usePersistence();
+  const state = usePersistence();
   const mounted = useMounted();
   // Until the settings are loaded (account sign-in, the iOS app's storage),
   // the theme last shown on this device stands in for the stored choice, so
   // the page does not switch to the system theme and back.
-  const loaded = mode === 'guest' || mode === 'account';
+  const loaded = isDataLoaded(state);
   const choice: ThemeChoice = settings.colorTheme
     ?? (loaded || !mounted ? 'system' : readDisplayHint().theme ?? 'system');
   const dark = choice === 'system' ? systemDark : choice === 'dark';
