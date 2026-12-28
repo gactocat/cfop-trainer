@@ -10,6 +10,8 @@
 //   h-control       32 px  in a line with other things
 //   h-row           44 px  takes the whole width of a line (min-h-row: more where what is in it needs it)
 //   primary, secondary, plain, danger; `on` while what it turned on is on; Google's and Apple's
+// A primary button straight in a form is on a line of its own under the boxes,
+// so it is h-row and as wide as they are.
 // Any other corner in src fails, and so does another height written on what is
 // pressed or typed into (a button, a link, a box, a menu, a summary, or what
 // has such a role), or on a class string it is given by name, unless it is
@@ -119,6 +121,9 @@ for (const source of sources) {
         controls++;
         const look = attribute('className');
         if (look) heights(look);
+        // Straight in a form, not in a line with others (Cancel beside Save).
+        const own = ts.isJsxOpeningElement(node) && ts.isJsxElement(node.parent.parent) && node.parent.parent.openingElement.tagName.getText() === 'form';
+        if (own && look && /buttonClass\('primary'/.test(look.getText()) && !(/buttonClass\('primary', 'row'\)/.test(look.getText()) && /(?<![\w:-])w-full(?![\w-])/.test(look.getText()))) wrong.push(`${source.fileName}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: a form's primary button on a line of its own is buttonClass('primary', 'row') and w-full`);
       }
     }
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'buttonClass') {

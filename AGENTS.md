@@ -448,7 +448,8 @@ nothing on this machine from a fault of the app.
   with other things? `h-control` (32 px; `min-h-control`, `size-control`). A
   finger's press is taken over 44 px however low it is drawn (`TOUCH_TARGET`),
   and neighbours' areas do not overlap: where they stand too close, spread them
-  with `pointer-coarse:`.
+  with `pointer-coarse:`. The green button straight under a form's boxes, on a line of
+  its own (signing in), is as wide as they are and `h-row` too.
 - Corners have three sizes by what they are on, theme tokens too, and round. In
   doubt, ask in this order: a tag, a bar or a round button? `rounded-full`.
   Drawn smaller than a finger (a chart's bar, a tick box, a colour beside

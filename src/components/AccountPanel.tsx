@@ -258,7 +258,7 @@ export function AccountPanel() {
               <input type="password" id="account-confirm-password" name="confirm-password" autoComplete="new-password" minLength={8} required className={input} />
             </label>
           </>}
-          <button className={buttonClass('primary')} disabled={busy || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy && !pending}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button>
+          <button className={`${buttonClass('primary', 'row')} w-full`} disabled={busy || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy && !pending}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button>
         </form>
         {!recovery && <div className="flex flex-wrap gap-2 pointer-coarse:gap-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           {(['signIn', 'signUp', 'reset'] as const).filter((item) => item !== mode).map((item) => <button key={item} disabled={busy} className={button} onClick={() => {
