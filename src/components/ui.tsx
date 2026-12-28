@@ -448,7 +448,9 @@ export interface SegmentedOption<T extends string> {
  * instead, as the solve settings' `Swatches` do. `value` null shows none
  * chosen (before the stored choice is known in the browser). `vertical`
  * stacks long options. The track is as tall as a button, an option what it
- * leaves inside its 2 px, its corner as far inside the track's. `picker`
+ * leaves inside its 2 px, its corner as far inside the track's. Where the
+ * options do not fit on one line, a finger's areas on the next line are clear
+ * of these (28 px and the gap: 44). `picker`
  * (a form's choice among colours or icons, on lines of its own) makes that a
  * row's height for a finger: its options are then about square and as far
  * apart down as across, however many lines they take.
@@ -467,7 +469,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
 }) {
   return (
     <div role="radiogroup" aria-label={label} data-ui="Segmented"
-      className={`${vertical ? 'flex w-full flex-col' : 'inline-flex max-w-full flex-wrap'} gap-0.5 rounded-control bg-zinc-100 p-0.5 dark:bg-zinc-800 ${picker ? 'pointer-coarse:gap-y-pair' : ''} ${className}`}>
+      className={`${vertical ? 'flex w-full flex-col' : 'inline-flex max-w-full flex-wrap'} gap-0.5 rounded-control bg-zinc-100 p-0.5 dark:bg-zinc-800 ${picker ? 'pointer-coarse:gap-y-pair' : vertical ? '' : 'pointer-coarse:gap-y-area'} ${className}`}>
       {options.map((option) => {
         const active = option.value === value;
         const iconOnly = option.icon && option.label === undefined;

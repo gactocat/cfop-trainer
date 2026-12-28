@@ -131,7 +131,7 @@ export function SolveRow({ record, href, part }: { record: SolveRecord; href: st
   const { stages, recog, cross } = useRowStages(record);
   const inspection = record.inspectionMs;
   const figures = (inspection !== undefined || cross) && (
-    <span className="flex shrink-0 items-center gap-item">
+    <span className="ml-auto flex shrink-0 items-center gap-item">
       {inspection !== undefined && (
         <RowFigure label={t('solve.inspection')}>
           <span className="font-mono text-note font-semibold tabular-nums text-body">{formatInspection(inspection)}</span>
@@ -163,8 +163,9 @@ export function SolveRow({ record, href, part }: { record: SolveRecord; href: st
             </span>
           </span>
           {(summary || figures) && (
-            <span className="mt-pair flex items-center justify-between gap-item">
-              {summary ? <span className="min-w-0 truncate font-mono text-note text-faint">{summary}</span> : <span />}
+            // Never cut: where both do not fit on a line, the figures go under the moves and TPS, at the right as ever.
+            <span className="mt-pair flex flex-wrap items-center justify-between gap-x-item gap-y-pair">
+              {summary ? <span className="whitespace-nowrap font-mono text-note text-faint">{summary}</span> : <span />}
               {figures}
             </span>
           )}
@@ -314,6 +315,8 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
           {/* The order and the favourites filter, quiet between the figures and the list. */}
           <div data-ui="SolveRecords.view" className="mt-part flex items-center justify-between gap-part">
             <Segmented label={t('solve.records.sort')} value={order} onChange={(next) => setView({ order: next })}
+              // Less at the options' sides on the narrowest phones, where German's four would take a second line.
+              className="max-[359px]:[&_button]:px-pair"
               options={[
                 { value: 'date', label: t('solve.records.sortDate') },
                 { value: 'time', label: t('solve.time') },
