@@ -161,7 +161,7 @@ cfop.app では 2026-12-28 にオンにしました。Google から cfop.app に
 - 環境変数 `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` に Web のクライアント ID が入っている。
 - 開いているページが `https://cfop.app` か `http://localhost:3000` (戻り先を Google に登録した所)。
 
-そろわない所 (プレビューや `cfop-trainer.vercel.app` の URL、値のないローカル) では、コードは Supabase を通る方法を使います。callback を Google に登録していない今は、そこでの Google のログインは「400 redirect_uri_mismatch」で止まります。Google のログインを試すときは、値を入れたローカルの `http://localhost:3000` を使ってください。
+そろわない所 (プレビューや `cfop-trainer-ten.vercel.app` の URL、値のないローカル) では、コードは Supabase を通る方法を使います。callback を Google に登録していない今は、そこでの Google のログインは「400 redirect_uri_mismatch」で止まります。Google のログインを試すときは、値を入れたローカルの `http://localhost:3000` を使ってください。
 
 オンにする手順です。
 
