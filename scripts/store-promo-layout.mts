@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import type { Browser, Page } from 'playwright';
+import { STICKER_COLOURS } from '@/lib/cube-colors';
 import { BACKDROPS, WASHES, washOf } from '@/lib/share-image/backdrop';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -64,9 +65,24 @@ const FONT_FILES: Record<string, { path: string; sha256: string }> = {
   NotoSansThai: { path: 'notosansthai/NotoSansThai[wdth,wght].ttf', sha256: '5a1c559bb539583c8a1fd99d1c5b9491e5e14478c9cd2bd0970d5c3096cc9ef8' },
 };
 
-// --- The backdrop: the share image's, in its dark look
+// --- What the frame stands on
+
+/** The app's theme in the screenshots. */
+export const THEMES = ['light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
 
 type Glow = keyof typeof WASHES;
+/** A backdrop: its colour and what lies on it, under the words and the frame, and the colours that read on it. */
+interface Backdrop {
+  colour: string;
+  headline: string;
+  /** Verified against the backdrop by verify-store-images.mts. */
+  explain: string;
+  paint: (device: Device, index: number) => { image: string; under?: string };
+  /** The frame's edge, by the screen's theme, as a box-shadow; `u` is a px of the iPhone's image. */
+  edge: Record<Theme, (u: number) => string>;
+}
+
 /**
  * The colours' centres are on the images' edges, half in one image and half
  * in the next, so side by side in the store the six are one picture. The
@@ -75,52 +91,108 @@ type Glow = keyof typeof WASHES;
  */
 const UPPER: Glow[] = ['blue', 'red', 'green', 'blue', 'red', 'green', 'blue'];
 const LOWER: Glow[] = ['green', 'orange', 'blue', 'yellow', 'green', 'orange', 'red'];
-/** Stronger than the share image's: there they lie in the open, here the phone leaves only a strip at each side. */
-const GLOW = 2.5;
-/** Behind the words, at the headline's height and well over the explanation, and beside the phone. */
-function backdrop({ width: w, height: h, frameTop }: Device, index: number): string {
-  const at = (colour: Glow, x: number, y: number, reach: number) =>
-    washOf(colour, `${x}px ${Math.round(y)}px`, Number((WASHES[colour].dark * BACKDROPS.dark.wash * GLOW).toFixed(3)), `${Math.round(reach)}px`);
+/** Washes on both edges: behind the words, at the headline's height and well over the explanation, and beside the phone. */
+function washes({ width: w, height: h, frameTop }: Device, index: number, strength: (colour: Glow, upper: boolean) => number): string {
+  const at = (colour: Glow, upper: boolean, x: number, y: number) =>
+    washOf(colour, `${x}px ${Math.round(y)}px`, Number(strength(colour, upper).toFixed(3)), `${Math.round(w * 0.74)}px`);
   return [0, 1].flatMap((side) => [
-    at(UPPER[index + side], side * w, frameTop * 0.36, w * 0.74),
-    at(LOWER[index + side], side * w, h * 0.72, w * 0.74),
+    at(UPPER[index + side], true, side * w, frameTop * 0.36),
+    at(LOWER[index + side], false, side * w, h * 0.72),
   ]).join(', ');
 }
+/** Stronger than the share image's: there they lie in the open, here the phone leaves only a strip at each side. */
+const GLOW = 2.5;
 
-/** Zinc 100: a darker grey is hard to read over the red and the green. verify-store-images.mts measures it. */
-export const EXPLAIN_COLOUR = '#f4f4f5';
+/**
+ * The light behind the frame in `halo`: strongest at its edge and faint at the
+ * image's, where the next image's begins in the same colour. Blurred as one,
+ * so no colour ends in a line.
+ */
+function halo({ width: w, frameTop, screen, bezel }: Device, index: number): string {
+  const u = w / 1206;
+  const side = (w - screen) / 2 - bezel - 44 * u;
+  const across = (colours: Glow[]) => `linear-gradient(to right, ${STICKER_COLOURS[colours[index]]} 20%, ${STICKER_COLOURS[colours[index + 1]]} 80%)`;
+  const fill = `position: absolute; inset: 0; border-radius: ${150 * u}px`;
+  return `<div style="position: absolute; left: ${side}px; right: ${side}px; top: ${frameTop - 14 * u}px; bottom: ${-300 * u}px; filter: blur(${46 * u}px)">
+    <div style="${fill}; background: ${across(LOWER)}"></div>
+    <div style="${fill}; background: ${across(UPPER)}; mask-image: linear-gradient(to bottom, #000 30%, transparent 62%)"></div></div>`;
+}
+
+const DARK = BACKDROPS.dark.backdrop;
+/** Zinc 100: a darker grey is hard to read over the red and the green. */
+const ON_DARK = { colour: DARK, headline: '#ffffff', explain: '#f4f4f5' };
+const SHADE = (u: number) => `0 ${40 * u}px ${80 * u}px rgb(0 0 0 / .4)`;
+/** Round a light screen: the same px on every device. */
+const DIM_EDGE = () => `0 0 0 3px #52525c, 0 0 0 6px #0d0d10, ${SHADE(1)}`;
+/** Round a dark screen, whose frame is as dark as the backdrop: the rim alone draws the device. */
+const LIT_EDGE = (u: number) => `0 0 0 ${4 * u}px #a1a1aa, 0 0 0 ${7 * u}px #0d0d10, ${SHADE(u)}`;
+
+/** By the names --backdrop takes. The share image and the link cards have their own values, in backdrop.ts. */
+export const LOOKS = {
+  /** The share image's in its dark look, stronger. */
+  glow: {
+    ...ON_DARK,
+    paint: (d, i) => ({ image: washes(d, i, (colour) => WASHES[colour].dark * BACKDROPS.dark.wash * GLOW) }),
+    edge: { light: DIM_EDGE, dark: LIT_EDGE },
+  },
+  /** The same colours as a light behind the device, calm behind the words. */
+  halo: {
+    ...ON_DARK,
+    paint: (d, i) => ({ image: washes(d, i, (colour, upper) => (upper ? WASHES[colour].dark * 0.7 : 0)), under: halo(d, i) }),
+    edge: { light: DIM_EDGE, dark: (u) => `0 0 0 ${3 * u}px #d4d4d8, 0 0 0 ${6 * u}px #0d0d10, 0 0 ${36 * u}px rgb(255 255 255 / .4)` },
+  },
+  /** The share image's in its light look, much stronger: a dark device stands out by itself. */
+  bright: {
+    colour: BACKDROPS.light.backdrop, headline: '#09090b', explain: '#27272a',
+    paint: (d, i) => ({ image: washes(d, i, (_, upper) => (upper ? 0.68 : 0.9)) }),
+    edge: { light: DIM_EDGE, dark: (u) => `0 0 0 ${3 * u}px #71717a, 0 0 0 ${6 * u}px #18181b, 0 ${30 * u}px ${70 * u}px rgb(9 9 11 / .45)` },
+  },
+} as const satisfies Record<string, Backdrop>;
+/** How a set is drawn. */
+export interface Look { backdrop: keyof typeof LOOKS; theme: Theme }
+/** From a command's options: --backdrop <name> and --theme <theme>. */
+export function readLook(option: (name: string) => string | undefined): Look {
+  const backdrop = option('--backdrop') ?? 'glow';
+  const theme = option('--theme') ?? 'light';
+  assert.ok(Object.hasOwn(LOOKS, backdrop), `--backdrop ${backdrop}: not one of ${Object.keys(LOOKS)}`);
+  assert.ok(THEMES.includes(theme as Theme), `--theme ${theme}: not one of ${THEMES}`);
+  return { backdrop, theme } as Look;
+}
 
 /** The page all of a language's images are drawn on: its fonts and the common styles. */
-function pageOf(locale: string): string {
+function pageOf(locale: string, { backdrop }: Look): string {
   const face = FACES[locale];
+  const { colour, headline, explain } = LOOKS[backdrop];
   return `<!doctype html><html lang="${locale}"><meta charset="utf-8"><style>
     ${['Geist', ...(face ? [face] : [])].map((f) => `@font-face { font-family: ${f}; src: url(/font/${f}); font-weight: 100 900 }`).join('\n')}
     * { margin: 0; box-sizing: border-box }
-    body { overflow: hidden; position: relative; background-color: ${BACKDROPS.dark.backdrop}; color: #fff; font-family: Geist${face ? `, ${face}` : ''}; -webkit-font-smoothing: antialiased }
+    body { overflow: hidden; position: relative; background-color: ${colour}; color: ${headline}; font-family: Geist${face ? `, ${face}` : ''}; -webkit-font-smoothing: antialiased }
     .words { position: absolute; left: 0; right: 0; text-align: center }
     h1, p { display: grid; justify-items: center }
     span { white-space: nowrap }
     /* A Japanese or Simplified Chinese stop or comma is half empty: left out where a line is centred. */
     .stop { margin-right: -.5em }
     h1 { font-weight: 800; line-height: 1.24; letter-spacing: ${face ? '0' : '-.03em'}; font-feature-settings: "palt" }
-    .explain { font-weight: 500; line-height: 1.5; color: ${EXPLAIN_COLOUR} }
-    .frame { position: absolute; background: #09090b; box-shadow: 0 0 0 3px #52525c, 0 0 0 6px #0d0d10, 0 40px 80px rgb(0 0 0 / .4) }
+    .explain { font-weight: 500; line-height: 1.5; color: ${explain} }
+    .frame { position: absolute; background: #09090b }
     .frame img { display: block }
     </style><body></body></html>`;
 }
 
-function imageOf(d: Device, index: number, headline: number, lines: Words, locale: string): string {
+function imageOf(d: Device, index: number, headline: number, lines: Words, locale: string, look: Look): string {
   const half = locale === 'ja' || locale === 'zh-Hans';
   const spans = (all: string[], stops: boolean) => all.map((l) => `<span${stops && /[。、，]$/.test(l) ? ' class="stop"' : ''}>${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`).join('');
+  const { paint, edge }: Backdrop = LOOKS[look.backdrop];
+  const { image, under = '' } = paint(d, index);
   const outer = d.screen + 2 * d.bezel;
   return `<style>
-    body { width: ${d.width}px; height: ${d.height}px; background-image: ${backdrop(d, index)} }
+    body { width: ${d.width}px; height: ${d.height}px; background-image: ${image} }
     .words { top: ${d.top}px }
     h1 { font-size: ${headline}px }
     .explain { font-size: ${d.explain}px; margin-top: ${d.explain * 0.7}px }
-    .frame { top: ${d.frameTop}px; left: ${(d.width - outer) / 2}px; width: ${outer}px; padding: ${d.bezel}px; border-radius: ${d.corner + d.bezel}px ${d.corner + d.bezel}px 0 0 }
+    .frame { top: ${d.frameTop}px; left: ${(d.width - outer) / 2}px; width: ${outer}px; padding: ${d.bezel}px; border-radius: ${d.corner + d.bezel}px ${d.corner + d.bezel}px 0 0; box-shadow: ${edge[look.theme](d.width / 1206)} }
     .frame img { border-radius: ${d.corner}px ${d.corner}px 0 0; width: ${d.screen}px; height: ${Math.round(d.height * d.screen / d.width)}px }
-    </style>
+    </style>${under}
     <div class="words"><h1>${spans(lines.headline, false)}</h1><p class="explain">${spans(lines.explain, half)}</p></div>
     <div class="frame"><img></div>`;
 }
@@ -162,11 +234,11 @@ export interface Sheet {
 export const ROOM = 0.9;
 
 /** A language's page, its fonts loaded once. Everything comes from here, and only a font not kept yet from the network. */
-export async function openSheet(browser: Browser, locale: string): Promise<Sheet> {
+export async function openSheet(browser: Browser, locale: string, look: Look): Promise<Sheet> {
   const page = await browser.newPage();
   await page.route('**/*', async (route) => {
     const { pathname } = new URL(route.request().url());
-    if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: pageOf(locale) });
+    if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: pageOf(locale, look) });
     if (pathname.startsWith('/font/')) return route.fulfill({ contentType: 'font/ttf', body: await fontFile(pathname.slice(6)) });
     return route.abort();
   });
@@ -186,7 +258,7 @@ export async function openSheet(browser: Browser, locale: string): Promise<Sheet
         return { text: e.textContent!, left, right, top, bottom, rows: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size };
       });
       return { headline: lines('h1 span'), explain: lines('p span'), gap: box('.frame').top - box('.words').bottom, cut: box('.frame').bottom - window.innerHeight };
-    }, [imageOf(device, index, headline, words, locale), shot && `data:image/png;base64,${shot.toString('base64')}`] as const);
+    }, [imageOf(device, index, headline, words, locale, look), shot && `data:image/png;base64,${shot.toString('base64')}`] as const);
   };
   return {
     page, draw: lay,

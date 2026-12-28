@@ -36,6 +36,12 @@ minutes; each language after it starts in 4 seconds, on the iPad in 14. With
 - Glows: `GLOW` is how much stronger they are than the share image's. The
   explanation is light enough to read over the brightest of them; the check
   measures its contrast.
+- Theme and backdrop: `--theme dark` takes the screens in the app's dark theme,
+  by its own setting, and `--backdrop <name>` chooses what the frames stand on
+  (`LOOKS` in the layout): `glow` (the default), `halo` (the colours as a light
+  behind the device, calm behind the words) or `bright` (light, with dark
+  words). Each says how the frame's edge is drawn round a light and a dark
+  screen. Give the check the same two options.
 - The images are not in Git: they are 249 MB, and en-US and ja alone 57 MB.
 
 ## Fonts

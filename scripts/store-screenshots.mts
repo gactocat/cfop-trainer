@@ -18,7 +18,8 @@
 //   --app <App.app>   a Release build for the simulator made before; else one is built (npm run ios:sync, xcodebuild)
 //   --locale <l,...>  some of LOCALES, or all (the default: those kept in the repository, en-US and ja)
 //   --device <d>      one folder of DEVICES
-//   --only <text>     the shots whose name has it          --out <folder>   instead of docs/app-store/screenshots
+//   --theme <t>       light (the default) or dark, by the app's own setting
+//   --only <text,...> the shots whose name has one of these   --out <folder>   instead of docs/app-store/screenshots
 //   --sheets <folder> a contact sheet per device and language there
 //   --wait <command>  run before each heavy step (the build, each simulator), to wait for a free machine
 import assert from 'node:assert/strict';
@@ -41,6 +42,8 @@ const option = (name: string) => { const i = args.indexOf(name); return i >= 0 ?
 const APP_ID = 'com.gactocat.cfoptrainer';
 const OUT = resolve(option('--out') ?? 'docs/app-store/screenshots');
 const SHEETS = option('--sheets');
+const THEME = option('--theme') ?? 'light';
+assert.ok(['light', 'dark'].includes(THEME), `--theme ${THEME}`);
 const BUILT = 'ios/DerivedData/store-screenshots';
 
 // --- The devices App Store Connect has a place for, and the languages with images of their own
@@ -203,7 +206,7 @@ const algorithms = inventAlgorithms();
 /** A guest's document as the app keeps it (guest-storage.ts), in one language. */
 const guest = (locale: string) => ({
   'pll-app:locale:v1': JSON.stringify(locale),
-  'pll-app:practice-settings:v1': JSON.stringify({ colorTheme: 'light' }),
+  'pll-app:practice-settings:v1': JSON.stringify({ colorTheme: THEME }),
   'pll-app:algorithms:v1': JSON.stringify(algorithms),
   'pll-app:pll-selection-presets:v1': JSON.stringify([
     { id: 'learned', name: 'Learned', ids: LEARNED, createdAt: newest.recordedAt },
@@ -367,7 +370,7 @@ async function boot(device: Device, app: string): Promise<Sim> {
   if (device.type.startsWith('iPad')) plist('com.apple.springboard.plist', '<key>SBChamoisWindowingEnabled</key><false/><key>SBMedusaMultitaskingEnabled</key><false/>');
   simctl('boot', id);
   simctl('bootstatus', id, '-b');
-  simctl('ui', id, 'appearance', 'light');
+  simctl('ui', id, 'appearance', THEME);
   simctl('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'discharging', '--batteryLevel', '100',
     '--dataNetwork', 'wifi', '--wifiMode', 'active', '--wifiBars', '3', ...(device.type.startsWith('iPad') ? [] : ['--cellularMode', 'active', '--cellularBars', '4', '--operatorName', '']));
   simctl('install', id, app);
@@ -425,9 +428,9 @@ async function take({ id, device }: Sim, file: string) {
     simctl('io', id, 'screenshot', '--type=png', '--mask=ignored', ...(device.display ? [`--display=${device.display}`] : []), raw);
     /** The darkest and the lightest there, 0 to 255. */
     const range = (crop: string) => { const grey = execFileSync('ffmpeg', ['-v', 'error', '-i', raw, '-vf', `crop=${crop}`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-']); return [Math.min(...grey), Math.max(...grey)]; };
-    // An empty Dynamic Island is not in a screenshot, but for some seconds after a launch it can be: black, at the top's middle.
-    const island = !!device.island && range(`2:2:${device.width / 2 - 1}:${device.island}`)[0] <= 128;
-    // And after the home screen started again the bar is empty for a while: the time dark on white.
+    // An empty Dynamic Island is not in a screenshot, but for some seconds after a launch it can be: black, at the top's middle (the dark theme's page is 10).
+    const island = !!device.island && range(`2:2:${device.width / 2 - 1}:${device.island}`)[0] <= (THEME === 'dark' ? 4 : 128);
+    // And after the home screen started again the bar is empty for a while: the time dark on white, or white on dark.
     const [dark, light] = range(device.clock);
     if (!island && dark < 80 && light > 200) break;
     assert.ok(tries < 40, `${file}: ${island ? 'the Dynamic Island stays in the picture' : 'no time in the bar'}`);
@@ -460,7 +463,7 @@ process.on('exit', () => { clean(); rmSync(temporary, { recursive: true, force: 
 process.on('SIGINT', () => process.exit(130));
 process.on('SIGTERM', () => process.exit(143));
 
-const shots = SHOTS.filter((s) => s.name.includes(option('--only') ?? ''));
+const shots = SHOTS.filter((s) => (option('--only') ?? '').split(',').some((text) => s.name.includes(text)));
 const app = prepare(built ?? buildApp(), temporary);
 for (const device of DEVICES.filter((d) => d.folder === (option('--device') ?? d.folder))) {
   wait();

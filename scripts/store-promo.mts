@@ -11,6 +11,8 @@
 // Options:
 //   --shots <folder>  instead of docs/app-store/screenshots      --out <folder>   instead of ios/App/output/store-images/final
 //   --locale <l>      one language       --device <d>   one folder of DEVICES       --only <keys>   as smart-cube,stages
+//   --theme <t>       light (the default) or dark: the app's in the screenshots, which the frame's edge goes by
+//   --backdrop <name> one of LOOKS (the default: glow)
 //   --wait <command>  run before the browser starts, to wait for a free machine
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
@@ -18,12 +20,13 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright';
-import { DEVICES, fileName, IMAGES, LOCALES, openSheet, readWords } from './store-promo-layout.mts';
+import { DEVICES, fileName, IMAGES, LOCALES, openSheet, readLook, readWords } from './store-promo-layout.mts';
 
 const args = process.argv.slice(2);
 const option = (name: string) => { const at = args.indexOf(name); return at < 0 ? undefined : args[at + 1]; };
 const SHOTS = resolve(option('--shots') ?? 'docs/app-store/screenshots');
 const OUT = resolve(option('--out') ?? 'ios/App/output/store-images/final');
+const look = readLook(option);
 const run = promisify(execFile);
 
 /** The screenshot at the frame's size: made smaller here, not by the browser, so its text stays sharp. */
@@ -55,7 +58,7 @@ try {
   let writing: Promise<void> = Promise.resolve();
   for (const locale of locales) {
     const words = readWords(locale);
-    const { page, draw, headlineSize } = await openSheet(browser, locale);
+    const { page, draw, headlineSize } = await openSheet(browser, locale, look);
     for (const device of devices) {
       const size = await headlineSize(device);
       for (const { key, shot, index } of images) {

@@ -13,6 +13,8 @@
 //   --out <folder>    instead of ios/App/output/store-images (not in Git)
 //   --app <App.app>   a Release build for the simulator made before; else one is built
 //   --keep-shots      only the words or the layout changed: the screenshots there are used again
+//   --theme <t>       the app's theme in the screenshots, light (the default) or dark
+//   --backdrop <name> what the frames stand on, one of LOOKS in store-promo-layout.mts
 //   --wait <command>  run before each heavy step, to wait for a free machine
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
@@ -23,6 +25,7 @@ const args = process.argv.slice(2);
 const option = (name: string) => { const at = args.indexOf(name); return at < 0 ? undefined : args[at + 1]; };
 const pass = (name: string) => { const value = option(name); return value ? [name, value] : []; };
 const OUT = resolve(option('--out') ?? 'ios/App/output/store-images');
+const look = [...pass('--theme'), ...pass('--backdrop')];
 const [shots, final, sheets] = ['shots', 'final', 'sheets'].map((name) => join(OUT, name));
 
 function step(name: string, ...argv: string[]) {
@@ -34,10 +37,10 @@ function step(name: string, ...argv: string[]) {
 
 // The words first: a fault there is known in a second.
 step('the words', 'scripts/verify-store-images.mts', '--words');
-if (!args.includes('--keep-shots')) step('the screenshots', 'scripts/store-screenshots.mts', '--locale', 'all', '--out', shots, ...pass('--app'), ...pass('--wait'));
+if (!args.includes('--keep-shots')) step('the screenshots', 'scripts/store-screenshots.mts', '--locale', 'all', '--out', shots, ...pass('--theme'), ...pass('--app'), ...pass('--wait'));
 rmSync(final, { recursive: true, force: true });
-step('the images', 'scripts/store-promo.mts', '--shots', shots, '--out', final, ...pass('--wait'));
-step('the check', 'scripts/verify-store-images.mts', final);
+step('the images', 'scripts/store-promo.mts', '--shots', shots, '--out', final, ...look, ...pass('--wait'));
+step('the check', 'scripts/verify-store-images.mts', final, ...look);
 
 /** Pictures side by side, in rows of the same number. */
 function sheet(rows: string[][], width: number, to: string) {
