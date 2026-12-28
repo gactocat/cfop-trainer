@@ -7,6 +7,8 @@ import type { Metadata } from 'next';
 
 export const SITE_URL = 'https://cfop.app';
 export const SITE_NAME = 'CFOP Trainer';
+/** The iOS app's App Store page; with no country in the path, each visitor gets their own store. */
+export const APP_STORE_URL = 'https://apps.apple.com/app/id6814041928';
 export const SHARE_TITLE = 'CFOP Trainer — F2L, OLL and PLL algorithm practice';
 export const SHARE_DESCRIPTION =
   'Speedcubing practice for the CFOP method: learn F2L, OLL and PLL algorithms, drill random cases, time your solves, and connect a smart cube.';

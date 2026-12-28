@@ -4,6 +4,9 @@ The app can connect smart cubes of several brands (see Supported cubes): over
 Web Bluetooth in Chrome and Edge on desktop and Android, and through the
 Bluetooth plugin in the iOS app. iOS browsers, Safari and Firefox have no Web
 Bluetooth; the settings panel says so instead of offering a connection.
+On iPhone and iPad it also names the iOS app, its name a link to the App Store
+page (`APP_STORE_URL` in `lib/site-metadata.ts`, `UnsupportedText`), in the
+smart cube dialog and in the practice settings' smart cube row.
 In the browser, when Bluetooth is off (`getAvailability()` false as the
 dialog opens, or the chooser fails with "Bluetooth adapter not available"),
 the dialog shows where to turn it on for the system (Windows, macOS,

@@ -701,6 +701,7 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   SolveScale: 'tells the parts in it to take a large window’s sizes, drawing nothing',
   StripPortal: 'puts its children in iPhone Duo’s side strip; what it holds is icon-group',
   WithSupportEmail: 'puts the support address in a sentence as a link; its look is link',
+  CubeStatusText: 'the smart cube’s state in words, for a setting-row’s second line; its looks are loader and link',
   TOUCH_TARGET: 'how far around a control a finger is taken, not seen; the rule is in height',
   TOUCH_AFTER_GAP: 'as TOUCH_TARGET, for a control beside another',
   TOUCH_BEFORE_END: 'as TOUCH_TARGET, for a row’s last control',

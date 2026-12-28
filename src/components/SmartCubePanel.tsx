@@ -13,6 +13,7 @@ import { macTailFromName, readMacEntry } from '@/lib/smart-cube/mac-entry';
 import { cubeFamily } from '@/lib/smart-cube/protocols';
 import { offMeansNoAdapter, type BluetoothOs, type SmartCubeUnsupported } from '@/lib/smart-cube/support';
 import { isNativeApp } from '@/lib/native';
+import { APP_STORE_URL } from '@/lib/site-metadata';
 import {
   connect,
   connectBrand,
@@ -94,6 +95,22 @@ export function cubeStatusKey(cube: Pick<SmartCubeSnapshot, 'status' | 'problem'
   return STATUS[cube.status];
 }
 
+/** Why this browser cannot connect a cube; on iPhone and iPad the app's name (`{app}`) is a link to its App Store page. */
+function UnsupportedText({ reason }: { reason: SmartCubeUnsupported }) {
+  const { t } = useT();
+  const [before, after] = t(UNSUPPORTED[reason]).split('{app}');
+  if (after === undefined) return <>{before}</>;
+  return (
+    <>
+      {before}
+      <a data-ui="SmartCubePanel.appStore" href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} underline`}>
+        {t('smartCube.unsupported.iosApp')}
+      </a>
+      {after}
+    </>
+  );
+}
+
 /**
  * cubeStatusKey's words, with the Loader in place of a wait (reading the MAC,
  * connecting). In the smart cube dialog (`dialog`) an unsupported device's
@@ -104,6 +121,8 @@ export function CubeStatusText({ cube, dialog = false }: {
   dialog?: boolean;
 }) {
   const { t } = useT();
+  const unsupported = cube.status === 'connected' ? null : unsupportedReason();
+  if (unsupported) return <UnsupportedText reason={unsupported} />;
   const said = cubeStatusKey(cube);
   const key = dialog && said === PROBLEM.unsupported ? 'smartCube.problem.unsupportedDialog' : said;
   const waiting = (cube.status === 'reading-mac' || cube.status === 'connecting') && key === STATUS[cube.status];
@@ -555,7 +574,7 @@ function SettingsView() {
         </SettingsGroup>
       ) : (
         <SettingsGroup>
-          <SettingRow label={t('smartCube.device')} detail={t(UNSUPPORTED[unsupported])} wrapDetail />
+          <SettingRow label={t('smartCube.device')} detail={<UnsupportedText reason={unsupported} />} wrapDetail />
         </SettingsGroup>
       )}
 

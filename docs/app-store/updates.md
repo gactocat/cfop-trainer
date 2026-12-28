@@ -47,6 +47,18 @@ The values change with a push to `main` (Vercel deploys it).
 `scripts/verify-app-update.mts` (in CI) checks the file still asks nothing of
 1.0; change that check when the minimum is meant to rise.
 
+### Once 1.1 is out
+
+The website says less about the app while its released version is 1.0. After
+1.1 is out on the App Store in every country, besides raising `latestVersion`:
+
+- Set `IOS_APP_RELEASED` to `true` in `src/lib/smart-cube/mac-guide.ts`: the
+  guide to a cube's MAC address then offers copying it from the app, whose
+  dialog shows it from 1.1 on. Read that tab again in every language.
+- Drop the model names (GAN i4, 12 ui Maglev, 14, 16) from
+  `smartCube.unsupported.ios` in every `src/i18n/messages.<locale>.ts`: 1.0
+  connects GAN Gen4 cubes only, 1.1 every cube the website does.
+
 ## When the app checks
 
 - At launch, and when the app comes back to the front, at most once every
