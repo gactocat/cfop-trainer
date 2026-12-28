@@ -76,49 +76,46 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
           </button>
         )}
 
-        <div className="min-w-0 flex-1">
-          {editing ? (
-            <div className="py-0.5">{editForm(record, () => setEditing(false))}</div>
-          ) : (
-            <>
-              <p data-ui="AlgorithmRow.moves" translate="no" className="font-mono text-read leading-8 break-words text-body">
-                {aufDisplay === 'cube' ? (
-                  <>
-                    {record.auf !== 'U0' && <MarkChip className="mr-2 align-[1px]">{record.auf}</MarkChip>}
-                    {moves}
-                  </>
-                ) : moves}
+        {editing ? (
+          <div className="min-w-0 flex-1 py-0.5">{editForm(record, () => setEditing(false))}</div>
+        ) : (
+          // The moves run on into their time, and what is done with them floats to the end of the last line, or goes under
+          // it where there is no room, so the icons are a finger apart and the moves have the row's width.
+          <div className="flow-root min-w-0 flex-1 py-0.5 text-read leading-7">
+            <p data-ui="AlgorithmRow.moves" translate="no" className="inline font-mono break-words text-body">
+              {aufDisplay === 'cube' ? (
+                <>
+                  {record.auf !== 'U0' && <MarkChip className="mr-2 align-[1px]">{record.auf}</MarkChip>}
+                  {moves}
+                </>
+              ) : moves}
+            </p>
+            {timed && (
+              // The best time, as text: no fill, so it does not look like a button.
+              <p title={t('common.best')} className="ml-3 inline-block font-mono text-note font-semibold tabular-nums text-body">
+                <StopwatchIcon className="mr-1 inline size-3.5 align-[-2px] text-faint" />
+                <span className="sr-only">{t('common.best')} </span>
+                {formatSeconds(best)}
               </p>
-              {timed && (
-                // The best time, as text: no fill, so it does not look like a button.
-                <p title={t('common.best')} className="-mt-0.5 mb-0.5 inline-flex items-center gap-1 font-mono text-note font-semibold tabular-nums text-body">
-                  <StopwatchIcon className="size-3.5 text-faint" />
-                  <span className="sr-only">{t('common.best')} </span>
-                  {formatSeconds(best)}
-                </p>
-              )}
-            </>
-          )}
-        </div>
-
-        {!editing && (
-          <div className="flex shrink-0 items-center">
-            <button type="button" data-ui="AlgorithmRow.play" onClick={onPlay} aria-pressed={playing}
-              // Play shows the 3D cube: its code starts loading as the press begins.
-              onPointerDown={playing ? undefined : warmCube3D}
-              aria-label={t(playing ? 'algRow.stop' : 'algRow.play')} title={t(playing ? 'algRow.stop' : 'algRow.play')}
-              className={iconButtonClass('plain', playing)}>
-              {playing ? <StopIcon /> : <PlayIcon />}
-            </button>
-            <button type="button" onClick={() => setEditing(true)} aria-label={t('common.edit')} title={t('common.edit')}
-              className={iconButtonClass()}>
-              <EditIcon />
-            </button>
-            <button type="button" onClick={() => { if (confirm(t('algRow.confirmDelete'))) onRemove(record.id); }}
-              aria-label={t('common.delete')} title={t('common.delete')}
-              className={iconButtonClass()}>
-              <DeleteIcon />
-            </button>
+            )}
+            <div className="float-right -my-0.5 ml-2 flex items-center gap-3">
+              <button type="button" data-ui="AlgorithmRow.play" onClick={onPlay} aria-pressed={playing}
+                // Play shows the 3D cube: its code starts loading as the press begins.
+                onPointerDown={playing ? undefined : warmCube3D}
+                aria-label={t(playing ? 'algRow.stop' : 'algRow.play')} title={t(playing ? 'algRow.stop' : 'algRow.play')}
+                className={iconButtonClass('plain', playing)}>
+                {playing ? <StopIcon /> : <PlayIcon />}
+              </button>
+              <button type="button" onClick={() => setEditing(true)} aria-label={t('common.edit')} title={t('common.edit')}
+                className={iconButtonClass()}>
+                <EditIcon />
+              </button>
+              <button type="button" onClick={() => { if (confirm(t('algRow.confirmDelete'))) onRemove(record.id); }}
+                aria-label={t('common.delete')} title={t('common.delete')}
+                className={iconButtonClass()}>
+                <DeleteIcon />
+              </button>
+            </div>
           </div>
         )}
       </div>
