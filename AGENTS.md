@@ -469,6 +469,10 @@ nothing on this machine from a fault of the app.
   corner)? `plain`. None of these? `secondary`. While what one turned on is on
   (a penalty, a filter) it is drawn `on`, the same for every button. Google's
   and Apple's look as they ask.
+- A key's name on a button is `KeyHint` (`ui.tsx`), and other words on the
+  screen that name a key are drawn with `keyboard:`: only where a keyboard is
+  likely (a mouse or trackpad as the main pointer, or a key pressed since the
+  load, `lib/keyboard.ts`), so not on an iPad. An (i) may name keys anywhere.
 - What is pressed or typed into has two heights, theme tokens. Does it take the
   whole width of a line (a list's row, choices stacked, a form's box, a quiz's
   answers; a result's round play too)? `h-row` (44 px; `min-h-row` where what is

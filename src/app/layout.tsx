@@ -15,6 +15,7 @@ import { AccountChoice } from '@/components/AccountChoice';
 import { AccountWaiting } from '@/components/AccountWaiting';
 import { ColorTheme } from '@/components/ColorTheme';
 import { EarlyInput } from '@/components/EarlyInput';
+import { KeyboardWatch } from '@/components/KeyboardWatch';
 import { PressFeedback } from '@/components/PressFeedback';
 import { AppHeader } from '@/components/AppHeader';
 import { NativeShell } from '@/components/NativeShell';
@@ -104,6 +105,7 @@ export default function RootLayout({
           <ColorTheme />
           <EarlyInput />
           <PressFeedback />
+          <KeyboardWatch />
           <NativeShell />
           <AppHeader />
           {/* Its content moves between pages; the header stays (PageTransition). */}

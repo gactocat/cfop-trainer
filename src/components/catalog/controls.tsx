@@ -13,7 +13,7 @@ import { ShareButton } from '../SolveShare';
 import { CubeConnection } from '../SolveToolbar';
 import { Swatches } from '../SolveSettings';
 import {
-  AlgorithmsIcon, buttonClass, BusyLabel, CopyButton, CopyText, CubeIcon, EditIcon, GearIcon, groupedIconButtonClass, GUIDE, ICON_GROUP, iconButtonClass, INPUT, INPUT_ROW, LINK, primaryIconButtonClass, Segmented, Select,
+  AlgorithmsIcon, buttonClass, BusyLabel, CopyButton, CopyText, CubeIcon, EditIcon, GearIcon, groupedIconButtonClass, GUIDE, ICON_GROUP, iconButtonClass, INPUT, INPUT_ROW, KeyHint, LINK, primaryIconButtonClass, Segmented, Select,
   Slider, StarIcon, StopwatchIcon, Switch, TEXTAREA, type ButtonKind,
 } from '../ui';
 import { Still, useSay } from './frame';
@@ -111,6 +111,7 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
     icon: <Button kind="secondary"><StopwatchIcon /><Said words={['タイマー', 'Timer']} /></Button>, disabled: <Button kind="primary" disabled><Said words={SAVE} /></Button>,
     busy: <Button kind="primary"><BusyLabel busy><Said words={SAVE} /></BusyLabel></Button>, long: <Button kind="secondary"><Said words={['お気に入りの記録だけを表示', 'Show favourite records only']} /></Button>,
   },
+  'key-hint': { normal: <Button kind="primary"><Said words={['次へ', 'Next']} /><KeyHint>Space</KeyHint></Button> },
   'icon-button': {
     secondary: <Glyph className={iconButtonClass('secondary')}><GearIcon /></Glyph>, plain: <Glyph className={iconButtonClass()}><EditIcon /></Glyph>,
     starred: <Glyph className={iconButtonClass('starred')}><StarIcon filled /></Glyph>, on: <Glyph className={iconButtonClass('plain', true)}><GearIcon /></Glyph>,

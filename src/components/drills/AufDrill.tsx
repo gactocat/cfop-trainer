@@ -34,7 +34,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { answerClass, buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, LinkChip, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
+import { answerClass, buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, KeyHint, LinkChip, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillBars, Swatch } from './DrillBars';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
@@ -449,7 +449,7 @@ function CubeResult({ answer, session, next, onNext, strip }: { answer: Answer; 
         {strip ? next : (
           <button type="button" onClick={onNext} className={buttonClass('primary')}>
             {t(session.attempts.length >= AUF_SESSION ? 'drills.auf.toSummary' : 'trainer.noScramble.next')}
-            <kbd className="ml-item hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+            <KeyHint>Space</KeyHint>
           </button>
         )}
       </section>

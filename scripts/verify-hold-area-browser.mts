@@ -11,6 +11,8 @@
 // Also: a finger that slides off the cube while holding goes on, Space
 // starts, and a running timer stops wherever it is pressed, the screen's
 // corners included; the other kinds of solve, and with an inspection.
+// And the key's name on the result's Next (KeyHint): on a computer, not on an
+// iPad or an iPhone Duo's inner screen until a key is pressed there.
 //
 // Playwright's WebKit has no held touch, so a hold there is made events.
 import assert from 'node:assert/strict';
@@ -150,8 +152,8 @@ const scramblePlaces = (page: Page) => page.evaluate(() => {
   };
 });
 
-async function open(browser: Browser, name: string, [width, height]: readonly [number, number], path: string, inspection = false) {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, serviceWorkers: 'block', locale: 'en-US' });
+async function open(browser: Browser, name: string, [width, height]: readonly [number, number], path: string, inspection = false, device = { hasTouch: true, isMobile: false }) {
+  const context = await browser.newContext({ viewport: { width, height }, ...device, serviceWorkers: 'block', locale: 'en-US' });
   context.setDefaultTimeout(15_000);
   await context.addInitScript((inspection) => {
     localStorage.setItem('pll-app:locale:v1', 'en');
@@ -279,6 +281,38 @@ async function inspected(browser: Browser, name: string) {
   await context.close();
 }
 
+/** A solve timed without a key, and "Space" on its Next: drawn on a computer, on a touch device only after a key. */
+async function keyHint(browser: Browser, name: string, size: readonly [number, number], touch: boolean) {
+  const where = `${name}, ${size.join('x')}, ${touch ? 'a touch device' : 'a computer'}`;
+  const { context, page, inputs: ways } = await open(browser, name, size, '/solve/cfop', false, { hasTouch: touch, isMobile: touch });
+  assert.equal(await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches), !touch, `${where}: the browser stands in for it`);
+  const input = ways[touch ? 1 : 0];
+  const { move } = await scramblePlaces(page);
+  await input.down(move);
+  check(await green(page), `${where}: not green while held`);
+  await input.up(move);
+  check(await running(page), `${where}: the timer does not run`);
+  await input.down(move);
+  await input.up(move);
+  const next = page.locator('main button:visible').filter({ hasText: /^Next/ });
+  await next.waitFor();
+  const hint = next.locator('[data-ui="KeyHint"]');
+  check(await hint.isVisible() === !touch, `${where}: the hint is ${touch ? '' : 'not '}shown`);
+  if (touch) {
+    // As the keyboard on the screen does: a key in a field.
+    await page.evaluate(() => { document.body.append(Object.assign(document.createElement('input'), { id: 'typed' })); document.getElementById('typed')!.focus(); });
+    await page.keyboard.press('a');
+    check(!await hint.isVisible(), `${where}: typing into a field shows the hint`);
+    await page.evaluate(() => document.getElementById('typed')!.remove());
+    await page.keyboard.press('Shift');
+    check(await hint.isVisible(), `${where}: a key pressed does not show the hint`);
+  }
+  await sleep(420);
+  await page.keyboard.press('Space');
+  await page.locator(RESULT).first().waitFor({ state: 'detached' });
+  await context.close();
+}
+
 for (const type of [chromium, webkit] as BrowserType[]) {
   const name = type.name();
   if (only && name !== only) continue;
@@ -287,7 +321,8 @@ for (const type of [chromium, webkit] as BrowserType[]) {
   await expectWorkingBrowser(browser);
   try {
     // Four pages at a time: they mostly wait, held.
-    const pages = [...SIZES.map((size) => () => areas(browser, name, size)), ...['cross', 'f2l', 'll'].map((mode) => () => kind(browser, name, mode)), () => inspected(browser, name)];
+    const pages = [...SIZES.map((size) => () => areas(browser, name, size)), ...['cross', 'f2l', 'll'].map((mode) => () => kind(browser, name, mode)), () => inspected(browser, name),
+      ...([[[820, 1180], true], [[951, 669], true], [[1280, 800], false]] as const).map(([size, touch]) => () => keyHint(browser, name, size, touch))];
     await Promise.all(Array.from({ length: 4 }, async () => { for (let next = pages.shift(); next; next = pages.shift()) await next(); }));
   } catch (error) {
     // What had gone wrong by then is told too.

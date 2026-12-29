@@ -49,7 +49,7 @@ import { SolveScale } from './SolveScale';
 import { DigitsArea, ScrambleHead, SolveFrame, useNow } from './SolveScreens';
 import { CubeConnection } from './SolveToolbar';
 import { TimerDigits } from './TimerDigits';
-import { buttonClass, Icon, iconButtonClass, NextIcon, primaryIconButtonClass, ReplayIcon } from './ui';
+import { buttonClass, Icon, iconButtonClass, KeyHint, NextIcon, primaryIconButtonClass, ReplayIcon } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
 import { VirtualCube } from './VirtualCube';
 
@@ -130,7 +130,7 @@ function ResultActions({ caseStats, single, autoNext, onRetry, onNext }: {
         ) : (
           <button type="button" onClick={onNext} className={`${buttonClass('primary')} overflow-hidden`}>
             {nextLabel}
-            <kbd className="ml-item hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+            <KeyHint>Space</KeyHint>
             {autoLine}
           </button>
         )}

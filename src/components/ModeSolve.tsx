@@ -41,7 +41,7 @@ import { PenaltyButtons } from './SolvePenalty';
 import { ShareButton } from './SolveShare';
 import { SolveScale } from './SolveScale';
 import { SolveToolbar } from './SolveToolbar';
-import { buttonClass, Loader, NextIcon, primaryIconButtonClass } from './ui';
+import { buttonClass, KeyHint, Loader, NextIcon, primaryIconButtonClass } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
 import { VirtualCube } from './VirtualCube';
 
@@ -344,7 +344,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           actions={!strip && (
             <button type="button" onClick={goNext} className={buttonClass('primary')}>
               {t('trainer.noScramble.next')}
-              <kbd className="ml-item hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+              <KeyHint>Space</KeyHint>
             </button>
           )}
         />

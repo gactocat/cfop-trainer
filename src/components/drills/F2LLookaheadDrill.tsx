@@ -40,7 +40,7 @@ import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { TimerDigits } from '../TimerDigits';
-import { buttonClass, CARD, DONE_TEXT, GUIDE, Icon, iconButtonClass, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Switch } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, GUIDE, Icon, iconButtonClass, KeyHint, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Switch } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline, DrillTrend } from './DrillCharts';
 import { DrillMoves } from './DrillMoves';
@@ -253,7 +253,7 @@ function LookaheadScreens() {
           {!strip && (
             <button type="button" onClick={goNext} className={buttonClass('primary')}>
               {nextLabel}
-              <kbd className="ml-item hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+              <KeyHint>Space</KeyHint>
             </button>
           )}
         </section>

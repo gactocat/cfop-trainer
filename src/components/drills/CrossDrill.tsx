@@ -42,7 +42,7 @@ import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { TimerDigits } from '../TimerDigits';
-import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, iconButtonClass, Loader, NextIcon, Panel, PlayIcon, primaryIconButtonClass, Segmented, StopIcon, Switch, NOTICE_TEXT } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, iconButtonClass, KeyHint, Loader, NextIcon, Panel, PlayIcon, primaryIconButtonClass, Segmented, StopIcon, Switch, NOTICE_TEXT } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { ColumnChart, RowChart, type KeyItem, type Row } from './CrossDrillCharts';
 import { DrillResultGuide, DrillUseGuide, GUIDED_ROOM, USE_GUIDES } from './DrillGuide';
@@ -312,7 +312,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
         <AttemptResult result={result} drill={drill} action={!strip && (
           <button type="button" onClick={goNext} className={buttonClass('primary')}>
             {nextLabel}
-            <kbd className="ml-item hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+            <KeyHint>Space</KeyHint>
           </button>
         )} />
         <Session attempts={sessionAttempts} drill={drill} colours={colours} done={sessionDone} />
@@ -347,7 +347,12 @@ function CrossScreens({ drill }: { drill: Drill }) {
   if (run || inspectionSince !== null || (hold.phase !== 'idle')) {
     const holding = run === null && (hold.phase === 'pressed' || hold.phase === 'armed');
     const target = plan && s.crossTarget && fewest[wanted[0]] !== undefined ? fewest[wanted[0]]! : null;
-    const under = run ? t(cubeRunning ? (plan ? 'drills.cross.running.blind' : 'drills.cross.running.cube') : 'drills.cross.running.hand')
+    const under = run ? (cubeRunning ? t(plan ? 'drills.cross.running.blind' : 'drills.cross.running.cube') : (
+      <>
+        <span className="keyboard:hidden">{t('drills.cross.running.touch')}</span>
+        <span className="hidden keyboard:inline">{t('drills.cross.running.hand')}</span>
+      </>
+    ))
       : timeUp ? t('drills.cross.timeUp')
         : target !== null ? t('drills.cross.target', { count: target }) : null;
     return (

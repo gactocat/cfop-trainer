@@ -181,6 +181,14 @@ export const PARTS = {
       row: '行の高さ', icon: 'アイコン付き', disabled: '押せない', busy: '処理中', long: '長い文字',
     },
   },
+  'key-hint': {
+    group: 'controls', name: ['キーの表示', 'Key hint'],
+    code: ['KeyHint'], ui: ['KeyHint'], file: UI,
+    use: ['ボタンの言葉の後に、同じことをするキーの名前を添える。', 'After a button’s words: the key that does the same.'],
+    rule: ['キーボードがありそうな所（主な操作がマウスかトラックパッド、またはキーを 1 度押した後）の、幅 640 px 以上の窓だけに出る。ほかではボタンの言葉だけになる。キーはどこでも効く。', 'Drawn only where a keyboard is likely (a mouse or trackpad is the main pointer, or a key was pressed) in a window from 640 px; elsewhere the button has its words alone. The key works everywhere.'],
+    where: ['solve', 'random', 'reps'],
+    variants: { normal: '標準' },
+  },
   'icon-button': {
     group: 'controls', name: ['アイコンボタン', 'Icon button'],
     code: ['iconButtonClass'], file: UI,

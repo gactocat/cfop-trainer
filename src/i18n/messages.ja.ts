@@ -1089,6 +1089,7 @@ export const ja: Messages = {
   "drills.cross.running.blind": "見ないで回します。2 秒止めると終わり。",
   "drills.cross.running.cube": "Cross を揃えます。",
   "drills.cross.running.hand": "押すか Space で止めます。",
+  "drills.cross.running.touch": "押して止めます。",
   "drills.cross.end": "終わる",
   "drills.cross.giveUp": "やめる",
   "drills.cross.eyesClosed": "隠しています。計画のとおりに回します。",

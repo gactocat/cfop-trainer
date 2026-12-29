@@ -37,7 +37,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame, TimerHead } from '../SolveSc
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, KeyHint, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline } from './DrillCharts';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
@@ -159,7 +159,7 @@ function SlotsScreens() {
           {!strip && (
             <button data-ui="SlotsDrill.next" type="button" onClick={goNext} className={buttonClass('primary')}>
               {nextLabel}
-              <kbd className="ml-item hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+              <KeyHint>Space</KeyHint>
             </button>
           )}
         </section>

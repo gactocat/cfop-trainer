@@ -1183,6 +1183,7 @@ export const en = {
   "drills.cross.running.blind": "Don't look. Stop for 2 s to finish.",
   "drills.cross.running.cube": "Solve the cross.",
   "drills.cross.running.hand": "Tap or press Space to stop.",
+  "drills.cross.running.touch": "Tap to stop.",
   "drills.cross.end": "Finish",
   "drills.cross.giveUp": "Give up",
   "drills.cross.eyesClosed": "Hidden. Solve from your plan.",

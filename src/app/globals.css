@@ -3,6 +3,18 @@
 /* Held down (lib/press-feedback.ts), for a fill that needs more than the common tint. */
 @custom-variant pressed (&[data-pressed]);
 /*
+ * A keyboard is likely: the main pointer is a mouse or a trackpad, or a key
+ * was pressed since the page loaded (lib/keyboard.ts, which says why both).
+ */
+@custom-variant keyboard {
+  @media (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+  html[data-keyboard] & {
+    @slot;
+  }
+}
+/*
  * A window wide enough for a solve's result in columns (SolveScreens.tsx):
  * a landscape one where both columns' contents fit uncut. The left column
  * is the cube's replay controls (360px), the right one the stages table

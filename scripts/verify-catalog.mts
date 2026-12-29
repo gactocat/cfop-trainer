@@ -51,6 +51,8 @@ for (const [name, reason] of Object.entries(NOT_SHOWN)) {
   if (shown.has(name)) wrong.push(`NOT_SHOWN has ${name}, which has an entry: take it out`);
   if (reason.trim().length < 10) wrong.push(`NOT_SHOWN: say why ${name} is not shown`);
 }
+// A key's name on a button is a KeyHint, which a touch device does not show.
+for (const [file, source] of text) if (file !== UI && source.includes('<kbd')) wrong.push(`${file}: a <kbd> of its own; take KeyHint (${UI})`);
 const sources = [...text.values()].join('\n');
 const names = new Map<string, string>();
 for (const [id, part] of entries) {

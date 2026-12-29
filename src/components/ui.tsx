@@ -679,6 +679,15 @@ export function Panel({ id, title, info, icon, action, wrapAction = false, aside
   );
 }
 
+/**
+ * The key that presses the button it is in, after its words. Drawn only where
+ * a keyboard is likely (`keyboard:` in globals.css, lib/keyboard.ts) and the
+ * window has room; the key works everywhere.
+ */
+export function KeyHint({ children }: { children: string }) {
+  return <kbd data-ui="KeyHint" className="ml-item hidden font-mono text-note font-normal opacity-70 keyboard:sm:inline">{children}</kbd>;
+}
+
 /** Settings as one card, a row each (SettingRow), on the top page and in the settings dialogs alike. */
 export function SettingsGroup({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div data-ui="SettingsGroup" className={`divide-y divide-zinc-200 dark:divide-zinc-800 ${CARD} ${className}`}>{children}</div>;
