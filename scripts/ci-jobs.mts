@@ -123,6 +123,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-solve-modes.mts',
           'verify-solve-link.mts',
           'verify-practice-link.mts',
+          'verify-practice-setup.mts',
           'verify-replay-home.mts',
           'verify-smart-cube.mts',
           'verify-smart-cube-protocols.mts',
@@ -270,7 +271,4 @@ export const BY_HAND: Record<string, string[]> = {
     'verify-shown-time-browser.mts',
     'verify-solve-evaluation-browser.mts',
   ],
-  // It fails about one run in four, and rightly: a PLL has few short setups, and
-  // practice-setup.ts keeps the shortest of four random ones, often the same.
-  "until random practice no longer gives a case the same setup twice running; then into 'solves'": ['verify-practice-setup.mts'],
 };

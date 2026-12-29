@@ -75,10 +75,10 @@ function product(a: CubeState, b: CubeState): CubeState {
  * after it); null only when there is none (an illegal state, e.g. a twisted
  * corner) or, with a `maxLength`, none that short in the time.
  */
-export function routeBetween(from: CubeState, to: CubeState, timeLimitMs = 200, maxLength?: number): SolverMove[] | null {
+export function routeBetween(from: CubeState, to: CubeState, timeLimitMs = 200, maxLength?: number, targetLength = 0): SolverMove[] | null {
   if (stateEquals(from, to)) return [];
   // Moves M with from·M = to solve the state to⁻¹·from.
-  return solveTwoPhase(product(inverseState(to), from), { targetLength: 0, timeLimitMs, maxLength });
+  return solveTwoPhase(product(inverseState(to), from), { targetLength, timeLimitMs, maxLength });
 }
 
 /** Cube-frame turns in the user's notation for a holding (face turns keep their direction). */

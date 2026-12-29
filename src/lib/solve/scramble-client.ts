@@ -14,6 +14,7 @@ import type { RouxSolution } from '@/lib/solver/roux-solver';
 import type { StageOptimal, StageOptimalRequest } from '@/lib/solver/stage-optimal';
 import type { SolverMove } from '@/lib/solver/two-phase';
 import type { PracticeSetupRequest } from '@/lib/solve/practice-setup';
+import { recentSetups, rememberSetup } from '@/lib/solve/shown-setups';
 import type { ScrambleRequest, ScrambleResponse } from '@/lib/solve/scramble-worker';
 
 type Body = ScrambleRequest extends infer R ? (R extends ScrambleRequest ? Omit<R, 'id'> : never) : never;
@@ -333,14 +334,25 @@ export function warmScrambleWorker(): void {
   void call({ type: 'init' }).catch(() => {});
 }
 
-/** A practice case's setup as face turns (practice-setup.ts), or null when the plain setup reaches no legal state. */
-export async function findPracticeSetup(request: PracticeSetupRequest): Promise<string | null> {
-  const body: Body = { type: 'practice-setup', ...request };
+/**
+ * A practice case's setup as face turns (practice-setup.ts), or null when the
+ * plain setup reaches no legal state. With noise it is none of the case's last
+ * ones (shown-setups.ts), and is remembered as one of them.
+ */
+export async function findPracticeSetup({ caseId, ...request }: Omit<PracticeSetupRequest, 'avoid'> & { caseId: string }): Promise<string | null> {
+  const avoid = request.noise ? recentSetups(caseId) : [];
+  const setup = await makePracticeSetup({ type: 'practice-setup', ...request, avoid }, avoid);
+  if (request.noise && setup) rememberSetup(caseId, setup);
+  return setup;
+}
+
+async function makePracticeSetup(body: Body, avoid: readonly string[]): Promise<string | null> {
   try {
     const value = await call(body);
-    if (typeof value === 'string' || value === null) return value;
+    if (value === null || (typeof value === 'string' && !avoid.includes(value))) return value;
   } catch {
-    // A worker of an earlier deploy (from a service worker cache) does not know the request.
+    // Below.
   }
+  // A worker of an earlier deploy (from a service worker cache) does not know the request, or what to avoid.
   return runHere(body) as Promise<string | null>;
 }

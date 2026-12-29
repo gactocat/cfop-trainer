@@ -34,6 +34,7 @@ const IGNORED = new Set([
   'cfop:last-screen:v1', // the page last open
   'cfop:diagnostics:v1',
   'cfop:left-solves:v1', // when a version that looks for solves left behind first ran (solve-import.ts)
+  'cfop:practice-setups:v1', // the setups a random practice gave last, written as one is opened (shown-setups.ts)
   'cfop:cube-shaders:v1', // a cube drawn once, so its shaders are in the browser's cache (cube-look.ts)
   'cfop:cube-unlit:v1', // a device whose 3D cubes are, or may be, drawn flat (cube-look.ts)
 ]);

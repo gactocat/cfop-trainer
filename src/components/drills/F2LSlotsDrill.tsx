@@ -240,7 +240,7 @@ function usePlannedSetup(planned: Planned, draw: string) {
     const made = buildF2LSetup(planned.caseId, { auf, body }, 'random', seededRandom(planned.seed));
     return algorithmInPlace(made.scramble, planned.place);
   }, [planned, auf, body]);
-  return usePracticeSetup({ kind: 'f2l', plain, noise: true, draw });
+  return usePracticeSetup({ kind: 'f2l', caseId: planned.caseId, plain, noise: true, draw });
 }
 
 function usePlace() {

@@ -312,7 +312,7 @@ function CubeQuestion({ look, answer, active, progress, onSkip, onTurned, next }
   const frame = holdingFrame(holding);
   const colours = holdingColours(holding);
   // The look's own AUFs, as face turns found by the solver, varied (random practice's noise).
-  const setup = usePracticeSetup(look ? { kind: 'pll', plain: look.setup, noise: true, draw: `${look.caseId}${look.setup}` } : null);
+  const setup = usePracticeSetup(look ? { kind: 'pll', caseId: look.caseId, plain: look.setup, noise: true, draw: look } : null);
   const connected = cube.status === 'connected';
   const cubeSolve = useCubeSolve({
     mode: 'll', cross: DEFAULT_MODE_CROSS, active: active && connected, scramble: setup || null, holding: colours,

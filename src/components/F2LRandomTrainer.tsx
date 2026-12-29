@@ -239,8 +239,8 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
   }, [current, algorithmFor, scrambleSettings, setupSeed, slotPlace]);
   // The setup to make, as face turns worked out from the case's state (varied
   // in random practice); the plain setup only fixes that state.
-  const setup = usePracticeSetup(inverse && shown
-    ? { kind: 'f2l', plain: shown.setup.scramble, noise: !single, draw: setupSeed }
+  const setup = usePracticeSetup(inverse && current && shown
+    ? { kind: 'f2l', caseId: current, plain: shown.setup.scramble, noise: !single, draw: setupSeed }
     : null);
   const nameOf = (id: F2LId) => {
     const def = getF2LDefinition(id);

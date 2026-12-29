@@ -764,9 +764,18 @@ turns, rotations). Case practice gets the shortest setup found in 150 ms.
 Random practice adds noise so the case cannot be read off the setup: F2L
 shuffles and twists the last layer's pieces, OLL moves them among the last
 layer's places keeping the orientation each shows, PLL begins with two
-random turns and routes from there; four tries, the shortest kept (at most
-21 moves, mostly 12 to 17). The page asks the scramble worker as a case is
-drawn (`usePracticeSetup`) and shows the setup once it is made.
+random turns and routes from there; several tries in 160 ms, the shortest kept
+(at most 21 moves, mostly 10 to 17). A case has few that short, a PLL some 10
+or 20, and one that comes again and again is learned in place of the case. So
+the case's last ten setups are left out, and with none else found more is
+tried (`lib/solve/shown-setups.ts`). They are kept by case, whatever its
+algorithm and AUF, on this device only (`cfop:practice-setups:v1`), so that is
+so too with other cases between, after a reload and on a later day, and the
+drills that set a case up on the cube share them. Remembering more would make
+the setups longer: with ten a PLL's are 0.2 moves longer in the mean, T's, the
+most, 1.1. The page asks the scramble worker as a case is
+drawn (`usePracticeSetup`) and shows the setup once it is made; Try again, or
+the setup switched off and on, keeps the one shown.
 
 ## Records
 

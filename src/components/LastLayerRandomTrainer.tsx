@@ -199,7 +199,7 @@ export function LastLayerRandomTrainer<Id extends string>({
   // in random practice, so the case cannot be read off it); the plain setup
   // (the algorithm's inverse) only fixes that state.
   const setup = usePracticeSetup(inverse && current
-    ? { kind: practice, plain: current.setup.scramble, noise: !single, draw: current.draw }
+    ? { kind: practice, caseId: current.id, plain: current.setup.scramble, noise: !single, draw: current.draw }
     : null);
 
   // With a smart cube, either flow runs from the cube: solves are recorded in

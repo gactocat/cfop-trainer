@@ -18,7 +18,10 @@
 //        and the rest is the route from there to the case
 //
 // Several noisy states are tried and the shortest setup is kept, so the
-// setup stays about as long as a solve's scramble at most.
+// setup stays about as long as a solve's scramble at most. A case has only a
+// few that short (a PLL 10 or 20), which would come again and again: those it
+// had last (shown-setups.ts) are left out, and more are tried when nothing
+// else is among them.
 
 import { applyTurn, SOLVED, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { routeBetween, scrambleState } from '@/lib/solve/scramble';
@@ -33,14 +36,28 @@ export interface PracticeSetupRequest {
   setup: string;
   /** Vary the setup (random practice); otherwise the shortest setup found for the exact state. */
   noise: boolean;
+  /** With noise: setups the case had before, none of which is made again (`recentSetups`, shown-setups.ts). */
+  avoid?: readonly string[];
 }
 
 /** Setups no longer than this (a solve's scramble is at most 21 moves). */
 export const PRACTICE_SETUP_MAX_MOVES = 21;
-/** Noisy states tried per setup; the shortest setup wins. */
-const NOISE_TRIES = 4;
+interface Search { targetLength: number; timeLimitMs: number }
 const EXACT_SEARCH = { targetLength: 0, timeLimitMs: 150 };
-const NOISE_SEARCH = { targetLength: 0, timeLimitMs: 40 };
+/**
+ * Noisy states tried per setup and the search for each, 160 ms in all: the
+ * shortest setup not to avoid wins, and a try that finds nothing in its time
+ * is left out. A PLL's few short setups are found by more leads tried, not by
+ * longer searches. With none to give, as many are tried again, until one is found.
+ */
+const NOISE: Record<PracticeSetupKind, { tries: number; search: Search }> = {
+  pll: { tries: 16, search: { targetLength: 0, timeLimitMs: 10 } },
+  oll: { tries: 4, search: { targetLength: 0, timeLimitMs: 40 } },
+  f2l: { tries: 4, search: { targetLength: 0, timeLimitMs: 40 } },
+};
+/** Still none (a device too slow for those searches): the first setup short enough is waited for, a few times. */
+const PATIENT_SEARCH: Search = { targetLength: PRACTICE_SETUP_MAX_MOVES, timeLimitMs: 500 };
+const PATIENT_TRIES = 8;
 
 /** The last layer's places (the U face in the scramble's notation). */
 const U_CORNERS = places('U').corners;
@@ -125,16 +142,23 @@ function randomTurns(count: number, random: () => number): SolverMove[] {
   return moves;
 }
 
-/** Turns run together: a face turned twice in a row becomes one turn (or none). */
+/**
+ * Turns run together: a face turned twice, also with the opposite face turned
+ * in between, becomes one turn (or none), and opposite faces come in one order.
+ * So two setups that differ only in that (L R, R L) are the same text.
+ */
 function joined(moves: readonly SolverMove[]): SolverMove[] {
   const out: SolverMove[] = [];
   for (const move of moves) {
-    const last = out[out.length - 1];
-    if (last && last.face === move.face) {
-      const amount = (last.amount + move.amount) % 4;
-      out.pop();
-      if (amount) out.push({ face: move.face, amount: amount as Amount });
-    } else out.push(move);
+    // The turns at the end round this turn's axis: at most one of each face.
+    let from = out.length;
+    while (from > 0 && AXIS[out[from - 1].face] === AXIS[move.face]) from--;
+    const group = out.splice(from);
+    const same = group.find((m) => m.face === move.face);
+    const amount = ((same?.amount ?? 0) + move.amount) % 4;
+    const others = group.filter((m) => m !== same);
+    if (amount) others.push({ face: move.face, amount: amount as Amount });
+    out.push(...others.sort((a, b) => FACES.indexOf(a.face) - FACES.indexOf(b.face)));
   }
   return out;
 }
@@ -144,17 +168,16 @@ function exactSetup(target: CubeState): SolverMove[] | null {
   return solution && invertMoves(solution);
 }
 
-function noisySetup(kind: PracticeSetupKind, target: CubeState, random: () => number): SolverMove[] | null {
+function noisySetup(kind: PracticeSetupKind, target: CubeState, search: Search, random: () => number): SolverMove[] | null {
   if (kind === 'pll') {
     const lead = randomTurns(2, random);
     const from = lead.reduce<CubeState>((s, m) => applyTurn(s, m.face, m.amount), SOLVED);
-    // One of several tries: with nothing found in its time, it is left out.
-    const rest = routeBetween(from, target, NOISE_SEARCH.timeLimitMs, PRACTICE_SETUP_MAX_MOVES);
+    const rest = routeBetween(from, target, search.timeLimitMs, PRACTICE_SETUP_MAX_MOVES - lead.length, search.targetLength - lead.length);
     return rest && joined([...lead, ...rest]);
   }
   const state = kind === 'f2l' ? f2lNoise(target, random) : ollNoise(target, random);
-  const solution = solveTwoPhase(state, { ...NOISE_SEARCH, maxLength: PRACTICE_SETUP_MAX_MOVES });
-  return solution && invertMoves(solution);
+  const solution = solveTwoPhase(state, { ...search, maxLength: PRACTICE_SETUP_MAX_MOVES });
+  return solution && joined(invertMoves(solution));
 }
 
 /**
@@ -172,10 +195,12 @@ export function computePracticeSetup(request: PracticeSetupRequest, random: () =
     const moves = exactSetup(target);
     return moves && movesToString(moves);
   }
+  const avoid = new Set(request.avoid);
   let best: SolverMove[] | null = null;
-  for (let i = 0; i < NOISE_TRIES; i++) {
-    const moves = noisySetup(request.kind, target, random);
-    if (moves && moves.length <= PRACTICE_SETUP_MAX_MOVES && (!best || moves.length < best.length)) best = moves;
+  const { tries, search } = NOISE[request.kind];
+  for (let i = 0; i < tries || (!best && i < 2 * tries + PATIENT_TRIES); i++) {
+    const moves = noisySetup(request.kind, target, i < 2 * tries ? search : PATIENT_SEARCH, random);
+    if (moves && moves.length <= PRACTICE_SETUP_MAX_MOVES && (!best || moves.length < best.length) && !avoid.has(movesToString(moves))) best = moves;
   }
   best ??= exactSetup(target);
   return best && movesToString(best);

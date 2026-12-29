@@ -325,7 +325,7 @@ function CubeAttempt({ question, active, progress, starred, onSkip, onDone }: {
   const frame = holdingFrame(holding);
   const colours = holdingColours(holding);
   const cubeClock = cube.link?.capabilities.cubeClock ?? true;
-  const setup = usePracticeSetup(question ? { kind: 'pll', plain: question.setup, noise: true, draw: `${question.caseId}${question.setup}` } : null);
+  const setup = usePracticeSetup(question ? { kind: 'pll', caseId: question.caseId, plain: question.setup, noise: true, draw: question } : null);
   const connected = cube.status === 'connected';
   const cubeSolve = useCubeSolve({
     mode: 'll', cross: DEFAULT_MODE_CROSS, active: active && connected, scramble: setup || null, holding: colours,
