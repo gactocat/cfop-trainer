@@ -253,6 +253,9 @@ if (drawn) {
     shell(`cmd locale set-app-locales ${APP} --user 0 --locales th-TH`);
     await open('start in Thai');
     await until(`document.documentElement.lang === 'th'`);
+    // The page is hidden until the language's words are here.
+    const words = Date.now();
+    note('its words', [await until(`/[\\u0e00-\\u0e7f]{4}/.test(document.querySelector('main')?.innerText ?? '')`, 20_000), Date.now() - words]);
     await sleep(2000); shot('thai');
     note('language', await evaluate('[navigator.language, document.documentElement.lang]'));
   }
