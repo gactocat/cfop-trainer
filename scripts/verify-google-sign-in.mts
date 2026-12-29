@@ -253,6 +253,13 @@ async function back(page: Page, answer: string, origin = BASE) {
   await page.evaluate((to) => { location.assign(to); }, `${origin}/auth/google${answer}`).catch(() => { /* The page is gone. */ });
 }
 const shown = (page: Page) => page.locator(DIALOG);
+/** Goes on once something is seen to have happened, however long that takes here; `never` says what has not, after 15 s. */
+async function until(page: Page, seen: () => boolean | Promise<boolean>, never: string) {
+  for (const end = Date.now() + 15_000; !await seen();) {
+    assert.ok(Date.now() < end, never);
+    await page.waitForTimeout(20);
+  }
+}
 async function signedIn({ page }: Device, who: Person) {
   await page.waitForFunction((id) => localStorage.getItem('sb-stand-in-auth-token')?.includes(id), who.id);
 }
@@ -309,9 +316,11 @@ const FAILURES: Record<string, (d: Device) => Promise<void>> = {
   },
   'no sessionStorage on the return': async ({ page, context }) => {
     const asked = await leave(page);
-    await context.addInitScript(() => { if (location.pathname === '/auth/google') { const get = Storage.prototype.getItem; Storage.prototype.getItem = function (key) { if (this !== localStorage) throw new DOMException('no', 'SecurityError'); return get.call(this, key); }; setTimeout(() => { Storage.prototype.getItem = get; sessionStorage.clear(); }, 3000); } });
+    await context.addInitScript(() => { if (location.pathname === '/auth/google') { const get = Storage.prototype.getItem; Storage.prototype.getItem = function (key) { if (this !== localStorage) throw new DOMException('no', 'SecurityError'); return get.call(this, key); }; Object.assign(window, { allow: () => { Storage.prototype.getItem = get; sessionStorage.clear(); } }); } });
     await back(page, answerTo(asked, OLD));
-    await page.waitForTimeout(3500);
+    // Refused until the page has given up; read again for what failed() looks at.
+    await page.locator(`${DIALOG} [role="alert"]`, { hasText: FAILED }).waitFor();
+    await page.evaluate(() => { (window as unknown as { allow: () => void }).allow(); });
   },
 };
 const failsBy = (way: (d: Device) => Promise<void>): Case => async (browser) => {
@@ -500,12 +509,13 @@ const addressCases: Record<string, Case> = {
       await d.page.waitForTimeout(250);
     }
     await d.page.goto('about:blank');
-    await d.page.waitForTimeout(500);
     // Web Analytics' stand-in also says where it was loaded, which the real one does not.
-    const analytics = all().filter(({ url, body }) => (url.includes('posthog.com') || url.includes('/_vercel/')) && !body.toString().startsWith('{"loaded"'));
-    const says = (words: string) => analytics.some(({ body }) => readings(body).some((text) => text.includes(words)));
-    assert.ok(says('$pageview') && says('"view"'), 'both told of the pages');
-    assert.deepEqual(analytics.filter((one) => carries(one, token) || carries(one, 'access_token')).map(({ url }) => url), []);
+    const analytics = () => all().filter(({ url, body }) => (url.includes('posthog.com') || url.includes('/_vercel/')) && !body.toString().startsWith('{"loaded"'));
+    const says = (words: string) => analytics().some(({ body }) => readings(body).some((text) => text.includes(words)));
+    await until(d.page, () => says('$pageview') && says('"view"'), 'not both told of the pages');
+    // And whatever else leaving sends.
+    await d.page.waitForTimeout(500);
+    assert.deepEqual(analytics().filter((one) => carries(one, token) || carries(one, 'access_token')).map(({ url }) => url), []);
     assert.deepEqual([d.errors, d.elsewhere], [[], []]);
     await d.context.close();
   },
@@ -524,6 +534,8 @@ const addressCases: Record<string, Case> = {
       assert.match(await d.page.title(), /PLL/);
       await d.page.goBack();
       await d.page.waitForURL(`${BASE}${home}`);
+      await until(d.page, async () => await d.page.title() === 'CFOP Trainer', 'the tab never got the top page\'s name back');
+      // And keeps it.
       await d.page.waitForTimeout(1000);
       assert.equal(await d.page.title(), 'CFOP Trainer');
       assert.deepEqual(d.errors, []);
@@ -568,10 +580,11 @@ const addressCases: Record<string, Case> = {
       await d.page.waitForTimeout(250);
     }
     await d.page.goto('about:blank');
+    const analytics = () => all().filter(({ url }) => url.includes('posthog.com') || url.includes('/_vercel/'));
+    await until(d.page, () => analytics().some(({ body }) => readings(body).some((text) => text.includes('$pageview'))), 'PostHog\'s stand-in was never told of the page');
+    // And whatever else leaving sends.
     await d.page.waitForTimeout(500);
-    const analytics = all().filter(({ url }) => url.includes('posthog.com') || url.includes('/_vercel/'));
-    assert.ok(analytics.some(({ body }) => readings(body).some((text) => text.includes('$pageview'))), 'told of the page');
-    assert.deepEqual(analytics.filter((one) => carries(one, 'otp_expired') || carries(one, 'error_description')).map(({ url, body }) => `${url} ${body.toString().slice(0, 120)}`), []);
+    assert.deepEqual(analytics().filter((one) => carries(one, 'otp_expired') || carries(one, 'error_description')).map(({ url, body }) => `${url} ${body.toString().slice(0, 120)}`), []);
     assert.deepEqual([d.errors, d.elsewhere], [[], []]);
     await d.context.close();
   },
@@ -734,8 +747,9 @@ const cases: Record<string, Case> = {
     const d = await device(browser);
     d.supabase.delay = 3000;
     await back(d.page, answerTo(await leave(d.page), OLD));
+    // The Loader is in the page's HTML, there before any script runs: it does not tell that Supabase was asked.
     await d.page.locator('main [data-ui="Loader"]').waitFor();
-    await d.page.waitForTimeout(300);
+    await until(d.page, () => d.supabase.idTokens.length === 1, 'the ID token never reached Supabase, so there was nothing to load again');
     await d.page.reload();
     await failed(d);
     assert.equal(d.supabase.idTokens.length, 1);
@@ -832,9 +846,10 @@ const cases: Record<string, Case> = {
     await d.page.locator('[data-ui="ContactForm.sent"]').waitFor();
     // Leaving sends what waits.
     await d.page.goto('about:blank');
+    for (const [who, host] of [['Web Analytics', '/_vercel/insights/view'], ['the contact form', '/api/inquiry']]) await until(d.page, () => reached(({ url, body }) => url.includes(host) && body.length > 0), `${who} sent nothing, so this proves nothing`);
+    // And whatever else leaving sends.
     await d.page.waitForTimeout(500);
     const all: Sent[] = [...d.sent, ...bodies.map(({ url, body }) => ({ url, headers: '', body: Buffer.from(body, 'base64') }))];
-    for (const [who, host] of [['Web Analytics', '/_vercel/insights/view'], ['the contact form', '/api/inquiry']]) assert.ok(all.some(({ url, body }) => url.includes(host) && body.length > 0), `${who} sent nothing, so this proves nothing`);
     const exchange = (url: string) => url === `${SUPABASE}/auth/v1/token?grant_type=id_token`;
     const secret = String(d.supabase.idTokens[0].nonce);
     for (const [what, words] of [['the ID token', SIGNATURE], ['the nonce', secret]] as const) {
