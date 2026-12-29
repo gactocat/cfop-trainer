@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, gactocat/android]
   pull_request:
 
 permissions:
@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 35
     strategy:
       fail-fast: false
+      max-parallel: 6
       matrix:
         job: [static, solves, languages, headers, lists, cubes, sign-in, accounts, offline]
     steps:
