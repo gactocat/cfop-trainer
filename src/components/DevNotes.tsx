@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from '@/hooks/useAppNavigation';
+import { useRedirect } from '@/hooks/useAppNavigation';
 import { useEffect, useRef, useState } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { usePersistence } from '@/hooks/usePersistence';
@@ -138,7 +138,6 @@ function NoteRow({ note, replies, people, status, onMoved }: {
 
 export function DevNotes() {
   const { t } = useT();
-  const router = useRouter();
   const { userId } = usePersistence();
   const { developer, known } = useDevMode();
   const [status, setStatus] = useState<NoteStatus>('open');
@@ -153,9 +152,7 @@ export function DevNotes() {
     people: Record<string, string>;
   } | null>(null);
 
-  useEffect(() => {
-    if (known && !developer) router.replace('/');
-  }, [known, developer, router]);
+  useRedirect(known && !developer, '/');
 
   useEffect(() => {
     if (!developer) return;

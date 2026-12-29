@@ -23,6 +23,12 @@
 // The move is over once its page is drawn, the history is stepped through, the
 // page's URL is replaced in place (which Next.js drops it for) or the page is
 // left: lib/page-motion.ts says so.
+//
+// The site also moves by itself, once an answer has come (the account's data,
+// the settings, whether this is a developer): to the page's URL in the reader's
+// language (LocaleUrl), or away from a page not for them (useRedirect). Next.js
+// would drop the person's move for it, so all of these ask `moveUnderWay` first
+// and leave the way to what was pressed.
 
 import { controlAt, keepPress } from '@/lib/pressed-look';
 
@@ -33,7 +39,7 @@ const SHOW_MS = 300;
 /** Nothing has come of a move by now, nor any word that it failed: its link is let go. */
 const LOST_MS = 60_000;
 
-let under: { href: string; since: number; patience: number } | null = null;
+let under: { href: string; since: number; patience: number; whole: boolean } | null = null;
 
 /** What was pressed for the move under way, and whether it is kept pressed by now. */
 let pressed: Element | null = null;
@@ -82,11 +88,17 @@ export function startsMove(href: string, by = clicked(), whole = false): boolean
   }
   const again = under?.href === to.href ? under : null;
   const starts = !again || performance.now() - again.since >= again.patience;
-  if (starts) under = { href: to.href, since: performance.now(), patience: again ? again.patience * 2 : RETRY_MS };
+  if (starts) under = { href: to.href, since: performance.now(), patience: again ? again.patience * 2 : RETRY_MS, whole };
   // Pressed again, the look goes on, on what was pressed last.
   if (!again || by) keepPressed(by, whole || asked.has(to.pathname) || (!!again && shown));
   return starts;
 }
+
+/** Whether a move is under way, or a link was pressed whose move is about to begin (lib/deploy-watch.ts): the site makes none of its own then. */
+export const moveUnderWay = () => under !== null || pressed !== null;
+
+/** Where the move under way leads, and whether by a full page load; null: none is. */
+export const wayTo = () => under && { href: under.href, whole: under.whole };
 
 /** Whether the move under way leads to `href`. */
 export const isUnderWay = (href: string) => under?.href === new URL(href, location.href).href;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from '@/hooks/useAppNavigation';
+import { useRedirect } from '@/hooks/useAppNavigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useCubeSolve } from '@/hooks/useCubeSolve';
 import { useDevMode } from '@/hooks/useDevMode';
@@ -65,11 +65,8 @@ const PLUS = <Icon><path d="M12 5v14M5 12h14" /></Icon>;
 
 /** Developer mode only: others are sent to the top page. */
 export function useDevOnly(): boolean {
-  const router = useRouter();
   const { known, active } = useDevMode();
-  useEffect(() => {
-    if (known && !active) router.replace('/');
-  }, [known, active, router]);
+  useRedirect(known && !active, '/');
   return active;
 }
 

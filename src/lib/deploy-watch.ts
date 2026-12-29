@@ -20,7 +20,8 @@
 // first. A newer one has removed the file: the page is loaded at once.
 // Otherwise the file is still there, and Safari may only have stopped it, as
 // it does with all a page still loads once the person goes on to another: a
-// reload then took them back. So the page is loaded only if it stays.
+// reload then took them back. So the page is loaded only if it stays. A link
+// pressed meanwhile, whose page has not come, is gone to instead.
 //
 // The words of a language are fetched apart from the scripts (i18n/words.ts).
 // Theirs is asked for again, so only a newer build, which may have removed
@@ -31,7 +32,7 @@
 
 import { getTimerFocus } from '@/lib/timer-focus';
 import { leaveHeld, linkHeld } from '@/lib/leave-guard';
-import { keepPressed, startsMove } from '@/lib/move-under-way';
+import { keepPressed, startsMove, wayTo } from '@/lib/move-under-way';
 import { isNativeApp } from '@/lib/native';
 import { onWordsLost } from '@/i18n/words';
 
@@ -171,6 +172,9 @@ function onLostWords() {
 
 function reloadOnce() {
   if (leaving || !mayReload()) return;
+  const way = wayTo();
+  // The page is being left already (iPhone's Safari does not say).
+  if (way?.whole) return;
   try {
     if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === BUILD_ID) return;
     sessionStorage.setItem(CHUNK_RELOAD_KEY, BUILD_ID);
@@ -178,7 +182,8 @@ function reloadOnce() {
     // No way to count the reloads: none.
     return;
   }
-  location.reload();
+  if (way) location.assign(way.href);
+  else location.reload();
 }
 
 /** The page shown now (the app's own moves change it without an event). */

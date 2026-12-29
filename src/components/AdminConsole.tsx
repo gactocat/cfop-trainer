@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from '@/hooks/useAppNavigation';
+import { useRedirect } from '@/hooks/useAppNavigation';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useSampleChoice } from '@/hooks/useSampleChoice';
@@ -295,11 +295,8 @@ function Section({ id, title, children }: { id: string; title: MessageKey; child
 }
 
 export function AdminConsole() {
-  const router = useRouter();
   const { developer, known } = useDevMode();
-  useEffect(() => {
-    if (known && !developer) router.replace('/');
-  }, [known, developer, router]);
+  useRedirect(known && !developer, '/');
   if (!developer) return null;
   return (
     <div data-ui="AdminConsole" className="mx-auto w-full max-w-2xl space-y-group">

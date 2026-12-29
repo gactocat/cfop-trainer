@@ -79,6 +79,8 @@ full page load, so they do not mix with the current ones either
   and tells the page so while the next one is awaited. A reload then took them
   back. So the page is loaded only if it is still there five seconds later,
   and never once `beforeunload` has come (iPhone's Safari does not send it).
+  With a link pressed whose page has not come yet, that page is loaded instead
+  (`docs/links.md`, The site's own moves).
 
 ## A deploy that changes the service worker
 

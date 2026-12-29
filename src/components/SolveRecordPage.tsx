@@ -2,7 +2,7 @@
 
 import Link from '@/components/LocaleLink';
 import { useSearchParams } from 'next/navigation';
-import { useRouter } from '@/hooks/useAppNavigation';
+import { useRedirect } from '@/hooks/useAppNavigation';
 import { Suspense, useEffect, useState } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useMounted } from '@/hooks/useMounted';
@@ -110,7 +110,6 @@ function RecordById({ mode }: { mode: SolveMode }) {
   const met = caseSolvesIn(query);
   const { solves, status } = usePastSolves(mode, id ?? undefined);
   const { active } = useDevMode();
-  const router = useRouter();
   const goUp = useGoUp(met ? caseSolvesPath(met) : solveRecordsPath(mode));
   // A solve being deleted, or a sample's as the sample is switched off,
   // stays on screen as it was until the records are.
@@ -127,9 +126,7 @@ function RecordById({ mode }: { mode: SolveMode }) {
   // this page, so going back never ends on an empty one.
   const sampled = active && mode === 'cfop' && id !== null && isSampleId(id);
   const gone = sampled && !found && status !== 'loading';
-  useEffect(() => {
-    if (gone) router.replace(solveRecordsPath(mode));
-  }, [gone, mode, router]);
+  useRedirect(gone, solveRecordsPath(mode));
   if (record) {
     return (
       <>

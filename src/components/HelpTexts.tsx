@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from '@/hooks/useAppNavigation';
+import { useRedirect } from '@/hooks/useAppNavigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useLocale } from '@/hooks/useLocale';
@@ -129,11 +129,8 @@ function Entry({ id }: { id: HelpId }) {
 
 export function HelpTexts() {
   const { t } = useT();
-  const router = useRouter();
   const { developer, known } = useDevMode();
-  useEffect(() => {
-    if (known && !developer) router.replace('/');
-  }, [known, developer, router]);
+  useRedirect(known && !developer, '/');
   // Every language's words, drawn as they come.
   useSyncExternalStore(subscribeWords, getLanguagesHere, () => 1);
   useEffect(() => {

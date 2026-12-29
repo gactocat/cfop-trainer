@@ -2,7 +2,7 @@
 
 import Link from '@/components/LocaleLink';
 import { useSearchParams } from 'next/navigation';
-import { useRouter } from '@/hooks/useAppNavigation';
+import { useRedirect } from '@/hooks/useAppNavigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { usePersistence } from '@/hooks/usePersistence';
@@ -34,11 +34,8 @@ type Loaded<T> = { key: string; value: T | null; failed: false } | { key: string
 
 /** Whether the account is a developer's; anyone else is sent to the top page. */
 function useDeveloperGate() {
-  const router = useRouter();
   const { developer, known } = useDevMode();
-  useEffect(() => {
-    if (known && !developer) router.replace('/');
-  }, [known, developer, router]);
+  useRedirect(known && !developer, '/');
   return { developer };
 }
 

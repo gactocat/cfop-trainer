@@ -9,6 +9,7 @@ import { usePersistence } from '@/hooks/usePersistence';
 import { isDataLoaded } from '@/lib/persistence';
 import { appPath, hasLocalePages, localePath, pathLocale, UNLISTED_LOCALE_PATHS } from '@/lib/locale-path';
 import { getChosenSnapshot, getServerChosenSnapshot, noteLinkLocale, notePublicPage, subscribe } from '@/lib/locale-store';
+import { moveUnderWay } from '@/lib/move-under-way';
 import { pageRenamed, renamePage as rename } from '@/lib/page-motion';
 import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
 
@@ -33,7 +34,12 @@ const ANSWER_MS = 3000;
  * used offline and the connection is back, only the URL changes: the page
  * stays as it is, with its title. A press on a solve's screen may start the
  * timer: there, and when a timer starts, the move is called off. Both hold
- * until the new page is in, as this move is never drawn (lib/page-motion.ts).
+ * from before the settings are known (an account's data takes a while) until
+ * the new page is in, as this move is never drawn (lib/page-motion.ts).
+ *
+ * A link pressed goes before all of this: while its move is under way the URL
+ * is left alone, as Next.js would drop that move for this one, and follows on
+ * the page it leads to.
  */
 export function LocaleUrl(): null {
   const pathname = usePathname();
@@ -46,6 +52,8 @@ export function LocaleUrl(): null {
   const [, interrupt] = useReducer((times: number) => times + 1, 0);
   // The page whose URL could not follow for want of a connection.
   const behind = useRef<string | null>(null);
+  // The page pressed on before the settings were known.
+  const used = useRef<string | null>(null);
   // The query and hash to give back to the copy being moved to.
   const taken = useRef<{ path: string; rest: string } | null>(null);
   useEffect(() => {
@@ -54,11 +62,22 @@ export function LocaleUrl(): null {
   useEffect(() => {
     if (native || !mounted || !pathname) return;
     const path = appPath(pathname);
-    if (taken.current?.path === pathname) rename(`${pathname}${taken.current.rest}`);
+    if (taken.current?.path === pathname && !moveUnderWay()) rename(`${pathname}${taken.current.rest}`);
     taken.current = null;
     if (!hasLocalePages(path)) return;
     notePublicPage(pathname, pathLocale(pathname));
-    if (!loaded) return;
+    if (!loaded) {
+      const use = () => { used.current = pathname; };
+      window.addEventListener('pointerdown', use, true);
+      window.addEventListener('keydown', use, true);
+      return () => {
+        window.removeEventListener('pointerdown', use, true);
+        window.removeEventListener('keydown', use, true);
+      };
+    }
+    const wasUsed = used.current === pathname;
+    used.current = null;
+    const timed = path.startsWith('/solve/');
     const target = localePath(path, locale);
     if (!online) {
       behind.current = pathname;
@@ -66,9 +85,9 @@ export function LocaleUrl(): null {
     }
     const wasBehind = behind.current === pathname;
     behind.current = null;
-    if (target === pathname || getTimerFocus()) return;
+    if (target === pathname || getTimerFocus() || moveUnderWay() || (wasUsed && timed)) return;
     const rest = `${location.search}${location.hash}`;
-    if (wasBehind) {
+    if (wasBehind || wasUsed) {
       rename(`${target}${rest}`);
       return;
     }
@@ -80,9 +99,12 @@ export function LocaleUrl(): null {
     // that alone does not stop: a synchronous update does, and what is
     // rendered next is this page again.
     const callOff = (to: string) => {
-      rename(to);
-      if (moving) queueMicrotask(() => flushSync(interrupt));
+      const begun = moving;
       moving = false;
+      // A link followed since (a screen reader's press is a click alone) has taken this one's place already.
+      if (moveUnderWay()) return;
+      rename(to);
+      if (begun) queueMicrotask(() => flushSync(interrupt));
     };
     const stay = () => {
       asking.abort();
@@ -91,7 +113,7 @@ export function LocaleUrl(): null {
     };
     const press = () => {
       if (asking.signal.aborted) return;
-      if (path.startsWith('/solve/')) {
+      if (timed) {
         stay();
         return;
       }
@@ -104,7 +126,7 @@ export function LocaleUrl(): null {
     // A smart cube starts the timer without a press.
     const unsubscribe = subscribeTimerFocus(() => { if (getTimerFocus()) stay(); });
     fetch(target, { method: 'HEAD', signal: asking.signal }).then(({ ok }) => {
-      if (!ok) asking.abort();
+      if (!ok || moveUnderWay()) asking.abort();
       if (asking.signal.aborted) return;
       clearTimeout(timeout);
       moving = true;

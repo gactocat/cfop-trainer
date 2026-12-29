@@ -202,7 +202,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-sample-data-browser.mts <site>',
         ],
       },
-      { build: 'accounts', checks: ['verify-catalog-browser.mts <site>'] },
+      { build: 'accounts', checks: ['verify-catalog-browser.mts <site>', 'verify-press-wins.mts <site>'] },
     ],
   },
 

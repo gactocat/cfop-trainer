@@ -122,7 +122,9 @@ what is fetched for it, and when). On a build with a stand-in Supabase the
 `accounts` job also runs `verify-catalog-browser.mts` (the component catalog: who
 gets it, every variant drawn and pressed with nothing saved, a note's
 names, and the session table's numbers apart on a narrow phone, in Chromium and
-WebKit).
+WebKit) and `verify-press-wins.mts` (a link pressed before the account's data, or
+whatever else the site moves for by itself, has come: its page opens, in Chromium
+and WebKit).
 The `sign-in` job runs `verify-google-sign-in.mts` (Google's return to
 /auth/google with stand-ins for Google and Supabase: accounts, a deletion's
 confirmation, every failure, and the ID token in no request but the one to
@@ -562,7 +564,8 @@ nothing on this machine from a fault of the app.
   (`lib/move-under-way.ts`, `docs/links.md`): Next.js would drop the move and
   ask for the page anew. The app's `Link` and `useRouter` see to it; replace
   a page's URL with `renamePage` (`lib/page-motion.ts`), never
-  `history.replaceState` alone.
+  `history.replaceState` alone. A move the site makes by itself after a wait
+  gives way to one a person pressed for: `useRedirect`, or ask `moveUnderWay`.
 - Browser translation: visitors whose language the app lacks read it
   through Chrome's translation, which swaps text nodes for `<font>`. A head
   script (`lib/translation-guard.ts`) keeps React's removeChild /

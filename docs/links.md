@@ -73,6 +73,39 @@ after a deploy, also while such a load waits for `/api/build`. Not for:
 The iOS app follows no requests: its pages are files of its own. Only the 0.3 s
 hold there.
 
+## The site's own moves
+
+The site also moves by itself once an answer has come, and Next.js then dropped
+the move of a link pressed meanwhile: the press did nothing. What a person
+pressed wins. Each of these asks `moveUnderWay` (`lib/move-under-way.ts`) first
+and leaves the way to it, and a new one has to:
+
+| Move | Waits for | With a link pressed |
+|---|---|---|
+| The URL in the reader's language (`LocaleUrl`) | the account's data, a sign-in or sign-out, the language's words, its copy's answer, the connection | the URL follows on the page pressed |
+| Away from a page for developers, or a sample's record that is gone (`useRedirect`) | whether this is a developer, the records | not made |
+| The page loaded anew after a lost script or words (`lib/deploy-watch.ts`) | `/api/build` | the page pressed is loaded, not this one |
+
+In the first a press on anything else counts too, from the page's first moment
+and not only once the data is here: the page is not put in anew, so what the
+press began stays (`docs/i18n.md`).
+
+When Supabase takes a session out of the address (`location.hash = ''`), it
+looks like a step through history, and the app forgot the move under way, which
+Next.js goes on with. A step has a state, this has none. The same goes for a
+step back to an entry without one: the link stays pressed until its page opens.
+
+These cannot lose a press: the address after the account dialog closes (the page
+under it cannot be pressed until then, and a link in it closes it first),
+Google's return (its page has nothing to press), developer mode's reset (its
+dialog cannot be left), a new account's start (no move; the language it may bring
+is the first row), and redirects of old addresses (the server's, before there is
+a page). A tab or a range chosen in Reports and Stats replaces the URL too, but
+by a press, the later one.
+
+`scripts/verify-press-wins.mts` (in CI) holds the answers back and lets them go
+in the order that lost the press.
+
 ## What is fetched ahead first
 
 Next.js has four such requests under way at a time and takes the links' routes

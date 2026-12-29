@@ -368,7 +368,9 @@ const cases: Record<string, (browser: Browser) => Promise<string>> = {
       await page.waitForTimeout(500);
       assert.deepEqual(await pressedNow(page), [TARGET], `pressed, before ${what}`);
     };
-    // A step in history: here to the same page's own earlier entry.
+    // A step in history: here to the same page's own earlier entry. Next.js puts its state there a moment
+    // after React has the link; a step back to an entry without it, it takes no notice of (the case below).
+    await page.waitForFunction(() => history.state?.__NA === true);
     await page.evaluate(() => { history.pushState(history.state, '', '#here'); });
     await hold('a step back');
     await page.evaluate(() => { history.back(); });
@@ -392,6 +394,26 @@ const cases: Record<string, (browser: Browser) => Promise<string>> = {
     await end();
     site.close();
     return 'a step back, the page left, a load stopped';
+  },
+  async 'kept as only the hash is stepped back'(browser) {
+    // Entries of others than Next.js, which goes on with its move then: the link stays pressed until its page opens.
+    const site = await slowSite(({ path, kind }) => (kind === 'ahead' ? 60_000 : kind === 'move' || (kind === 'page' && path === TARGET) ? 2500 : 0));
+    const { page, end } = await visit(browser, site, '/', TARGET);
+    await page.waitForFunction(() => history.state?.__NA === true);
+    await page.evaluate(() => {
+      History.prototype.replaceState.call(history, null, '');
+      History.prototype.pushState.call(history, null, '', '#here');
+    });
+    await pressOn(page, `main a[href="${TARGET}"]`);
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { history.back(); });
+    await page.waitForTimeout(300);
+    assert.deepEqual(await pressedNow(page), [TARGET], 'after the step back');
+    await page.waitForURL(`${site.url}${TARGET}`);
+    await page.waitForFunction(() => document.querySelectorAll('[data-pressed]').length === 0);
+    await end();
+    site.close();
+    return 'an entry without a state';
   },
   async 'let go when there is no network'(browser) {
     const site = await slowSite(({ kind }) => (kind === 'ahead' ? 60_000 : 0));

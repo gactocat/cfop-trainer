@@ -158,7 +158,8 @@ let replaying = false;
 
 function onPopState(event: PopStateEvent) {
   if (replaying) return;
-  moveOver();
+  // Without a state only what comes after the '#' was changed (Supabase takes a session out of the address so): Next.js goes on with its move.
+  if (event.state !== null) moveOver();
   keepPlace();
   const step = stepOf(location.href);
   restoreTo = entries[index]?.y ?? 0;

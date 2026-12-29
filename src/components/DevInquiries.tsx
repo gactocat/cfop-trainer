@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from '@/hooks/useAppNavigation';
+import { useRedirect } from '@/hooks/useAppNavigation';
 import { useEffect, useState } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { usePersistence } from '@/hooks/usePersistence';
@@ -119,7 +119,6 @@ function InquiryRow({ inquiry, status, onMoved }: { inquiry: Inquiry; status: In
 
 export function DevInquiries() {
   const { t } = useT();
-  const router = useRouter();
   const { userId } = usePersistence();
   const { developer, known } = useDevMode();
   const [status, setStatus] = useState<InquiryStatus>('open');
@@ -129,9 +128,7 @@ export function DevInquiries() {
   const key = `${userId}:${status}:${attempt}`;
   const [result, setResult] = useState<{ key: string; inquiries: Inquiry[] | null } | null>(null);
 
-  useEffect(() => {
-    if (known && !developer) router.replace('/');
-  }, [known, developer, router]);
+  useRedirect(known && !developer, '/');
 
   useEffect(() => {
     if (!developer) return;

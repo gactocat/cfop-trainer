@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from '@/hooks/useAppNavigation';
+import { useRedirect } from '@/hooks/useAppNavigation';
 import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
@@ -417,14 +417,11 @@ function PacketsPanel({ cube, live }: { cube: SmartCubeSnapshot; live: MonitorSn
 
 export function CubeMonitor() {
   const { t } = useT();
-  const router = useRouter();
   const { known, active } = useDevMode();
   const cube = useSmartCube();
   const live = useSyncExternalStore(monitor.subscribe, monitor.getSnapshot, monitor.getServerSnapshot);
   const now = useNow();
-  useEffect(() => {
-    if (known && !active) router.replace('/');
-  }, [known, active, router]);
+  useRedirect(known && !active, '/');
   // DevMode starts it with the mode; this covers a page opened before that has run.
   useEffect(() => { if (active) monitor.startCubeMonitor(); }, [active]);
   if (!active) return null;
