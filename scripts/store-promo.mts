@@ -10,7 +10,7 @@
 //
 // Options:
 //   --shots <folder>  instead of docs/app-store/screenshots      --out <folder>   instead of ios/App/output/store-images/final
-//   --locale <l>      one language       --device <d>   one folder of DEVICES       --only <keys>   as smart-cube,stages
+//   --locale <l>      one language       --device <d>   one folder of DEVICES       --only <keys>   as timing,smart-cube
 //   --theme <t>       dark (the default) or light: the app's in the screenshots, which the frame's edge goes by
 //   --backdrop <name> one of LOOKS (the default: halo)
 //   --wait <command>  run before the browser starts, to wait for a free machine

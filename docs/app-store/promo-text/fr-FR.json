@@ -1,15 +1,7 @@
 {
-  "smart-cube": {
-    "headline": ["Cube connecté,", "chrono et analyse"],
-    "explain": ["Connectez-le, puis tournez : tout démarre", "dès votre premier mouvement."]
-  },
-  "stages": {
-    "headline": ["Voyez où passe", "votre temps"],
-    "explain": ["Avec un cube connecté : chaque étape, de", "Cross à PLL, et la résolution revue en 3D."]
-  },
-  "stats": {
-    "headline": ["Vos progrès", "en chiffres"],
-    "explain": ["Records, moyennes et entraînement jour", "après jour, sur une seule page."]
+  "method": {
+    "headline": ["Une app dédiée à", "la méthode CFOP"],
+    "explain": ["Travaillez vos algorithmes, chronométrez", "vos résolutions : une app de speedcubing."]
   },
   "algorithms": {
     "headline": ["Apprenez vos", "algorithmes en 3D"],
@@ -19,8 +11,16 @@
     "headline": ["Des cas tirés", "au hasard"],
     "explain": ["Choisissez vos cas et travaillez votre", "reconnaissance, même sans cube connecté."]
   },
-  "cases": {
-    "headline": ["Chaque cas,", "à votre rythme"],
-    "explain": ["Étiquettes « En cours » et « Appris »,", "avec Best et ao5 pour chaque cas."]
+  "timing": {
+    "headline": ["Un chrono comme", "en compétition"],
+    "explain": ["Avec mélange et 15 secondes d’inspection.", "L’app calcule votre ao5 et votre ao12."]
+  },
+  "smart-cube": {
+    "headline": ["Cube connecté :", "analyse par étape"],
+    "explain": ["Voyez d’un coup d’œil où passe le temps.", "Temps et mouvements notés de Cross à PLL."]
+  },
+  "stats": {
+    "headline": ["Vos progrès", "en chiffres"],
+    "explain": ["Records, moyennes et entraînement jour", "après jour, sur une seule page."]
   }
 }

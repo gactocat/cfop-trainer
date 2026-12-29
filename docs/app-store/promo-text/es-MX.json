@@ -1,15 +1,7 @@
 {
-  "smart-cube": {
-    "headline": ["Cronometra con tu", "cubo inteligente"],
-    "explain": ["Conéctalo y gira. El cronómetro y el", "análisis arrancan con tu primer giro."]
-  },
-  "stages": {
-    "headline": ["Descubre dónde", "pierdes tiempo"],
-    "explain": ["Con un cubo inteligente: cada etapa, de", "Cross a PLL, y la repetición en 3D."]
-  },
-  "stats": {
-    "headline": ["Mira tu progreso", "en números"],
-    "explain": ["Mejores marcas, promedios y práctica", "diaria, todo en una sola página."]
+  "method": {
+    "headline": ["Especializada en", "el método CFOP"],
+    "explain": ["Practica algoritmos y cronometra tus", "resoluciones: una app de speedcubing."]
   },
   "algorithms": {
     "headline": ["Aprende", "algoritmos en 3D"],
@@ -19,8 +11,16 @@
     "headline": ["Practica casos", "al azar"],
     "explain": ["Elige tus casos y entrena el", "reconocimiento, sin cubo inteligente."]
   },
-  "cases": {
-    "headline": ["Cada caso,", "a tu ritmo"],
-    "explain": ["Con etiquetas como “Aprendiendo” y", "“Aprendido”, y Best y ao5 de cada caso."]
+  "timing": {
+    "headline": ["Cronometra como", "en competencia"],
+    "explain": ["Con mezclas y 15 segundos de inspección.", "La app calcula tu ao5 y tu ao12."]
+  },
+  "smart-cube": {
+    "headline": ["Cubo inteligente:", "análisis por etapa"],
+    "explain": ["Ve de un vistazo dónde pierdes tiempo.", "Registra tiempo y giros, de Cross a PLL."]
+  },
+  "stats": {
+    "headline": ["Mira tu progreso", "en números"],
+    "explain": ["Mejores marcas, promedios y práctica", "diaria, todo en una sola página."]
   }
 }

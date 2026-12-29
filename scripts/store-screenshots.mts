@@ -81,8 +81,18 @@ interface Hands {
   press: (selector: string) => Promise<void>;
   /** Scrolls down until the element's end stands `gap` px over the window's, if it is not in the window yet. */
   end: (selector: string, gap: number) => Promise<void>;
+  /** Space pressed or let go, now or (`at`) at another moment of the page's clock, which it gives back. */
+  space: (type: 'keydown' | 'keyup', at?: number) => number;
+  /** From now on a new record is dated as the newest invented solve, not after the bar's 9:41. */
+  date: () => void;
 }
-interface Shot { name: string; path: string; act?: (hands: Hands) => Promise<void> }
+/**
+ * The records a shot is taken with: all, whose newest solve a smart cube timed
+ * (`cube`, where a shot says nothing); or all before it
+ * (`before`), for a shot that times one itself.
+ */
+type Records = 'cube' | 'before';
+interface Shot { name: string; path: string; records?: Records; act?: (hands: Hands) => Promise<void> }
 const SHOTS: Shot[] = [
   {
     name: '01-result', path: '/solve/cfop/records',
@@ -124,6 +134,30 @@ const SHOTS: Shot[] = [
   },
   { name: '05-list', path: '/pll' },
   { name: '06-practice', path: '/pll/random' },
+  {
+    name: '07-home', path: '/',
+    // The settings' second row is clear of the promotional image's bottom edge, which would cut its words.
+    act: async ({ device }) => { if (device === 'iphone-63') window.scrollTo({ top: 18, behavior: 'instant' }); },
+  },
+  {
+    name: '08-timing', path: '/solve/cfop', records: 'before',
+    act: async ({ device, space, see, sleep, date }) => {
+      space('keydown'); space('keyup');
+      await sleep(6000);
+      space('keydown'); await sleep(600);
+      const from = space('keyup');
+      await sleep(9900);
+      date();
+      space('keydown', from + 9_856); space('keyup');
+      await sleep(4000);
+      if (device !== 'iphone-duo-inner') return;
+      // iPhone Duo's window ends right under the inspection. Down until the button for the next solve is whole: a scramble
+      // of one line leaves room for the row with the date under the header, one of two lines only from its panel on.
+      const moves = await see('[data-ui="ScramblePanel"]');
+      const first = moves.getBoundingClientRect().height < 40 ? await see('[data-ui="ResultHead"]') : moves.closest('[data-ui="Panel"]')!;
+      window.scrollBy({ top: first.getBoundingClientRect().top - (await see('[data-ui="AppHeader"]')).getBoundingClientRect().bottom - 12, behavior: 'instant' });
+    },
+  },
 ];
 
 // --- The records: a cuber's half year, from about 17 s to about 12
@@ -236,6 +270,8 @@ ${NATIVE}
 try {
   const seed = await (await fetch('/store-shots/seed.json')).json();
   const shot = await get('store-shots');
+  const records = shot.split('/')[2];
+  const solves = records === 'cube' ? seed.solves : seed.solves.slice(0, -1);
   const db = await new Promise((resolve, reject) => {
     const request = indexedDB.open('cfop-solves', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('solves', { keyPath: 'id' }).createIndex('event', ['event', 'recordedAt']);
@@ -244,7 +280,8 @@ try {
   });
   await new Promise((resolve, reject) => {
     const tx = db.transaction('solves', 'readwrite');
-    for (const solve of seed.solves) tx.objectStore('solves').put(solve);
+    tx.objectStore('solves').clear();
+    for (const solve of solves) tx.objectStore('solves').put(solve);
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
   });
@@ -274,6 +311,16 @@ try {
     const below = (await see(selector)).getBoundingClientRect().bottom + gap - window.innerHeight;
     if (below > 0) window.scrollBy({ top: below, behavior: 'instant' });
   };
+  const space = (type, at = performance.now()) => {
+    const event = new KeyboardEvent(type, { code: 'Space', key: ' ', bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'timeStamp', { value: at });
+    document.body.dispatchEvent(event);
+    return at;
+  };
+  const date = () => {
+    const Clock = Date;
+    window.Date = class extends Clock { constructor(...given) { super(...(given.length ? given : [${JSON.stringify(newest.recordedAt)}])); } };
+  };
   // Where the window's end cuts through a line of words: scrolled a little, within the room free under the header.
   const lines = () => {
     const words = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
@@ -286,15 +333,17 @@ try {
     return found;
   };
   const tidy = () => {
-    if (window.scrollY > 0) return;
+    // The top page has no header, and stays as it opens.
+    const header = document.querySelector('[data-ui="AppHeader"]');
+    if (window.scrollY > 0 || !header) return;
     const all = lines();
-    const free = Math.min(...all.map((line) => line.top)) - document.querySelector('[data-ui="AppHeader"]').getBoundingClientRect().bottom - 10;
+    const free = Math.min(...all.map((line) => line.top)) - header.getBoundingClientRect().bottom - 10;
     const cut = (by) => all.some((line) => line.top - by < window.innerHeight && line.bottom - by > window.innerHeight - 6);
     for (let by = 0; by <= free; by++) if (!cut(by)) { window.scrollTo({ top: by, behavior: 'instant' }); return; }
   };
   await see('main');
   await sleep(2500);
-  if (shot.act) await shot.act({ device, sleep, see, press, end });
+  if (shot.act) await shot.act({ device, sleep, see, press, end, space, date });
   tidy();
   // The cubes drawn, what arrives arrived, the scroll bar gone.
   await sleep(3000);
@@ -420,7 +469,7 @@ async function open(sim: Sim, page: string, shot: string) {
     try { simctl('terminate', sim.id, APP_ID); } catch { /* Not running. */ }
     try { simctl('spawn', sim.id, 'defaults', 'delete', prefs, 'CapacitorStorage.store-shots-ready'); } catch { /* None yet. */ }
     simctl('launch', sim.id, APP_ID, '-CapacitorStorage.cfop:last-screen:v1', page, '-CapacitorStorage.store-shots', shot);
-    for (const until = Date.now() + 30_000; Date.now() < until;) {
+    for (const until = Date.now() + 45_000; Date.now() < until;) {
       await pause(500);
       const said = ready();
       if (said === shot) return;
@@ -482,7 +531,12 @@ for (const device of DEVICES.filter((d) => d.folder === (option('--device') ?? d
   for (const [nth, locale] of locales.entries()) {
     const from = Date.now();
     await speak(sim, locale);
-    await open(sim, '/store-shots', `${locale}/${device.folder}/seed`);
+    let records: Records | null = null;
+    const fill = async (wanted: Records) => {
+      if (records !== wanted) await open(sim, '/store-shots', `${locale}/${device.folder}/${wanted}`);
+      records = wanted;
+    };
+    await fill(shots[0].records ?? 'cube');
     console.log(`${device.folder} ${locale}: language and records in ${Math.round((Date.now() - from) / 1000)} s`);
     // Only now: just booted, the simulator is too busy to follow its hinge.
     if (device.open && nth === 0) await unfold(sim);
@@ -491,6 +545,7 @@ for (const device of DEVICES.filter((d) => d.folder === (option('--device') ?? d
     for (const shot of shots) {
       const file = join(folder, `${shot.name}.png`);
       const from = Date.now();
+      await fill(shot.records ?? 'cube');
       await open(sim, shot.path, `${locale}/${device.folder}/${shot.name}`);
       await take(sim, file);
       console.log(`${file} (${(statSync(file).size / 1000).toFixed(0)} KB, ${Math.round((Date.now() - from) / 1000)} s)`);

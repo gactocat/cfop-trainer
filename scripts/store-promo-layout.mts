@@ -17,14 +17,19 @@ const FONTS = resolve(process.env.STORE_PROMO_FONTS ?? join(ROOT, 'node_modules/
 /** The listing's languages, by their folders in docs/app-store/metadata, English (the primary one) first. */
 export const LOCALES = ['en-US', 'ja', 'de-DE', 'es-MX', 'fr-FR', 'vi', 'th', 'zh-Hans', 'zh-Hant'] as const;
 
-/** The images in the store's order (a search shows the first three): the words' key, and the screenshot under them. */
+/**
+ * The images in the store's order: the words' key, and the screenshot under
+ * them, whose own number says nothing of the place. A search shows the first
+ * three, and many people have no smart cube, so those say what the app is for
+ * without one.
+ */
 export const IMAGES = [
-  { key: 'smart-cube', shot: '01-result' },
-  { key: 'stages', shot: '02-stages' },
-  { key: 'stats', shot: '03-stats' },
+  { key: 'method', shot: '07-home' },
   { key: 'algorithms', shot: '04-case' },
-  { key: 'random', shot: '06-practice' },
-  { key: 'cases', shot: '05-list' },
+  { key: 'random', shot: '05-list' },
+  { key: 'timing', shot: '08-timing' },
+  { key: 'smart-cube', shot: '02-stages' },
+  { key: 'stats', shot: '03-stats' },
 ] as const;
 /** An image's file, 01.png to 06.png. */
 export const fileName = (index: number) => `${String(index + 1).padStart(2, '0')}.png`;
@@ -86,7 +91,8 @@ interface Backdrop {
 /**
  * The colours' centres are on the images' edges, half in one image and half
  * in the next, so side by side in the store the six are one picture. The
- * first image has the share image's colours in the share image's corners.
+ * first image has the share image's colours in the share image's corners. A
+ * colour belongs to a place, so an image that moves is drawn again.
  * Behind the words no orange or yellow, which are brown and olive so dark.
  */
 const UPPER: Glow[] = ['blue', 'red', 'green', 'blue', 'red', 'green', 'blue'];
@@ -255,7 +261,9 @@ export async function openSheet(browser: Browser, locale: string, look: Look): P
         const range = document.createRange();
         range.selectNodeContents(e);
         const { left, right, top, bottom } = range.getBoundingClientRect();
-        return { text: e.textContent!, left, right, top, bottom, rows: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size };
+        // The empty half of a stop, which hangs out of the line (.stop), is no part of its words.
+        const drawn = right + parseFloat(getComputedStyle(e).marginRight);
+        return { text: e.textContent!, left, right: drawn, top, bottom, rows: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size };
       });
       return { headline: lines('h1 span'), explain: lines('p span'), gap: box('.frame').top - box('.words').bottom, cut: box('.frame').bottom - window.innerHeight };
     }, [imageOf(device, index, headline, words, locale, look), shot && `data:image/png;base64,${shot.toString('base64')}`] as const);

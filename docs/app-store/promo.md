@@ -33,6 +33,12 @@ for the devices left, then `--keep-shots`.
   What stays English is in [i18n.md](../i18n.md).
 - Not in the words: the cube's trademark, the makers of smart cubes, ranks,
   prices, other platforms. CI runs `verify-store-images.mts --words`.
+- Order: `IMAGES` in `scripts/store-promo-layout.mts`, which also names the
+  screen each image shows, and the same in every `promo-text/<locale>.json`.
+  The first says what the app is for, and the first three, all a search shows,
+  need no smart cube, as many people have none. The colours at the
+  edges go by the place (`UPPER` and `LOWER`): after a change of order draw the
+  images again with `--keep-shots`, as renamed files may not meet.
 - Layout: `scripts/store-promo-layout.mts`. The app's screen is made smaller
   once, to the exact size, so its text stays sharp. Its width in the frame also
   says where the bottom edge cuts it. When the app's spacing changed and the
@@ -43,7 +49,7 @@ for the devices left, then `--keep-shots`.
   image's washes 2.5 times as strong, or `bright`, a light one with dark words.
   Each says how the frame's edge is drawn round a light and a dark screen. Give
   the check the same options; it measures the words' contrast.
-- The images are not in Git: they are 249 MB, and en-US and ja alone 57 MB.
+- The images are not in Git: they are 201 MB, and en-US and ja alone 44 MB.
 
 ## Fonts
 

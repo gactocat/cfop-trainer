@@ -95,7 +95,7 @@ if (!wordsOnly) {
     const [width, height, depth, type] = [head.readUInt32BE(16), head.readUInt32BE(20), head[24], head[25]];
     need(head.toString('latin1', 1, 4) === 'PNG' && width === d.width && height === d.height && depth === 8 && type === 2, `${file}: ${width} x ${height}, ${depth} bits, colour type ${type}`);
     // Where the bottom edge cuts the screen, no words: many sharp steps in a row of dots. The list's cubes may be cut.
-    if (IMAGES[i].key === 'cases') continue;
+    if (IMAGES[i].shot === '05-list') continue;
     const row = execFileSync('ffmpeg', ['-v', 'error', '-i', join(FOLDER, file), '-vf', `crop=${d.screen}:1:${(d.width - d.screen) / 2}:${d.height - 1},format=gray`, '-f', 'rawvideo', '-']);
     const steps = row.reduce((n, dot, x) => n + (x > 0 && Math.abs(dot - row[x - 1]) > 40 ? 1 : 0), 0);
     need(steps <= 8, `${file}: the bottom edge cuts a line of words (change the device's screen width in store-promo-layout.mts)`);

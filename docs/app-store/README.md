@@ -193,15 +193,19 @@ search shows the first three):
 
 | Image | Plain screenshot | Screen | Why |
 | --- | --- | --- | --- |
-| `01` | `01-result` | a solve timed by a smart cube: its time, a personal best, over the replay | new in 1.1, and what the app is for at a glance |
-| `02` | `02-stages` | the same solve where OLL begins, with the time, moves and pace of every stage | new in 1.1: the replay follows the stages, fewer moves are pointed out |
-| `03` | `03-stats` | Stats: the personal best and the practice by day, on iPad the charts too | new in 1.1, and among the three a search shows |
-| `04` | `04-case` | T Perm, its algorithm stopped halfway on the 3D cube | the algorithms, and the 3D cube's new look |
-| `05` | `06-practice` | PLL Random, a case set up, with Connect for a smart cube | random practice is one of the main uses, and needs no smart cube |
-| `06` | `05-list` | the PLL list, with labels and best times | labels are new in 1.1 |
+| `01` | `07-home` | the top page: the algorithm lists, the timers, the settings | says first what the app is for, practising the CFOP method |
+| `02` | `04-case` | T Perm, its algorithm stopped halfway on the 3D cube | the algorithms, and the 3D cube's new look |
+| `03` | `05-list` | the PLL list, with labels, best times and Random | random practice of the cases chosen there; labels are new in 1.1 |
+| `04` | `08-timing` | Full Solve just after the timer was stopped by hand: scramble, time, ao5 and ao12, inspection | timing as in competitions, without a smart cube |
+| `05` | `02-stages` | a solve timed by a smart cube where OLL begins, with the time, moves and pace of every stage | new in 1.1: the replay follows the stages, fewer moves are pointed out |
+| `06` | `03-stats` | Stats: the personal best and the practice by day, on iPad the charts too | new in 1.1 |
+
+The first three, which a search shows, need no smart cube: many people have
+none. The plain screenshots `01-result` and `06-practice` are in no promotional
+image; they stay among those in Git.
 
 No smart cube can be connected in the simulator, so the cubes 1.1 adds are
-not shown by name: the first two images are of a solve one timed.
+not shown by name: image `05` is of a solve one timed.
 
 To make all of them again (after a change to the look, or for a new version),
 on a Mac with Xcode, `ffmpeg` and `axe`, with the settings of `.env.local` a

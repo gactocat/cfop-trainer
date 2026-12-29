@@ -1,15 +1,7 @@
 {
-  "smart-cube": {
-    "headline": ["Zeiten stoppen", "mit Smart Cube"],
-    "explain": ["Verbinden und einfach drehen. Timer und", "Analyse starten mit deinem ersten Zug."]
-  },
-  "stages": {
-    "headline": ["Sieh, wo deine", "Zeit bleibt"],
-    "explain": ["Mit Smart Cube: jeder Abschnitt von Cross", "bis PLL, und der Solve noch einmal in 3D."]
-  },
-  "stats": {
-    "headline": ["Dein Fortschritt", "in Zahlen"],
-    "explain": ["Rekorde, Durchschnitte und Aktivität", "Tag für Tag, alles auf einer Seite."]
+  "method": {
+    "headline": ["Spezialisiert auf", "CFOP-Training"],
+    "explain": ["Algorithmen üben und Solves stoppen:", "eine Trainings-App für Speedcubing."]
   },
   "algorithms": {
     "headline": ["Algorithmen", "in 3D lernen"],
@@ -19,8 +11,16 @@
     "headline": ["Fälle zufällig", "trainieren"],
     "explain": ["Wähl deine Fälle und trainiere das", "Erkennen. Auch ohne Smart Cube."]
   },
-  "cases": {
-    "headline": ["Jeder Fall", "in deinem Tempo"],
-    "explain": ["Mit Labels wie „Lerne ich“ und „Kann ich“,", "dazu Best und ao5 für jeden Fall."]
+  "timing": {
+    "headline": ["Zeit stoppen wie", "im Wettbewerb"],
+    "explain": ["Mit Scramble und 15 Sekunden Inspektion.", "ao5 und ao12 berechnet die App für dich."]
+  },
+  "smart-cube": {
+    "headline": ["Abschnittsanalyse", "mit Smart Cube"],
+    "explain": ["Sieh sofort, wo du langsam bist. Zeit und", "Züge automatisch erfasst, Cross bis PLL."]
+  },
+  "stats": {
+    "headline": ["Dein Fortschritt", "in Zahlen"],
+    "explain": ["Rekorde, Durchschnitte und Aktivität", "Tag für Tag, alles auf einer Seite."]
   }
 }

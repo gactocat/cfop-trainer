@@ -1,15 +1,7 @@
 {
-  "smart-cube": {
-    "headline": ["Time solves with", "your smart cube"],
-    "explain": ["Connect it and just turn. Timing and", "analysis start with your first move."]
-  },
-  "stages": {
-    "headline": ["See where", "your time goes"],
-    "explain": ["With a smart cube, every solve is split", "from Cross to PLL, with a 3D replay."]
-  },
-  "stats": {
-    "headline": ["See your progress", "in numbers"],
-    "explain": ["Personal bests, averages and daily", "practice, all on one page."]
+  "method": {
+    "headline": ["Built to practice", "the CFOP method"],
+    "explain": ["Drill algorithms and time your solves.", "A practice app for speedcubing."]
   },
   "algorithms": {
     "headline": ["Learn algorithms", "in 3D"],
@@ -19,8 +11,16 @@
     "headline": ["Drill cases", "at random"],
     "explain": ["Pick the cases you want and train your", "recognition. No smart cube needed."]
   },
-  "cases": {
-    "headline": ["Every case,", "at your pace"],
-    "explain": ["Label cases Learning or Learned, and", "keep a Best and an ao5 for each."]
+  "timing": {
+    "headline": ["Time solves like", "in competition"],
+    "explain": ["With scrambles and 15-second inspection.", "ao5 and ao12 are calculated for you."]
+  },
+  "smart-cube": {
+    "headline": ["Analyze by stage", "with a smart cube"],
+    "explain": ["See at a glance where you are slow.", "Times and moves recorded, Cross to PLL."]
+  },
+  "stats": {
+    "headline": ["See your progress", "in numbers"],
+    "explain": ["Personal bests, averages and daily", "practice, all on one page."]
   }
 }
