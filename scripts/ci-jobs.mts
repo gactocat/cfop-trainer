@@ -233,7 +233,6 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
         build: 'deployed',
         checks: [
           'verify-solves-reach-account.mts <site>',
-          'verify-share-link-browser.mts <site>',
           'verify-hold-timer-browser.mts <site>',
           'verify-sample-data-browser.mts <site>',
           'verify-offline-account.mts <site>',
@@ -243,11 +242,12 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
     ],
   },
 
-  // The device's own copies, and words in the iOS app's web files.
+  // The device's own copies, and words in the iOS app's web files. And the short
+  // link of a solve, as this job has the build for it and the time.
   offline: {
     browsers: true,
     parts: [
-      { build: 'deployed', checks: ['verify-account-start-browser.mts <site>', 'verify-offline-pages.mts <site>'] },
+      { build: 'deployed', checks: ['verify-account-start-browser.mts <site>', 'verify-offline-pages.mts <site>', 'verify-share-link-browser.mts <site>'] },
       { build: 'app', checks: ['verify-native-intros.mts out'] },
     ],
   },
