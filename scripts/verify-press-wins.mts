@@ -242,6 +242,8 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
       else await page.mouse.click(3, 840);
       await page.evaluate(() => { document.querySelector('main [data-ui]')!.setAttribute('data-marked', ''); });
       held.account.open();
+      // Its URL follows once the account's settings are read; then the page has the time to be put in anew.
+      await page.waitForURL(`${BASE}${to}`);
       await page.waitForTimeout(1200);
       assert.equal(await page.locator('main [data-marked]').count(), 1, `${from}: the page pressed on was put in anew`);
       if (from === '/solve/cfop') assert.equal(await tip.getAttribute('aria-expanded'), 'true', 'the (i) opened is closed again');

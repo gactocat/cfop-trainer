@@ -11,6 +11,7 @@
 // in the browser's requests; nothing reaches a real Supabase.
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
+import { live } from './browser-state.mts';
 
 const BASE = (process.argv[2] ?? 'http://localhost:3100').replace(/\/$/, '');
 const ONLY = process.argv[3];
@@ -113,6 +114,7 @@ async function until(name: string, test: () => boolean | Promise<boolean>, ms = 
 }
 /** Signs in with the form of the account dialog, on the top page. */
 async function signIn(page: Page, who = NEW) {
+  await live(page, '[data-ui="DialogRow"]');
   await page.locator('[data-ui="DialogRow"]').last().click();
   await page.locator('#account-email').fill(who.user.email);
   await page.locator('#account-password').fill('password-1');

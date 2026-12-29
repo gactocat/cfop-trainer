@@ -39,7 +39,7 @@ import { LOCALES, type Locale } from '@/i18n/locales';
 import { MESSAGES } from '@/i18n/messages';
 import { localePath } from '@/lib/locale-path';
 import { OFFLINE_PATHS } from '@/lib/offline-paths';
-import { expectWorkingBrowser } from './browser-state.mts';
+import { expectWorkingBrowser, live } from './browser-state.mts';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const only = process.argv.slice(3);
@@ -318,6 +318,7 @@ async function works(page: Page, app: Site, path: string, locale: Locale, solves
     if (!solves) return;
     // Its labels: one with a case is still what it shows after a load, one without gives way to every case, and every case comes back.
     const choose = async (label: string) => {
+      await live(page, '[data-ui="ShowLabelMenu.button"]');
       await page.locator('[data-ui="ShowLabelMenu.button"]').click();
       await page.locator(`[data-ui="ShowLabelMenu"] [data-label="${label}"]`).click();
     };
