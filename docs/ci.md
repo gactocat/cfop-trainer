@@ -1,7 +1,7 @@
 # CI
 
 `.github/workflows/ci.yml` runs on every push to main and every pull request.
-A newer push cancels the run before it. The checks are divided among eight jobs
+A newer push cancels the run before it. The checks are divided among nine jobs
 that run side by side, so that a run takes as long as the longest job and not
 as all the checks together. All of them have to pass: one that fails makes the
 run red, and the others go on to their end.
@@ -18,8 +18,9 @@ run red, and the others go on to their end.
 Write `scripts/verify-<name>.mts` and add its line to a job in
 `scripts/ci-jobs.mts`. Until it is there `verify-ci-jobs.mts` fails.
 
-- It opens no browser and needs no build (it reads the sources or tests pure
-  code): `static`.
+- It opens no browser and needs no build: `static` when it reads the sources or
+  takes a few seconds, `solves` when it is about solving, a solve or the smart
+  cube, or computes for long.
 - It needs the app in a browser: a job that has the build it needs (`site`, the
   website without accounts, if any will do) and is among the shortest now (see
   below). `<site>` stands for the build's URL.
@@ -27,7 +28,7 @@ Write `scripts/verify-<name>.mts` and add its line to a job in
   part with the build `app`.
 - It needs a build of its own kind: add it to `BUILDS`. Each build costs its job
   about 35 s.
-- It cannot run in CI: `BY_HAND`, with the reason.
+- It cannot run in CI: `BY_HAND`, with the reason. "Slow" is none.
 
 A script that is to run twice, each time given something else, is named in
 `TWICE` and has a line for each. One that looks at the website and at the app,
@@ -61,9 +62,9 @@ for example, has `verify-<name>.mts <site>` in a job with the build `site` and
   may take 18 where they are fetched and then fails with words that say it is not
   the app. `timeout-minutes` in `ci.yml` only lies above both.
 - No retries, `continue-on-error` or conditions in the workflow.
-- Eight jobs, not more: GitHub runs 20 jobs at once for a free account, over all
-  its repositories, and a push that cancels a run can have two runs' jobs for a
-  moment.
+- Nine jobs, not more: GitHub runs 20 jobs at once for a free account, over all
+  its repositories, and a push that cancels a run can have two runs' jobs, 18, for
+  a moment.
 
 ## Dividing again
 

@@ -42,7 +42,7 @@ export const BUILDS = {
 export type Part = { build?: keyof typeof BUILDS; checks: string[] };
 
 export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
-  // What needs no browser. A check of the sources or of pure code goes here.
+  // What needs no browser. A check of the sources or of quick pure code goes here.
   static: {
     browsers: false,
     parts: [
@@ -96,6 +96,39 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-text-sizes.mts',
           'verify-shapes.mts',
           'verify-spacing.mts',
+          'verify-dev-notes.mts',
+          'verify-dev-note-replies.mts',
+          'verify-dev-reset.mts',
+          'verify-oll.mts',
+          'verify-last-layer-setup.mts',
+        ],
+      },
+    ],
+  },
+
+  // No browser either: the solvers, how a solve is read and shared, and the
+  // smart cube. They compute for long, and some wait out a connection's real
+  // time limits, so they have a machine to themselves.
+  solves: {
+    browsers: false,
+    parts: [
+      {
+        checks: [
+          'verify-cfop-solver.mts',
+          'verify-optimal-cross.mts',
+          'verify-optimal-f2l.mts',
+          'verify-optimal-ll.mts',
+          'verify-f2l-slot.mts',
+          'verify-two-layer-method.mts',
+          'verify-solve-modes.mts',
+          'verify-solve-link.mts',
+          'verify-practice-link.mts',
+          'verify-replay-home.mts',
+          'verify-smart-cube.mts',
+          'verify-smart-cube-protocols.mts',
+          'verify-gan-gen4.mts',
+          'verify-smart-cube-mac.mts',
+          'verify-smart-cube-link.mts',
         ],
       },
     ],
@@ -235,27 +268,7 @@ export const BY_HAND: Record<string, string[]> = {
     'verify-shown-time-browser.mts',
     'verify-solve-evaluation-browser.mts',
   ],
-  'never put into CI; run after a change to what it checks': [
-    'verify-cfop-solver.mts',
-    'verify-dev-note-replies.mts',
-    'verify-dev-notes.mts',
-    'verify-dev-reset.mts',
-    'verify-f2l-slot.mts',
-    'verify-gan-gen4.mts',
-    'verify-last-layer-setup.mts',
-    'verify-oll.mts',
-    'verify-optimal-cross.mts',
-    'verify-optimal-f2l.mts',
-    'verify-optimal-ll.mts',
-    'verify-practice-link.mts',
-    'verify-practice-setup.mts',
-    'verify-replay-home.mts',
-    'verify-smart-cube-link.mts',
-    'verify-smart-cube-mac.mts',
-    'verify-smart-cube-protocols.mts',
-    'verify-smart-cube.mts',
-    'verify-solve-link.mts',
-    'verify-solve-modes.mts',
-    'verify-two-layer-method.mts',
-  ],
+  // It fails about one run in four, and rightly: a PLL has few short setups, and
+  // practice-setup.ts keeps the shortest of four random ones, often the same.
+  "until random practice no longer gives a case the same setup twice running; then into 'solves'": ['verify-practice-setup.mts'],
 };
