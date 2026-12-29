@@ -9,8 +9,13 @@
 // shows in the first frame the header does, in its final kind and place,
 // so it never comes late, goes, or jumps. A random practice dealing from a
 // label has the logo it has with every case, in every language.
+// In Chromium and WebKit, the logo goes from one kind to the other and back as
+// the row's room changes, and the title's words change in the very turn in
+// which the logo's observer is told of a size, and the page reports no error:
+// it did each time ("ResizeObserver loop completed with undelivered
+// notifications"), as what the observer watched was drawn anew in its turn.
 import assert from 'node:assert/strict';
-import { chromium, type Page } from 'playwright';
+import { chromium, webkit, type Page } from 'playwright';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 /** A page and the page that links to it. */
@@ -178,4 +183,61 @@ try {
 } finally {
   await browser.close();
 }
-console.log(`header logo: ${checked} moves checked`);
+
+for (const engine of [chromium, webkit]) {
+  const browser = await engine.launch();
+  const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
+  // Heard in the page: Playwright tells of this one in WebKit alone.
+  await page.addInitScript(() => {
+    const told: string[] = [];
+    Object.assign(window, { __errors: told });
+    addEventListener('error', ({ message }) => { if (message) told.push(message); });
+    // What comes to be drawn in the observers' own turn, once they were told.
+    window.ResizeObserver = class extends ResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        super((entries, observer) => {
+          callback(entries, observer);
+          const w = window as unknown as { __inTurn?: () => void };
+          const draw = w.__inTurn;
+          delete w.__inTurn;
+          if (draw) void Promise.resolve().then(draw);
+        });
+      }
+    };
+  });
+  const quiet = async (how: string) => {
+    // Two frames on, the notice of what was changed has come.
+    await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done))); }));
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { __errors: string[] }).__errors), [], `${engine.name()}, ${how}: the page reports an error`);
+    checked++;
+  };
+  await page.goto(`${BASE}/pll`, { waitUntil: 'networkidle' });
+  const becomes = (kind: string, how: string) => page.waitForSelector(`[data-ui="AppHeader.logo"][data-logo="${kind}"]`, { timeout: 5000 }).catch(() => { assert.fail(`${engine.name()}, ${how}: the logo is not ${kind}`); });
+  await becomes('full', 'opened');
+  const title = (width: string) => page.evaluate((width) => { document.querySelector<HTMLElement>('[data-ui="HeaderTitle"]')!.style.minWidth = width; }, width);
+  for (let time = 0; time < 5; time++) {
+    for (const [kind, how, change] of [
+      ['icon', 'a long title', () => title('380px')],
+      ['full', 'a short title', () => title('')],
+      ['icon', 'a narrow window', () => page.setViewportSize({ width: 420, height: 800 })],
+      ['full', 'a wide window', () => page.setViewportSize({ width: 1000, height: 800 })],
+    ] as const) {
+      await change();
+      await becomes(kind, how);
+      await quiet(how);
+    }
+    // The title's words come in the turn in which the logo's own width is told, as its font comes.
+    for (const words of ['A title of some length', 'PLL']) {
+      await page.evaluate((words) => {
+        const w = window as unknown as { __inTurn?: () => void };
+        w.__inTurn = () => { document.querySelector('[data-ui="HeaderTitle"] > span')!.firstChild!.nodeValue = words; };
+        const measured = document.querySelector<HTMLElement>('[data-ui="AppHeader"] span.invisible')!;
+        measured.style.width = measured.style.width ? '' : `${measured.offsetWidth - 7}px`;
+      }, words);
+      await page.waitForFunction((words) => document.querySelector('[data-ui="HeaderTitle"] > span')!.textContent === words, words, { timeout: 5000 });
+      await quiet('a title drawn as the logo is measured');
+    }
+  }
+  await browser.close();
+}
+console.log(`header logo: ${checked} moves and changes checked`);

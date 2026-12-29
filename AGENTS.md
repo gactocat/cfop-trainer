@@ -70,7 +70,8 @@ drawn, opened directly and from the top page),
 deleted, a label's cases chosen there, and undone, in Chromium and WebKit),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
 frame by frame, the same after a link, back and forward as on a load, and on
-the random practices with a label chosen, in every language), and
+the random practices with a label chosen, in every language, and no error of the
+page as its place or the title changes, in Chromium and WebKit), and
 `verify-translated-page.mts` (the main screens used while the browser's
 translation swaps the text for `<font>`, as Chrome's does),
 `verify-sw-rsc.mts` (the service worker leaves RSC requests to the network),

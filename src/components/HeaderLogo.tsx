@@ -102,21 +102,18 @@ function Logo() {
   useLayoutEffect(() => {
     const row = fullRef.current?.parentElement;
     if (!row) return;
-    const measure = () => {
+    const placed = (): { shown: Shown; offset: number } => {
       const box = row.getBoundingClientRect();
       const middle = box.left + box.width / 2;
       const room = roomAround(row, middle);
       const full = fullRef.current?.offsetWidth ?? Infinity;
       const fullAt = placeAt(full, FULL_GAP, 0, middle, room);
       const iconAt = placeAt(TAP, ICON_GAP, ICON_SHIFT, middle, room);
-      setPlace(fullAt !== null ? { shown: 'full', offset: 0 } : iconAt !== null ? { shown: 'icon', offset: iconAt } : { shown: 'none', offset: 0 });
+      return fullAt !== null ? { shown: 'full', offset: 0 } : iconAt !== null ? { shown: 'icon', offset: iconAt } : { shown: 'none', offset: 0 };
     };
-    // Observers' changes are drawn at once, so the logo never shows a frame
-    // placed for the row as it was (the page's icons arrive after the logo);
-    // during a move between pages, once its view transition is drawn, which
-    // a render before that would drop (lib/page-motion.ts).
-    const remeasure = () => afterTransitionStart(() => flushSync(measure));
-    const sizes = new ResizeObserver(remeasure);
+    // Placed before the first paint, as on a reload.
+    let last = placed();
+    setPlace(last);
     const watch = () => {
       sizes.disconnect();
       sizes.observe(row);
@@ -125,13 +122,35 @@ function Logo() {
       for (const part of row.querySelector(`#${HEADER_ACTIONS_ID}`)?.children ?? []) sizes.observe(part);
       if (fullRef.current) sizes.observe(fullRef.current);
     };
+    // Until the next frame, which tells every size anew. What changes its size
+    // in the observer's own turn cannot be told of in it, and the browser
+    // reports that as an error of the page ("ResizeObserver loop"): so nothing
+    // is watched for the rest of a turn in which something was drawn, by this
+    // or by others (a title whose words come just then).
+    let next = 0;
+    const pause = () => {
+      sizes.disconnect();
+      cancelAnimationFrame(next);
+      next = requestAnimationFrame(watch);
+    };
+    // Observers' changes are drawn at once, so the logo never shows a frame
+    // placed for the row as it was (the page's icons arrive after the logo);
+    // during a move between pages, once its view transition is drawn, which
+    // a render before that would drop (lib/page-motion.ts). Nothing is drawn
+    // where the logo stays as it is: React would draw with it whatever waits.
+    const remeasure = () => afterTransitionStart(() => {
+      const place = placed();
+      if (place.shown === last.shown && place.offset === last.offset) return;
+      last = place;
+      pause();
+      flushSync(() => setPlace(place));
+    });
+    const sizes = new ResizeObserver(remeasure);
     // The page's icons come and go through a portal; the title changes with the page.
-    const changes = new MutationObserver(() => { watch(); remeasure(); });
+    const changes = new MutationObserver(() => { pause(); remeasure(); });
     changes.observe(row, { childList: true, subtree: true, characterData: true });
     watch();
-    // Placed before the first paint, as on a reload.
-    measure();
-    return () => { sizes.disconnect(); changes.disconnect(); };
+    return () => { cancelAnimationFrame(next); sizes.disconnect(); changes.disconnect(); };
   }, []);
 
   const label = t('nav.home');
