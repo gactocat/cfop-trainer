@@ -14,6 +14,7 @@
 // reaches a real Supabase.
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
+import { MOUSE, scrambleComes, timeSolve } from './timer-keys.mts';
 
 const BASE = (process.argv[2] ?? 'http://localhost:3100').replace(/\/$/, '');
 const SUPABASE = 'http://127.0.0.1:54321';
@@ -150,23 +151,9 @@ type Device = Awaited<ReturnType<typeof device>>;
 /** A solve timed by hand. By pointer: Space waits for the account to be writable. */
 async function solve(d: Device, mode = 'cfop', opened = async () => {}) {
   const page = await d.visit(`/solve/${mode}`);
-  await page.waitForFunction(() => /[RUFLDB]['2]? [RUFLDB]['2]? [RUFLDB]/.test(document.querySelector('main')?.textContent ?? ''));
+  await scrambleComes(page);
   await opened();
-  await time(page);
-}
-async function time(page: Page) {
-  // A tap starts the inspection where there is one, then a hold and a press; again when a busy machine missed one.
-  await page.mouse.click(550, 600);
-  for (let tries = 1; ; tries++) {
-    await page.waitForTimeout(400);
-    await page.mouse.down();
-    await page.waitForTimeout(900);
-    await page.mouse.up();
-    await page.waitForTimeout(400);
-    if (await page.locator(RESULT).count() === 0) await page.mouse.click(550, 600);
-    try { return await page.locator(RESULT).waitFor({ timeout: 2500 }); }
-    catch (error) { if (tries === 4) throw error; }
-  }
+  await timeSolve(page, MOUSE);
 }
 /** Offline with the app's own code still at hand, as the service worker or the iOS app has it; some of it loads late. */
 async function goOffline(d: Device) {
@@ -384,7 +371,7 @@ const cases: Record<string, (d: Device) => Promise<void>> = {
     await solve(d);
     await d.visit('/icon.svg');
     Object.assign(d.answers, { account: 'yes', save: 'yes' });
-    await time(other);
+    await timeSolve(other, MOUSE);
     await until('both reach the account', () => d.solvesOf(ANN).length === 2);
   },
   async 'case practice with a smart cube, opened straight'(d) {
