@@ -125,7 +125,9 @@ no file lost as the worker's memory is tidied up; what is fetched for it, and wh
 `accounts` job also runs `verify-catalog-browser.mts` (the component catalog: who
 gets it, every variant drawn and pressed with nothing saved, a note's
 names, and the session table's numbers apart on a narrow phone, in Chromium and
-WebKit) and `verify-press-wins.mts` (a link pressed before the account's data, or
+WebKit), `verify-dev-note-picture.mts` (a developer note's picture shows the part
+chosen, and the outline stays on it, as the keyboard comes and goes, in Chromium
+and WebKit) and `verify-press-wins.mts` (a link pressed before the account's data, or
 whatever else the site moves for by itself, has come: its page opens, in Chromium
 and WebKit).
 The `sign-in` job runs `verify-google-sign-in.mts` (Google's return to

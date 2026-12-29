@@ -6,8 +6,9 @@ import { useLocale } from '@/hooks/useLocale';
 import { useT } from '@/hooks/useT';
 import { COMMENT_MAX, saveDevNote, type NewDevNote } from '@/lib/dev-mode/dev-notes';
 import { collectNoteContext, type NoteContext } from '@/lib/dev-mode/diagnostics';
-import { areaTarget, catalogOf, DEV_LAYER_ATTRIBUTE, elementTarget, partAt, partName, type NoteTarget, type Rect } from '@/lib/dev-mode/note-target';
+import { areaTarget, catalogOf, DEV_LAYER_ATTRIBUTE, elementTarget, holderOf, partAt, partName, type NoteTarget, type Rect } from '@/lib/dev-mode/note-target';
 import { aroundPart, captureArea } from '@/lib/dev-mode/note-screenshot';
+import { holdPage } from '@/lib/dev-mode/hold-page';
 import { isNativeApp } from '@/lib/native';
 import { getTimerFocus, getTimerFocusServerSnapshot, subscribeTimerFocus } from '@/lib/timer-focus';
 import { buttonClass, CARD, ERROR_TEXT, Icon, iconButtonClass, TEXTAREA } from './ui';
@@ -22,13 +23,19 @@ import { buttonClass, CARD, ERROR_TEXT, Icon, iconButtonClass, TEXTAREA } from '
 
 const DRAG_PX = 6;
 const MIN_AREA = 8;
-const BOX_HEIGHT = 150;
+const BOX_HEIGHT = 160;
 const GAP = 8;
+/** The outline's name, above it. */
+const NAME_HEIGHT = 20;
 const EDGE = 12;
 
 interface Draft {
   id: string;
   target: NoteTarget;
+  /** The part, or what holds the area, and where it was then: the outline goes where it goes. */
+  anchor: { element: Element; x: number; y: number };
+  /** The comment's box, placed once: the keyboard changes the window's height. */
+  place: CSSProperties;
   page: string;
   viewport: NewDevNote['viewport'];
   theme: NewDevNote['theme'];
@@ -73,13 +80,14 @@ function rectBetween(a: { x: number; y: number }, b: { x: number; y: number }): 
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) };
 }
 
-/** Where the comment box goes: under the part, else above it, else low in the window. */
+/** Where the comment box goes: under the part, else above it, else low in the window. From the top, which the keyboard does not move. */
 function boxPlace(rect: Rect): CSSProperties {
   const width = Math.min(320, window.innerWidth - EDGE * 2);
   const left = Math.min(Math.max(rect.x, EDGE), window.innerWidth - width - EDGE);
   if (rect.y + rect.height + GAP + BOX_HEIGHT <= window.innerHeight - EDGE) return { left, width, top: rect.y + rect.height + GAP };
-  if (rect.y - GAP - BOX_HEIGHT >= EDGE) return { left, width, bottom: window.innerHeight - rect.y + GAP };
-  return { left, width, bottom: EDGE };
+  const over = rect.y - NAME_HEIGHT - GAP;
+  const bottom = over - BOX_HEIGHT >= EDGE ? over : window.innerHeight - EDGE;
+  return { left, width, top: bottom, transform: 'translateY(-100%)' };
 }
 
 function Frame({ rect, name, dashed = false }: { rect: Rect; name?: string; dashed?: boolean }) {
@@ -112,6 +120,8 @@ export default function DevNoteLayer() {
   const dragRef = useRef<Rect | null>(null);
   const frame = useRef(0);
   const overlay = useRef<HTMLDivElement>(null);
+  const outline = useRef<HTMLDivElement>(null);
+  const held = useRef<ReturnType<typeof holdPage> | null>(null);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const stop = () => {
@@ -123,6 +133,8 @@ export default function DevNoteLayer() {
     setFailed(false);
     press.current = null;
     dragRef.current = null;
+    held.current?.letGo();
+    held.current = null;
   };
 
   // Esc ends the choosing before the page or a dialog sees it.
@@ -149,9 +161,27 @@ export default function DevNoteLayer() {
     return () => element.removeEventListener('wheel', onWheel);
   }, [choosing, host]);
 
+  // The keyboard can move the page under the outline: it stays on its part.
+  useEffect(() => {
+    if (!draft) return;
+    const { element, x, y } = draft.anchor;
+    let next = 0;
+    const follow = () => {
+      next = requestAnimationFrame(follow);
+      if (!overlay.current || !outline.current || !element.isConnected) return;
+      const layer = overlay.current.getBoundingClientRect();
+      const now = element.getBoundingClientRect();
+      const moved = `${now.x - layer.x - x}px ${now.y - layer.y - y}px`;
+      if (outline.current.style.translate !== moved) outline.current.style.translate = moved;
+    };
+    follow();
+    return () => cancelAnimationFrame(next);
+  }, [draft]);
+
   useEffect(() => () => {
     cancelAnimationFrame(frame.current);
     clearTimeout(savedTimer.current);
+    held.current?.letGo();
   }, []);
 
   const light = (x: number, y: number) => {
@@ -161,12 +191,16 @@ export default function DevNoteLayer() {
     setLit({ rect: { x: left, y: top, width, height }, name: nameOf(element) });
   };
 
-  const choose = (target: NoteTarget, area: Rect, mark: Rect | null) => {
+  const choose = (target: NoteTarget, element: Element, area: Rect, mark: Rect | null) => {
+    held.current ??= holdPage();
+    const { x, y } = element.getBoundingClientRect();
     setLit(null);
     setFailed(false);
     setDraft({
       id: crypto.randomUUID(),
       target,
+      anchor: { element, x, y },
+      place: boxPlace(target.rect),
       page: `${window.location.pathname}${window.location.search}`,
       viewport: { width: window.innerWidth, height: window.innerHeight, devicePixelRatio: window.devicePixelRatio || 1 },
       theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
@@ -207,13 +241,13 @@ export default function DevNoteLayer() {
     dragRef.current = null;
     setDrag(null);
     if (area) {
-      if (area.width >= MIN_AREA && area.height >= MIN_AREA) choose(areaTarget(area), area, null);
+      if (area.width >= MIN_AREA && area.height >= MIN_AREA) choose(areaTarget(area), holderOf(area), area, null);
       return;
     }
     const element = partAt(event.clientX, event.clientY);
     if (!element) return;
     const target = elementTarget(element);
-    choose(target, aroundPart(target.rect), target.rect);
+    choose(target, element, aroundPart(target.rect), target.rect);
   };
 
   const onPointerCancel = () => {
@@ -256,11 +290,15 @@ export default function DevNoteLayer() {
       {choosing && (
         <div ref={overlay} data-app-overlay className="fixed inset-0 z-[60] cursor-crosshair touch-none select-none"
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}>
-          {shown && <Frame rect={shown.rect} name={shown.name} dashed={draft?.target.kind === 'area'} />}
+          {shown && (
+            <div key={draft?.id} ref={outline} className="pointer-events-none absolute inset-0">
+              <Frame rect={shown.rect} name={shown.name} dashed={draft?.target.kind === 'area'} />
+            </div>
+          )}
           {drag && <Frame rect={drag} dashed />}
           {draft && (
             <form aria-label={t('devMode.note')} onSubmit={save} onPointerDown={(event) => event.stopPropagation()}
-              className={`${CARD} fixed cursor-auto p-surface text-body shadow-xl select-text`} style={boxPlace(draft.target.rect)}>
+              className={`${CARD} fixed cursor-auto p-surface text-body shadow-xl select-text`} style={draft.place}>
               <textarea autoFocus rows={3} value={comment} maxLength={COMMENT_MAX} aria-label={t('devMode.comment')}
                 placeholder={t('devMode.comment')} className={TEXTAREA} disabled={saving}
                 onChange={(event) => { setComment(event.target.value); setFailed(false); }}

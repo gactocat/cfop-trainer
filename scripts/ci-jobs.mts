@@ -239,7 +239,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-offline-account.mts <site>',
         ],
       },
-      { build: 'accounts', checks: ['verify-catalog-browser.mts <site>', 'verify-press-wins.mts <site>'] },
+      { build: 'accounts', checks: ['verify-catalog-browser.mts <site>', 'verify-dev-note-picture.mts <site>', 'verify-press-wins.mts <site>'] },
     ],
   },
 

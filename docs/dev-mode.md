@@ -326,7 +326,23 @@ colour is drawn again after a pause (Safari may draw such an SVG before laying
 it out); if it stays one colour, or drawing fails or takes over 14 seconds, the
 note is saved without a screenshot and `shot` says why. cubing.js players draw
 inside closed shadow roots, so they are drawn separately and put in place: a
-2D view from its SVG, a 3D one through the player's own screenshot.
+2D view from its SVG, a 3D one from its canvas, drawn once more to be read
+(the player's own screenshot makes a cube without the app's look, all black).
+
+The copy is moved to the area drawn by a margin inside the SVG, never by a
+`viewBox`: WebKit draws whatever has a layer of its own (`relative`, `sticky`,
+`opacity`, `transform`, so every button) as if there were none, and until
+2026-12-30 the pictures of iPhones and Safari showed those elsewhere or left
+them out, more so the further the part was from its panel's corner.
+
+Where the part is, is measured as it is chosen; the comment's box is drawn
+first and the page copied right after, as that takes up to half a second on a
+phone. The keyboard cannot change the picture: a copy does not depend on how
+far the page is scrolled. It does move the page, and Safari may leave it there
+when it goes, so the page is put back where it was (`lib/dev-mode/hold-page.ts`)
+and the outline follows its part. `scripts/verify-dev-note-picture.mts` (in CI)
+compares pictures with the page in Chromium and WebKit, a keyboard coming and
+going in between.
 
 The first version drew the whole element (on a phone usually the page's main
 column, since the margin reaches the screen's edge) and then cut the area
