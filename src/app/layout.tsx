@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
+import { Suspense } from 'react';
 import { AppDialogs } from '@/components/AppDialogs';
 import { DevMode } from '@/components/DevMode';
 import { TestCubePanel } from '@/components/TestCubePanel';
+import { HeadTaken } from '@/components/HeadTaken';
 import { HtmlLang } from '@/components/HtmlLang';
 import { LocaleUrl } from '@/components/LocaleUrl';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
@@ -105,6 +107,7 @@ export default function RootLayout({
           <WebAnalytics />
           <HtmlLang />
           <LocaleUrl />
+          <Suspense><HeadTaken /></Suspense>
           <ColorTheme />
           <EarlyInput />
           <PressFeedback />

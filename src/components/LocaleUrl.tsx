@@ -7,6 +7,7 @@ import { useLocale } from '@/hooks/useLocale';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
 import { isDataLoaded } from '@/lib/persistence';
+import { headTaken } from '@/lib/head-taken';
 import { appPath, hasLocalePages, localePath, pathLocale, UNLISTED_LOCALE_PATHS } from '@/lib/locale-path';
 import { getChosenSnapshot, getServerChosenSnapshot, noteLinkLocale, notePublicPage, subscribe } from '@/lib/locale-store';
 import { moveUnderWay } from '@/lib/move-under-way';
@@ -36,6 +37,8 @@ const ANSWER_MS = 3000;
  * timer: there, and when a timer starts, the move is called off. Both hold
  * from before the settings are known (an account's data takes a while) until
  * the new page is in, as this move is never drawn (lib/page-motion.ts).
+ * It waits for the first page's head tags to be React's, or they would stay
+ * beside the copy's (lib/head-taken.ts).
  *
  * A link pressed goes before all of this: while its move is under way the URL
  * is left alone, as Next.js would drop that move for this one, and follows on
@@ -125,7 +128,7 @@ export function LocaleUrl(): null {
     window.addEventListener('keydown', press, true);
     // A smart cube starts the timer without a press.
     const unsubscribe = subscribeTimerFocus(() => { if (getTimerFocus()) stay(); });
-    fetch(target, { method: 'HEAD', signal: asking.signal }).then(({ ok }) => {
+    Promise.all([fetch(target, { method: 'HEAD', signal: asking.signal }), headTaken()]).then(([{ ok }]) => {
       if (!ok || moveUnderWay()) asking.abort();
       if (asking.signal.aborted) return;
       clearTimeout(timeout);
