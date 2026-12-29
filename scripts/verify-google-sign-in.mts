@@ -412,6 +412,8 @@ const addressCases: Record<string, Case> = {
       await shown(d.page).locator(who ? `text=${who.user.email}` : '#account-email').waitFor();
       await d.page.waitForLoadState('networkidle');
       const before = await d.page.evaluate(() => { Object.assign(document.querySelector('[data-ui="LandingPage"]')!, { same: true }); scrollTo(0, 120); return [history.length, scrollY]; });
+      // The scroll, not the closing, brings the App Store badge near the window: its picture is here before anything is counted.
+      await d.page.waitForFunction(() => document.querySelector<HTMLImageElement>('[data-ui="AppStoreBadge"] img')?.naturalWidth);
       const asked = d.sent.length;
       await d.page.keyboard.press('Escape');
       await d.page.waitForURL(`${BASE}${home}`);
