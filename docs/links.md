@@ -25,6 +25,11 @@ there instead, as before.
   page's URL is replaced in place, for which Next.js drops the move too.
   `lib/page-motion.ts` says so: replace a URL with its `renamePage`, or call
   `pageRenamed` first, never `history.replaceState` alone.
+- As the page comes, React hears no press until its view transition has captured
+  the old page, a few frames, or some 100 ms on a slow device. The browser then
+  followed a link itself: pressed once more in that moment, the page was loaded
+  whole. `onClickWhileStarting` in `lib/page-motion.ts` drops such a press. One
+  on another link still goes there, by a full page load.
 - An answer can be lost for good. After 6 s a press asks again, and that move
   is left alone for twice as long. Before, a second press asked again at once,
   which was quicker in this one case.

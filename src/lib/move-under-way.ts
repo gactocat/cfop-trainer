@@ -88,6 +88,9 @@ export function startsMove(href: string, by = clicked(), whole = false): boolean
   return starts;
 }
 
+/** Whether the move under way leads to `href`. */
+export const isUnderWay = (href: string) => under?.href === new URL(href, location.href).href;
+
 /**
  * The move's page is here and about to be drawn. Where it took no longer than a
  * press is seen for, the old page is pictured without the look, as after any press.

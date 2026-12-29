@@ -8,6 +8,8 @@
 // back as a slow line does and counts them:
 // - pressed again and again, the page is asked for once and opens with the
 //   first answer, before its route is known and after;
+// - pressed in the very moment its page comes, when React hears no press, it
+//   is not followed by the browser, which would load the page whole;
 // - another link pressed meanwhile is gone to instead;
 // - an answer that never comes is asked for again by a press later on;
 // - after a deploy, when a link is a full page load, that is not begun anew
@@ -186,6 +188,30 @@ const cases: Record<string, (browser: Browser) => Promise<string>> = {
     await end();
     site.close();
     return `${presses} presses, ${Math.round(ms)} ms`;
+  },
+  async 'pressed again as its page comes'(browser) {
+    const site = await slowSite(({ kind }) => (kind === 'ahead' ? 60_000 : kind === 'move' ? 500 : 0));
+    const { page, end } = await visit(browser, site, '/', TARGET);
+    // The app follows its transitions by now (lib/page-motion.ts), so the press comes after it, as a hand's does.
+    await page.waitForFunction(() => !String(document.startViewTransition).includes('[native code]'));
+    await page.evaluate((href) => {
+      const start = document.startViewTransition;
+      document.startViewTransition = function (...args) {
+        const transition = start.apply(this, args);
+        sessionStorage.setItem('pressed again', '1');
+        document.querySelector<HTMLElement>(`main a[href="${href}"]`)!.click();
+        return transition;
+      };
+    }, TARGET);
+    await pressOn(page, `main a[href="${TARGET}"]`);
+    await page.waitForURL(`${site.url}${TARGET}`);
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('pressed again')), '1', 'pressed in that moment');
+    assert.equal(site.count(TARGET, 'page'), 0, 'not loaded whole');
+    assert.equal(site.count(TARGET, 'move'), 1);
+    await end();
+    site.close();
+    return 'no page load';
   },
   async 'another link pressed meanwhile'(browser) {
     const site = await slowSite(({ kind }) => (kind === 'move' || kind === 'ahead' ? ANSWER_MS : 0));

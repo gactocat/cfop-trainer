@@ -25,7 +25,7 @@
 // before it is captured. The place is kept per entry and put back as the
 // page is drawn (pageDrawn).
 
-import { moveOver, opensSoon } from '@/lib/move-under-way';
+import { isUnderWay, moveOver, opensSoon } from '@/lib/move-under-way';
 
 export type Move = 'forward' | 'back';
 
@@ -138,11 +138,17 @@ export function renamePage(to: string) {
   window.history.replaceState(null, '', to);
 }
 
-function onClick(event: MouseEvent) {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+/** The link of the app a click follows in this tab. */
+function linkOf(event: MouseEvent): HTMLAnchorElement | null {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
   const link = (event.target as Element | null)?.closest?.('a[href]');
-  if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
-  if (link.origin !== location.origin) return;
+  if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== '_self') || link.hasAttribute('download')) return null;
+  return link.origin === location.origin ? link : null;
+}
+
+function onClick(event: MouseEvent) {
+  const link = linkOf(event);
+  if (!link) return;
   keepPlace();
   restoreTo = null;
   mark = { move: drawn(link.dataset.nav === 'back' ? 'back' : 'forward'), at: performance.now() };
@@ -452,6 +458,21 @@ function onClickWhileDrawn(event: MouseEvent) {
   whenDrawn(transition, send);
 }
 
+/**
+ * From a move's view transition being asked for until the old page is
+ * captured, React hears no press, so the browser follows a link itself: pressed
+ * again as its page came, the page was loaded whole, from the start (on a slow
+ * phone or a busy computer, where that takes a while). Such a press does nothing.
+ * One on another link still goes there, by a full page load.
+ */
+function onClickWhileStarting(event: MouseEvent) {
+  if (!starting) return;
+  const link = linkOf(event);
+  if (!link || !isUnderWay(link.href)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+
 /** What a press is on: under it, when the press began over a move's picture (aimed at the root). */
 export function pressedElement(event: PointerEvent): Element | null {
   const target = event.target as Element | null;
@@ -494,9 +515,11 @@ export function startPageMotion(): () => void {
   // On the window (capture): before the document's listeners (press-feedback, the app's own).
   window.addEventListener('pointerdown', onPointerDownWhileDrawn, true);
   window.addEventListener('click', onClickWhileDrawn, true);
+  window.addEventListener('click', onClickWhileStarting, true);
   return () => {
     window.removeEventListener('pointerdown', onPointerDownWhileDrawn, true);
     window.removeEventListener('click', onClickWhileDrawn, true);
+    window.removeEventListener('click', onClickWhileStarting, true);
     document.removeEventListener('click', onClick, true);
     window.removeEventListener('popstate', onPopState, true);
     window.removeEventListener('pagehide', autoOnLeave);
