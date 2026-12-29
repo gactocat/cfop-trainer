@@ -140,8 +140,15 @@ findView();
 shot('top');
 
 if (drawn) {
-  await tap('a[href="/pll/"], a[href="/pll"]');
-  await until(`document.querySelector('[data-ui="PllGrid"] a')`);
+  // What becomes of a press on a page just opened: one was lost in an earlier run.
+  await evaluate(`window.presses = []; for (const type of ['pointerdown', 'pointercancel', 'click']) addEventListener(type, (e) => presses.push([type, Math.round(performance.now()), e.target.closest?.('a')?.getAttribute('href') ?? e.target.tagName]), true)`);
+  for (let tries = 1; tries <= 3; tries++) {
+    note('press on PLL', [tries, await evaluate('Math.round(performance.now())')]);
+    await tap('a[href="/pll/"], a[href="/pll"]');
+    const open = await until(`document.querySelector('[data-ui="PllGrid"] a')`, 8000);
+    note('the page heard', await evaluate('presses'));
+    if (open) break;
+  }
   await sleep(1200);
   note('the list', await path());
   await room('list');
@@ -152,9 +159,10 @@ if (drawn) {
   shot('case');
   await tap('[data-ui="AlgorithmRow.play"]');
   await until(`document.querySelector('[data-ui="CaseDetail"] twisty-player')`);
+  await evaluate('scrollTo(0, 0)');
   await sleep(2500);
   shot('case-3d-playing');
-  await sleep(4000);
+  await sleep(9000);
   shot('case-3d-end');
   const at = await path();
   back(); await sleep(1500);
@@ -171,9 +179,9 @@ if (drawn) {
   await sleep(2500);
   await room('timer');
   shot('timer-before');
-  const cube = await place('[data-ui="ScrambleMoves"]');
   const hold = async (name: string) => {
-    if (!cube) return;
+    const cube = await place('[data-ui="VirtualCube"]');
+    if (!cube) { note('no cube to hold', name); return; }
     if (api >= 30) shell(`input motionevent DOWN ${cube[0]} ${cube[1]}`);
     else execFileSync('sh', ['-c', `adb shell input swipe ${cube[0]} ${cube[1]} ${cube[0]} ${cube[1]} 2500 &`]);
     await sleep(api >= 30 ? 900 : 1300);
@@ -182,6 +190,7 @@ if (drawn) {
     else await sleep(2000);
     await sleep(900);
   };
+  await hold('inspection-held');
   await hold('timer-held');
   note('the timer runs', await evaluate(`[document.documentElement.hasAttribute('data-timer-focus'), document.querySelector('[data-ui="TimerDigits"]')?.textContent]`));
   note('screen kept on', /KEEP_SCREEN_ON/.test(shell('dumpsys window windows | grep -E "fl=|mAttrs"')));
@@ -195,8 +204,9 @@ if (drawn) {
   back(); await sleep(1500);
   note('back from a result', await path());
   if (!/solve/.test(await path() ?? '')) { await tap('a[href="/solve/cfop/"], a[href="/solve/cfop"]'); await until(`(document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5`); await sleep(1500); }
+  await hold('inspection-again');
   await hold('timer-held-again');
-  const ran = await evaluate(`document.documentElement.hasAttribute('data-timer-focus')`);
+  const ran = await evaluate(`document.querySelector('[data-ui="TimerDigits"]')?.textContent`);
   back(); await sleep(1500);
   note('back while the timer runs', [ran, await path(), await evaluate(`document.documentElement.hasAttribute('data-timer-focus')`)]);
   if (!/solve/.test(await path() ?? '')) { await tap('a[href="/solve/cfop/"], a[href="/solve/cfop"]'); await until(`document.querySelector('[data-ui="CubeConnection"]')`); await sleep(1500); }
