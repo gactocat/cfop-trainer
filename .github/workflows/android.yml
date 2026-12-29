@@ -33,21 +33,16 @@ jobs:
           java-version: 21
           cache: gradle
       - run: npm ci --prefer-offline --no-audit --no-fund
-      # A release first, as it would be made: without the smart cube's trial log.
-      - name: A release, without the trial log (unsigned, never kept)
-        run: |
-          npm run build:ios:web && node scripts/verify-no-cube-trial.mts out && npx cap sync android
-          cd android && ./gradlew --no-daemon bundleRelease && ls -l app/build/outputs/bundle/release/*.aab
-      # Then the trial, a debug app with the log, and the same as a later version.
+      # A debug app with the log, and the same as a later version.
       - name: The trial app
         run: |
           NEXT_PUBLIC_CUBE_TRIAL=1 npm run build:ios:web && node scripts/verify-no-cube-trial.mts out --there && npx cap sync android
           cd android
-          if ./gradlew --no-daemon :app:noTrialLog > refused.txt 2>&1; then echo "A release would take the trial's web files"; exit 1; fi
+          if ./gradlew :app:noTrialLog > refused.txt 2>&1; then echo "A release would take the trial's web files"; exit 1; fi
           grep "has the smart cube's trial log" refused.txt
           mkdir -p ../apk
-          ./gradlew --no-daemon assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../apk/cfop-trainer-trial.apk
-          ./gradlew --no-daemon assembleDebug -PcfopVersionCode=2 && cp app/build/outputs/apk/debug/app-debug.apk ../apk/later.apk
+          ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../apk/cfop-trainer-trial.apk
+          ./gradlew assembleDebug -PcfopVersionCode=2 && cp app/build/outputs/apk/debug/app-debug.apk ../apk/later.apk
       - name: What is in it
         run: |
           apk=apk/cfop-trainer-trial.apk
@@ -61,6 +56,28 @@ jobs:
           name: apk
           path: apk
           retention-days: 14
+
+  # A release as it would be made, at the same time: it has no trial log.
+  release:
+    if: ${{ !contains(github.event.head_commit.message, 'apk-from:') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: A release, without the trial log (unsigned, never kept)
+        run: |
+          npm run build:ios:web && node scripts/verify-no-cube-trial.mts out && npx cap sync android
+          cd android && ./gradlew bundleRelease && ls -l app/build/outputs/bundle/release/*.aab
 
   look:
     needs: build

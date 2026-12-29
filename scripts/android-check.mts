@@ -200,6 +200,8 @@ function finish(): never {
 }
 
 // --- The checks
+// As root: Android 10 lets nobody else change its dark theme from here.
+if (api < 30) { try { adb('root'); } catch { /* it is already */ } await sleep(2000); adb('wait-for-device'); }
 shell('settings put system screen_off_timeout 1800000');
 shell('settings put secure immersive_mode_confirmations confirmed');
 shell('cmd uimode night no');
@@ -233,7 +235,6 @@ if (webViewVersion < 116) {
     checkBars('on the page for an old WebView, dark', true);
     shell('cmd uimode night no');
     // Android 10 has no language of an app's own: the device's.
-    adb('root'); await sleep(2000); adb('wait-for-device');
     shell('setprop persist.sys.locale ja-JP; setprop sys.boot_completed 0; stop; sleep 1; start');
     for (let i = 0; i < 90 && shell('getprop sys.boot_completed') !== '1'; i++) await sleep(1000);
     await sleep(6000);
@@ -268,6 +269,7 @@ async function follow(href: string, there: string) {
   return false;
 }
 async function toTop() {
+  if (front() !== APP) await open('in front again');
   for (let i = 0; i < 8 && !(await evaluate(`!!(${TOP})`)); i++) await press();
   await until(TOP);
   await sleep(500);
@@ -413,9 +415,13 @@ await part('the bars and the theme', async () => {
 });
 
 const status = () => evaluate<string>(`document.querySelector('dialog[open] [data-ui="SmartCubePanel"] [aria-live]')?.textContent`);
-/** Find cubes: the last button of the cube's own row. */
+/** Find cubes: the last button of the cube's own row, but those in its text. */
 async function findCubes() {
-  await evaluate(`[...document.querySelectorAll('dialog[open] [data-ui="SmartCubePanel"] [data-ui="SettingRow"]')][0]?.querySelector('div button:last-of-type:not([data-ui])')?.setAttribute('data-check', 'find')`);
+  await evaluate(`(() => {
+    document.querySelectorAll('[data-check="find"]').forEach((button) => button.removeAttribute('data-check'));
+    const row = document.querySelector('dialog[open] [data-ui="SmartCubePanel"] [data-ui="SettingRow"]');
+    [...row.querySelectorAll('button')].filter((button) => !button.closest('[aria-live]')).at(-1)?.setAttribute('data-check', 'find');
+  })()`);
   await tap('dialog[open] [data-check="find"]');
   await sleep(1800);
 }
@@ -430,10 +436,12 @@ async function cubeDialog() {
 const granted = () => shell(`dumpsys package ${APP}`).match(/android\.permission\.(?:BLUETOOTH_\w+|ACCESS_\w+_LOCATION): granted=\w+/g)?.join(' ') ?? 'none';
 
 await part('a cube, and the permissions', async () => {
+  await toTop();
+  await follow('/solve/cfop', SCRAMBLED);
+  check('nothing is asked before a press', !asked() && !/CONNECT: granted=true/.test(granted()), front());
+  // The button that opens the dialog looks for cubes at once.
   await cubeDialog();
-  check('nothing is asked before a press', !asked(), front());
   if (api >= 31) {
-    await findCubes();
     shot('nearby-asked');
     const question = screen().text;
     check('the system asks for nearby devices', asked() && !/location/i.test(question), question.slice(0, 200));
@@ -454,13 +462,11 @@ await part('a cube, and the permissions', async () => {
     note('the dialog says', await status());
     check('no word of a refusal any more', !/not allowed/.test(await status() ?? ''), await status());
   } else {
-    await findCubes();
     shot('no-bluetooth');
     check('a device without Bluetooth is told so, with no question', !asked() && /has no Bluetooth/.test(await status() ?? ''), await status());
     // As if it had Bluetooth, to see the questions of Android 10 and 11.
     await restart('with Bluetooth, it says', '--es CFOPBluetooth there');
     await cubeDialog();
-    await findCubes();
     shot('location-explained');
     check('the location is explained before the system asks', !asked() && /location permission/.test(await status() ?? '') && await isShown('[data-ui="SmartCubePanel.continue"]'), await status());
     await tap('[data-ui="SmartCubePanel.continue"]'); await sleep(1800);
