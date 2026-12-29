@@ -271,21 +271,22 @@ export function streaks(days: ReadonlySet<string>, today: Date): { current: numb
 
 // --- Stages of the solves timed by a smart cube
 
-export interface StageSummary {
+/** A stage's five figures as means, in the stages table's order. Null when there was none to take them of. */
+export interface StageMeans {
+  /** Its time: recognition plus execution. */
+  ms: number | null;
+  moves: number | null;
+  /** The mean of each one's TPS (moves over its execution), not of the means. */
+  tps: number | null;
+  recognitionMs: number | null;
+  executionMs: number | null;
+}
+
+/** Its means are of the stages that were no skip (StageFacts.skip) and no other kind (`apart`). */
+export interface StageSummary extends StageMeans {
   stage: SolveStage;
   /** Solves that reached it (a skip included). */
   count: number;
-  /**
-   * Means of the stages that were no skip (StageFacts.skip) and no other
-   * kind (`apart`): time (so it is
-   * recognition plus execution), recognition and execution, moves and TPS;
-   * null when none was left.
-   */
-  ms: number | null;
-  recognitionMs: number | null;
-  executionMs: number | null;
-  moves: number | null;
-  tps: number | null;
   /** Its time per solve made with its method (Roux, or CFOP and the layers), a skip as it took (0, or a PLL skip's AUF), so the stages add up to that method's mean solve. */
   share: number;
   /** That mean solve. */
@@ -307,6 +308,8 @@ export interface CaseSummary {
 }
 
 export interface CaseStats {
+  /** The stage's own summary, the same as in `stages`: of the OLLs that were no ZBLL, a skip left out. */
+  means: StageSummary;
   /** Times the stage was met, a skip included. */
   met: number;
   skips: number;
@@ -335,8 +338,15 @@ export interface StageStats {
     withinEight: number | null;
   } | null;
   f2l: {
-    /** Mean moves of a pair (a skip left out). */
-    pairMoves: number;
+    /**
+     * The four pairs together, of the solves that made all four: one with a
+     * pair skipped (an XCross's too) is no whole F2L, as a skip is no stage,
+     * and a layer at a time has no pairs. So with neither they are the
+     * table's four rows added up.
+     */
+    means: StageMeans;
+    /** Mean moves of a pair (a skip left out); null with none (layers alone). */
+    pairMoves: number | null;
     overFewest: number | null;
     /** Share of these solves made a layer at a time. */
     lbl: number;
@@ -411,7 +421,27 @@ export function byCase(entries: readonly CaseMet[]): CaseSummary[] {
   })).sort((a, b) => b.ms - a.ms || b.count - a.count);
 }
 
-function caseStats(solves: readonly Solve[], stage: 'oll' | 'pll'): CaseStats | null {
+/** The means of stages, or of what is timed as one (the four pairs). */
+function meansOf(made: readonly Pick<StageFacts, keyof StageMeans>[]): StageMeans {
+  return {
+    ms: mean(made.map((s) => s.ms)),
+    moves: mean(made.map((s) => s.moves)),
+    tps: mean(made.flatMap((s) => (s.tps === null ? [] : [s.tps]))),
+    recognitionMs: mean(made.map((s) => s.recognitionMs)),
+    executionMs: mean(made.map((s) => s.executionMs)),
+  };
+}
+
+/** A solve's four pairs as one stage; null unless it made all four (StageStats.f2l.means). */
+function wholeF2L({ facts }: Solve): Pick<StageFacts, keyof StageMeans> | null {
+  const pairs = facts!.stages!.filter((s) => (PAIRS as readonly string[]).includes(s.stage) && !s.skip);
+  if (pairs.length < PAIRS.length) return null;
+  const sum = (key: 'ms' | 'moves' | 'recognitionMs' | 'executionMs') => pairs.reduce((total, s) => total + s[key], 0);
+  const [moves, executionMs] = [sum('moves'), sum('executionMs')];
+  return { ms: sum('ms'), moves, tps: solveTps(moves, executionMs), recognitionMs: sum('recognitionMs'), executionMs };
+}
+
+function caseStats(solves: readonly Solve[], stage: 'oll' | 'pll', stages: readonly StageSummary[]): CaseStats | null {
   let met = 0;
   let skips = 0;
   const seen = new Set<string>();
@@ -424,7 +454,7 @@ function caseStats(solves: readonly Solve[], stage: 'oll' | 'pll'): CaseStats | 
     if (!id || id === 'skip' || figures.skip) continue;
     seen.add(id);
   }
-  return met ? { met, skips, cases: byCase(solves.flatMap((solve) => casesMet(solve, stage))), seen: seen.size } : null;
+  return met ? { means: stages.find((s) => s.stage === stage)!, met, skips, cases: byCase(solves.flatMap((solve) => casesMet(solve, stage))), seen: seen.size } : null;
 }
 
 /**
@@ -452,17 +482,12 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
   const stages = ORDER.filter((stage) => byStage.has(stage)).map((stage): StageSummary => {
     const all = byStage.get(stage)!;
     const made = all.filter((s) => !s.skip && !s.kind);
-    const tps = made.flatMap((s) => (s.tps === null ? [] : [s.tps]));
     const total = all.reduce((sum, s) => sum + s.ms, 0);
     const whole = wholes[isRouxStage(stage) ? 1 : 0];
     return {
       stage,
       count: all.length,
-      ms: mean(made.map((s) => s.ms)),
-      recognitionMs: mean(made.map((s) => s.recognitionMs)),
-      executionMs: mean(made.map((s) => s.executionMs)),
-      moves: mean(made.map((s) => s.moves)),
-      tps: mean(tps),
+      ...meansOf(made),
       share: total / whole.count,
       wholeMs: whole.ms,
       bestMs: made.length ? Math.min(...made.map((s) => s.ms)) : null,
@@ -511,14 +536,15 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
       withinEight: alone.length ? alone.filter((c) => c.cross.moves <= 8).length / alone.length : null,
     } : null,
     f2l: twoLayers.length ? {
-      pairMoves: mean(pairs.map((p) => p.stage.moves)) ?? 0,
+      means: meansOf(twoLayers.flatMap((s) => wholeF2L(s) ?? [])),
+      pairMoves: mean(pairs.map((p) => p.stage.moves)),
       overFewest: mean(pairOver),
       lbl: twoLayers.filter((s) => s.facts!.layers === 'lbl').length / twoLayers.length,
       m2l: twoLayers.filter((s) => s.facts!.layers === 'm2l').length / twoLayers.length,
       cases: byCase(twoLayers.flatMap((s) => casesMet(s, 'f2l'))),
     } : null,
-    oll: caseStats(timed, 'oll'),
-    pll: caseStats(timed, 'pll'),
+    oll: caseStats(timed, 'oll', stages),
+    pll: caseStats(timed, 'pll', stages),
   };
 }
 

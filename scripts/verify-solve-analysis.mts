@@ -274,6 +274,107 @@ eq(stats.cross!.colours, [{ colour: 'white', count: 3, share: 1 }], 'the cross c
   eq(new Set(seen).size, 3, 'each range has means of its own');
   eq(stageStatsOf([]), null, 'no solves: no card');
 }
+
+// The F2L, OLL and PLL cards: OLL's and PLL's figures are the table's rows, F2L's the four pairs of the solves that made all four.
+{
+  const PAIRS = ['f2l1', 'f2l2', 'f2l3', 'f2l4'];
+  type Facts = NonNullable<RecordFacts['stages']>[number];
+  type Change = (stage: Facts, i: number) => Partial<Facts>;
+  const NOTHING = { ms: 0, recognitionMs: 0, executionMs: 0, moves: 0, tps: null, skipped: true, skip: true };
+  /** 150 solves with figures of their own at every stage, each stage then as `change` has it. */
+  const made = (change: Change = () => ({})) => Array.from({ length: 150 }, (_, i): Solve => ({
+    record: { ...cube[0], id: `card-${i}` },
+    facts: {
+      ...facts[0], id: `card-${i}`,
+      stages: facts[0].stages!.map((stage, s) => {
+        const recognitionMs = stage.stage === 'cross' ? 0 : 300 + ((i * 7919 + s * 104729) % 1301);
+        const executionMs = 700 + ((i * 6131 + s * 7907) % 2399);
+        const moves = 5 + ((i + s) % 7);
+        const own: Facts = { stage: stage.stage, ms: recognitionMs + executionMs, recognitionMs, executionMs, moves, tps: Math.round((moves / executionMs) * 100_000) / 100, skipped: false, skip: false };
+        return { ...own, ...change(own, i) };
+      }),
+    },
+  }));
+  const RANGES = ['all', '100', '12'] as const;
+  const FIGURES = ['ms', 'moves', 'tps', 'recognitionMs', 'executionMs'] as const;
+  const pairsOf = (solve: Solve) => solve.facts!.stages!.filter((s) => PAIRS.includes(s.stage));
+  const total = (stages: readonly Facts[], key: 'ms' | 'moves' | 'recognitionMs' | 'executionMs') => stages.reduce((sum, s) => sum + s[key], 0);
+  const meanOf = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+  /** The card's F2L against the solves of `whole`, worked out plainly. */
+  const checkF2L = (means: Record<(typeof FIGURES)[number], number | null>, whole: readonly Solve[], what: string) => {
+    for (const key of ['ms', 'moves', 'recognitionMs', 'executionMs'] as const) near(means[key], meanOf(whole.map((s) => total(pairsOf(s), key))), `${what}: ${key}`);
+    const tps = meanOf(whole.map((s) => total(pairsOf(s), 'moves') / (total(pairsOf(s), 'executionMs') / 1000)));
+    ok(Math.abs(means.tps! - tps) <= 0.005, `${what}: the mean of each F2L's own TPS, ${means.tps} for ${tps}`);
+    const [time, recognition, execution] = Object.values(formatSplit({ ms: means.ms!, recognitionMs: means.recognitionMs! }, '')).map((text) => Math.round(Number(text) * 1000));
+    eq(recognition + execution, time, `${what}: Recog and Exec make Time as written`);
+  };
+
+  const plain = made();
+  const seen = RANGES.map((asked) => {
+    const { range, solves: latest } = inRange(stagedSolves(plain), asked);
+    eq(range, asked, `${asked}: its own range`);
+    const { stages, f2l, oll, pll } = stageStatsOf(latest)!;
+    for (const [kind, card] of [['oll', oll], ['pll', pll]] as const) eq(card!.means, stages.find((s) => s.stage === kind), `${asked}: ${kind}'s card is its row`);
+    const rows = stages.filter((s) => PAIRS.includes(s.stage));
+    for (const key of ['ms', 'moves', 'recognitionMs', 'executionMs'] as const) near(f2l!.means[key], rows.reduce((sum, row) => sum + row[key]!, 0), `${asked}: with no skip F2L's ${key} is its four rows added up`);
+    near(f2l!.means.moves, f2l!.pairMoves! * 4, `${asked}: and its moves four times Pair Moves`);
+    checkF2L(f2l!.means, latest, `F2L, ${asked}`);
+    return [f2l, oll, pll].map((card) => card!.means.ms);
+  });
+  for (const i of [0, 1, 2]) eq(new Set(seen.map((times) => times[i])).size, 3, 'each range has means of its own');
+
+  // An XCross's first pair, and a last pair begun done, are skips: those solves made no whole F2L.
+  const xcross = (i: number) => i % 10 === 3;
+  const lastIn = (i: number) => i % 25 === 7;
+  const skipping = made(({ stage }, i) => (xcross(i) && stage === 'cross' ? { kind: 'XCross' }
+    : (xcross(i) && stage === 'f2l1') || (lastIn(i) && stage === 'f2l4') ? NOTHING : {}));
+  for (const asked of RANGES) {
+    const { solves: latest } = inRange(stagedSolves(skipping), asked);
+    const whole = latest.filter((s) => pairsOf(s).every((p) => !p.skip));
+    ok(whole.length > 0 && whole.length < latest.length, `${asked}: some with a pair skipped`);
+    const { f2l } = stageStatsOf(latest)!;
+    checkF2L(f2l!.means, whole, `F2L with an XCross and a skip, ${asked}`);
+    const pairs = latest.flatMap(pairsOf).filter((p) => !p.skip);
+    near(f2l!.pairMoves, total(pairs, 'moves') / pairs.length, `${asked}: Pair Moves still counts the pairs made in those solves`);
+  }
+  const none = { ms: null, moves: null, tps: null, recognitionMs: null, executionMs: null };
+  const everyX = stageStatsOf(made(({ stage }) => (stage === 'cross' ? { kind: 'XCross' } : stage === 'f2l1' ? NOTHING : {})))!;
+  eq(everyX.f2l!.means, none, 'an XCross every time: no whole F2L');
+  ok(everyX.f2l!.pairMoves! > 0, 'but a mean pair');
+
+  // Skipped OLLs and PLLs (a PLL's AUF took time) and a ZBLL's OLL are out of the card as they are out of the row.
+  const lastLayer = made(({ stage }, i) => (stage === 'oll' && i % 9 === 2 ? NOTHING : stage === 'oll' && i % 9 === 5 ? { kind: 'ZBLL T' }
+    : stage === 'pll' && i % 9 === 4 ? { skip: true, moves: 1 } : {}));
+  for (const asked of RANGES) {
+    const { solves: latest } = inRange(stagedSolves(lastLayer), asked);
+    const { stages, oll, pll } = stageStatsOf(latest)!;
+    for (const [kind, card] of [['oll', oll], ['pll', pll]] as const) {
+      eq(card!.means, stages.find((s) => s.stage === kind), `${asked}: ${kind}'s card is its row, with skips`);
+      const own = latest.map((s) => s.facts!.stages!.find((st) => st.stage === kind)!).filter((s) => !s.skip && !s.kind);
+      ok(own.length < latest.length && card!.skips > 0, `${asked}: some ${kind} skipped`);
+      near(card!.means.ms, meanOf(own.map((s) => s.ms)), `${asked}: ${kind}'s time without the skips`);
+      near(card!.means.moves, meanOf(own.map((s) => s.moves)), `${asked}: ${kind}'s moves too`);
+    }
+  }
+  const skipped = stageStatsOf(made(({ stage }) => (stage === 'oll' || stage === 'pll' ? NOTHING : {})))!;
+  for (const card of [skipped.oll!, skipped.pll!]) eq(FIGURES.map((key) => card.means[key]), [null, null, null, null, null], 'nothing but skips: no means');
+
+  // A layer at a time has no pairs: out of F2L's means, and alone it has none.
+  const layered = (solve: Solve): Solve => ({
+    ...solve,
+    facts: { ...solve.facts!, layers: 'lbl', stages: solve.facts!.stages!.flatMap((s) => (s.stage === 'f2l1' ? [{ ...s, stage: 'lbl1' as const }] : s.stage === 'f2l2' ? [{ ...s, stage: 'lbl2' as const }] : PAIRS.includes(s.stage) ? [] : [s])) },
+  });
+  const both = stageStatsOf(plain.map((s, i) => (i % 2 ? layered(s) : s)))!.f2l!;
+  checkF2L(both.means, plain.filter((_, i) => i % 2 === 0), 'F2L beside layers');
+  near(both.lbl, 0.5, 'half of them LBL');
+  const layers = stageStatsOf(plain.map(layered))!.f2l!;
+  eq(layers.means, none, 'layers alone: no F2L means');
+  eq(layers.pairMoves, null, 'nor a mean pair');
+
+  // The cube solves as they are read, and none.
+  checkF2L(stats.f2l!.means, stagedSolves(mixed).filter((s) => pairsOf(s).every((p) => !p.skip)), 'F2L of the cube solves');
+  eq(stageStatsOf([]), null, 'no solves: no cards');
+}
 ok(stats.cross!.overFewest! >= 0 && stats.f2l!.overFewest! >= 0, 'moves over the fewest are never fewer');
 eq(stats.oll!.met, 3, 'OLL met in each');
 eq(stats.oll!.cases.reduce((s, c) => s + c.count, 0) + stats.oll!.skips, 3, 'each OLL a case or a skip');
