@@ -3,7 +3,7 @@
 // and on the iOS app's web files (npm run build:ios:web):
 //   node --import ./scripts/register-src-alias.mjs scripts/verify-app-store-ways.mts --app out
 //
-// The website's two ways to the iOS app (docs/app-store/website.md).
+// The website's ways to the iOS app (docs/app-store/website.md).
 // Safari's banner: its tag is in the <head> of the HTML the server sends for
 // the top page, the lists and every case, in every language, once and with no
 // more than the app's ID, and on no other page: a timer must not lose height
@@ -14,7 +14,11 @@
 // App Store page. Without its picture its name is there as a link.
 // Apple's credit line: once, at the very end of the support page, in the
 // language shown, and on no other page.
-// The app has neither the tag, the badge nor its files, nor the credit line.
+// The data for search engines: on the top page alone, the app described once, in
+// the page's language and with its URL, the App Store page named as the same
+// thing (sameAs), and no rating or review.
+// The app has neither the tag, the badge nor its files, nor the credit line, and
+// its data does not name the App Store page.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,7 +27,7 @@ import { LOCALES } from '@/i18n/locales';
 import { MESSAGES } from '@/i18n/messages';
 import { PATH_LOCALES } from '@/i18n/path-locales';
 import { localePath } from '@/lib/locale-path';
-import { APP_STORE_ID, APP_STORE_URL } from '@/lib/site-metadata';
+import { APP_STORE_ID, APP_STORE_URL, SITE_URL } from '@/lib/site-metadata';
 import { indexedPaths } from '@/lib/site-pages';
 
 const args = process.argv.slice(2);
@@ -39,6 +43,10 @@ const APPLES = ['Apple Inc.', 'App Store'];
 const TAG = /<meta\b[^>]*\bapple-itunes-app\b[^>]*>/g;
 const HAS_BANNER = /^\/(?:$|(?:pll|oll|f2l)(?:\/[^/]+)?$)/;
 
+/** What a page's HTML tells search engines (JSON-LD), parsed: broken JSON throws. */
+const dataIn = (html: string): Record<string, unknown>[] =>
+  [...html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].map(([, json]) => JSON.parse(json));
+
 const problems: string[] = [];
 const check = (right: boolean, what: string) => { if (!right) problems.push(what); };
 const report = (done: string) => {
@@ -50,16 +58,21 @@ if (APP) {
   const files = readdirSync(APP, { recursive: true, encoding: 'utf8' });
   const pages = files.filter((name) => name.endsWith('.html'));
   assert.ok(pages.length > 100, `${APP} has ${pages.length} pages: is it the app's web files?`);
+  let described = 0;
   for (const name of files.filter((file) => /\.(?:html|js|txt)$/.test(file))) {
     const text = readFileSync(join(APP, name), 'utf8');
     for (const word of ['apple-itunes-app', `/${FOLDER}/`, CREDIT]) check(!text.includes(word), `${name} has ${word}`);
     if (name.endsWith('.html')) {
       check(!text.includes('data-ui="AppStoreBadge"'), `${name} has the badge`);
       check(!text.includes(MESSAGES.en['support.trademarks']), `${name} has the credit line`);
+      described += dataIn(text).filter((data) => data['@type'] === 'WebApplication').length;
     }
+    // Scripts may have it, for the words on a browser without Bluetooth.
+    if (!name.endsWith('.js')) check(!text.includes(APP_STORE_URL), `${name} names the App Store page`);
   }
+  check(described > 0, 'no page has the data for search engines: is it read right?');
   check(!existsSync(join(APP, FOLDER)), `the badge's files are in ${APP}`);
-  report(`the app's ${pages.length} pages and their scripts have neither the banner's tag, the badge nor the credit line`);
+  report(`the app's ${pages.length} pages and their scripts have neither the banner's tag, the badge nor the credit line, and its data does not name the App Store page`);
   process.exit(0);
 }
 
@@ -76,7 +89,8 @@ for (const path of others) wanted.set(path, false);
 const withBanner = [...wanted.values()].filter(Boolean).length;
 assert.equal(withBanner, 9 * (1 + 3 + indexedPaths().filter((path) => /^\/(?:pll|oll|f2l)\//.test(path)).length), 'the pages that should have the tag');
 
-const tops = new Set(['en' as const, ...PATH_LOCALES].map((locale) => localePath('/', locale)));
+/** The top pages and their languages. */
+const tops = new Map(['en' as const, ...PATH_LOCALES].map((locale) => [localePath('/', locale), locale]));
 /** The support pages and their languages. */
 const supports = new Map(['en' as const, ...PATH_LOCALES].map((locale) => [localePath('/support', locale), locale]));
 for (const locale of LOCALES) check(APPLES.every((name) => MESSAGES[locale]['support.trademarks'].includes(name)), `${locale}: Apple's names are not in the credit line`);
@@ -92,6 +106,15 @@ await Promise.all(Array.from({ length: 8 }, async () => {
     // /account is the top page too, with the account dialog over it.
     const top = path === '/account' || tops.has(path);
     check(html.includes('data-ui="AppStoreBadge"') === top, `${path}: ${top ? 'no badge' : 'a badge'} in the HTML`);
+    const apps = dataIn(html).filter((data) => data['@type'] === 'WebApplication');
+    const language = tops.get(path);
+    check(apps.length === (language ? 1 : 0), `${path}: the app is described ${apps.length} times in the data for search engines`);
+    if (language && apps.length === 1) {
+      const [app] = apps;
+      check(app.sameAs === APP_STORE_URL, `${path}: the data's sameAs is ${app.sameAs}, not the App Store page`);
+      check(app.url === `${SITE_URL}${path}` && (app.inLanguage ?? 'en') === language, `${path}: the data is for ${app.url} in ${app.inLanguage}`);
+      check(!('aggregateRating' in app) && !('review' in app), `${path}: the data has a rating or a review`);
+    }
     const locale = supports.get(path);
     const credits = html.split(`data-ui="${CREDIT}"`).length - 1;
     check(credits === (locale ? 1 : 0), `${path}: ${credits} credit lines in the HTML`);
@@ -196,4 +219,4 @@ for (const type of [chromium, webkit]) {
   check(await page.locator(`${BADGE} img`).count() === 0 && (await page.locator(BADGE).boundingBox())?.height === height, `${name}: the place of a missing picture is broken`);
   await browser.close();
 }
-report(`the banner's tag on ${withBanner} of ${wanted.size} pages, the badge and Apple's credit line in ${LOCALES.length} languages`);
+report(`the banner's tag on ${withBanner} of ${wanted.size} pages, the badge, Apple's credit line and the data for search engines in ${LOCALES.length} languages`);

@@ -24,6 +24,14 @@ pressed by mistake.
 - Safari does not show it in the simulator, in a frame, where the app is not
   sold, or for some time after it was closed.
 
+## The data for search engines
+
+The top page's JSON-LD (`appJsonLd` in `lib/app-json-ld.ts`) names the App Store
+page as `sameAs`, in every language: the site and the iOS app are one product.
+Google's [software app page](https://developers.google.com/search/docs/appearance/structured-data/software-app)
+asks for a rating or a review before it shows a rich result; there is none
+here, and none is made up.
+
 ## The badge
 
 `AppStoreBadge`, at the end of the top page's last panel. The files in

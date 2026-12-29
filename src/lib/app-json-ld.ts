@@ -1,9 +1,17 @@
-import { SITE_NAME, SITE_URL } from '@/lib/site-metadata';
+import { APP_STORE_URL, SITE_NAME, SITE_URL } from '@/lib/site-metadata';
 
 /**
- * The app, described for search engines (schema.org): free, on the web and
- * on iOS (as an installed web app; the App Store link joins once the app is
- * out). The top page's, in English or, at /ja and the others, in that language.
+ * The App Store page is the same product's, which is what sameAs says ("a
+ * reference Web page that unambiguously indicates the item's identity").
+ * installUrl would only say where to install it, downloadUrl is for the binary
+ * itself, and a second entry would make two apps of one. Not in the app itself.
+ */
+const SAME_APP = process.env.NEXT_PUBLIC_NATIVE_APP === '1' ? {} : { sameAs: APP_STORE_URL };
+
+/**
+ * The app, described for search engines (schema.org): free, on the web and,
+ * from the App Store, on iOS. The top page's, in English or, at /ja and the
+ * others, in that language.
  */
 export function appJsonLd(description: string, path = '/', inLanguage?: string): string {
   const application = {
@@ -11,6 +19,7 @@ export function appJsonLd(description: string, path = '/', inLanguage?: string):
     '@type': 'WebApplication',
     name: SITE_NAME,
     url: `${SITE_URL}${path}`,
+    ...SAME_APP,
     description,
     ...(inLanguage ? { inLanguage } : {}),
     applicationCategory: 'EducationalApplication',
