@@ -141,7 +141,7 @@ export function AccountPanel() {
           // leaving someone to wait for an email.
           setMode('signIn'); setError('account.alreadyRegistered');
         } else {
-          track('account_signed_up', {});
+          track('account_signed_up', { method: 'password' });
           if (!result.data.session) setSentTo(email);
         }
       } else {

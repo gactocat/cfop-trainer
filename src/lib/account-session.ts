@@ -5,7 +5,7 @@ import { initializeGuestStorage } from '@/lib/guest-storage';
 import { isNativeApp } from '@/lib/native';
 import { awaitSignIn, openAccountDialog } from '@/lib/app-dialog';
 import type { MessageKey } from '@/i18n/messages';
-import { finishGoogleReturn, readOAuthReturn, takeLinkError, takeOfflineReturn, type OAuthProvider, type OAuthReturn } from '@/lib/oauth';
+import { finishGoogleReturn, madeBySignIn, readOAuthReturn, takeLinkError, takeOfflineReturn, type OAuthProvider, type OAuthReturn } from '@/lib/oauth';
 import { atGoogleReturn, leaveGoogleReturn } from '@/lib/google-return';
 import { track } from '@/lib/analytics';
 import { addLeaveGuard } from '@/lib/leave-guard';
@@ -213,7 +213,11 @@ export async function startAccountSession() {
     queueMicrotask(() => acceptSession(session, event === 'SIGNED_OUT'));
   });
   void client.auth.getSession().then(({ data, error }) => {
-    if (data.session && oauthReturn && !oauthReturn.error && oauthReturn.intent.purpose === 'signIn') track('account_signed_in', { method: oauthReturn.intent.provider });
+    if (data.session && oauthReturn && !oauthReturn.error && oauthReturn.intent.purpose === 'signIn') {
+      const method = oauthReturn.intent.provider;
+      track('account_signed_in', { method });
+      if (madeBySignIn(data.session.user)) track('account_signed_up', { method });
+    }
     if (getPersistenceSnapshot().mode !== 'boot') return;
     if (error) sessionUnanswered();
     acceptSession(data.session);

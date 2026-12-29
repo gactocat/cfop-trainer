@@ -133,8 +133,9 @@ whatever else the site moves for by itself, has come: its page opens, in Chromiu
 and WebKit).
 The `sign-in` job runs `verify-google-sign-in.mts` (Google's return to
 /auth/google with stand-ins for Google and Supabase: accounts, a deletion's
-confirmation, every failure, and the ID token in no request but the one to
-Supabase with analytics on, in Chromium and WebKit) on a build with the client
+confirmation, every failure, the ID token in no request but the one to
+Supabase with analytics on, and what PostHog is told of accounts made, in
+Chromium and WebKit) on a build with the client
 ID and, with `--off`, on one without.
 On the first it also runs `verify-early-typing.mts` (what is typed into the
 contact form before its scripts are here is kept and sent, in Chromium and WebKit).

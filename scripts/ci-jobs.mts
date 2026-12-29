@@ -76,6 +76,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-cross-drills.mts',
           'verify-drills-weakness.mts',
           'verify-visitor-type.mts',
+          'verify-sign-up-count.mts',
           'verify-personal-best.mts',
           'verify-solve-analysis.mts',
           'verify-solve-evaluation.mts',

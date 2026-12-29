@@ -1,4 +1,4 @@
-import type { Session } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
 import { getSupabase, isAuthConfigured } from '@/lib/supabase';
 import { isNativeApp, NativeBridge } from '@/lib/native';
 import { GOOGLE_RETURN_PATH, RETURN_OFFLINE_HASH, takeGoogleAnswer } from '@/lib/google-return';
@@ -79,6 +79,21 @@ function takeOAuthIntent(atGoogle = false): Intent | null {
 
 /** A sign-in come back on the web: what it was for, or that it failed. */
 export type OAuthReturn = { intent: Intent; error: boolean } | { intent: null; error: true };
+
+// Auth makes an account and signs in to it in one transaction, milliseconds
+// apart. A second sign-in, or a first one with Google to an account made by
+// email, is at least a trip to the provider's page later.
+const MADE_WITHIN_MS = 2000;
+
+/**
+ * Whether the sign-in that gave this user also made the account. Both times
+ * are the server's: this device's clock may be wrong, and a session renewed
+ * keeps the time of its sign-in.
+ */
+export function madeBySignIn({ created_at, last_sign_in_at }: Pick<User, 'created_at' | 'last_sign_in_at'>): boolean {
+  const apart = Date.parse(last_sign_in_at ?? '') - Date.parse(created_at);
+  return Math.abs(apart) < MADE_WITHIN_MS;
+}
 
 /**
  * The web sign-in this page came back from, if it did: its intent, and
