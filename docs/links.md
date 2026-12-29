@@ -3,8 +3,8 @@
 A move to another page needs the page's RSC payload and its scripts. Next.js
 fetches both ahead for the links in sight (production builds only), so a press
 usually opens the page at once. A press before they have come asks for the page
-itself and waits for one answer from the server. Nothing on the page shows it
-yet.
+itself and waits for one answer from the server. What was pressed stays pressed
+until then.
 
 ## Pressed again
 
@@ -29,6 +29,45 @@ there instead, as before.
   is left alone for twice as long. Before, a second press asked again at once,
   which was quicker in this one case.
 
+## Pressed until the page opens
+
+While a move waits for the network, what was pressed keeps its own pressed look
+(`data-pressed`, `lib/pressed-look.ts`): the tint, the fade of words
+(`press-dim`) or the tile a little smaller (`press-shrink`), as under a finger.
+There is no other sign, and nothing around it moves.
+
+- A page that is here already opens in a few frames without a request. Such a
+  move looks as before: the look goes as the mouse lifts, or after the moment a
+  tap is shown for.
+- A page the router has asked for, for the move or ahead of it, and has no
+  answer about: the look stays on from the press. Taken off as the finger lifts
+  and put back after 0.3 s, it was off for 190 to 300 ms and seen as a second
+  flash. Which kind a move is, only the router's requests tell, so
+  `lib/move-under-way.ts` follows them through `window.fetch`. An answer within
+  0.3 s shows as a press that lasts until the page opens; the old page's picture
+  in the page transition is taken without it.
+- A move slow for another reason (its scripts, a busy phone) shows it after
+  0.3 s.
+- It goes when the page is drawn, with a step through history, when the page's
+  URL is replaced in place, when the page is left (so not on one the browser
+  kept to come back to), and when a page load is stopped. Safari does not say
+  that a load was stopped; there the look goes with the next move, or after a
+  minute. Another link pressed takes it over; the same one pressed again keeps
+  it, also past the 6 s.
+
+It holds for whatever moves through `Link`, `useRouter` or a full page load
+after a deploy, also while such a load waits for `/api/build`. Not for:
+
+- back and forward through history (the header's back steps back where it can):
+  the page is still in memory and opens at once, without a request;
+- moves nobody pressed for (a redirect, the URL following the language) and
+  going up after a record is deleted, whose button is gone with its dialog;
+- a link pressed before React has the page, which the browser follows itself;
+- links out of the app, and Google's and Apple's sign-in.
+
+The iOS app follows no requests: its pages are files of its own. Only the 0.3 s
+hold there.
+
 ## What is fetched ahead first
 
 Next.js has four such requests under way at a time and takes the links' routes
@@ -43,6 +82,10 @@ The top page's links are fetched as Next.js does it: 35 small requests, 26 kB.
 
 `scripts/verify-link-press.mts` (in CI) runs it in Chromium and WebKit, through
 a server of its own that holds the answers back and counts what is asked for.
+
+It also reads in every frame what looks pressed. WebKit tells a page of no frame
+while a page load is on its way, though it draws them, so there it is read by a
+timer.
 
 The iOS app has its pages in it, so an answer is a file read and takes no time
 that is noticed.

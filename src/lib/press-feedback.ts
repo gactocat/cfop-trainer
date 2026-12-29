@@ -7,7 +7,8 @@
 // lands, so a row lights up under a finger that only meant to scroll. Here a
 // touch waits a moment first (as iOS's own lists do) and gives up as soon as
 // the finger moves or the page scrolls; a tap still shows the press for a
-// moment at least, after it lifts. The mouse presses at once.
+// moment at least, after it lifts. The mouse presses at once. A link whose page
+// has to come from the network stays pressed until it has (lib/move-under-way.ts).
 //
 // Opt-outs and redirections, all in markup:
 // - `press-none` (class): never shows a press.
@@ -17,9 +18,8 @@
 //   `data-press-face` ancestor (a row a stretched button covers).
 
 import { pressedElement } from './page-motion';
+import { controlAt, drawPress, erasePress, faceOf } from './pressed-look';
 
-/** What acts when pressed. Sliders, text boxes and selects keep their own looks. */
-const PRESSABLE = 'button, a[href], summary, [role="button"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="option"], [role="menuitem"]';
 /** How long a touch rests before it shows, so a scroll's start does not (iOS waits about 150 ms). */
 const TOUCH_DELAY_MS = 90;
 /** The least a touch's press shows, lifted or not, so it never blinks. */
@@ -46,20 +46,10 @@ let press: Press | null = null;
 let lastScroll = 0;
 let lingering: { face: Element; timer: number } | null = null;
 
-function disabled(control: Element): boolean {
-  return control.matches(':disabled, [aria-disabled="true"], .press-none') || control.closest('.press-none, fieldset:disabled, [inert]') !== null;
-}
-
-/** Where a control's press is drawn. */
-function faceOf(control: Element): Element {
-  if (control.hasAttribute('data-press-up')) return control.parentElement?.closest('[data-press-face]') ?? control;
-  return control.querySelector('[data-press-face]') ?? control;
-}
-
 function clearLingering() {
   if (!lingering) return;
   window.clearTimeout(lingering.timer);
-  lingering.face.removeAttribute('data-pressed');
+  erasePress(lingering.face);
   lingering = null;
 }
 
@@ -68,7 +58,7 @@ function show(p: Press) {
   p.timer = null;
   p.shown = true;
   p.shownAt = performance.now();
-  p.face.setAttribute('data-pressed', '');
+  drawPress(p.face);
 }
 
 function end(lift: boolean) {
@@ -83,11 +73,11 @@ function end(lift: boolean) {
   if (lift && p.touch && (waiting || p.shown) && left > 0 && p.face.isConnected) {
     clearLingering();
     const face = p.face;
-    face.setAttribute('data-pressed', '');
-    lingering = { face, timer: window.setTimeout(() => { face.removeAttribute('data-pressed'); lingering = null; }, left) };
+    drawPress(face);
+    lingering = { face, timer: window.setTimeout(() => { erasePress(face); lingering = null; }, left) };
     return;
   }
-  if (p.shown) p.face.removeAttribute('data-pressed');
+  if (p.shown) erasePress(p.face);
 }
 
 function onPointerDown(event: PointerEvent) {
@@ -95,8 +85,8 @@ function onPointerDown(event: PointerEvent) {
   if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
   const touch = event.pointerType !== 'mouse';
   if (touch && performance.now() - lastScroll < AFTER_SCROLL_MS) return;
-  const control = pressedElement(event)?.closest?.(PRESSABLE);
-  if (!control || disabled(control)) return;
+  const control = controlAt(pressedElement(event));
+  if (!control) return;
   clearLingering();
   press = { face: faceOf(control), control, pointerId: event.pointerId, touch, x: event.clientX, y: event.clientY, shown: false, shownAt: 0, timer: null };
   if (touch) {
@@ -119,8 +109,8 @@ function onPointerMove(event: PointerEvent) {
   const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
   if (inside !== p.shown) {
     p.shown = inside;
-    if (inside) p.face.setAttribute('data-pressed', '');
-    else p.face.removeAttribute('data-pressed');
+    if (inside) drawPress(p.face);
+    else erasePress(p.face);
   }
 }
 

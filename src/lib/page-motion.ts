@@ -25,7 +25,7 @@
 // before it is captured. The place is kept per entry and put back as the
 // page is drawn (pageDrawn).
 
-import { moveOver } from '@/lib/move-under-way';
+import { moveOver, opensSoon } from '@/lib/move-under-way';
 
 export type Move = 'forward' | 'back';
 
@@ -351,6 +351,7 @@ function watchTransitions() {
       queueMicrotask(() => { afterTransition(unnameParts); });
       throw new DOMException('No move to draw', 'InvalidStateError');
     }
+    opensSoon();
     const transition = start.apply(this, args);
     starting = transition;
     const done = () => { if (starting === transition) starting = null; };
@@ -460,11 +461,22 @@ export function pressedElement(event: PointerEvent): Element | null {
 
 // Kept 'auto' for a reload (the page is put back where it was) and for
 // whatever comes after leaving: set on the entry being left.
-const autoOnLeave = () => { history.scrollRestoration = 'auto'; };
+// Nothing stays pressed on it either, should the browser keep it to come back to.
+const autoOnLeave = () => { history.scrollRestoration = 'auto'; moveOver(); };
 const manualAgain = (event: PageTransitionEvent) => {
   if (!event.persisted) return;
   history.scrollRestoration = 'manual';
   moveOver();
+};
+
+// A page load called off (the browser's Stop) leaves the page as it is. One
+// called off for another begins that right after. Safari does not say.
+const navigation = () => (window as Window & { navigation?: EventTarget }).navigation;
+let loads = 0;
+const onLoadBegins = () => { loads += 1; };
+const onLoadEnds = () => {
+  const before = loads;
+  setTimeout(() => { if (loads === before) moveOver(); });
 };
 
 /** Follows presses and steps through history for the moves to draw. Returns its stop. */
@@ -477,6 +489,8 @@ export function startPageMotion(): () => void {
   window.addEventListener('popstate', onPopState, true);
   window.addEventListener('pagehide', autoOnLeave);
   window.addEventListener('pageshow', manualAgain);
+  navigation()?.addEventListener('navigate', onLoadBegins);
+  navigation()?.addEventListener('navigateerror', onLoadEnds);
   // On the window (capture): before the document's listeners (press-feedback, the app's own).
   window.addEventListener('pointerdown', onPointerDownWhileDrawn, true);
   window.addEventListener('click', onClickWhileDrawn, true);
@@ -487,6 +501,8 @@ export function startPageMotion(): () => void {
     window.removeEventListener('popstate', onPopState, true);
     window.removeEventListener('pagehide', autoOnLeave);
     window.removeEventListener('pageshow', manualAgain);
+    navigation()?.removeEventListener('navigate', onLoadBegins);
+    navigation()?.removeEventListener('navigateerror', onLoadEnds);
     history.scrollRestoration = 'auto';
   };
 }

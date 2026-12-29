@@ -14,6 +14,15 @@
 //   either;
 // - on a case's page the cases before and after are fetched ahead of the
 //   other links' pages.
+// And what was pressed looks pressed until its page opens (`data-pressed`):
+// - in every frame from the press on, with the mouse and a finger, moving
+//   nothing around it, and nothing after the page has opened;
+// - not where the page is here already: that move looks as any press does;
+// - the tiles, a list's cases, a case's neighbours, the header's links and
+//   the links in words alike, and a full page load after a deploy;
+// - it goes over to another link pressed meanwhile, stays through presses on
+//   the same one, and is gone once the move is called off, by a step back, a
+//   load that is stopped or fails, or the page being left and come back to.
 import assert from 'node:assert/strict';
 import { createServer, request as ask } from 'node:http';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
@@ -62,9 +71,9 @@ async function slowSite(hold: Hold) {
 }
 type Site = Awaited<ReturnType<typeof slowSite>>;
 
-async function visit(browser: Browser, site: Site, path: string, link: string) {
+async function visit(browser: Browser, site: Site, path: string, link: string, finger = false) {
   // The service worker leaves the router's requests alone; without it every request is seen here.
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', serviceWorkers: 'block' });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', serviceWorkers: 'block', hasTouch: finger });
   await context.route((url) => url.origin !== site.url, (route) => route.abort());
   const page = await context.newPage();
   const errors: string[] = [];
@@ -74,11 +83,11 @@ async function visit(browser: Browser, site: Site, path: string, link: string) {
   await live(page, link);
   return { page, end: async () => { assert.deepEqual(errors, []); await context.close(); } };
 }
-/** React has the link: a press on it is a move of the app's. */
-const live = (page: Page, link: string) => page.waitForFunction((href) => {
-  const anchor = document.querySelector(`main a[href="${href}"]`);
+/** React has the link (its page, or a selector): a press on it is a move of the app's. */
+const live = (page: Page, link: string) => page.waitForFunction((selector) => {
+  const anchor = document.querySelector(selector);
   return !!anchor && Object.keys(anchor).some((key) => key.startsWith('__reactProps'));
-}, link);
+}, link.startsWith('/') ? `main a[href="${link}"]` : link);
 
 /** Presses the links in turn, `gap` ms apart, until another page is shown; how long that took from the first press, and how many were pressed. */
 const press = (page: Page, links: string[], gap: number) => page.evaluate(({ links, gap }) => new Promise<{ ms: number; presses: number; to: string }>((resolve) => {
@@ -98,6 +107,56 @@ const press = (page: Page, links: string[], gap: number) => page.evaluate(({ lin
   };
   look();
 }), { links, gap });
+
+/**
+ * Notes in every frame what looks pressed (a link by where it leads), kept
+ * across a full page load. WebKit tells a page of no frame once it is being
+ * left, though it draws them: `leaving` looks every 20 ms instead.
+ */
+const follow = (page: Page, leaving = false) => page.evaluate((leaving) => {
+  const frames: [ms: number, looks: string][] = [];
+  const tick = () => {
+    const looks = [...document.querySelectorAll('[data-pressed]')].map((face) => face.closest('a')?.getAttribute('href') ?? face.tagName).join(' ');
+    if (frames.at(-1)?.[1] !== looks) frames.push([Math.round(performance.now()), looks]);
+    sessionStorage.setItem('looks', JSON.stringify(frames));
+    if (leaving) setTimeout(tick, 20);
+    else requestAnimationFrame(tick);
+  };
+  tick();
+}, leaving);
+/** What looked pressed, one after another ('' for nothing). */
+const looks = async (page: Page): Promise<string[]> => (JSON.parse(await page.evaluate(() => sessionStorage.getItem('looks')!)) as [number, string][]).map(([, look]) => look);
+const pressedNow = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-pressed]')].map((face) => face.closest('a')?.getAttribute('href') ?? face.tagName));
+/** A press as a hand makes it, on what `selector` finds. */
+async function pressOn(page: Page, selector: string, finger = false) {
+  const link = page.locator(selector).first();
+  await link.scrollIntoViewIfNeeded();
+  const box = (await link.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + Math.min(box.height / 2, 40)];
+  if (finger) { await page.touchscreen.tap(x, y); return; }
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(80);
+  await page.mouse.up();
+}
+/** Nothing is fetched ahead, and a page asked for by a press is held. */
+const HELD: Hold = ({ kind }) => (kind === 'ahead' ? 60_000 : kind === 'move' ? ANSWER_MS : 0);
+/** The tab comes to know of a deploy: every link is a full page load from then on. */
+async function deploy(page: Page) {
+  await page.route('**/api/build', (route) => route.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body: 'a-newer-build\n' }));
+  // Come back to after a while, once the page has begun to count it.
+  const answer = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/build');
+  await page.evaluate(() => {
+    const now = performance.now.bind(performance);
+    let later = 0;
+    performance.now = () => now() + later;
+    const asks = () => performance.getEntriesByType('resource').some(({ name }) => name.endsWith('/api/build'));
+    const come = () => { if (asks()) return; later += 120_000; window.dispatchEvent(new Event('focus')); setTimeout(come, 250); };
+    come();
+  });
+  await answer;
+  await page.waitForTimeout(200);
+}
 
 const cases: Record<string, (browser: Browser) => Promise<string>> = {
   async 'pressed again before its route is known'(browser) {
@@ -156,19 +215,7 @@ const cases: Record<string, (browser: Browser) => Promise<string>> = {
   async 'a full page load after a deploy'(browser) {
     const site = await slowSite(({ path, kind }) => (kind === 'page' && path === TARGET ? ANSWER_MS : 0));
     const { page, end } = await visit(browser, site, '/', TARGET);
-    await page.route('**/api/build', (route) => route.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body: 'a-newer-build\n' }));
-    // Come back to after a while, once the page has begun to count it: the tab learns of the deploy.
-    const answer = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/build');
-    await page.evaluate(() => {
-      const now = performance.now.bind(performance);
-      let later = 0;
-      performance.now = () => now() + later;
-      const asks = () => performance.getEntriesByType('resource').some(({ name }) => name.endsWith('/api/build'));
-      const come = () => { if (asks()) return; later += 120_000; window.dispatchEvent(new Event('focus')); setTimeout(come, 250); };
-      come();
-    });
-    await answer;
-    await page.waitForTimeout(200);
+    await deploy(page);
     // All asked of the page at once: Playwright does not get a word in while a page is on its way.
     await page.evaluate((href) => { for (let i = 0; i < 4; i++) setTimeout(() => document.querySelector<HTMLElement>(`main a[href="${href}"]`)!.click(), i * 400); }, TARGET);
     await page.waitForURL(`${site.url}${TARGET}`);
@@ -190,6 +237,150 @@ const cases: Record<string, (browser: Browser) => Promise<string>> = {
     await end();
     site.close();
     return `${ahead.length} requests`;
+  },
+  async 'pressed until its page opens'(browser) {
+    for (const finger of [false, true]) {
+      const site = await slowSite(HELD);
+      const { page, end } = await visit(browser, site, '/', TARGET, finger);
+      await page.locator(`main a[href="${TARGET}"]`).first().scrollIntoViewIfNeeded();
+      const around = () => page.evaluate((href) => [...document.querySelectorAll('main *')].filter((part) => !part.closest(`a[href="${href}"]`))
+        .map((part) => { const { x, y, width, height } = part.getBoundingClientRect(); return [x, y, width, height].join(' '); }), TARGET);
+      const before = await around();
+      await follow(page);
+      await pressOn(page, `main a[href="${TARGET}"]`, finger);
+      await page.waitForTimeout(700);
+      assert.deepEqual(await pressedNow(page), [TARGET], 'still on while its page is waited for');
+      assert.deepEqual(await around(), before, 'nothing around it moves');
+      await page.waitForURL(`${site.url}${TARGET}`);
+      await page.waitForTimeout(500);
+      assert.deepEqual(await looks(page), ['', TARGET, ''], `on once, from the press to the page (${finger ? 'a finger' : 'the mouse'})`);
+      await end();
+      site.close();
+    }
+    return 'the mouse and a finger';
+  },
+  async 'not where its page is here already'(browser) {
+    const site = await slowSite(() => 0);
+    const { page, end } = await visit(browser, site, '/', TARGET);
+    for (let seen = -1; seen !== site.all.length;) { seen = site.all.length; await page.waitForTimeout(1000); }
+    await page.evaluate(() => {
+      const start = document.startViewTransition;
+      document.startViewTransition = function (...args) { sessionStorage.setItem('pictured', String(document.querySelectorAll('[data-pressed]').length)); return start.apply(this, args); };
+      addEventListener('click', () => { sessionStorage.setItem('clicked', '1'); setTimeout(() => sessionStorage.setItem('after', String(document.querySelectorAll('[data-pressed]').length))); }, true);
+    });
+    await pressOn(page, `main a[href="${TARGET}"]`);
+    await page.waitForURL(`${site.url}${TARGET}`);
+    const [after, pictured] = await page.evaluate(() => [sessionStorage.getItem('after'), sessionStorage.getItem('pictured')]);
+    assert.equal(site.count(TARGET, 'move'), 0, 'nothing is asked for');
+    assert.equal(after, '0', 'the look is gone as the mouse lifts');
+    assert.equal(pictured, '0', 'and is not in the picture the move is drawn from');
+    await end();
+    site.close();
+    return 'gone with the mouse';
+  },
+  async 'pressed wherever a link leads to a page'(browser) {
+    const links: [from: string, selector: string, name: string][] = [
+      ['/', 'main a[href="/stats"]', 'an icon'],
+      ['/', 'a[href="/privacy"]', 'a link in words'],
+      ['/pll', 'main a[href="/pll/Ub"]', 'a case in its list'],
+      ['/pll', 'header a[href="/pll/random"]', 'Random'],
+      ['/pll/Ub', 'main [data-ui="CaseNeighbours"] a[aria-label^="Next"]', 'a case after'],
+      ['/pll/Ub', 'header a[href^="/pll/Ub/practice"]', 'the case\'s practice'],
+      ['/pll/Ub', 'header a[href="/pll"]', 'back'],
+      ['/pll', 'header a[aria-label="Go to the top page"]', 'the logo'],
+    ];
+    const one = async ([from, selector, name]: (typeof links)[number]) => {
+      const site = await slowSite(({ kind }) => (kind === 'ahead' ? 60_000 : kind === 'move' ? 1200 : 0));
+      const { page, end } = await visit(browser, site, from, selector);
+      const href = await page.locator(selector).first().getAttribute('href');
+      await page.waitForTimeout(300);
+      await pressOn(page, selector);
+      await page.waitForTimeout(500);
+      assert.deepEqual(await pressedNow(page), [href], `${name}, ${selector}`);
+      await page.waitForURL((url) => url.pathname !== from);
+      await page.waitForTimeout(300);
+      assert.deepEqual(await pressedNow(page), [], `${name}: nothing on the page it opens`);
+      await end();
+      site.close();
+    };
+    const left = [...links];
+    await Promise.all([1, 2].map(async () => { for (let next = left.shift(); next; next = left.shift()) await one(next); }));
+    return links.map(([, , name]) => name).join(', ');
+  },
+  async 'pressed again, and another one'(browser) {
+    const site = await slowSite(({ kind }) => (kind === 'ahead' || kind === 'move' ? 60_000 : 0));
+    const { page, end } = await visit(browser, site, '/', TARGET);
+    await follow(page);
+    for (const wait of [500, 500, 5500, 500]) { await pressOn(page, `main a[href="${TARGET}"]`); await page.waitForTimeout(wait); }
+    assert.equal(site.count(TARGET, 'move'), 2, 'asked for again after 6 s');
+    assert.deepEqual(await looks(page), ['', TARGET], 'on all the while');
+    await pressOn(page, `main a[href="${OTHER}"]`);
+    await page.waitForTimeout(500);
+    assert.deepEqual(await pressedNow(page), [OTHER]);
+    await end();
+    site.close();
+    return '4 presses, then another link';
+  },
+  async 'pressed through a full page load'(browser) {
+    const site = await slowSite(({ path, kind }) => (kind === 'page' && path === TARGET ? ANSWER_MS : 0));
+    const { page, end } = await visit(browser, site, '/', TARGET);
+    await deploy(page);
+    await follow(page, true);
+    await page.evaluate((href) => { document.querySelector<HTMLElement>(`main a[href="${href}"]`)!.click(); }, TARGET);
+    await page.waitForURL(`${site.url}${TARGET}`);
+    assert.deepEqual(await looks(page), ['', TARGET]);
+    assert.deepEqual(await pressedNow(page), []);
+    await end();
+    site.close();
+    return 'after a deploy';
+  },
+  async 'let go when the move is called off'(browser) {
+    const site = await slowSite(({ path, kind }) => (kind === 'ahead' || kind === 'move' || (kind === 'page' && path === TARGET) ? 60_000 : 0));
+    const { page, end } = await visit(browser, site, '/', TARGET);
+    const hold = async (what: string) => {
+      await pressOn(page, `main a[href="${TARGET}"]`);
+      await page.waitForTimeout(500);
+      assert.deepEqual(await pressedNow(page), [TARGET], `pressed, before ${what}`);
+    };
+    // A step in history: here to the same page's own earlier entry.
+    await page.evaluate(() => { history.pushState(history.state, '', '#here'); });
+    await hold('a step back');
+    await page.evaluate(() => { history.back(); });
+    await page.waitForTimeout(300);
+    assert.deepEqual(await pressedNow(page), [], 'after a step back');
+    // Left, and come back to as the browser kept it.
+    await hold('the page is left');
+    await page.evaluate(() => { for (const type of ['pagehide', 'pageshow']) window.dispatchEvent(new PageTransitionEvent(type, { persisted: true })); });
+    assert.deepEqual(await pressedNow(page), [], 'come back to');
+    // Safari does not say when its Stop is pressed.
+    if (browser.browserType() === chromium) {
+      await deploy(page);
+      // Asked of the page at once: Playwright does not get a word in while a page is on its way.
+      const [during, after] = await page.evaluate((href) => new Promise<number[]>((resolve) => {
+        const count = () => document.querySelectorAll('[data-pressed]').length;
+        document.querySelector<HTMLElement>(`main a[href="${href}"]`)!.click();
+        setTimeout(() => { const during = count(); window.stop(); setTimeout(() => resolve([during, count()]), 200); }, 600);
+      }), TARGET);
+      assert.deepEqual([during, after], [1, 0], 'a load that is stopped');
+    }
+    await end();
+    site.close();
+    return 'a step back, the page left, a load stopped';
+  },
+  async 'let go when there is no network'(browser) {
+    const site = await slowSite(({ kind }) => (kind === 'ahead' ? 60_000 : 0));
+    const { page, end } = await visit(browser, site, '/', TARGET);
+    await page.context().setOffline(true);
+    await pressOn(page, `main a[href="${TARGET}"]`);
+    // The router's request fails, then the page load it falls back to: the browser's own error page.
+    await page.waitForTimeout(1500);
+    await page.context().setOffline(false);
+    await page.goto(`${site.url}/`, { waitUntil: 'commit' });
+    await live(page, TARGET);
+    assert.deepEqual(await pressedNow(page), []);
+    await end();
+    site.close();
+    return 'offline';
   },
 };
 

@@ -75,7 +75,8 @@ translation swaps the text for `<font>`, as Chrome's does),
 not while a smart cube is connected; moving on while a page still loads gets
 there in Safari too, and a page whose part does not load loads itself anew),
 `verify-link-press.mts` (a link pressed again and again while its page's
-answer is held back: asked for once, open with the first answer, and the cases
+answer is held back: asked for once, open with the first answer, what was pressed
+pressed until then and never after, and the cases
 before and after a case fetched first, in Chromium and WebKit),
 `verify-card-images.mts` (every page and shared link names a card image,
 and robots.txt lets crawlers fetch it; plain requests, no browser),
@@ -507,6 +508,9 @@ nothing on this machine from a fault of the app.
   over the control's own fill. Do not add `active:` colours. Mark words
   alone with `press-dim` (LINK has it), a tile, card or record row with
   `press-shrink`, and something that must not look pressed with `press-none`.
+  Set or take `data-pressed` through `lib/pressed-look.ts` alone: a link whose
+  page has to come from the network keeps it until the page opens
+  (`lib/move-under-way.ts`, `docs/links.md`), with no other sign of waiting.
   A choice made by hand also calls `selectionHaptic()` (`lib/haptics.ts`),
   once per change.
 - What can be pressed is told by its shape, never by colour alone; colour
