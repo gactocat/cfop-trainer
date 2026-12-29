@@ -528,7 +528,7 @@ export const es: TranslatedMessages = {
   "smartCube.mac.guide": "Encontrar la dirección MAC",
   "smartCube.mac.guide.auto": "Lectura automática",
   "smartCube.mac.guide.pick": "Hay {count} formas.",
-  "smartCube.mac.guide.app": "App de iOS",
+  "smartCube.mac.guide.app": "App iOS",
   "smartCube.mac.auto.intro": "Permite que {browser} lea la dirección MAC del cubo. Solo hay que configurarlo la primera vez.",
   "smartCube.mac.step.paste": "Pega la URL de abajo en la barra de direcciones y ábrela",
   "smartCube.mac.step.enable": "Pon el elemento resaltado en Enabled",
