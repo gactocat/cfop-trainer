@@ -75,6 +75,8 @@ page as its place or the title changes, in Chromium and WebKit), and
 `verify-translated-page.mts` (the main screens used while the browser's
 translation swaps the text for `<font>`, as Chrome's does),
 `verify-sw-rsc.mts` (the service worker leaves RSC requests to the network),
+`verify-returning-worker.mts` (a device whose service worker is from before
+that mixes no earlier build into its first page back),
 `verify-deploy-watch.mts` (after a deploy, a move is a full page load, but
 not while a smart cube is connected; moving on while a page still loads gets
 there in Safari too, and a page whose part does not load loads itself anew),
@@ -151,8 +153,8 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   (`/pll/[id]/times/detail?id=<time id>`, its attempt as the result showed
   it; a cube-timed attempt is kept beside its time, `lib/practice-solve.ts`), `/random` (a redirect), `/account`,
   `/auth/google` (where Google's sign-in on the web returns to when
-  `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set, `lib/google-return.ts`: the first
-  script in `<head>` takes the ID token out of the address, and it goes to
+  `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set, `lib/google-return.ts`: a
+  script in `<head>` takes the ID token out of the address before any reads it, and it goes to
   Supabase alone; `docs/auth/google-apple-setup.md`),
   `/solve/[mode]` (cfop, cross, f2l, ll) with its records
   (`/solve/cfop/records`), the Stats page (`/stats`, `StatsPage`: Full
@@ -320,6 +322,8 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   once the page shown is quiet (`lib/offline-pages.ts`, `lib/offline-paths.ts`,
   the files they load later listed by the build, `lib/offline-files.ts`;
   `docs/offline.md`). Bump `CACHE_NAME` if you change what it caches.
+  A script in `<head>` deletes what the workers of before 2026-12-13 kept
+  (`lib/old-caches.ts`), as those outlive their fix on a device not back since.
   It leaves `/_vercel/` and scripts outside `/_next/` (Web Analytics, served
   from a per-project path on cfop.app) to the network.
 - `src/components/WebAnalytics.tsx` — Vercel Web Analytics, page views only,

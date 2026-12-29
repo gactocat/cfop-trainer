@@ -247,7 +247,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
   offline: {
     browsers: true,
     parts: [
-      { build: 'deployed', checks: ['verify-account-start-browser.mts <site>', 'verify-offline-pages.mts <site>', 'verify-share-link-browser.mts <site>'] },
+      { build: 'deployed', checks: ['verify-account-start-browser.mts <site>', 'verify-offline-pages.mts <site>', 'verify-returning-worker.mts <site>', 'verify-share-link-browser.mts <site>'] },
       { build: 'app', checks: ['verify-native-intros.mts out'] },
     ],
   },
