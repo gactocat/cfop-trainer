@@ -1,4 +1,4 @@
-// The iOS app asks cfop.app which versions it wants (app-update.ts) at launch
+// The app asks cfop.app which versions it wants (app-update.ts) at launch
 // and when it comes back to the front, at most every half hour. Offline, a
 // failed read or a file not as written leave everything as it is: the app
 // works offline. What to show waits while a solve or practice is timed or
@@ -7,7 +7,7 @@
 
 import { appInfo } from '@/lib/app-info';
 import { leaveHeld } from '@/lib/leave-guard';
-import { NativeBridge } from '@/lib/native';
+import { isAndroidApp, NativeBridge } from '@/lib/native';
 import { SITE_URL } from '@/lib/site-metadata';
 import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
 import { parseAppConfig, updateNotice, type UpdateNotice } from '@/lib/app-update';
@@ -62,7 +62,7 @@ async function check() {
     const url = info.configUrl || CONFIG_URL;
     const response = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!response.ok) return;
-    const config = parseAppConfig(await response.json());
+    const config = parseAppConfig(await response.json(), isAndroidApp() ? 'android' : 'ios');
     if (!config) return;
     lastCheck = Date.now();
     pending = updateNotice(info.version, config, readDismissed());
@@ -92,7 +92,7 @@ export function dismissUpdate() {
   listeners.forEach((listener) => listener());
 }
 
-/** The app's App Store page. A notice of a newer version is closed with it. */
+/** The app's page in its store (the App Store, Google Play). A notice of a newer version is closed with it. */
 export function openAppStore() {
   void NativeBridge.openAppStore().catch(() => {});
   dismissUpdate();

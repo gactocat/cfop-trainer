@@ -1,6 +1,9 @@
-// Stand-in for @/lib/native in the checks: whether the store runs as the iOS
-// app is a switch the check sets, so one process can try both transports.
-export const isNativeApp = () => (globalThis as { __cfopNative?: boolean }).__cfopNative === true;
+// Stand-in for @/lib/native in the checks: whether the store runs as an app,
+// and as which, are switches the check sets, so one process can try them all.
+type Switches = { __cfopNative?: boolean; __cfopAndroid?: boolean };
+export const isNativeApp = () => (globalThis as Switches).__cfopNative === true;
+export const appPlatform = () => (!isNativeApp() ? 'web' : (globalThis as Switches).__cfopAndroid === true ? 'android' : 'ios');
+export const isAndroidApp = () => appPlatform() === 'android';
 // The rest of the module, unused by the checks but imported through the store.
 export const NATIVE_AUTH_REDIRECT = 'cfoptrainer://auth/callback';
 const kept = new Map<string, string>();

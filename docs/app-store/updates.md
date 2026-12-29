@@ -1,4 +1,7 @@
-# Updates of the iOS app
+# Updates of the apps
+
+This is written for the iOS app; the Android app does the same with its own
+part of the file and Google Play in place of the App Store.
 
 The iOS app carries its own screens, so an installed version keeps running
 its own code until it is updated. From 1.1 on (and in any build made from
@@ -14,9 +17,16 @@ and can close off a version too old to keep working, or tell of a newer one.
   "ios": {
     "minimumVersion": "1.0",
     "latestVersion": "1.0"
+  },
+  "android": {
+    "minimumVersion": "1.0",
+    "latestVersion": "1.0"
   }
 }
 ```
+
+Each app reads its own part only: their versions are counted apart. An app
+whose part is missing asks for nothing.
 
 - `minimumVersion`: an app older than this shows a full screen, "Update
   required", with a button to the App Store, and nothing else can be used.
@@ -68,7 +78,8 @@ The website says less about the app while its released version is 1.0. After
 - While a solve or a practice is timed or inspected, or a record is still
   being saved, nothing is shown; it comes up when that is over.
 - The App Store page is `https://apps.apple.com/app/id6814041928`
-  (`NativeBridge.openAppStore`, the app ID in [README](README.md)).
+  (`NativeBridge.openAppStore`, the app ID in [README](README.md)); on Android
+  the app's page in Google Play.
 
 Builds 1.0 (build 7 and earlier) have no check: they can never be closed off.
 

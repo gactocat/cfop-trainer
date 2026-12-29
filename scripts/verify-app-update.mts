@@ -1,7 +1,7 @@
 // Run with Node 24:
 // node --import ./scripts/register-src-alias.mjs scripts/verify-app-update.mts
 //
-// The iOS app's update check (lib/app-update.ts, lib/app-version.ts): versions
+// The apps' update check (lib/app-update.ts, lib/app-version.ts): versions
 // compared as numbers, the config read only when it is as written, the update
 // required below the minimum, a newer version told once, nothing otherwise.
 import assert from 'node:assert/strict';
@@ -20,14 +20,21 @@ assert.ok(!versionAtLeast('', '1.1') && !versionAtLeast('junk', '1.1'));
 
 // The config.
 const config = { minimumVersion: '1.0', latestVersion: '1.2' };
-assert.deepEqual(parseAppConfig({ ios: config }), config);
+assert.deepEqual(parseAppConfig({ ios: config }, 'ios'), config);
+// Each app goes by its own part: the other's minimum must never close it off.
+const other = { minimumVersion: '2.0', latestVersion: '2.1' };
+assert.deepEqual(parseAppConfig({ ios: config, android: other }, 'ios'), config);
+assert.deepEqual(parseAppConfig({ ios: config, android: other }, 'android'), other);
+assert.equal(parseAppConfig({ ios: other }, 'android'), null, 'no part of its own, nothing asked');
 for (const broken of [null, 'x', [], {}, { ios: null }, { ios: { minimumVersion: '1.0' } }, { ios: { minimumVersion: 1, latestVersion: '1.0' } }, { ios: { minimumVersion: '1.0', latestVersion: 'latest' } }]) {
-  assert.equal(parseAppConfig(broken), null, JSON.stringify(broken));
+  assert.equal(parseAppConfig(broken, 'ios'), null, JSON.stringify(broken));
 }
 // The file on cfop.app asks for nothing of 1.0.
-const shipped = parseAppConfig(JSON.parse(readFileSync('public/app-config.json', 'utf8')));
-assert.ok(shipped);
-assert.equal(updateNotice('1.0', shipped, null), null, 'the shipped config shows 1.0 nothing');
+for (const platform of ['ios', 'android'] as const) {
+  const shipped = parseAppConfig(JSON.parse(readFileSync('public/app-config.json', 'utf8')), platform);
+  assert.ok(shipped, platform);
+  assert.equal(updateNotice('1.0', shipped, null), null, `the shipped config shows ${platform}'s 1.0 nothing`);
+}
 
 // What shows.
 assert.deepEqual(updateNotice('1.0', { minimumVersion: '1.1', latestVersion: '1.1' }, null), { kind: 'required' });

@@ -4,12 +4,14 @@ import Image from 'next/image';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useT } from '@/hooks/useT';
 import { dismissUpdate, getAppUpdateServerSnapshot, getAppUpdateSnapshot, openAppStore, subscribeAppUpdate } from '@/lib/app-update-store';
+import { isAndroidApp } from '@/lib/native';
 import { AppModal } from './AppModal';
 import { buttonClass } from './ui';
 
-// The iOS app's update check (app-update-store.ts): a version too old to be
-// used is closed off by a full screen with a way to the App Store; a newer
-// version is told once, in a dialog that closes. Nothing on the website.
+// The apps' update check (app-update-store.ts): a version too old to be used
+// is closed off by a full screen with a way to its store (the App Store, or
+// Google Play on Android); a newer version is told once, in a dialog that
+// closes. Nothing on the website.
 export function AppUpdate() {
   if (process.env.NEXT_PUBLIC_NATIVE_APP !== '1') return null;
   return <AppUpdateNative />;
@@ -41,10 +43,10 @@ function UpdateRequired() {
         <Image src="/logo.svg" alt="" width={72} height={71} className="h-[71px] w-auto" />
         <div className="max-w-sm space-y-item">
           <h1 id="app-update-title" className="text-lead font-semibold">{t('update.required.title')}</h1>
-          <p className="text-read text-secondary">{t('update.required.body')}</p>
+          <p className="text-read text-secondary">{t(isAndroidApp() ? 'update.required.body.android' : 'update.required.body')}</p>
         </div>
         <button type="button" data-ui="AppUpdate.openStore" className={buttonClass('primary', 'row')} onClick={openAppStore}>
-          {t('update.openStore')}
+          {t(isAndroidApp() ? 'update.openStore.android' : 'update.openStore')}
         </button>
       </div>
     </dialog>
@@ -55,10 +57,10 @@ function UpdateAvailable({ version }: { version: string }) {
   const { t } = useT();
   return (
     <AppModal title={t('update.available.title')} onClose={dismissUpdate}>
-      <p data-ui="AppUpdate.available" className="text-read text-secondary">{t('update.available.body', { version })}</p>
+      <p data-ui="AppUpdate.available" className="text-read text-secondary">{t(isAndroidApp() ? 'update.available.body.android' : 'update.available.body', { version })}</p>
       <div className="mt-area flex justify-end gap-item">
         <button type="button" className={buttonClass('secondary')} onClick={dismissUpdate}>{t('update.later')}</button>
-        <button type="button" className={buttonClass('primary')} onClick={openAppStore}>{t('update.openStore')}</button>
+        <button type="button" className={buttonClass('primary')} onClick={openAppStore}>{t(isAndroidApp() ? 'update.openStore.android' : 'update.openStore')}</button>
       </div>
     </AppModal>
   );

@@ -1,22 +1,26 @@
-// The iOS app's update check (app-update-store.ts): the versions cfop.app
+// The apps' update check (app-update-store.ts): the versions cfop.app
 // asks for (public/app-config.json, docs/app-store/updates.md) against the
 // app's own. Older than the minimum, the app is closed off until it is
 // updated; older than the latest, a notice says so once for that version.
 // Anything unreadable asks for nothing. Pure.
 
 import { compareVersions, isVersion } from '@/lib/app-version';
+import type { AppPlatform } from '@/lib/native';
 
 export interface AppConfig {
   minimumVersion: string;
   latestVersion: string;
 }
 
-/** The iOS app's part of app-config.json; null when it is missing or not as written. */
-export function parseAppConfig(value: unknown): AppConfig | null {
+/**
+ * An app's own part of app-config.json; null when it is missing or not as
+ * written. Each app goes by its own: their versions are counted apart.
+ */
+export function parseAppConfig(value: unknown, platform: Exclude<AppPlatform, 'web'>): AppConfig | null {
   if (!value || typeof value !== 'object') return null;
-  const ios = (value as { ios?: unknown }).ios;
-  if (!ios || typeof ios !== 'object') return null;
-  const { minimumVersion, latestVersion } = ios as Record<string, unknown>;
+  const part = (value as Record<string, unknown>)[platform];
+  if (!part || typeof part !== 'object') return null;
+  const { minimumVersion, latestVersion } = part as Record<string, unknown>;
   if (!isVersion(minimumVersion) || !isVersion(latestVersion)) return null;
   return { minimumVersion, latestVersion };
 }

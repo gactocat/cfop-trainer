@@ -1,6 +1,13 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
 export const isNativeApp = () => Capacitor.isNativePlatform();
+/** Which of its three builds this is running as. */
+export type AppPlatform = 'web' | 'ios' | 'android';
+export const appPlatform = (): AppPlatform => {
+  if (!isNativeApp()) return 'web';
+  return Capacitor.getPlatform() === 'android' ? 'android' : 'ios';
+};
+export const isAndroidApp = () => appPlatform() === 'android';
 export const NATIVE_AUTH_REDIRECT = 'cfoptrainer://auth/callback';
 
 interface NativeBridgePlugin {
