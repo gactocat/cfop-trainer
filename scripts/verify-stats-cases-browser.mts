@@ -102,8 +102,8 @@ async function verify(name: string, browser: Browser) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', serviceWorkers: 'block' });
   const page = await context.newPage();
   const errors: string[] = [];
-  // WebKit reports the charts' resize observers settling a frame later, and a page fetched ahead that a load cut short, as errors.
-  page.on('pageerror', (error) => { if (!/ResizeObserver loop|[?&]_rsc=\S+ due to access control checks/.test(error.message)) errors.push(error.message); });
+  // WebKit reports a page fetched ahead that a load cut short as an error.
+  page.on('pageerror', (error) => { if (!/[?&]_rsc=\S+ due to access control checks/.test(error.message)) errors.push(error.message); });
   await seed(page, many);
   await page.goto(`${BASE}/stats`);
   await page.waitForSelector(READY);

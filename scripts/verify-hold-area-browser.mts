@@ -160,7 +160,7 @@ async function open(browser: Browser, name: string, [width, height]: readonly [n
     localStorage.setItem('pll-app:practice-settings:v1', JSON.stringify({ solves: Object.fromEntries(['cfop', 'cross', 'f2l', 'll'].map((mode) => [mode, { inspection }])) }));
   }, inspection);
   const page = await context.newPage();
-  page.on('pageerror', (error) => { if (!/Transition was aborted|ResizeObserver loop/.test(error.message)) failures.push(`${name}: ${error.message}`); });
+  page.on('pageerror', (error) => { if (!/Transition was aborted/.test(error.message)) failures.push(`${name}: ${error.message}`); });
   await page.goto(`${BASE}${path}`);
   await scrambled(page);
   const cube = await drawn(page);

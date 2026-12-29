@@ -222,9 +222,8 @@ async function device(browser: Browser, locale = 'en-US', script?: () => void, a
   context.on('page', (page) => {
     noteMarks(page);
     page.on('pageerror', (error) => {
-      // WebKit's words for a layout that settles a frame later, online too, and for a link's RSC
-      // payload that did not come, as none does offline (docs/deploys.md) or once the page is left.
-      if (!/ResizeObserver loop|[?&]_rsc=\S+ due to access control checks/.test(error.message)) errors.push(`${page.url().slice(app.url.length)}: ${error.message}`);
+      // WebKit's words for a link's RSC payload that did not come, as none does offline (docs/deploys.md) or once the page is left.
+      if (!/[?&]_rsc=\S+ due to access control checks/.test(error.message)) errors.push(`${page.url().slice(app.url.length)}: ${error.message}`);
     });
     if (name) opened.set(name, [...(opened.get(name) ?? []), page]);
     const loading = new Set<Request>();

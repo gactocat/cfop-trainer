@@ -164,8 +164,8 @@ async function device() {
     const next = await context.newPage();
     loads = 0;
     next.on('request', (request) => { if (request.isNavigationRequest() && request.frame() === next.mainFrame()) loads++; });
-    // WebKit reports as errors of the page a request to cfop.app that CORS stops here, and a layout that settles a frame later.
-    next.on('pageerror', (error) => { if (!/due to access control checks|^ResizeObserver loop/.test(error.message)) errors.push(error.message); });
+    // WebKit reports as errors of the page a request to cfop.app that CORS stops here.
+    next.on('pageerror', (error) => { if (!/due to access control checks/.test(error.message)) errors.push(error.message); });
     await next.goto(`${BASE}${path}`);
     return next;
   };

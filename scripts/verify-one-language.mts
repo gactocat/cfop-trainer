@@ -57,8 +57,8 @@ async function open(browser: Browser, locale: Locale): Promise<{ context: Browse
     const file = WORDS.exec(request.url());
     if (file) asked.push(`${file[1] === 'dev' ? 'dev ' : ''}${file[2]}`);
   });
-  // WebKit's words for a layout that settles a frame later, and for a link's RSC payload still on its way as the page is left.
-  page.on('pageerror', (error) => { if (!/ResizeObserver loop|[?&]_rsc=\S+ due to access control checks/.test(error.message)) errors.push(error.message); });
+  // WebKit's words for a link's RSC payload still on its way as the page is left.
+  page.on('pageerror', (error) => { if (!/[?&]_rsc=\S+ due to access control checks/.test(error.message)) errors.push(error.message); });
   return { context, page, asked, errors };
 }
 /** Where a page stands, for a case that failed. */

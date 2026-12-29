@@ -230,7 +230,7 @@ async function device(browser: Browser, { locale = 'en-US', dark = false, worker
     if (list) localStorage.setItem('pll-app:algorithms:v1', list);
   }, { start: start && JSON.stringify(start), list: own ? JSON.stringify([{ id: 'own', pllId: 'T', auf: 'U0', algorithm: "R U R' U' R' F R2 U' R' U' R U R' F' U2", isStarred: true, createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-02T00:00:00Z', v: 2, times: [] }]) : null });
   context.on('page', (page) => {
-    page.on('pageerror', (error) => { if (!/ResizeObserver loop|due to access control checks/.test(error.message)) errors.push(error.message); });
+    page.on('pageerror', (error) => { if (!/due to access control checks/.test(error.message)) errors.push(error.message); });
     page.on('console', (message) => said.push(message.text()));
   });
   const page = await context.newPage();

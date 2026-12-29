@@ -83,8 +83,7 @@ async function verify(name: string, browser: Browser) {
     const context = await browser.newContext({ viewport: { width: 382, height: 580 }, locale: 'en-US', serviceWorkers: 'block' });
     const page = await context.newPage();
     const errors: string[] = [];
-    // WebKit reports the charts' resize observers settling a frame later as an error; nothing is wrong on the page.
-    page.on('pageerror', (error) => { if (!error.message.startsWith('ResizeObserver loop')) errors.push(error.message); });
+    page.on('pageerror', (error) => errors.push(error.message));
     await seed(page, records);
     await page.goto(`${BASE}/stats`);
     await page.waitForSelector(records.length ? TABLE : '[data-ui="StatsEmpty"]');

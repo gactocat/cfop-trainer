@@ -411,7 +411,7 @@ async function check(browser: Browser, name: string, place: (typeof PLACES)[numb
   const context = await open(browser, saved);
   context.setDefaultTimeout(15_000);
   const page = await context.newPage();
-  page.on('pageerror', (error) => { if (!/Transition was aborted|ResizeObserver loop/.test(error.message)) failures.push(`${name}: ${error.message}`); });
+  page.on('pageerror', (error) => { if (!/Transition was aborted/.test(error.message)) failures.push(`${name}: ${error.message}`); });
   const touch = name === 'chromium' ? await context.newCDPSession(page) : null;
   await page.goto(`${BASE}${place.path}`);
   await page.locator(place.press).first().waitFor();
@@ -514,7 +514,7 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
   const context = await open(browser, saved);
   context.setDefaultTimeout(15_000);
   const page = await context.newPage();
-  page.on('pageerror', (error) => { if (!/Transition was aborted|ResizeObserver loop/.test(error.message)) failures.push(`${name}: ${error.message}`); });
+  page.on('pageerror', (error) => { if (!/Transition was aborted/.test(error.message)) failures.push(`${name}: ${error.message}`); });
   const cdp = name === 'chromium' ? await context.newCDPSession(page) : null;
   /** The fingers down now, each [x, y, id]. */
   const fingers = (type: 'touchStart' | 'touchEnd' | 'touchCancel', ...down: [number, number, number][]) =>
