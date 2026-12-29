@@ -12,3 +12,5 @@ if (result.status !== 0) process.exit(result.status ?? 1);
 rmSync('out/sw.js', { force: true });
 // The app reads the update config from cfop.app, never from its bundle.
 rmSync('out/app-config.json', { force: true });
+// Nor does it lead to its own App Store page (components/AppStoreBadge.tsx).
+rmSync('out/app-store-badge', { recursive: true, force: true });
