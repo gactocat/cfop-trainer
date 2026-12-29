@@ -264,7 +264,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
   useSpacebar(startInspection, tapToInspect);
   useSpacebar(() => finish.current(), cubeRunning);
   useNativeTimer(run !== null || inspecting !== null, () => { setRun(null); setInspecting(null); cubeSolve.restart(); });
-  useHoldBack(run !== null);
+  useHoldBack(run !== null || inspecting !== null);
   useKeepAwake(connected);
 
   // The inspection: from the cube ready, or the tap.

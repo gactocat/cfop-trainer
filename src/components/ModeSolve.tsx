@@ -276,8 +276,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   useEscapeKey(cancelInspection, inspecting !== null && hold.phase === 'idle' && timer === null);
   // Leaving the iOS app abandons the attempt; a connected cube keeps the screen on.
   useNativeTimer(timer !== null || inspecting !== null, onLeave);
-  // Timed by the cube too (the hold timer sees to a solve by hand).
-  useHoldBack(timer !== null);
+  // From the inspection on, timed by hand or by the cube.
+  useHoldBack(timer !== null || inspecting !== null || cubeInspectionSince !== null);
   useKeepAwake(connected);
 
   // Result: Try again keeps the scramble, Next (or Space) brings a new one.
