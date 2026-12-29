@@ -478,7 +478,7 @@ export const th: TranslatedMessages = {
   "smartCube.markSolved": "ตั้งว่าแก้เสร็จแล้ว",
   "smartCube.markSolved.done": "ตั้งเรียบร้อยแล้ว",
   "smartCube.markSolved.failed": "ติดต่อคิวบ์ไม่ได้ ลองอีกครั้ง",
-  "smartCube.unsupported.ios": "เบราว์เซอร์บน iPhone และ iPad เชื่อมต่ออุปกรณ์บลูทูธไม่ได้ ใช้{app} (รองรับ GAN i4, 12 ui Maglev, 14 และ 16) หรือใช้ Chrome หรือ Edge บนคอมพิวเตอร์หรืออุปกรณ์ Android",
+  "smartCube.unsupported.ios": "เบราว์เซอร์บน iPhone และ iPad เชื่อมต่ออุปกรณ์บลูทูธไม่ได้ ใช้{app} หรือใช้ Chrome หรือ Edge บนคอมพิวเตอร์หรืออุปกรณ์ Android",
   "smartCube.unsupported.iosApp": "แอป CFOP Trainer",
   "smartCube.unsupported.safari": "Safari เชื่อมต่ออุปกรณ์บลูทูธไม่ได้ ใช้ Chrome หรือ Edge",
   "smartCube.unsupported.firefox": "Firefox เชื่อมต่ออุปกรณ์บลูทูธไม่ได้ ใช้ Chrome หรือ Edge",

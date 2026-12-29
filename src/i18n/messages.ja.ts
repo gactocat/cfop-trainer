@@ -591,7 +591,7 @@ export const ja: Messages = {
   'smartCube.test.human.mild': '弱め',
   'smartCube.test.human.strong': '強め',
   'smartCube.test.cfop.unsolvable': 'この状態は解けません。',
-  "smartCube.unsupported.ios": "iPhone と iPad のブラウザは Bluetooth の機器に接続できません。{app} (GAN i4、12 ui Maglev、14、16 に対応)、またはパソコンか Android の Chrome か Edge を使ってください。",
+  "smartCube.unsupported.ios": "iPhone と iPad のブラウザは Bluetooth の機器に接続できません。{app}、またはパソコンか Android の Chrome か Edge を使ってください。",
   "smartCube.unsupported.iosApp": "CFOP Trainer アプリ",
   "smartCube.unsupported.safari": "Safari は Bluetooth の機器に接続できません。Chrome か Edge を使ってください。",
   "smartCube.unsupported.firefox": "Firefox は Bluetooth の機器に接続できません。Chrome か Edge を使ってください。",
