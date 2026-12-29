@@ -14,6 +14,7 @@ export const NativeBridge = {
   keepAwake: async () => {},
   setAppearance: async () => {},
   ready: async () => {},
+  bluetoothSupport: async () => ({ le: true, locationToScan: false, locationAllowed: true, locationOn: true, ...(globalThis as { __cfopSupport?: object }).__cfopSupport }),
 };
 export const nativeSessionStorage = {
   getItem: async (key: string) => kept.get(key) ?? null,

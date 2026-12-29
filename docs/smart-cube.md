@@ -428,6 +428,47 @@ disconnects cubes the plugin still holds for an earlier page when it starts
 this shows no permission prompt. A cube stays connected while the app is in
 the background.
 
+## Android app
+
+The same transport and plugin as in the iOS app; what only Android needs is in
+`android-bluetooth.ts` and done behind `isAndroidApp()`, so iOS is as it was.
+`scripts/verify-smart-cube-android.mts` drives it over a stand-in plugin. It
+has **not met a real cube yet**.
+
+- Permission: Android 12 and later ask for "Nearby devices" alone
+  (`androidNeverForLocation`, `neverForLocation` in the manifest). On Android
+  10 and 11 a scan needs the location: the dialog says why first, and only
+  Continue lets the system ask (`location-needed`); refused
+  (`location-denied`) and switched off (`location-off`) each have their words
+  and a way to the settings. `NativeBridge.bluetoothSupport` tells which holds.
+- No Bluetooth LE at all: `bluetooth-missing`, before any question.
+- MAC: a device's ID on Android is its Bluetooth address, so a GAN cube needs
+  no MAC typed. The address goes first, then one in the advertisement, then
+  the one saved by the cube's name (which another cube of that name may have
+  left); where they differ the driver finds the one that reads.
+- Name: read from the raw advertisement, as the system has none at first sight.
+- Scan: low latency while the dialog searches. Android answers an app that
+  starts a fifth scan within 30 seconds with nothing and no error, so from the
+  fifth on one waits its turn (`scanInTurn`).
+- Connecting: up to 8 seconds, then the cube is looked for in a scan and tried
+  once more (10 seconds), as first tries fail there (GATT status 133) and a
+  cube not seen lately cannot be reached. Then a high connection priority.
+- Left over links: the plugin lists every linked device, a watch too, so the
+  app notes its own (`cfop:cube-links:v1`, on the device only) and lets only
+  those go. When the web view is made anew the activity itself ends them
+  (`MainActivity.releaseLinks`).
+
+### The trial build's log
+
+A build made with `NEXT_PUBLIC_CUBE_TRIAL=1` (only the workflow
+`android.yml` makes one) shows a log under the smart cube settings: devices
+found with name, services and maker data, the MACs tried, each step of
+connecting with its time, the first packets and every error. **Copy log** puts
+it on the clipboard as text. It is in memory only and nothing sends it, as it
+names devices nearby and MACs. `scripts/verify-no-cube-trial.mts` checks no
+other build has any of it, and the Android project's release build stops when
+it finds it.
+
 ## No scramble
 
 No setup with a cube connected. The case is
@@ -685,9 +726,11 @@ unchanged, so older app versions are unaffected.
   moves on to the next protocol.
 - `unsupported-kind.ts`: what a device with none of its protocols is, for
   analytics (see Not supported).
-- `gan-native-bluetooth.ts`: the iOS app's transport over the Bluetooth plugin:
+- `gan-native-bluetooth.ts`: the apps' transport over the Bluetooth plugin:
   scan, reconnect by identifier, connect. The store imports it only in the app,
   so web bundles do not include the plugin.
+- `android-bluetooth.ts`: what only Android needs (see Android app).
+- `cube-trial.ts`: the Android trial build's log.
 - `cube-state.ts`: cubie model in the cube's frame (white U, green F) and the
   goal checks.
 - `holding.ts`: user frames. A practice's holding is any top colour and any

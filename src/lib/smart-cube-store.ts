@@ -13,7 +13,8 @@ import { getAppDialog, openAppDialog } from '@/lib/app-dialog';
 import { noteDiagnostic, registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { noteSmartCube } from '@/lib/cube-perf';
 import { addLinkGuard } from '@/lib/leave-guard';
-import { isNativeApp } from '@/lib/native';
+import { isAndroidApp, isNativeApp } from '@/lib/native';
+import { noteTrial } from '@/lib/smart-cube/cube-trial';
 import { SOLVED, applyTurn, stateEquals, stateFromArrays, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import type { CubeCapabilities, CubeEvent, SmartCubeBrand, SmartCubeProtocolId } from '@/lib/smart-cube/cube-protocol';
 import type { CubeConnection, CubeConnectionHandlers, CubeTrafficRecord } from '@/lib/smart-cube/cube-session';
@@ -36,7 +37,9 @@ export type SmartCubeProblem =
   // Also in the browser, where the dialog shows how to turn it on (bluetoothOff).
   | 'bluetooth-off'
   // iOS app only.
-  | 'none-found' | 'bluetooth-denied';
+  | 'none-found' | 'bluetooth-denied'
+  // Android app only: no Bluetooth at all, and what a scan needs on Android 10 and 11.
+  | 'bluetooth-missing' | 'location-needed' | 'location-denied' | 'location-off';
 
 /** The link in use, for developer mode's cube monitor (never sent anywhere: it has the MAC). */
 export interface SmartCubeLink {
@@ -213,6 +216,7 @@ function update(patch: Partial<SmartCubeSnapshot>) {
   // On the MAC step while the MAC is asked for, and while a link from it comes up.
   next.macStep = !isNativeApp() && (next.status === 'needs-mac' || (next.status === 'connecting' && snapshot.macStep));
   if ((next.status === 'connected') !== (snapshot.status === 'connected')) noteSmartCube(next.status === 'connected');
+  if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1' && (next.status !== snapshot.status || next.problem !== snapshot.problem)) noteTrial(`screen: ${next.status}${next.problem ? `, ${next.problem}` : ''}`);
   snapshot = next;
   listeners.forEach((l) => l());
 }
@@ -265,7 +269,11 @@ const loadNative = () => (nativeTransport ??= import('@/lib/smart-cube/gan-nativ
 
 function problemOf(error: unknown): SmartCubeProblem {
   const problem = (error as { problem?: unknown } | null)?.problem;
-  if (problem === 'bluetooth-off' || problem === 'bluetooth-denied') return problem;
+  switch (problem) {
+    case 'bluetooth-off': case 'bluetooth-denied': case 'bluetooth-missing':
+    case 'location-needed': case 'location-denied': case 'location-off':
+      return problem;
+  }
   const message = error instanceof Error ? error.message : '';
   return /Gen4|services the app knows/.test(message) ? 'unsupported' : 'failed';
 }
@@ -501,6 +509,7 @@ function reportFailure(stage: FailedStage, error?: unknown, family: CubeFamily |
 
 const STAGE_OF: Partial<Record<SmartCubeProblem, FailedStage>> = {
   unsupported: 'unsupported', 'bluetooth-off': 'bluetooth_off', 'bluetooth-denied': 'bluetooth_denied', failed: 'failed',
+  'bluetooth-missing': 'bluetooth_off', 'location-off': 'bluetooth_off', 'location-denied': 'bluetooth_denied',
 };
 
 /** A hardware name made of printable characters: data that decrypted. */
@@ -825,7 +834,6 @@ async function connectWith(macs: readonly string[], guess?: (report: DeviceInfoR
   }
 }
 
-/** The MAC to use without asking: typed, remembered for the cube, or read from its scan. */
 /**
  * The MAC remembered for a cube, by its name as the browser or the app
  * reports it (matched without regard to case or surrounding spaces), in the
@@ -839,9 +847,24 @@ function savedMac(name: string): string | null {
   return bytes ? formatMac(bytes) : null;
 }
 
+/**
+ * Android: the MACs the system itself gives for the cube (its device ID is
+ * its Bluetooth address, and its advertisement may name one), none elsewhere.
+ * They go before the one remembered by the cube's name, which another cube
+ * of the same name may have left.
+ */
+function androidMacs(): string[] {
+  if (!isAndroidApp() || !chosen?.nativeId) return [];
+  const own = parseMac(chosen.nativeId);
+  return [...new Set([own ? formatMac(own) : null, chosen.scannedMac].filter((mac) => mac !== null))];
+}
+
+/** The MAC to use without asking: typed, remembered for the cube, or read from its scan. */
 function knownMac(typedMac: string): string | null {
   const typed = parseMac(typedMac);
   if (typed) return formatMac(typed);
+  const [android] = androidMacs();
+  if (android) return android;
   const saved = chosen?.name ? savedMac(chosen.name) : null;
   if (saved) return saved;
   return chosen?.scannedMac ?? null;
@@ -855,6 +878,12 @@ function knownMac(typedMac: string): string | null {
 function macsFor(typedMac: string): readonly string[] | null {
   const family = chosen?.family;
   if (!chosen || !family) return null;
+  if (isAndroidApp() && family.mac !== 'none' && !parseMac(typedMac)) {
+    // Usually one and the same; where they differ, the driver finds the one that reads.
+    const saved = chosen.name ? savedMac(chosen.name) : null;
+    const known = [...new Set([...androidMacs(), ...(saved ? [saved] : [])])];
+    if (known.length > 0) return known;
+  }
   const macs = macsToTry(family, chosen.name ?? '', knownMac(typedMac));
   return family.mac === 'none' || macs.length > 0 ? macs : null;
 }
@@ -1092,6 +1121,10 @@ export async function markSolved(): Promise<boolean> {
 
 let stopScanning: (() => Promise<void>) | null = null;
 let scanTimer: ReturnType<typeof setTimeout> | null = null;
+/** Counts the scans asked for: on Android one may wait its turn, and be out of date by then. */
+let scanRun = 0;
+/** Android: what was asked for when the words about the location came up, to go on with after them. */
+let askedFor: (() => Promise<void>) | null = null;
 
 function nativeCube(id: string, name: string, scannedMac: string | null): ChosenCube {
   const family = cubeFamily(name);
@@ -1106,10 +1139,11 @@ function nativeCube(id: string, name: string, scannedMac: string | null): Chosen
 }
 
 /** Scan for the cubes the app knows nearby; they appear in `found` as they advertise. Stops by itself. */
-export async function startScan() {
+export async function startScan(): Promise<void> {
   dropTestCube();
   if (connection || snapshot.status === 'scanning' || snapshot.status === 'connecting') return;
   update({ status: 'scanning', problem: null, found: [] });
+  const run = ++scanRun;
   const found = new Map<string, FoundCube>();
   try {
     const stop = await (await loadNative()).scanCubes((cube) => {
@@ -1120,7 +1154,9 @@ export async function startScan() {
       if (before && before.name === cube.name && before.mac === mac) return;
       found.set(cube.deviceId, { ...cube, mac });
       update({ found: [...found.values()] });
-    });
+    }, () => run === scanRun && snapshot.status === 'scanning');
+    // Another scan was asked for while this one waited: its stop is not this one's to keep.
+    if (isAndroidApp() && run !== scanRun) return;
     // Read afresh: the status may have changed while the scan was starting.
     if (getSnapshot().status !== 'scanning') {
       // Stopped (or a cube picked) while the scan was starting.
@@ -1131,6 +1167,7 @@ export async function startScan() {
     scanTimer = setTimeout(() => void stopScan(), SCAN_MS);
   } catch (error) {
     const problem = problemOf(error);
+    if (problem === 'location-needed') return explainLocation(startScan);
     failureReported = false;
     reportFailure(STAGE_OF[problem] ?? 'failed', error, null);
     update({ status: 'idle', problem });
@@ -1172,7 +1209,7 @@ export async function connectFound(deviceId: string, typedMac = '') {
  * Connect the cube connected last time without scanning. Falls back to a scan
  * when iOS no longer knows it or no MAC is remembered for it.
  */
-export async function connectLast(typedMac = '') {
+export async function connectLast(typedMac = ''): Promise<void> {
   dropTestCube();
   const last = settings.getSnapshot().lastCube;
   if (!last || connection || snapshot.status === 'connecting' || snapshot.status === 'scanning') return;
@@ -1183,6 +1220,7 @@ export async function connectLast(typedMac = '') {
     known = await (await loadNative()).isKnownCube(last.id);
   } catch (error) {
     const problem = problemOf(error);
+    if (problem === 'location-needed') return explainLocation(() => connectLast(typedMac));
     reportFailure(STAGE_OF[problem] ?? 'failed', error);
     update({ status: 'idle', problem });
     return;
@@ -1206,7 +1244,30 @@ export async function releaseLeftoverCubes() {
   await (await loadNative()).releaseLeftoverCubes().catch(() => 0);
 }
 
-/** Open the app's page in iOS Settings, to allow Bluetooth after declining. */
+/** Android 10 and 11: say why the system is about to ask about the location, before it does. */
+function explainLocation(then: () => Promise<void>) {
+  askedFor = then;
+  update({ status: 'idle', problem: 'location-needed' });
+}
+
+/** Continue from those words: do what was asked for, which now lets the system ask. */
+export async function continueAsked() {
+  const go = askedFor ?? startScan;
+  askedFor = null;
+  await go();
+}
+
+/**
+ * Open the app's page in the system's settings, to allow Bluetooth after
+ * declining; on Android, where something is switched off, the page with its
+ * switch.
+ */
 export async function openBluetoothSettings() {
-  await (await loadNative()).openAppSettings().catch(() => {});
+  const { openAppSettings, openSwitchSettings } = await loadNative();
+  const off = snapshot.problem;
+  if (isAndroidApp() && (off === 'bluetooth-off' || off === 'location-off')) {
+    await openSwitchSettings(off === 'location-off' ? 'location' : 'bluetooth').catch(() => {});
+    return;
+  }
+  await openAppSettings().catch(() => {});
 }

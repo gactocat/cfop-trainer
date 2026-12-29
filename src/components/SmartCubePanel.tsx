@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
@@ -12,7 +12,7 @@ import { nameMacSuffix } from '@/lib/smart-cube/device-info';
 import { macTailFromName, readMacEntry } from '@/lib/smart-cube/mac-entry';
 import { cubeFamily } from '@/lib/smart-cube/protocols';
 import { offMeansNoAdapter, type BluetoothOs, type SmartCubeUnsupported } from '@/lib/smart-cube/support';
-import { isNativeApp } from '@/lib/native';
+import { isAndroidApp, isNativeApp } from '@/lib/native';
 import { APP_STORE_URL } from '@/lib/site-metadata';
 import {
   connect,
@@ -20,6 +20,7 @@ import {
   connectChosen,
   connectFound,
   connectLast,
+  continueAsked,
   bluetoothCheckShown,
   currentBluetoothOs,
   disconnect,
@@ -50,6 +51,9 @@ import { SmartCubeMacGuide } from './SmartCubeMacGuide';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 import { BusyLabel, buttonClass, ChevronIcon, CopyButton, DONE_TEXT, GUIDE, Icon, INPUT, LINK, Loader, MarkChip, SettingRow, SettingsGroup, NOTICE_TEXT } from './ui';
 
+/** The Android trial build's log (cube-trial.ts); any other build has none of it. */
+const CubeTrialLog = process.env.NEXT_PUBLIC_CUBE_TRIAL === '1' ? lazy(() => import('./CubeTrialLog')) : null;
+
 export const UNSUPPORTED: Record<SmartCubeUnsupported, MessageKey> = {
   ios: 'smartCube.unsupported.ios',
   insecure: 'smartCube.unsupported.insecure',
@@ -75,7 +79,19 @@ export const PROBLEM: Record<SmartCubeProblem, MessageKey> = {
   'none-found': 'smartCube.problem.noneFound',
   'bluetooth-off': 'smartCube.problem.bluetoothOff',
   'bluetooth-denied': 'smartCube.problem.bluetoothDenied',
+  'bluetooth-missing': 'smartCube.problem.bluetoothMissing',
+  'location-needed': 'smartCube.problem.locationNeeded',
+  'location-denied': 'smartCube.problem.locationDenied',
+  'location-off': 'smartCube.problem.locationOff',
 };
+/** Where the Android app has other words: it has no Control Center, and calls the permission by another name. */
+const ANDROID_PROBLEM: Partial<Record<SmartCubeProblem, MessageKey>> = {
+  'bluetooth-off': 'smartCube.problem.bluetoothOff.android',
+  'bluetooth-denied': 'smartCube.problem.bluetoothDenied.android',
+};
+/** Problems the system's settings put right, with a way there; Bluetooth's switch has one on Android only. */
+const inSettings = (problem: SmartCubeProblem | null) => problem === 'bluetooth-denied' || problem === 'location-denied'
+  || problem === 'location-off' || (problem === 'bluetooth-off' && isAndroidApp());
 
 /**
  * What the smart cube is doing, in a line: why it cannot connect here, what
@@ -91,7 +107,7 @@ export function cubeStatusKey(cube: Pick<SmartCubeSnapshot, 'status' | 'problem'
   if (cube.problem === 'bluetooth-off' && cube.status !== 'connected' && !isNativeApp()) {
     return offMeansNoAdapter(currentBluetoothOs()) ? 'smartCube.bluetoothOff.notFound' : 'smartCube.problem.bluetoothOffWeb';
   }
-  if (cube.problem && cube.status !== 'connected') return PROBLEM[cube.problem];
+  if (cube.problem && cube.status !== 'connected') return (isAndroidApp() ? ANDROID_PROBLEM[cube.problem] : undefined) ?? PROBLEM[cube.problem];
   return STATUS[cube.status];
 }
 
@@ -493,8 +509,11 @@ function SettingsView() {
             detail={(
               <span aria-live="polite" className={cube.problem && !connected ? NOTICE_TEXT : ''}>
                 <CubeStatusText cube={cube} dialog />
-                {cube.problem === 'bluetooth-denied' && !connected && (
-                  <>{' '}<button type="button" className={`${LINK} underline`} onClick={() => void openBluetoothSettings()}>{t('smartCube.openSettings')}</button></>
+                {inSettings(cube.problem) && !connected && (
+                  <>{' '}<button type="button" className={`${LINK} underline`} onClick={() => void openBluetoothSettings()}>{t(isAndroidApp() ? 'smartCube.openSettings.android' : 'smartCube.openSettings')}</button></>
+                )}
+                {cube.problem === 'location-needed' && !connected && (
+                  <>{' '}<button type="button" data-ui="SmartCubePanel.continue" className={`${LINK} underline`} onClick={() => void continueAsked()}>{t('smartCube.continue')}</button></>
                 )}
               </span>
             )}
@@ -622,6 +641,7 @@ function SettingsView() {
           </SettingRow>
         </SettingsGroup>
       )}
+      {CubeTrialLog && native && <Suspense fallback={null}><CubeTrialLog /></Suspense>}
     </div>
   );
 }

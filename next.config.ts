@@ -63,7 +63,8 @@ export default function nextConfig(phase: string): NextConfig {
       ...(nativeApp ? [] : ['web.ts', 'web.tsx']),
       'tsx', 'ts', 'jsx', 'js',
     ],
-    env: { NEXT_PUBLIC_APP_VERSION: appVersion(phase), NEXT_PUBLIC_BUILD_ID: buildId(phase), CARD_IMAGE_VERSION: cardImageVersion(), SOLVE_CARD_VERSION: solveCardVersion(), WORD_FILES: JSON.stringify(wordFiles()), WORD_FILES_QUERY: process.env.NEXT_DEPLOYMENT_ID ? `?dpl=${process.env.NEXT_DEPLOYMENT_ID}` : '' },
+    // The trial flag is named even when unset, so its code goes from every other build (lib/smart-cube/cube-trial.ts).
+    env: { NEXT_PUBLIC_CUBE_TRIAL: nativeApp && process.env.NEXT_PUBLIC_CUBE_TRIAL === '1' ? '1' : '', NEXT_PUBLIC_APP_VERSION: appVersion(phase), NEXT_PUBLIC_BUILD_ID: buildId(phase), CARD_IMAGE_VERSION: cardImageVersion(), SOLVE_CARD_VERSION: solveCardVersion(), WORD_FILES: JSON.stringify(wordFiles()), WORD_FILES_QUERY: process.env.NEXT_DEPLOYMENT_ID ? `?dpl=${process.env.NEXT_DEPLOYMENT_ID}` : '' },
     // Each language's words, fetched by those who read it (src/i18n/words.ts);
     // on the website also what the pages kept for offline use load later (public/sw.js).
     compiler: {

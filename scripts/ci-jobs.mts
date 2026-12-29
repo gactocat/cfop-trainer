@@ -130,6 +130,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-gan-gen4.mts',
           'verify-smart-cube-mac.mts',
           'verify-smart-cube-link.mts',
+          'verify-smart-cube-android.mts',
         ],
       },
     ],
@@ -248,7 +249,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
     browsers: true,
     parts: [
       { build: 'deployed', checks: ['verify-account-start-browser.mts <site>', 'verify-offline-pages.mts <site>'] },
-      { build: 'app', checks: ['verify-native-intros.mts out'] },
+      { build: 'app', checks: ['verify-native-intros.mts out', 'verify-no-cube-trial.mts out'] },
     ],
   },
 };

@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import type { BluetoothSupport } from '@/lib/smart-cube/android-bluetooth';
 
 export const isNativeApp = () => Capacitor.isNativePlatform();
 /** Which of its three builds this is running as. */
@@ -27,6 +28,8 @@ interface NativeBridgePlugin {
   appInfo(): Promise<NativeAppInfo>;
   requestReview(): Promise<void>;
   openAppStore(): Promise<void>;
+  // Android only: what a scan needs there (smart-cube/android-bluetooth.ts).
+  bluetoothSupport(): Promise<BluetoothSupport>;
   debugLog({ message }: { message: string }): Promise<void>;
 }
 
