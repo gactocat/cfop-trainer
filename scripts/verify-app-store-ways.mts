@@ -68,6 +68,7 @@ for (const path of others) wanted.set(path, false);
 const withBanner = [...wanted.values()].filter(Boolean).length;
 assert.equal(withBanner, 9 * (1 + 3 + indexedPaths().filter((path) => /^\/(?:pll|oll|f2l)\//.test(path)).length), 'the pages that should have the tag');
 
+const tops = new Set(['en' as const, ...PATH_LOCALES].map((locale) => localePath('/', locale)));
 const queue = [...wanted];
 await Promise.all(Array.from({ length: 8 }, async () => {
   for (let next = queue.pop(); next; next = queue.pop()) {
@@ -77,7 +78,8 @@ await Promise.all(Array.from({ length: 8 }, async () => {
     const tags = html.match(TAG) ?? [];
     check(tags.length === (tagged ? 1 : 0), `${path}: ${tags.length} banner tags in the HTML`);
     if (tagged) check(head.includes(`<meta name="apple-itunes-app" content="app-id=${APP_STORE_ID}"/>`), `${path}: the tag is not in <head> as it should be: ${tags[0]}`);
-    const top = /^\/(?:[a-z-]+)?$/.test(path) && tagged && !/^\/(?:pll|oll|f2l)$/.test(path);
+    // /account is the top page too, with the account dialog over it.
+    const top = path === '/account' || tops.has(path);
     check(html.includes('data-ui="AppStoreBadge"') === top, `${path}: ${top ? 'no badge' : 'a badge'} in the HTML`);
   }
 }));
@@ -96,11 +98,12 @@ for (const type of [chromium, webkit]) {
   const browser = await type.launch();
   const name = type.name();
   for (const locale of LOCALES) {
-    // On its own URL, and on the English one with a browser in that language, which moves there.
     const context = await browser.newContext({ locale, viewport: { width: 390, height: 664 } });
     const page = await context.newPage();
     const files = asked(page);
+    // The English URL, which moves to the reader's language's.
     await page.goto(`${BASE}/`);
+    await page.waitForURL(`${BASE}${localePath('/', locale)}`);
     const link = page.locator(`${BADGE} a`);
     await page.waitForFunction(([lang, words, badge]) => document.documentElement.lang === lang && document.querySelector(`${badge} a`)?.getAttribute('aria-label') === words, [locale, MESSAGES[locale]['appStore.badge'], BADGE] as const);
     check(files.length === 0, `${name} ${locale}: ${files} fetched before it was near the window`);
@@ -133,6 +136,17 @@ for (const type of [chromium, webkit]) {
         await page.locator(BADGE).waitFor();
       }
     }
+    await context.close();
+  }
+  // A wide window has it near at once: still the reader's alone, though the HTML is in English.
+  for (const locale of ['de', 'ja'] as const) {
+    const context = await browser.newContext({ locale, viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    const files = asked(page);
+    await page.goto(`${BASE}/`);
+    await page.waitForURL(`${BASE}${localePath('/', locale)}`);
+    await page.waitForFunction((badge) => (document.querySelector<HTMLImageElement>(`${badge} img`)?.naturalWidth ?? 0) > 0, BADGE);
+    check(files.every((each) => each === `/${FOLDER}/${locale}.svg`), `${name} ${locale}: fetched ${files} in a wide window`);
     await context.close();
   }
   // Its picture does not come: its name in its place, still a link.
