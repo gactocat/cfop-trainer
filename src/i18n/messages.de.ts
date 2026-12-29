@@ -55,7 +55,7 @@ export const de: TranslatedMessages = {
   "support.email.title": "Anmelden und Links per E-Mail",
   "support.email.body": "Wenn eine E-Mail zur Bestätigung oder zum Zurücksetzen fehlt, sieh im Spam-Ordner nach. Öffne auf iOS den Link aus der E-Mail auf demselben Gerät und in derselben installierten App, mit der du ihn angefordert hast. Ist ein Link abgelaufen, fordere einen neuen an. Wenn du keine E-Mails bekommst, wende dich an den Support.",
   "support.delete.title": "Dein Konto löschen",
-  "support.delete.body": "Wähle in den Einstellungen auf der Startseite „Konto“ und dann „Konto löschen“. Bestätige dein Passwort, um dein Konto und seine Daten auf dem Server dauerhaft zu löschen. Daten ohne Konto bleiben auf deinem Gerät. Wenn du dich nicht anmelden kannst, setze dein Passwort zurück oder wende dich an den Support.",
+  "support.delete.body": "Wähle in den Einstellungen auf der Startseite „Konto“ und dann „Konto löschen“. Gib dein Passwort ein oder melde dich noch einmal mit Google oder Apple an und wähle dann „Konto endgültig löschen“. Auch die Daten auf dem Server werden gelöscht. Daten ohne Konto bleiben auf deinem Gerät. Wenn du dich nicht anmelden kannst, setze ein vergessenes Passwort zurück oder wende dich an den Support.",
   "support.contact.title": "Kontakt",
   "support.contact.body": "Schreib an gactocat@gmail.com, was passiert ist, welches Gerät und welche Version des Betriebssystems du hast und wie sich das Problem nachstellen lässt. Screenshots helfen. Sende keine Passwörter oder Anmeldelinks.",
   "support.contact.formBody": "Melde Fehler oder sende Fragen und Wünsche über das Kontaktformular.",

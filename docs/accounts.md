@@ -684,8 +684,9 @@ The service-role key is supplied by the Edge Function environment, never clients
 CORS allows the production web origin, local port 3000 and the native iOS origin.
 Add explicit origins if the production domain changes.
 
-Run `node scripts/verify-account-deletion.mts` for local authentication, isolation,
-CORS and failure-path checks. Live verification uses disposable confirmed test
+Run `node --import ./scripts/register-src-alias.mjs scripts/verify-account-deletion.mts`
+for local authentication, isolation, CORS and failure-path checks, and for the
+names of the buttons in the support page's words. Live verification uses disposable confirmed test
 accounts without sending email; never run deletion checks against real users.
 
 See [release preparation](release.md) for the remaining distribution steps.

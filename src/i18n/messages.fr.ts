@@ -51,7 +51,7 @@ export const fr: TranslatedMessages = {
   "support.email.title": "Connexion et liens par e-mail",
   "support.email.body": "Si un e-mail de confirmation ou de réinitialisation du mot de passe n’arrive pas, vérifiez vos spams. Sur iOS, ouvrez le lien de l’e-mail sur le même appareil et dans la même installation de l’app que celle où vous l’avez demandé. Si un lien expire, demandez-en un nouveau. Contactez l’assistance si l’e-mail n’arrive toujours pas.",
   "support.delete.title": "Supprimer votre compte",
-  "support.delete.body": "Dans Réglages sur la page d’accueil, choisissez Compte, puis Supprimer le compte. Confirmez votre mot de passe pour supprimer définitivement votre compte et ses données sur le serveur. Les données invité restent sur votre appareil. Si vous ne pouvez pas vous connecter, réinitialisez votre mot de passe ou contactez l’assistance.",
+  "support.delete.body": "Dans Réglages sur la page d’accueil, choisissez Compte, puis Supprimer le compte. Saisissez votre mot de passe ou reconnectez-vous avec Google ou Apple, puis choisissez Supprimer définitivement le compte. Ses données sur le serveur sont aussi supprimées. Les données invité restent sur votre appareil. Si vous ne pouvez pas vous connecter, réinitialisez un mot de passe oublié ou contactez l’assistance.",
   "support.contact.title": "Contact",
   "support.contact.body": "Écrivez à gactocat@gmail.com en indiquant ce qui s’est passé, votre appareil et la version du système, et les étapes pour reproduire le problème. Les captures d’écran sont les bienvenues. N’incluez ni mot de passe ni lien d’authentification.",
   "support.contact.formBody": "Envoyez un signalement de bug, une question ou une demande avec le formulaire de contact.",

@@ -144,7 +144,7 @@ export const es: TranslatedMessages = {
   "support.email.title": "Inicio de sesión y enlaces por correo",
   "support.email.body": "Si no te llega un correo de confirmación o de restablecimiento de contraseña, revisa la carpeta de spam. En iOS, abre el enlace del correo en el mismo dispositivo y la misma instalación de la app desde donde lo pediste. Si un enlace caduca, pide uno nuevo. Si el correo no llega, contacta con el soporte.",
   "support.delete.title": "Eliminar tu cuenta",
-  "support.delete.body": "En Ajustes, en la página principal, elige Cuenta y luego Eliminar cuenta. Confirma tu contraseña para eliminar de forma permanente tu cuenta y sus datos del servidor. Los datos de invitado se quedan en tu dispositivo. Si no puedes iniciar sesión, restablece tu contraseña o contacta con el soporte.",
+  "support.delete.body": "En Ajustes, en la página principal, elige Cuenta y luego Eliminar cuenta. Escribe tu contraseña o vuelve a iniciar sesión con Google o Apple, y elige Eliminar la cuenta para siempre. También se eliminan sus datos del servidor. Los datos de invitado se quedan en tu dispositivo. Si no puedes iniciar sesión, restablece la contraseña olvidada o contacta con el soporte.",
   "support.contact.title": "Contacto",
   "support.contact.body": "Escribe a gactocat@gmail.com contando qué pasó, tu dispositivo y la versión del sistema, y los pasos para reproducir el problema. Las capturas de pantalla son bienvenidas. No incluyas contraseñas ni enlaces de autenticación.",
   "support.contact.formBody": "Envía errores, preguntas o sugerencias desde el formulario de contacto.",

@@ -144,7 +144,7 @@ export const zhHans: TranslatedMessages = {
   "support.email.title": "登录与邮件链接",
   "support.email.body": "如果没有收到确认邮件或密码重置邮件，请检查垃圾邮件文件夹。在 iOS 上，请在发起请求的同一设备和同一应用中打开邮件链接。链接过期后，请重新请求。如果仍收不到邮件，请联系支持。",
   "support.delete.title": "删除账号",
-  "support.delete.body": "在首页的“设置”中选择“账号”，再选择“删除账号”。确认密码后，你的账号及其服务器数据将被永久删除。访客数据会保留在你的设备上。如果无法登录，请重置密码或联系支持。",
+  "support.delete.body": "在首页的“设置”中选择“账号”，再选择“删除账号”。输入密码，或使用 Google 或 Apple 重新登录，然后选择“永久删除账号”，服务器上的数据也会一并删除。访客数据会保留在你的设备上。如果无法登录，请重置忘记的密码或联系支持。",
   "support.contact.title": "联系我们",
   "support.contact.body": "请发送邮件至 gactocat@gmail.com，说明发生了什么、你的设备和系统版本，以及重现问题的步骤。欢迎附上截图。请不要包含密码或身份验证链接。",
   "support.contact.formBody": "问题报告、疑问和建议可以通过联系表单发送。",

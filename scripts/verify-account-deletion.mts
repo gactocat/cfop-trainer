@@ -1,5 +1,8 @@
-// Run with Node 24. Only in-memory fixtures are used; no account is deleted.
+// Run with Node 24:
+//   node --import ./scripts/register-src-alias.mjs scripts/verify-account-deletion.mts
+// Only in-memory fixtures are used; no account is deleted.
 import assert from 'node:assert/strict';
+import { MESSAGES } from '@/i18n/messages';
 const { createDeleteAccountHandler } = await import(new URL('../supabase/functions/delete-account/handler.ts', import.meta.url).href) as typeof import('../supabase/functions/delete-account/handler');
 
 const userId = '11111111-1111-4111-8111-111111111111';
@@ -155,5 +158,12 @@ assert.equal(appleCalls.length, 0);
 response = await oauthHandler(oauthRequest({ confirm: true }, stale));
 assert.equal(response.status, 403);
 assert.equal((await response.json()).code, 'reauthentication_required');
+// The support page leads to the buttons by the names they have, and tells of both confirmations.
+for (const [locale, words] of Object.entries(MESSAGES)) {
+  for (const key of ['landing.group.settings', 'account.title', 'account.delete', 'account.deleteConfirm'] as const) {
+    assert.ok(words['support.delete.body'].includes(words[key]), `${locale}: the support page does not name "${words[key]}"`);
+  }
+  for (const provider of ['Google', 'Apple']) assert.ok(words['support.delete.body'].includes(provider), `${locale}: the support page does not tell of ${provider}`);
+}
 console.log('Verified deletion authentication, password checks, account isolation, CORS, limits and failure handling.');
 console.log('Verified Google and Apple deletion: recent sign-in, Apple token revocation and its client secret.');

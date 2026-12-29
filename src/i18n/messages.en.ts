@@ -39,7 +39,7 @@ export const en = {
   "support.email.title": "Sign-in and email links",
   "support.email.body": "Check your spam folder if a confirmation or password reset email is missing. For iOS, open the email link on the same device and app installation where you requested it. If a link expires, request a new one. Contact support if delivery fails.",
   "support.delete.title": "Delete your account",
-  "support.delete.body": "In Settings on the top page, choose Account, then Delete account. Confirm your password to permanently delete your account and its server data. Guest data remains on your device. If you cannot sign in, reset your password or contact support.",
+  "support.delete.body": "In Settings on the top page, choose Account, then Delete account. Enter your password or sign in again with Google or Apple, then choose Permanently delete account. Its server data is deleted too. Guest data remains on your device. If you cannot sign in, reset a forgotten password or contact support.",
   "support.contact.title": "Contact",
   "support.contact.body": "Email gactocat@gmail.com with what happened, your device and OS version, and steps to reproduce the issue. Screenshots are welcome. Do not include passwords or authentication links.",
   "support.contact.formBody": "Send a bug report, question or request through the contact form.",

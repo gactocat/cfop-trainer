@@ -47,7 +47,7 @@ export const zhHant: TranslatedMessages = {
   "support.email.title": "登入與電子郵件連結",
   "support.email.body": "如果沒收到確認或重設密碼的電子郵件，請查看垃圾郵件資料夾。在 iOS 上，請在你提出要求的同一部裝置與同一個已安裝的 App 中開啟郵件連結。連結過期時，請重新申請。如果收不到郵件，請聯絡支援。",
   "support.delete.title": "刪除你的帳號",
-  "support.delete.body": "在首頁的「設定」中選擇「帳號」，再選擇「刪除帳號」。確認密碼後，你的帳號與其伺服器資料會永久刪除。訪客資料會留在你的裝置上。如果無法登入，請重設密碼或聯絡支援。",
+  "support.delete.body": "在首頁的「設定」中選擇「帳號」，再選擇「刪除帳號」。輸入密碼，或再次使用 Google 或 Apple 登入，然後選擇「永久刪除帳號」，伺服器上的資料也會一併刪除。訪客資料會留在你的裝置上。如果無法登入，請重設忘記的密碼或聯絡支援。",
   "support.contact.title": "聯絡我們",
   "support.contact.body": "請寄電子郵件至 gactocat@gmail.com，說明發生了什麼事、你的裝置與作業系統版本，以及重現問題的步驟。歡迎附上螢幕截圖。請勿附上密碼或驗證連結。",
   "support.contact.formBody": "透過聯絡表單傳送錯誤回報、問題或需求。",

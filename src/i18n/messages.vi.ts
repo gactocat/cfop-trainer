@@ -47,7 +47,7 @@ export const vi: TranslatedMessages = {
   "support.email.title": "Đăng nhập và liên kết qua email",
   "support.email.body": "Nếu không thấy email xác nhận hoặc đặt lại mật khẩu, hãy kiểm tra thư mục thư rác. Trên iOS, hãy mở liên kết trong email trên cùng thiết bị và cùng bản cài đặt ứng dụng mà bạn đã yêu cầu. Nếu liên kết hết hạn, hãy yêu cầu liên kết mới. Liên hệ hỗ trợ nếu email vẫn không đến.",
   "support.delete.title": "Xóa tài khoản",
-  "support.delete.body": "Trong Cài đặt ở trang chủ, chọn Tài khoản, rồi Xóa tài khoản. Xác nhận mật khẩu để xóa vĩnh viễn tài khoản và dữ liệu trên máy chủ. Dữ liệu khách vẫn còn trên thiết bị của bạn. Nếu không đăng nhập được, hãy đặt lại mật khẩu hoặc liên hệ hỗ trợ.",
+  "support.delete.body": "Trong Cài đặt ở trang chủ, chọn Tài khoản, rồi Xóa tài khoản. Nhập mật khẩu hoặc đăng nhập lại bằng Google hoặc Apple, rồi chọn Xóa vĩnh viễn tài khoản. Dữ liệu trên máy chủ cũng bị xóa. Dữ liệu khách vẫn còn trên thiết bị của bạn. Nếu không đăng nhập được, hãy đặt lại mật khẩu đã quên hoặc liên hệ hỗ trợ.",
   "support.contact.title": "Liên hệ",
   "support.contact.body": "Gửi email đến gactocat@gmail.com, cho biết chuyện gì đã xảy ra, thiết bị và phiên bản hệ điều hành của bạn, và các bước để tái hiện lỗi. Ảnh chụp màn hình rất được hoan nghênh. Đừng gửi kèm mật khẩu hay liên kết xác thực.",
   "support.contact.formBody": "Gửi báo lỗi, câu hỏi hoặc đề xuất qua biểu mẫu liên hệ.",
