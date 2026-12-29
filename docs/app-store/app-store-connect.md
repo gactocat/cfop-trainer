@@ -17,6 +17,7 @@ npm run store:connect -- --apply    # change it, then read it all back: a table 
 | Description, keywords, promotional text, What's New, support URL | `metadata/<locale>/` |
 | Name, subtitle, privacy policy URL | `metadata/<locale>/` |
 | Screenshots of the three devices, in the order of their names | `~/Library/Caches/cfop-trainer-private/store-promo/final/<locale>/<device>/01.png`, or `--images <folder>` ([promo.md](promo.md)) |
+| Age rating: Shared Location, and Dating and Relationships | No to both, in the script (`AGE_ANSWERS`) |
 | Review notes | [review-notes.txt](review-notes.txt), with the smart cube video's link put in line 1 |
 | Release | automatically after approval, not phased |
 
@@ -88,6 +89,10 @@ is lost.
 
 - App Privacy's answers: the API has nothing for them (none in Apple's
   specification 4.6.1). What to answer is in [1.1-privacy.md](1.1-privacy.md).
+- An age rating question Apple adds. The other answers stay as they were given
+  by hand; one that is empty is shown as `DIFFERS`, as App Store Connect wants
+  it before an update is submitted. Answer it on the page (App Information, Age
+  Rating); to keep the answer for later versions, add it to `AGE_ANSWERS`.
 - Submitting for review. The API could; the script has no option for it, so
   the owner looks at the page and presses the button.
 - The review account and the contact. The script asks for the notes alone and

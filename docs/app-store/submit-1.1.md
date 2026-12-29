@@ -76,7 +76,7 @@ Organizer の「Archives」で、CFOP Trainer 1.1 (8) を選ぶ。
 
 ## App Store Connect に入れる
 
-バージョンの作成、7 言語の追加、9 言語の文と 162 枚の画像、審査メモ、ビルドの選択、公開の方法は、スクリプトがまとめて入れる。しくみと、これからのリリースでの使い方は [app-store-connect.md](app-store-connect.md)。
+バージョンの作成、7 言語の追加、9 言語の文と 162 枚の画像、審査メモ、年齢制限指定の新しい 2 つの質問、ビルドの選択、公開の方法は、スクリプトがまとめて入れる。しくみと、これからのリリースでの使い方は [app-store-connect.md](app-store-connect.md)。
 
 1. `~/.appstoreconnect/cfop-trainer.env` に、動画のリンクを 1 行足す。このファイルはリポジトリの外にあり、リンクは画面にも出ない。
 
@@ -125,6 +125,7 @@ Organizer の「Archives」で、CFOP Trainer 1.1 (8) を選ぶ。
 5. 「ビルド」で 1.1 (8) を選ぶ。
 6. 「App Review に関する情報」の「メモ」を [review-notes.txt](review-notes.txt) に替え、1 行目の `<動画のリンク>` を差し替える。4,000 バイトまで。
 7. 「このバージョンを自動でリリースする」を選び、段階的リリースは使わない。
+8. 左のサイドバーの「アプリ情報」の「年齢制限指定」の「編集」で、2026 年 11 月に増えた 2 つの質問、位置情報の共有 (Shared Location) と出会い・交際 (Dating and Relationships) に「いいえ」と答える。ほかの答えは変えない。4+ のままになる。
 
 | App Store Connect での名前 | フォルダ |
 | --- | --- |

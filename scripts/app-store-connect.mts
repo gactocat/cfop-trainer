@@ -36,6 +36,10 @@ const NOTES_BYTES = 4000;
 /** The API's field and the file it comes from. */
 const VERSION_TEXTS = { description: 'description', keywords: 'keywords', promotionalText: 'promotional_text', whatsNew: 'release_notes', supportUrl: 'support_url' } as const;
 const APP_TEXTS = { name: 'name', subtitle: 'subtitle', privacyPolicyUrl: 'privacy_url' } as const;
+/** Answers to the age rating's questions of November 2026, which Apple asks for with every update: the app reads no location and brings no people together. The others were answered by hand and stay. */
+const AGE_ANSWERS = { sharedLocation: false, datingAndRelationships: false };
+/** Empty where they do not apply: an app for kids, one rated in Korea, a page about the rating. */
+const AGE_OPTIONAL = ['kidsAgeBand', 'gracRatingClassificationNumber', 'developerAgeRatingInfoUrl'];
 /** Our devices' folders and Apple's class of display; the group that takes the size is looked up in Apple's reference data. */
 const DISPLAYS: Record<string, string> = { 'iphone-63': 'IPHONE_DYNAMIC_ISLAND_MEDIUM_DISPLAY', 'iphone-duo-inner': 'IPHONE_DUO', 'ipad-13': 'IPAD_13_DISPLAY' };
 /** The states in which App Store Connect lets a version and its app information be edited. */
@@ -103,7 +107,7 @@ type Answer = { data: Item | Item[] | null; included?: Item[]; links?: { next?: 
 /** All this script may ever write; submitting for review, prices, availability and deleting a language are not among it. */
 const WRITES: [string, RegExp][] = [
   ['POST', /^\/v1\/(appStoreVersions|appStoreVersionLocalizations|appInfoLocalizations|appAssetLibraryImages|appAssetLibraryPlacements|appAssetLibraryPlacementOrderingRequests)$/],
-  ['PATCH', /^\/v1\/(appStoreVersions|appStoreVersionLocalizations|appInfoLocalizations|appStoreReviewDetails|appAssetLibraryImages)\/[^/]+$/],
+  ['PATCH', /^\/v1\/(appStoreVersions|appStoreVersionLocalizations|appInfoLocalizations|ageRatingDeclarations|appStoreReviewDetails|appAssetLibraryImages)\/[^/]+$/],
   ['PATCH', /^\/v1\/appStoreVersions\/[^/]+\/relationships\/build$/],
   ['DELETE', /^\/v1\/(appAssetLibraryImages|appAssetLibraryPlacements|appStoreVersionPhasedReleases)\/[^/]+$/],
 ];
@@ -254,7 +258,8 @@ async function lookVersion(): Promise<Look> {
   }
   const { items: infos } = await list(`/v1/apps/${APP}/appInfos`, { 'fields[appInfos]': 'state' });
   const editable = infos.find((i) => EDITABLE.includes(String(i.attributes.state)));
-  info = editable ?? infos[0] ?? null;
+  // In review it is not editable, but still the one to compare with; the released version's is of use only before there is another.
+  info = editable ?? infos.find((i) => !['READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_INFO'].includes(String(i.attributes.state))) ?? infos[0] ?? null;
   if (editable && version && !locked) own(editable);
   return {
     rows: [{ at: WHOLE, what: 'version', there: version ? `${VERSION}, ${state(version)}` : 'not there', same: Boolean(version) }],
@@ -307,6 +312,20 @@ async function lookTexts(type: 'appStoreVersionLocalizations' | 'appInfoLocaliza
 }
 const lookVersionTexts = () => lookTexts('appStoreVersionLocalizations', { type: 'appStoreVersions', name: 'appStoreVersion', id: (version ?? before)!.id, mine: Boolean(version) && !locked }, VERSION_TEXTS);
 const lookAppTexts = () => lookTexts('appInfoLocalizations', { type: 'appInfos', name: 'appInfo', id: info!.id, mine: ours.has(info!.id) }, APP_TEXTS);
+
+async function lookAge(): Promise<Look> {
+  const type = 'ageRatingDeclarations';
+  const there = await one(`/v1/appInfos/${info!.id}/ageRatingDeclaration`);
+  if (!there) return { rows: [{ at: WHOLE, what: 'age rating', there: 'not there', same: false }], changes: [{ at: WHOLE, what: 'age rating: not there', run: wait }] };
+  if (ours.has(info!.id)) own(there);
+  const wrong = Object.entries(AGE_ANSWERS).filter(([name, answer]) => there.attributes[name] !== answer);
+  // A question Apple has added since: answered by hand, then here if it is to be kept.
+  const open = Object.entries(there.attributes).filter(([name, answer]) => answer === null && !(name in AGE_ANSWERS) && !AGE_OPTIONAL.includes(name)).map(([name]) => name);
+  const look: Look = { changes: [], rows: [{ at: WHOLE, what: 'age rating', there: [...wrong, ...open.map((name) => [name])].map(([name]) => `${name} ${there.attributes[String(name)] ?? 'not answered'}`).join(', ') || 'every question answered', same: !wrong.length && !open.length }] };
+  if (wrong.length) look.changes.push({ at: WHOLE, what: `age rating: answer No to ${wrong.map(([name]) => name).join(', ')}`, run: () => call('PATCH', `/v1/${type}/${there.id}`, { type, id: there.id, attributes: Object.fromEntries(wrong) }) });
+  if (open.length) look.changes.push({ at: WHOLE, what: `age rating, to answer by hand: ${open.join(', ')}`, run: wait });
+  return look;
+}
 
 const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`;
 const IMAGE_FIELDS = { 'fields[appAssetLibraryImages]': 'fileName,fileSize,state,stateDetails,specId,imageAsset' };
@@ -510,6 +529,7 @@ const STEPS: Step[] = [
   { name: 'Version', look: lookVersion },
   { name: 'Texts of the version', look: lookVersionTexts },
   { name: 'App information', look: lookAppTexts },
+  { name: 'Age rating', look: lookAge },
   ...(options['no-images'] ? [] : [{ name: 'Images in the library', look: lookImages, after: processed }, { name: 'Screenshots on the page', look: lookPlacements }]),
   { name: 'Release, build and review', look: lookRelease },
 ];

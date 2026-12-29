@@ -89,6 +89,7 @@ function start() {
   add('appAssetLibraries', {}, {}, APP + '-library');
   const version = add('appStoreVersions', { platform: 'IOS', versionString: '1.0', appVersionState: 'READY_FOR_DISTRIBUTION', releaseType: 'AFTER_APPROVAL', copyright: '2026 Someone', createdDate: '2026-09-19T19:15:19-07:00' });
   const info = add('appInfos', { state: 'READY_FOR_DISTRIBUTION' });
+  add('ageRatingDeclarations', { gambling: false, sharedLocation: null, datingAndRelationships: null, kidsAgeBand: null }, { appInfo: info.id });
   add('appStoreReviewDetails', { ...PRIVATE, notes: 'The notes of 1.0' }, { appStoreVersion: version.id });
   for (const language of ['en-US', 'ja']) {
     add('appInfoLocalizations', about(language), { appInfo: info.id });
@@ -104,7 +105,7 @@ const versionNamed = (name: string) => of('appStoreVersions').find((v) => v.attr
 function picture(name: string) {
   const version = versionNamed(name)!;
   const pages = of('appStoreVersionLocalizations', { appStoreVersion: version.id });
-  return structuredClone([version, ...pages, ...of('appStoreReviewDetails', { appStoreVersion: version.id }), ...order.map((id) => db.get(id)!).filter((p) => pages.some(({ id }) => id === p.links.appStoreVersionLocalization)), ...of('appInfos').filter((i) => i.attributes.state === 'READY_FOR_DISTRIBUTION').flatMap((i) => [i, ...of('appInfoLocalizations', { appInfo: i.id })])]);
+  return structuredClone([version, ...pages, ...of('appStoreReviewDetails', { appStoreVersion: version.id }), ...order.map((id) => db.get(id)!).filter((p) => pages.some(({ id }) => id === p.links.appStoreVersionLocalization)), ...of('appInfos').filter((i) => i.attributes.state === 'READY_FOR_DISTRIBUTION').flatMap((i) => [i, ...of('appInfoLocalizations', { appInfo: i.id }), ...of('ageRatingDeclarations', { appInfo: i.id })])]);
 }
 
 class Refusal extends Error {
@@ -137,6 +138,7 @@ function make(type: string, attributes: Record<string, unknown>, links: Record<s
     const live = of('appInfos')[0];
     const info = add('appInfos', { state: 'PREPARE_FOR_SUBMISSION' });
     for (const item of of('appInfoLocalizations', { appInfo: live.id })) add(item.type, { ...item.attributes }, { appInfo: info.id });
+    add('ageRatingDeclarations', { ...of('ageRatingDeclarations', { appInfo: live.id })[0].attributes }, { appInfo: info.id });
     return version;
   }
   const parent = Object.values(links)[0];
@@ -219,6 +221,7 @@ function read(path: string, asked: URLSearchParams): unknown {
   }
   if (below === 'build') return single(db.get(db.get(id)!.links.build ?? ''));
   if (below === 'appStoreVersionPhasedRelease') return single(of('appStoreVersionPhasedReleases', { appStoreVersion: id })[0]);
+  if (below === 'ageRatingDeclaration') return single(of('ageRatingDeclarations', { appInfo: id })[0]);
   if (below === 'appStoreReviewDetail') {
     assert.equal(asked.get('fields[appStoreReviewDetails]'), 'notes', 'the account and the contact are not asked for');
     return single(of('appStoreReviewDetails', { appStoreVersion: id })[0]);
@@ -302,6 +305,7 @@ async function run(args: string[] = [], { killAt = 0, env = {} }: { killAt?: num
 }
 const everyRequest: Entry[] = [];
 
+const ageRating = () => of('ageRatingDeclarations', { appInfo: of('appInfos').at(-1)!.id })[0];
 /** The version is as the files say, by the stand-in's own records. */
 function filled(except: string[] = []) {
   const version = versionNamed('1.1')!;
@@ -312,6 +316,7 @@ function filled(except: string[] = []) {
   const info = of('appInfos').at(-1)!;
   const pages = of('appStoreVersionLocalizations', { appStoreVersion: version.id });
   const infos = of('appInfoLocalizations', { appInfo: info.id });
+  assert.deepEqual(ageRating().attributes, { gambling: false, sharedLocation: false, datingAndRelationships: false, kidsAgeBand: null }, 'the two answers and no other');
   assert.deepEqual(pages.map((p) => p.attributes.locale).sort(), LANGUAGES);
   assert.deepEqual(infos.map((p) => p.attributes.locale).filter((l) => !except.includes(String(l))).sort(), LANGUAGES.filter((l) => !except.includes(l)));
   for (const language of LANGUAGES) {
@@ -399,6 +404,13 @@ assert.deepEqual(Object.keys(journal[0].body!.data.attributes!), ['whatsNew']);
 filled();
 say('one new text is one request');
 
+ageRating().attributes.aNewQuestion = null;
+result = await run(['--apply']);
+assert.deepEqual([result.code, result.writes], [1, []]);
+assert.match(result.output, /DIFFERS {2}age rating +aNewQuestion not answered/);
+delete ageRating().attributes.aNewQuestion;
+say('a question of the age rating that Apple has added is told, not answered');
+
 const inGroup = (language: string) => order.filter((id) => db.get(id)!.links.appStoreVersionLocalization === page(language).id && db.get(id)!.attributes.placementGroup === GROUPS['ipad-13'][0]);
 const [first, ...others] = inGroup('th');
 order = [...order.filter((id) => id !== first), first];
@@ -412,7 +424,13 @@ assert.deepEqual([result.code, result.writes], [0, ['DELETE appAssetLibraryPlace
 filled();
 say('screenshots out of order, or one put there by hand, are put right with no upload');
 
+versionNamed('1.1')!.attributes.appVersionState = 'READY_FOR_REVIEW';
+of('appInfos').at(-1)!.attributes.state = 'READY_FOR_REVIEW';
+result = await run();
+assert.equal(result.code, 0);
+assert.match(result.output, /Everything of 1\.1 \(8\) is as in the files/, 'compared with its own app information, not that of 1.0');
 versionNamed('1.1')!.attributes.appVersionState = 'WAITING_FOR_REVIEW';
+of('appInfos').at(-1)!.attributes.state = 'WAITING_FOR_REVIEW';
 page('ja').attributes.whatsNew = 'Something else';
 result = await run(['--apply']);
 assert.deepEqual([result.code, result.writes], [1, []]);
