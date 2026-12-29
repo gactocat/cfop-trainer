@@ -595,11 +595,10 @@ async function readCopy(): Promise<void> {
 /** The user's session is good: load their data, or bring the copy shown up to date and send what waits. */
 export async function activateAccountStorage(userId: string, email: string | null, remote: AccountBackend) {
   const opened = openAccount(userId, email, remote);
-  const { generation } = state;
   session = true;
+  moment = soon(opened);
   if (email && email !== state.email) update({ email });
-  await soon(opened);
-  if (generation === state.generation) await catchUp();
+  await catchUp();
 }
 /** The session could not be renewed for lack of an answer: still theirs, and nothing is sent until it is. */
 export function sessionUnanswered() {
@@ -609,8 +608,16 @@ export function sessionUnanswered() {
     if (generation === state.generation && !session) notLoaded();
   });
 }
+/** The copy's moment to come before the server is asked, from when the session was found good. */
+let moment: Promise<void> = Promise.resolve();
 /** Load what is not loaded, see what changed since the copy, and send what waits. */
 async function catchUp() {
+  // Whoever asks: the app's native side says that there is a connection just as the session comes.
+  if (session && !copyKnown) {
+    const { generation } = state;
+    await moment;
+    if (generation !== state.generation) return;
+  }
   // Not reached: what waits would not be either.
   if (!seen && !await pull()) return;
   await flushAccount();

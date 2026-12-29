@@ -480,6 +480,29 @@ async function serverFirst() {
     t.close();
   }
 }
+/** Told that there is a connection while the copy is still read, as the iOS app is at every start: the copy has its moment all the same, and with it the revision is enough. */
+async function connectionTold() {
+  const w = world();
+  const first = await w.tab().then((t) => t.open());
+  first.add('t1'); await settle(); await drawn();
+  first.close();
+  const asked: string[] = [];
+  let read = () => {};
+  const reading = new Promise<void>((resolve) => { read = resolve; });
+  w.line = async (op, when) => { if (when === 'ask') asked.push(op); };
+  w.busy = async (op) => { if (op === 'read') await reading; };
+  // The moment does not pass by itself here, however slow this machine is.
+  faster = 0.01;
+  const t = await w.tab().then((x) => x.open());
+  t.app.setStorageOnline(true);
+  await settle();
+  is([asked, t.state.mode], [[], 'loading'], 'the server is not asked before the copy had its moment');
+  read();
+  await settle();
+  is([asked, t.state.mode, t.shown()], [['revision'], 'account', ['t1']], 'then for its revision alone, once');
+  t.close();
+  faster = 1;
+}
 /** A copy that cannot be read is not none: what waits in it goes once it can be. */
 async function unread() {
   faster = 100;
@@ -1024,7 +1047,7 @@ const rowsAtRandom = () => putBackAtRandom(process.argv[4] ? RUNS : Math.ceil(RU
 const PARTS = [
   atOnce, firstRun, closedAtEachStep, twoTabs, badStorage, newerCopy, othersAndLeaving, deleted, held, refusedSave, lateLoad, chosenTwice, signedOutElsewhere, noRow, closedWaiting, filledUp,
   keptMeanwhile, onlyInThePage, putBack, putBackAbove, rowsAtRandom,
-  serverFirst, unread, stalls, nothingChanged, random, allAtRandom,
+  serverFirst, connectionTold, unread, stalls, nothingChanged, random, allAtRandom,
 ];
 // A long run of one part: [runs] [seed] [part]. Every tab is a module that stays in memory, about 1 GB for a thousand runs.
 for (const run of PARTS.filter(({ name }) => !process.argv[4] || name === process.argv[4])) {

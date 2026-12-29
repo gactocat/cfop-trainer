@@ -314,7 +314,8 @@ the IndexedDB database `cfop-account`, `lib/persistence.ts` decides about it.
   revision is asked for, and the document only when it differs.
 - **The server never waits for the device.** IndexedDB can answer late or never
   (WebKit, `lib/indexed-db.ts`), and a stuck page can hold the lock. Opening
-  gives the copy 150 ms, a save the lock half a second, once; then they go on.
+  gives the copy 150 ms, whatever else asks for the server meanwhile, a save the
+  lock half a second, once; then they go on.
   A copy that answers later is merged as another tab's would be. One that
   could not be read is not "no copy": it is read, and written, again after 2 s,
   then longer, up to once a minute, never over what waits in it. After 2 s
