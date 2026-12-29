@@ -226,6 +226,12 @@ if (drawn) {
   shot('cube-dialog');
   note('the dialog says', await evaluate(`document.querySelector('dialog[open]')?.innerText.replace(/\\s+/g, ' ').slice(0, 300)`));
   note('permissions', shell(`dumpsys package ${APP}`).match(/android\.permission\.(?:BLUETOOTH_\w+|ACCESS_\w+_LOCATION): granted=\w+/g)?.join(' ') ?? 'none');
+  // Asked as the app asks, and as Android 12 and later would have it asked.
+  for (const options of ['{}', '{ androidNeverForLocation: true }']) {
+    note(`Bluetooth, asked with ${options}`, await evaluate(`Promise.race([
+      Capacitor.nativePromise('BluetoothLe', 'initialize', ${options}).then(() => Capacitor.nativePromise('BluetoothLe', 'isEnabled', {})).then((r) => ['ready, on:', r.value], (e) => String(e.message ?? e)),
+      new Promise((r) => setTimeout(() => r('no answer'), 5000))])`));
+  }
   await tap('dialog[open] input');
   await sleep(1800);
   shot('keyboard');
@@ -248,6 +254,7 @@ if (drawn) {
   shell('settings put system user_rotation 0'); await sleep(1500);
   shell('cmd uimode night yes'); await sleep(2000); shot('dark');
   note('dark', await evaluate(`[document.documentElement.dataset.theme, matchMedia('(prefers-color-scheme: dark)').matches]`));
+  shell(`am force-stop ${APP}`); await open('start in the dark'); await sleep(6000); shot('dark-start');
   shell('cmd uimode night no');
 
   // Ended and started without a connection.
@@ -255,6 +262,7 @@ if (drawn) {
   await open('start offline');
   await until(`document.querySelector('main')`);
   await sleep(2000); shot('offline');
+  await sleep(8000); await room('offline, later'); shot('offline-later');
   shell('svc wifi enable; svc data enable');
 
   // Thai, whose marks stand above and below its letters.
@@ -267,6 +275,7 @@ if (drawn) {
     const words = Date.now();
     note('its words', [await until(`/[\\u0e00-\\u0e7f]{4}/.test(document.querySelector('main')?.innerText ?? '')`, 20_000), Date.now() - words]);
     await sleep(2000); shot('thai');
+    await sleep(8000); shot('thai-later');
     note('language', await evaluate('[navigator.language, document.documentElement.lang]'));
   }
 }
