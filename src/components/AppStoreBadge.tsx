@@ -23,10 +23,15 @@ const AHEAD = '300px';
  * shown, as Apple gives it (docs/app-store/website.md: never drawn over,
  * recoloured or moved, and 10 px clear on every side). Its picture is fetched
  * once it is near the window, in a place of its size. One that does not come
- * (offline, before it was ever seen) leaves its name as a link in that place.
- * On the website only. `picture` off is that state, for the component catalog.
+ * (offline, before it was ever seen) leaves its name as a link in that place;
+ * `picture` off is that state, for the component catalog. On the website only:
+ * the app draws nothing and has none of this code.
  */
 export function AppStoreBadge({ picture = true }: { picture?: boolean }) {
+  return process.env.NEXT_PUBLIC_NATIVE_APP === '1' ? null : <Badge picture={picture} />;
+}
+
+function Badge({ picture }: { picture: boolean }) {
   const { t } = useT();
   const { locale } = useLocale();
   const [near, setNear] = useState(false);

@@ -103,6 +103,11 @@ function Connection() {
   return unsupportedReason() === null ? <Still><CubeConnection /></Still> : <span className={GUIDE}>{say(['このブラウザでは出ない。', 'Not shown in this browser.'])}</span>;
 }
 
+function StoreBadge({ picture }: { picture?: boolean }) {
+  const say = useSay();
+  return process.env.NEXT_PUBLIC_NATIVE_APP === '1' ? <span className={GUIDE}>{say(['アプリでは出ない。', 'Not shown in the app.'])}</span> : <AppStoreBadge picture={picture} />;
+}
+
 export const CONTROLS: Specimens<'controls', ReactNode> = {
   button: {
     primary: <Button kind="primary"><Said words={SAVE} /></Button>, secondary: <Button kind="secondary"><Said words={RETRY} /></Button>, plain: <Button kind="plain"><Said words={CHANGE} /></Button>,
@@ -149,5 +154,5 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
   favourite: { off: <Still><FavoriteButton record={HAND_SOLVE} /></Still>, on: <Still><FavoriteButton record={PLUS2_SOLVE} /></Still> },
   share: { normal: <Still><ShareButton record={CUBE_SOLVE} from="record" /></Still> },
   'cube-connection': { now: <Connection /> },
-  'app-store-badge': { normal: <AppStoreBadge />, words: <AppStoreBadge picture={false} /> },
+  'app-store-badge': { normal: <StoreBadge />, words: <StoreBadge picture={false} /> },
 };

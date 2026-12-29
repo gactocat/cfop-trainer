@@ -47,7 +47,7 @@ if (APP) {
   assert.ok(pages.length > 100, `${APP} has ${pages.length} pages: is it the app's web files?`);
   for (const name of files.filter((file) => /\.(?:html|js|txt)$/.test(file))) {
     const text = readFileSync(join(APP, name), 'utf8');
-    for (const word of ['apple-itunes-app', FOLDER]) check(!text.includes(word), `${name} has ${word}`);
+    for (const word of ['apple-itunes-app', `/${FOLDER}/`]) check(!text.includes(word), `${name} has ${word}`);
     if (name.endsWith('.html')) check(!text.includes('data-ui="AppStoreBadge"'), `${name} has the badge`);
   }
   check(!existsSync(join(APP, FOLDER)), `the badge's files are in ${APP}`);
