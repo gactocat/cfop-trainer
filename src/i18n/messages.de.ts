@@ -548,7 +548,7 @@ export const de: TranslatedMessages = {
   "smartCube.mac.read": "{mac} gelesen",
   "smartCube.mac.mismatch": "Der Name endet auf {tail}, diese Adresse nicht",
   "smartCube.mac.invalid": "Sechs Paare aus Hex-Ziffern, wie AB:12:CD:34:EF:56",
-  "smartCube.mac.guide.browser": "Selbst nachsehen",
+  "smartCube.mac.guide.browser": "Nachsehen",
   "smartCube.mac.scan.start": "Drück auf Start Scan und dreh den Würfel, um ihn aufzuwecken",
   "smartCube.mac.scan.copy": "Kopiere die Manufacturer Data in der Zeile {name} und füge sie oben unverändert ein",
   "smartCube.mac.scan.nrf": "Wenn sich die Seite nicht öffnet, zeigt eine Bluetooth-App wie nRF Connect die Adresse neben dem Namen.",
