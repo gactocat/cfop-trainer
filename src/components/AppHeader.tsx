@@ -90,6 +90,7 @@ function pageFor(pathname: string, t: Translate, search: string, opened: string 
     return name ? { title: name, up: home } : null;
   }
   if (first === 'privacy' || first === 'support') return { title: t(`${first}.title`), up: home };
+  if (first === 'android') return { title: t('android.title'), up: home };
   if (first === 'contact') return { title: t('contact.title'), up: home };
   // The developers' screens are opened from the admin console and lead back to it.
   if (first === 'console') return { title: t('console.title'), up: home };

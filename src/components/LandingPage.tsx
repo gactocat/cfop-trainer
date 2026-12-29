@@ -5,6 +5,7 @@ import Link from '@/components/LocaleLink';
 import { DRILL_STAGES, HOME_GROUPS, type HomeEntry, type HomeEntryArt, type HomeGroup } from '@/data/home-entries';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useT } from '@/hooks/useT';
+import { AndroidTestersNotice, AndroidTestersSample } from './AndroidTesters';
 import { AppStoreBadge } from './AppStoreBadge';
 import { BrandStack } from './BrandName';
 import { DrillAdvice } from './drills/DrillAdvice';
@@ -124,6 +125,8 @@ function Group({ group }: { group: HomeGroup }) {
   );
 }
 
+const WEB = process.env.NEXT_PUBLIC_NATIVE_APP !== '1';
+
 // The top page: the app's name, then the algorithms, the solves and the
 // settings, each in its section's panel, and a line on what CFOP is with the
 // App Store's badge (the website only), one spacing between them, narrower
@@ -141,11 +144,18 @@ export function LandingPage() {
           <BrandStack label={`${t('landing.brandName')} ${t('landing.brandDescriptor')}`} />
         </h1>
       </div>
+      {WEB && <AndroidTestersNotice place="top" />}
       {HOME_GROUPS.filter((group) => !group.dev || devMode).map((group) => <Group key={group.id} group={group} />)}
       <HomeSettings />
       <PageIntro title="CFOP" text="landing.intro">
-        {process.env.NEXT_PUBLIC_NATIVE_APP !== '1' && <AppStoreBadge />}
+        {WEB && (
+          <>
+            <div data-android="not-end"><AppStoreBadge /></div>
+            <AndroidTestersNotice place="end" />
+          </>
+        )}
       </PageIntro>
+      {WEB && <AndroidTestersSample />}
     </div>
   );
 }

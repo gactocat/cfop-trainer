@@ -1,4 +1,4 @@
-import type { TranslatedMessages } from './messages.en';
+import { ANDROID_TESTERS_TEXT, type TranslatedMessages } from './messages.en';
 
 // Traditional Chinese, as Taiwan writes it: its own words, not the Simplified
 // text in other characters. The same terms everywhere: 情況 (a case), 公式 (an
@@ -751,6 +751,7 @@ export const zhHant: TranslatedMessages = {
   "solve.heading.ll": "頂層練習計時器",
   "landing.intro": "CFOP 是速解魔術方塊的方法，分成四個步驟：Cross、F2L、OLL 與 PLL。\n你可以在這裡學習並練習所有公式，也能為還原計時。搭配智慧魔術方塊，練習與還原都會自動計時並詳細分析。",
   "appStore.badge": "在 App Store 下載 CFOP Trainer",
+  ...ANDROID_TESTERS_TEXT,
   "help.list.pll": "PLL 的 21 種情況，以及你為各情況儲存的公式。\n- 開啟卡片可以新增公式、為你用的公式加上星號，並進行練習。\n- 卡片會顯示加星號公式的 Best 與 ao5。\n- **學習中**、**已學會**等標籤用來標記情況，可以在情況的頁面上加上。在清單上方的選單選一個標籤，這裡與**隨機**練習就只會出現它的情況。\n- 用選單旁邊的核取方塊按鈕選擇哪些情況有目前顯示的標籤。如果有未加標籤而選取的情況，選單中還會有**選取的情況**。",
   "help.list.oll": "OLL 的 57 種情況，以及你為各情況儲存的公式。\n- 開啟卡片可以新增公式、為你用的公式加上星號，並進行練習。\n- 卡片會顯示加星號公式的 Best 與 ao5。\n- **學習中**、**已學會**等標籤用來標記情況，可以在情況的頁面上加上。在清單上方的選單選一個標籤，這裡與**隨機**練習就只會出現它的情況。\n- 用選單旁邊的核取方塊按鈕選擇哪些情況有目前顯示的標籤。如果有未加標籤而選取的情況，選單中還會有**選取的情況**。",
   "help.list.f2l": "F2L 的 41 種情況（都以右前槽位顯示），以及你為各情況儲存的公式。\n- 開啟卡片可以新增公式、為你用的公式加上星號，並進行練習。\n- 卡片會顯示加星號公式的 Best 與 ao5。\n- **學習中**、**已學會**等標籤用來標記情況，可以在情況的頁面上加上。在清單上方的選單選一個標籤，這裡與**隨機**練習就只會出現它的情況。\n- 用選單旁邊的核取方塊按鈕選擇哪些情況有目前顯示的標籤。如果有未加標籤而選取的情況，選單中還會有**選取的情況**。",

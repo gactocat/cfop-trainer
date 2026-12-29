@@ -1,4 +1,4 @@
-import type { TranslatedMessages } from './messages.en';
+import { ANDROID_TESTERS_TEXT, type TranslatedMessages } from './messages.en';
 
 // Simplified Chinese. The same terms everywhere: 情况 (case), 公式
 // (algorithm), 星标公式 (starred algorithm), 打乱 (scramble), 打乱步骤
@@ -759,6 +759,7 @@ export const zhHans: TranslatedMessages = {
   'solve.heading.ll': 'LL 练习计时器',
   'landing.intro': 'CFOP 是用四个步骤还原魔方的速拧方法：Cross、F2L、OLL 和 PLL。\n在这里可以记忆和练习每个公式，并为还原计时。使用智能魔方时，练习和还原都能自动计时，并得到详细分析。',
   'appStore.badge': '在 App Store 下载 CFOP Trainer',
+  ...ANDROID_TESTERS_TEXT,
   "help.list.pll": "PLL 的 21 种情况，以及你为每种情况保存的公式。\n- 打开卡片可以添加公式、为常用的公式加星标并练习。\n- 卡片上显示星标公式的 Best 和 ao5。\n- **学习中**、**已掌握** 等标签用来标记情况，可以在情况的页面上添加。在列表上方的菜单中选一个标签，这里和 **随机** 中就只出现它的情况。\n- 用菜单旁边的复选框按钮选择哪些情况带有当前显示的标签。如果有未加标签而选择的情况，菜单中还会有 **所选情况**。",
   "help.list.oll": "OLL 的 57 种情况，以及你为每种情况保存的公式。\n- 打开卡片可以添加公式、为常用的公式加星标并练习。\n- 卡片上显示星标公式的 Best 和 ao5。\n- **学习中**、**已掌握** 等标签用来标记情况，可以在情况的页面上添加。在列表上方的菜单中选一个标签，这里和 **随机** 中就只出现它的情况。\n- 用菜单旁边的复选框按钮选择哪些情况带有当前显示的标签。如果有未加标签而选择的情况，菜单中还会有 **所选情况**。",
   "help.list.f2l": "F2L 的 41 种情况（都在右前槽位），以及你为每种情况保存的公式。\n- 打开卡片可以添加公式、为常用的公式加星标并练习。\n- 卡片上显示星标公式的 Best 和 ao5。\n- **学习中**、**已掌握** 等标签用来标记情况，可以在情况的页面上添加。在列表上方的菜单中选一个标签，这里和 **随机** 中就只出现它的情况。\n- 用菜单旁边的复选框按钮选择哪些情况带有当前显示的标签。如果有未加标签而选择的情况，菜单中还会有 **所选情况**。",

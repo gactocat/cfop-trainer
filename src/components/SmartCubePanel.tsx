@@ -42,6 +42,7 @@ import { cubeKnownHere, forgetMac } from '@/lib/smart-cube-settings-store';
 import { formatMac, parseMac } from '@/lib/smart-cube/gan-gen4';
 import { clearSmartSolves, MAX_SMART_SOLVES } from '@/lib/smart-solve-store';
 import { useSmartSolveCount } from '@/hooks/useSmartSolves';
+import { AndroidTestersNotice } from './AndroidTesters';
 import { BatteryLevel } from './BatteryLevel';
 import { WindowsBluetoothFigure } from './BluetoothFigures';
 import { InfoTip } from './InfoTip';
@@ -441,6 +442,37 @@ function VerifyStep({ cube, mac }: { cube: SmartCubeSnapshot; mac: boolean }) {
 // Explanations are behind each (i). The developer cube is connected from
 // developer mode (HomeSettings) and shows here as the cube.
 export function SmartCubePanel() {
+  return (
+    <>
+      <ConnectPanel />
+      {process.env.NEXT_PUBLIC_NATIVE_APP !== '1' && <TestersLine />}
+    </>
+  );
+}
+
+/** What stops a cube from connecting; not a connection lost later, nor a MAC typed wrong. */
+const STOPPED: readonly SmartCubeProblem[] = ['unsupported', 'wrong-mac', 'failed', 'none-found', 'bluetooth-off', 'bluetooth-denied'];
+
+/**
+ * On Android, under everything else: testers are wanted. Once connecting has
+ * failed, the browser's list was closed without a cube, or where it cannot
+ * start; it then stays until a cube connects.
+ */
+function TestersLine() {
+  const cube = useSmartCube();
+  const mounted = useMounted();
+  const [before, setBefore] = useState(cube.status);
+  const [stopped, setStopped] = useState(false);
+  if (cube.status !== before) {
+    setBefore(cube.status);
+    if (before === 'choosing' && cube.status === 'idle') setStopped(true);
+  }
+  if (!stopped && cube.problem !== null && STOPPED.includes(cube.problem)) setStopped(true);
+  if (!mounted || cube.status === 'connected' || (!stopped && !unsupportedReason())) return null;
+  return <div className="mt-part"><AndroidTestersNotice place="dialog" /></div>;
+}
+
+function ConnectPanel() {
   const mounted = useMounted();
   const cube = useSmartCube();
   useSmartCubeSettings();

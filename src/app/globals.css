@@ -431,6 +431,17 @@ html[data-locale-offer] .locale-offer {
   display: flex;
 }
 
+/* The search for Android testers (lib/android-testers.ts): each part shows only
+   while the head script's attribute names it, the App Store's badge and the
+   page's note for other devices only while it does not. */
+html:not([data-android-testers~='top']) [data-android='top'],
+html:not([data-android-testers~='end']) [data-android='end'],
+html:not([data-android-testers~='device']) [data-android='device'],
+html[data-android-testers~='end'] [data-android='not-end'],
+html[data-android-testers~='device'] [data-android='other'] {
+  display: none;
+}
+
 /* The line of a new account whose start is not chosen yet (AccountChoice),
    its place kept from the first paint by the head script. */
 .account-choice {

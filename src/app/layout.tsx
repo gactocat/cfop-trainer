@@ -26,6 +26,7 @@ import { PageTransition } from '@/components/PageTransition';
 import { AppFooter } from '@/components/PublicLinks';
 import { DISPLAY_INIT_SCRIPT } from '@/lib/display-init-script';
 import { TRANSLATION_GUARD_SCRIPT } from '@/lib/translation-guard';
+import { ANDROID_TESTERS_SCRIPT } from '@/lib/android-testers';
 import { EARLY_INPUT_SCRIPT } from '@/lib/early-input';
 import { GOOGLE_RETURN_SCRIPT } from '@/lib/google-return';
 import { OLD_CACHES_SCRIPT } from '@/lib/old-caches';
@@ -93,6 +94,8 @@ export default function RootLayout({
         {process.env.NEXT_PUBLIC_NATIVE_APP !== '1' && <script dangerouslySetInnerHTML={{ __html: GOOGLE_RETURN_SCRIPT }} />}
         {/* Before the first paint: theme and language from this device (see display-init-script.ts). */}
         <script dangerouslySetInnerHTML={{ __html: DISPLAY_INIT_SCRIPT }} />
+        {/* Before the first paint: whether the search for Android testers shows, and where (see android-testers.ts). */}
+        {process.env.NEXT_PUBLIC_NATIVE_APP !== '1' && <script dangerouslySetInnerHTML={{ __html: ANDROID_TESTERS_SCRIPT }} />}
         {/* Before React: a page translated by the browser does not stop it (see translation-guard.ts). */}
         <script dangerouslySetInnerHTML={{ __html: TRANSLATION_GUARD_SCRIPT }} />
         {/* What is chosen or typed before React has the page is not lost (see early-input.ts). */}

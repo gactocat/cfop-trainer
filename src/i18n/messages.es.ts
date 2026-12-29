@@ -1,4 +1,4 @@
-import type { TranslatedMessages } from './messages.en';
+import { ANDROID_TESTERS_TEXT, type TranslatedMessages } from './messages.en';
 
 // Spanish. The same terms everywhere: caso, algoritmo, algoritmo con
 // estrella, setup (as Spanish cubers say it, also the Setup header), slot,
@@ -759,6 +759,7 @@ export const es: TranslatedMessages = {
   'solve.heading.ll': 'Cronómetro para practicar LL',
   'landing.intro': 'CFOP es el método de speedcubing que resuelve el cubo en cuatro pasos: Cross, F2L, OLL y PLL.\nAquí aprendes y practicas cada algoritmo y cronometras tus resoluciones. Con un cubo inteligente, la práctica y las resoluciones se cronometran solas y se analizan en detalle.',
   'appStore.badge': 'CFOP Trainer: Consíguelo en el App Store',
+  ...ANDROID_TESTERS_TEXT,
   "help.list.pll": "Los 21 casos de PLL, con los algoritmos que guardes para cada uno.\n- Abre una tarjeta para añadir algoritmos, marcar con estrella el que usas y practicarlo.\n- Cada tarjeta muestra el Best y el ao5 del algoritmo con estrella.\n- Las etiquetas, como **Aprendiendo** y **Aprendido**, marcan casos: añádelas en la página de un caso. Elige una en el menú de encima de la lista para ver solo sus casos aquí y en **Aleatorio**.\n- Con la casilla que hay junto al menú eliges qué casos tienen la etiqueta mostrada. Si tienes casos seleccionados sin etiqueta, en el menú también aparece **Casos seleccionados**.",
   "help.list.oll": "Los 57 casos de OLL, con los algoritmos que guardes para cada uno.\n- Abre una tarjeta para añadir algoritmos, marcar con estrella el que usas y practicarlo.\n- Cada tarjeta muestra el Best y el ao5 del algoritmo con estrella.\n- Las etiquetas, como **Aprendiendo** y **Aprendido**, marcan casos: añádelas en la página de un caso. Elige una en el menú de encima de la lista para ver solo sus casos aquí y en **Aleatorio**.\n- Con la casilla que hay junto al menú eliges qué casos tienen la etiqueta mostrada. Si tienes casos seleccionados sin etiqueta, en el menú también aparece **Casos seleccionados**.",
   "help.list.f2l": "Los 41 casos de F2L, cada uno en el slot delantero derecho, con los algoritmos que guardes para cada uno.\n- Abre una tarjeta para añadir algoritmos, marcar con estrella el que usas y practicarlo.\n- Cada tarjeta muestra el Best y el ao5 del algoritmo con estrella.\n- Las etiquetas, como **Aprendiendo** y **Aprendido**, marcan casos: añádelas en la página de un caso. Elige una en el menú de encima de la lista para ver solo sus casos aquí y en **Aleatorio**.\n- Con la casilla que hay junto al menú eliges qué casos tienen la etiqueta mostrada. Si tienes casos seleccionados sin etiqueta, en el menú también aparece **Casos seleccionados**.",
