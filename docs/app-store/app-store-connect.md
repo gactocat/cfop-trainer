@@ -118,7 +118,11 @@ is lost.
   answer that never came is not guessed: the next run reads what is there.
 - A language that Apple refuses (a name another app has) does not stop the
   others. The table then says `DIFFERS`; German, say, can keep the English
-  name in its `name.txt`.
+  name in its `name.txt`. The refusal's code is in
+  [README.md](README.md#registration), where `CFOP Trainer` alone was tried.
+- App Store Connect takes one unreleased version at a time. The draft of 1.2 is
+  there since December 30, 2026, so a release of another number stops until the
+  draft is renumbered by hand.
 - The key may ask 3,600 times an hour, and for some calls 150 times a minute;
   162 new images take about 800 requests.
 

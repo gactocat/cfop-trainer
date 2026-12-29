@@ -11,7 +11,15 @@ releases: [app-store-connect.md](app-store-connect.md).
 
 ## Registration
 
-- Store name: CFOP Trainer: Cube Practice
+- Store name: CFOP Trainer: Cube Practice (each language's in `metadata/<locale>/name.txt`).
+  `CFOP Trainer` alone is taken: on December 30, 2026 App Store Connect refused
+  it for en-US, de-DE, fr-FR, ja and zh-Hans
+  (`ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE.DIFFERENT_ACCOUNT`, "already being
+  used"; only an owner of the trademark can claim it) and took it for es-MX, th,
+  vi and zh-Hant, which were put back so that the app has one kind of name
+  everywhere. App Review had not seen any of them.
+- Version 1.2 is there as an empty draft since then, a copy of 1.1 without
+  What's New; the next release fills it in
 - Apple app ID: `6814041928`
 - Bundle ID: `com.gactocat.cfoptrainer`
 - SKU: `cfop-trainer-ios`
@@ -203,6 +211,13 @@ search shows the first three):
 The first three, which a search shows, need no smart cube: many people have
 none. The plain screenshots `01-result` and `06-practice` are in no promotional
 image; they stay among those in Git.
+
+Image `01` in Japanese was made again on December 30, 2026 with タイム計測 in
+place of ソルブの計測, from the screen pictures of 1.1; the store has the old one
+until the next version. On the iPad the picture itself still shows the top
+page's old introduction (ソルブの時間), so before the next version take the
+Japanese iPad screens again (`store-screenshots.mts`) and make it once more. The
+old three are beside `final/` in `ja-01-before-2026-12-30/`.
 
 No smart cube can be connected in the simulator, so the cubes 1.1 adds are
 not shown by name: image `05` is of a solve one timed.
