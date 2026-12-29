@@ -12,7 +12,7 @@ import { prefixAuf, splitF2LAuf } from '@/lib/f2l-auf';
 import { PAGE_WORDS, type PageLocale } from '@/i18n/page-words';
 import { PATH_LOCALES } from '@/i18n/path-locales';
 import { hasLocalePages, localePath } from '@/lib/locale-path';
-import { OPEN_GRAPH, OPEN_GRAPH_IMAGE, SITE_NAME, TWITTER_IMAGE } from '@/lib/site-metadata';
+import { APP_STORE_ID, OPEN_GRAPH, OPEN_GRAPH_IMAGE, SITE_NAME, TWITTER_IMAGE } from '@/lib/site-metadata';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import type { F2LId } from '@/types/f2l';
 import type { OLLId } from '@/types/oll';
@@ -28,12 +28,22 @@ import type { Practice } from '@/types/practice';
 // app/twitter-image.png), named here as a page's own openGraph and twitter
 // drop the layout's.
 
-export function pageMetadata({ title, description, path, index = true, locale = 'en' }: {
+/**
+ * Safari's own banner for the iOS app on iPhone and iPad
+ * (docs/app-store/website.md): on the top page, the lists and the cases, never
+ * where something is timed or read, as it takes some 80 px of the window. Not
+ * in the app itself.
+ */
+const APP_BANNER: Metadata = process.env.NEXT_PUBLIC_NATIVE_APP === '1' ? {} : { itunes: { appId: APP_STORE_ID } };
+
+export function pageMetadata({ title, description, path, index = true, appBanner = false, locale = 'en' }: {
   title: string;
   description: string;
   /** The page's (English) path, without a query. */
   path: string;
   index?: boolean;
+  /** Safari offers the iOS app on it. */
+  appBanner?: boolean;
   /** The language of the page's copy. */
   locale?: PageLocale;
 }): Metadata {
@@ -42,6 +52,7 @@ export function pageMetadata({ title, description, path, index = true, locale = 
   return {
     title,
     description,
+    ...(appBanner ? APP_BANNER : {}),
     alternates: translated
       ? { canonical: url, languages: { en: path, ...Object.fromEntries(PATH_LOCALES.map((copy) => [copy, localePath(path, copy)])), 'x-default': path } }
       : { canonical: url },
@@ -69,7 +80,7 @@ export const recordsMetadata = (mode: SolveMode, detail: boolean, locale: PageLo
 
 /** The top page. */
 export const homeMetadata = (locale: PageLocale = 'en') =>
-  pageMetadata({ title: SITE_NAME, description: PAGE_WORDS[locale].home, path: '/', locale });
+  pageMetadata({ title: SITE_NAME, description: PAGE_WORDS[locale].home, path: '/', appBanner: true, locale });
 
 /** The privacy policy and Support. */
 export function publicMetadata(kind: 'privacy' | 'support', locale: PageLocale = 'en'): Metadata {
@@ -119,6 +130,7 @@ export function caseMetadata(practice: Practice, caseId: string, locale: PageLoc
     title: `${words.algorithms(short)} | ${SITE_NAME}`,
     description: words.case(label, prefixAuf(first.auf, first.rest), rest.length),
     path: `/${practice}/${encodeURIComponent(caseId)}`,
+    appBanner: true,
     locale,
   });
 }
@@ -131,7 +143,7 @@ export function listMetadata(practice: Practice, locale: PageLocale = 'en'): Met
   // 2026-12-22 bring back the searches for "pll trainer"? OLL and F2L are what
   // it is compared with.
   const title = practice === 'pll' && locale === 'en' ? 'PLL Trainer & Algorithms' : words.algorithms(practice.toUpperCase());
-  return pageMetadata({ title: `${title} | ${SITE_NAME}`, description: words.list[practice], path: `/${practice}`, locale });
+  return pageMetadata({ title: `${title} | ${SITE_NAME}`, description: words.list[practice], path: `/${practice}`, appBanner: true, locale });
 }
 
 /** A kind of solve: /solve/cfop and the others. */
