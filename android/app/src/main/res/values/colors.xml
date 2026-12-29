@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_background">#0f172a</color>
+    <!-- The page's own background (globals.css), for behind the page. -->
+    <color name="page_background">#fafafa</color>
+</resources>
