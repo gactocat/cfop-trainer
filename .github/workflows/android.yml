@@ -8,6 +8,7 @@ on:
     branches: [gactocat/android]
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -15,7 +16,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # "apk-from: <run>" in the commit's message looks at that run's app again, without building it.
   build:
+    if: ${{ !contains(github.event.head_commit.message, 'apk-from:') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -51,6 +54,7 @@ jobs:
 
   look:
     needs: build
+    if: ${{ !cancelled() && needs.build.result != 'failure' }}
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -65,13 +69,17 @@ jobs:
           - { name: phone-37, api: 37, image: 'android-37[^;]*;google_apis', size: 1080x2400, density: 420 }
           - { name: tablet-37, api: 37, image: 'android-37[^;]*;google_apis', size: 2560x1600, density: 320 }
     env:
+      ANDROID_AVD_HOME: /home/runner/avd
+      GH_TOKEN: ${{ github.token }}
+      MESSAGE: ${{ github.event.head_commit.message }}
       WEBVIEW: https://android.googlesource.com/platform/external/chromium-webview/+/refs/tags/android-17.0.0_r1/145.0.7632.218/x86_64/webview.apk?format=TEXT
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - uses: actions/download-artifact@v4
-        with: { name: apk }
+      - run: |
+          from=$(echo "$MESSAGE" | sed -n 's/.*apk-from: *\([0-9]*\).*/\1/p' | head -1)
+          gh run download "${from:-$GITHUB_RUN_ID}" -n apk
       - name: Emulator image, and a WebView of today
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -82,8 +90,9 @@ jobs:
           if [ -n "${{ matrix.webview }}" ]; then curl -sS --retry 3 "$WEBVIEW" | base64 -d > webview.apk & fi
           (yes || true) | "$bin/sdkmanager" --install emulator platform-tools "$image" > /dev/null
           wait
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$bin/avdmanager" create avd -n trial -k "$image" --force
-          { echo "hw.lcd.width=$(echo ${{ matrix.size }} | cut -dx -f1)"; echo "hw.lcd.height=$(echo ${{ matrix.size }} | cut -dx -f2)"; echo "hw.lcd.density=${{ matrix.density }}"; echo hw.ramSize=3072; echo hw.keyboard=no; echo hw.gpu.enabled=yes; echo disk.dataPartition.size=4G; } >> ~/.android/avd/trial.avd/config.ini
+          { echo "hw.lcd.width=$(echo ${{ matrix.size }} | cut -dx -f1)"; echo "hw.lcd.height=$(echo ${{ matrix.size }} | cut -dx -f2)"; echo "hw.lcd.density=${{ matrix.density }}"; echo hw.ramSize=3072; echo hw.keyboard=no; echo hw.gpu.enabled=yes; echo disk.dataPartition.size=4G; } >> "$ANDROID_AVD_HOME"/trial.avd/config.ini
       - name: Boot
         run: |
           nohup "$ANDROID_HOME/emulator/emulator" -avd trial -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -writable-system > emulator.log 2>&1 &
