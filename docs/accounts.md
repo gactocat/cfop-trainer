@@ -682,7 +682,10 @@ with the `APPLE_*` function secrets),
 never accepts a target user ID, and hard-deletes the authenticated user through
 the server-only admin API. The database foreign key cascades account_data.
 The service-role key is supplied by the Edge Function environment, never clients.
-CORS allows the production web origin, local port 3000 and the native iOS origin.
+CORS allows the production web origin, local port 3000 and the apps' origins
+(`capacitor://localhost` on iOS, `https://localhost` on Android; Android's is in
+`handler.ts` but **not deployed yet**: until the function is deployed again,
+deleting an account in the Android app fails and says so).
 Add explicit origins if the production domain changes.
 
 Run `node --import ./scripts/register-src-alias.mjs scripts/verify-account-deletion.mts`

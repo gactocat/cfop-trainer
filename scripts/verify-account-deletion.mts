@@ -68,7 +68,7 @@ for (const [auth, password, id, deletion, status, count] of [
   assert.equal(calls.length, count);
   assert.ok(!(await response.text()).includes('private-test-key'));
 }
-for (const origin of ['https://cfop.app', 'https://cfop-trainer-ten.vercel.app', 'capacitor://localhost']) {
+for (const origin of ['https://cfop.app', 'https://cfop-trainer-ten.vercel.app', 'capacitor://localhost', 'https://localhost']) {
   response = await handler(new Request('https://example.test/delete-account', { method: 'OPTIONS', headers: { Origin: origin } }));
   assert.equal(response.status, 204);
   assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin);

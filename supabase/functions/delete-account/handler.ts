@@ -82,8 +82,9 @@ function readAppleToken(value: unknown): AppleToken | null | undefined {
   return { [key]: token } as AppleToken;
 }
 
+// capacitor://localhost is the iOS app's pages, https://localhost the Android app's.
 const origins = new Set([
-  'https://cfop.app', 'https://cfop-trainer-ten.vercel.app', 'capacitor://localhost',
+  'https://cfop.app', 'https://cfop-trainer-ten.vercel.app', 'capacitor://localhost', 'https://localhost',
   'http://localhost:3000', 'http://127.0.0.1:3000',
 ]);
 
