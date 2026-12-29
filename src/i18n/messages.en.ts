@@ -966,6 +966,7 @@ export const en = {
   'solve.heading.f2l': 'F2L Practice Timer',
   'solve.heading.ll': 'Last Layer Practice Timer',
   'landing.intro': 'CFOP is the speedcubing method that solves the cube in four steps: Cross, F2L, OLL and PLL.\nHere you learn and practice every algorithm and time your solves. With a smart cube, practice and solves are timed automatically and analyzed in detail.',
+  'appStore.badge': 'CFOP Trainer: Download on the App Store',
   // The (i) texts, listed in i18n/help.ts.
   "help.list.pll": "The 21 PLL cases, with the algorithms you save for each.\n- Open a card to add algorithms, star the one you use, and practice it.\n- A card shows the starred algorithm's Best and ao5.\n- Labels such as **Learning** and **Learned** mark cases: add them on a case's page. Choose one in the menu above the list to see only its cases here and in **Random**.\n- The checkbox button beside that menu chooses which cases have the label shown. If you have cases selected without a label, **Selected cases** is in the menu too.",
   "help.list.oll": "The 57 OLL cases, with the algorithms you save for each.\n- Open a card to add algorithms, star the one you use, and practice it.\n- A card shows the starred algorithm's Best and ao5.\n- Labels such as **Learning** and **Learned** mark cases: add them on a case's page. Choose one in the menu above the list to see only its cases here and in **Random**.\n- The checkbox button beside that menu chooses which cases have the label shown. If you have cases selected without a label, **Selected cases** is in the menu too.",

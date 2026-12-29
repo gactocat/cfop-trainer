@@ -330,6 +330,14 @@ export const PARTS = {
     where: ['solve', 'random', 'auf'],
     variants: { now: '今の状態' },
   },
+  'app-store-badge': {
+    group: 'controls', name: ['App Store のバッジ', 'App Store badge'],
+    code: ['AppStoreBadge'], ui: ['AppStoreBadge'], file: 'src/components/AppStoreBadge.tsx',
+    use: ['App Store のアプリのページへ。Web 版だけ。', 'To the app’s App Store page. On the website only.'],
+    rule: ['Apple の画像をそのまま、高さ 40 px、まわりを 10 px 以上あける。', 'Apple’s own picture unchanged, 40 px high, 10 px clear all round.'],
+    where: ['home'],
+    variants: { normal: '標準', words: '画像が届かないとき' },
+  },
 
   // --- Surfaces
   header: {

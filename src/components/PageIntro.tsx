@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { Icon, Panel } from './ui';
@@ -14,9 +15,10 @@ export const BOOK_ICON = <Icon><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.
  * HTML (for search engines too) in the same look as the rest of the page.
  * It steps aside while timing, as the footer does. A line break in the text
  * starts a new paragraph, a short step below. Japanese fills each line and
- * wraps where it is full (docs/i18n.md).
+ * wraps where it is full (docs/i18n.md). What the page adds to it (`children`,
+ * the top page's App Store badge) comes under the words.
  */
-export function PageIntro({ title, text }: { title: string; text: MessageKey }) {
+export function PageIntro({ title, text, children }: { title: string; text: MessageKey; children?: ReactNode }) {
   const { t } = useT();
   return (
     <div data-ui="PageIntro" data-timer-hide="">
@@ -24,6 +26,7 @@ export function PageIntro({ title, text }: { title: string; text: MessageKey }) 
         <div className="max-w-3xl space-y-item px-pair text-pretty text-read leading-6 text-secondary [&:lang(ja)]:text-wrap">
           {t(text).split('\n').map((paragraph, i) => <p key={i}>{paragraph}</p>)}
         </div>
+        {children && <div className="mt-part px-pair">{children}</div>}
       </Panel>
     </div>
   );

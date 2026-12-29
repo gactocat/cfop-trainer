@@ -5,6 +5,7 @@ import type { CubeColour } from '@/lib/smart-cube/holding';
 import type { ReplaySpeed } from '@/lib/replay-speed-store';
 import { unsupportedReason } from '@/lib/smart-cube-store';
 import { PLL_IDS } from '@/types/pll';
+import { AppStoreBadge } from '../AppStoreBadge';
 import { CaseLabelButton, ShowLabelMenu, Tick } from '../CaseLabelMenus';
 import { StepButtons } from '../CubeSteps';
 import { ReplaySpeedControl } from '../ReplaySpeed';
@@ -148,4 +149,5 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
   favourite: { off: <Still><FavoriteButton record={HAND_SOLVE} /></Still>, on: <Still><FavoriteButton record={PLUS2_SOLVE} /></Still> },
   share: { normal: <Still><ShareButton record={CUBE_SOLVE} from="record" /></Still> },
   'cube-connection': { now: <Connection /> },
+  'app-store-badge': { normal: <AppStoreBadge />, words: <AppStoreBadge picture={false} /> },
 };
