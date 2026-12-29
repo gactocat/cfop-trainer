@@ -12,204 +12,37 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Which check runs in which job: scripts/ci-jobs.mts (docs/ci.md). The jobs
+# run side by side, each on a build of its own checkout, and one that fails
+# does not stop the others.
 jobs:
-  check:
+  checks:
+    name: ${{ matrix.job }}
     runs-on: ubuntu-latest
+    # For a slow download on top of the work: run-ci-job.mts stops the builds and
+    # checks after 14 minutes, and a download after 18.
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [static, languages, headers, lists, cubes, sign-in, accounts, offline]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: node scripts/verify-account-deletion.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-account-storage.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-account-merge.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-account-copy.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-device-own.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-case-label-rules.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-practice-settings.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-practice.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-solve.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-holds.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-roux-method.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-cmll-case.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-x-cross-zbll.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-algorithm-presets.mts
-      - run: node scripts/verify-store-listing.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-app-store-connect.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-store-images.mts --words
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shown-time.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-flat-cube.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-stage-algorithm.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-drills.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-drills-ll.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-cross-drills.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-drills-weakness.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-visitor-type.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-personal-best.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-solve-analysis.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-solve-evaluation.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-stage-skips.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-stats-cases.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-app-update.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-review-prompt.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-native-errors.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-unsupported-cube.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-inquiry.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-share-link.mts
-      - name: Verify the short share links' migration in PGlite, installed outside the app
-        run: |
-          npm install --prefix /tmp/pglite --no-save @electric-sql/pglite@0.6.4
-          node --import ./scripts/register-src-alias.mjs scripts/verify-share-link-db.mts /tmp/pglite
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-reports.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-sample-data.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shader-marker.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-catalog.mts
-      - run: node scripts/verify-text-colours.mts
-      - run: node scripts/verify-text-sizes.mts
-      - run: node scripts/verify-shapes.mts
-      - run: node scripts/verify-spacing.mts
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
-      - name: Verify the card images and their cube, the list pages', solve pages' headers, the service worker, a press as a move starts, the cubes' look, a replay's timeline, the flat cube without WebGL, where a hold starts the timer, the Stats page's records and cases, the one look of guiding text and labels on cases against the built app
-        run: |
-          npm start -- -p 3000 > /tmp/next-start.log 2>&1 &
-          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/oll && break; sleep 1; done
-          curl -sf -o /dev/null http://localhost:3000/oll || { cat /tmp/next-start.log; exit 1; }
-          node --import ./scripts/register-src-alias.mjs scripts/verify-card-images.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-share-cube.mts http://localhost:3000
-          node scripts/verify-list-header.mts http://localhost:3000
-          node scripts/verify-solve-header.mts http://localhost:3000
-          node scripts/verify-sw-rsc.mts http://localhost:3000
-          node scripts/verify-deploy-watch.mts http://localhost:3000
-          node scripts/verify-link-press.mts http://localhost:3000
-          node scripts/verify-tap-after-back.mts http://localhost:3000 --quick
-          node scripts/verify-cube-look.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-replay-seek.mts http://localhost:3000
-          node scripts/verify-case-playback.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-flat-player.mts http://localhost:3000
-          node scripts/verify-hold-area-browser.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-stats-records.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-activity-months.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-stats-cases-browser.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-guide-text.mts http://localhost:3000
-          node scripts/verify-case-labels.mts http://localhost:3000
-      - name: Verify the component catalog, which only a developer's account opens, on a build with a stand-in Supabase
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: stand-in
-        run: |
-          npm run build
-          npm start -- -p 3100 > /tmp/next-catalog.log 2>&1 &
-          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3100/components && break; sleep 1; done
-          curl -sf -o /dev/null http://localhost:3100/components || { cat /tmp/next-catalog.log; exit 1; }
-          node --import ./scripts/register-src-alias.mjs scripts/verify-catalog-browser.mts http://localhost:3100
-      - run: npm run build:ios:web
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-native-intros.mts out
-
-  # The app's languages and the browser's own translation, and the header's
-  # logo, apart from `check` as they take longest.
-  languages:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # From the cache where the lock file's package is in it, 6 s in place of 50.
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      # The browsers and their system packages, whose servers at times take 20
+      # minutes to send them. With both here neither server is asked. The
+      # runner's image and Playwright's version decide them.
+      - id: browsers
+        run: echo "key=$ImageVersion-$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
-      - name: Verify the header logo, a translated page, each language's pages, a change of language and that a visitor fetches one language against the built app
-        run: |
-          npm start -- -p 3000 > /tmp/next-start.log 2>&1 &
-          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/oll && break; sleep 1; done
-          curl -sf -o /dev/null http://localhost:3000/oll || { cat /tmp/next-start.log; exit 1; }
-          node scripts/verify-header-logo.mts http://localhost:3000
-          node scripts/verify-translated-page.mts http://localhost:3000 --strict
-          node --import ./scripts/register-src-alias.mjs scripts/verify-locale-pages.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-language-change.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-one-language.mts http://localhost:3000
-
-  # Google's sign-in on the web, with the switch off as the site is built
-  # without the client ID, and on. Google, Supabase and PostHog are stand-ins
-  # in the browser's requests.
-  google-sign-in:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      NEXT_PUBLIC_SUPABASE_URL: https://stand-in.supabase.test
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: stand-in
-      NEXT_PUBLIC_AUTH_GOOGLE: 1
-      NEXT_PUBLIC_AUTH_APPLE: 1
-      NEXT_PUBLIC_POSTHOG_KEY: phc_stand_in
-      NEXT_PUBLIC_INQUIRY_FORM: 1
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run build
-      - name: Verify Google's sign-in goes through Supabase without the client ID
-        run: |
-          npm start -- -p 3001 > /tmp/next-off.log 2>&1 &
-          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3001/account && break; sleep 1; done
-          curl -sf -o /dev/null http://localhost:3001/account || { cat /tmp/next-off.log; exit 1; }
-          node --import ./scripts/register-src-alias.mjs scripts/verify-google-sign-in.mts http://localhost:3001 --off
-      - name: Verify Google's sign-in returns to the site with the client ID
-        env:
-          NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: stand-in.apps.googleusercontent.com
-        run: |
-          npm run build
-          npm start -- -p 3002 > /tmp/next-on.log 2>&1 &
-          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3002/account && break; sleep 1; done
-          curl -sf -o /dev/null http://localhost:3002/account || { cat /tmp/next-on.log; exit 1; }
-          node --import ./scripts/register-src-alias.mjs scripts/verify-google-sign-in.mts http://localhost:3002
-          node scripts/verify-early-typing.mts http://localhost:3002
-
-  # Solves and accounts, on a build with a stand-in Supabase (in the
-  # browser's requests; nothing reaches a real one), and what else this job
-  # has the time for.
-  account-solves:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: stand-in
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      # Every file's URL ends in ?dpl=<deployment>, as on Vercel (docs/offline.md).
-      - run: npm run build
-        env:
-          NEXT_DEPLOYMENT_ID: dpl_check
-      - run: npx playwright install --with-deps chromium webkit
-      - name: Verify a signed-in user's solves reach the account, also those left on the device before, practising offline, a new account whose start is not chosen, short share links, the pages kept for offline use, the hold timer with the page busy, and developer mode's sample data
-        env:
-          NEXT_DEPLOYMENT_ID: dpl_check
-        run: |
-          npm start -- -p 3000 > /tmp/next-start.log 2>&1 &
-          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/oll && break; sleep 1; done
-          curl -sf -o /dev/null http://localhost:3000/oll || { cat /tmp/next-start.log; exit 1; }
-          node scripts/verify-solves-reach-account.mts http://localhost:3000
-          node scripts/verify-offline-account.mts http://localhost:3000
-          node scripts/verify-account-start-browser.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-share-link-browser.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-offline-pages.mts http://localhost:3000
-          node scripts/verify-hold-timer-browser.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-sample-data-browser.mts http://localhost:3000
-      - run: npm run build:ios:web
-      - name: Verify practising offline while signed in with the iOS app's web files
-        run: node scripts/verify-offline-account.mts out
+          path: |
+            ~/browser-debs
+            ~/.cache/ms-playwright
+          key: browsers-${{ steps.browsers.outputs.key }}
+      - run: node scripts/run-ci-job.mts ${{ matrix.job }}

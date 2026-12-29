@@ -633,7 +633,7 @@ when an entry names something that is gone. The second wants a build with a
 stand-in Supabase (see its header): who gets the page, every variant drawn,
 every control pressed with nothing saved or sent, the search, addresses and
 copied names, one live thing at a time, a note's names, and 320 px. CI runs
-both in its `check` job.
+both.
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-shown-time.mts

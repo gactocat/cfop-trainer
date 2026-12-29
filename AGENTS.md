@@ -51,8 +51,11 @@ npm run store:connect # what a release changes in App Store Connect; --apply mak
 
 There is no test suite. Before finishing a change, run `npm run check` and
 verify the affected screen in the browser; `npm run build` is what Vercel runs.
-CI (`.github/workflows/ci.yml`) runs the same three steps on every PR, the
-`scripts/verify-*.mts` checks it lists, `verify-solves-reach-account.mts` and
+CI (`.github/workflows/ci.yml`) runs the same three steps on every PR and push
+to main and the `scripts/verify-*.mts` checks, in eight jobs side by side. Which
+check runs in which job is listed in `scripts/ci-jobs.mts` alone: add a new one
+to a job there (`docs/ci.md`; `scripts/verify-ci-jobs.mts` fails on a check in no
+job or in two). Among them are `verify-solves-reach-account.mts` and
 `verify-offline-account.mts` (also on the iOS web files) and
 `verify-share-link-browser.mts` (the Share dialog's short link, and one opened) and
 `verify-account-start-browser.mts` (a new account whose start is not chosen: every
@@ -116,11 +119,11 @@ never sees another or a bare key when they come late or not at all), and
 WebKit: offline a new tab opens the top page, the timers, the lists and the
 random practices and they work, a deploy in between never mixing two builds;
 what is fetched for it, and when). On a build with a stand-in Supabase the
-`check` job also runs `verify-catalog-browser.mts` (the component catalog: who
+`accounts` job also runs `verify-catalog-browser.mts` (the component catalog: who
 gets it, every variant drawn and pressed with nothing saved, a note's
 names, and the session table's numbers apart on a narrow phone, in Chromium and
 WebKit).
-The `google-sign-in` job runs `verify-google-sign-in.mts` (Google's return to
+The `sign-in` job runs `verify-google-sign-in.mts` (Google's return to
 /auth/google with stand-ins for Google and Supabase: accounts, a deletion's
 confirmation, every failure, and the ID token in no request but the one to
 Supabase with analytics on, in Chromium and WebKit) on a build with the client

@@ -19,7 +19,7 @@ What can be used that early, in the pages as served:
 | --- | --- | --- |
 | `/contact` | message, topic, reply address | carried out |
 | `/contact` | Information sent with it: the switch, in a closed list | lost; it stays on, as shown |
-| `/`, `/account` | Language, Theme, on a build without accounts (CI's `languages` job) | carried out |
+| `/`, `/account` | Language, Theme, on a build without accounts (`site` in `scripts/ci-jobs.mts`) | carried out |
 | `/`, `/account` | the same, with accounts (cfop.app, the iOS app) | disabled until the session is known (`WritableArea`) |
 
 Dialogs (signing in, the smart cube), lists, the practices' settings and Stats
