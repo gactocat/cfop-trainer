@@ -120,6 +120,13 @@ note('WebView', shell('dumpsys webviewupdate').match(/Current WebView package[^\
 await open();
 const drawn = await until(`document.querySelector('a[href="/pll/"], a[href="/pll"]')`, 25_000);
 await sleep(1500);
+const room = async (where: string) => note(`room (${where})`, await evaluate(`(() => {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.body.append(probe);
+  const insets = getComputedStyle(probe).padding; probe.remove();
+  return [innerWidth, innerHeight, insets];
+})()`));
 note('the page', await evaluate(`(() => {
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
@@ -137,6 +144,7 @@ if (drawn) {
   await until(`document.querySelector('[data-ui="PllGrid"] a')`);
   await sleep(1200);
   note('the list', await path());
+  await room('list');
   shot('pll-list');
   await tap('[data-ui="PllGrid"] a');
   await until(`document.querySelector('[data-ui="AlgorithmRow.play"]')`);
@@ -161,6 +169,7 @@ if (drawn) {
   await until(`(document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5`, 25_000);
   await until(`document.querySelector('[data-ui="VirtualCube"] twisty-player')`);
   await sleep(2500);
+  await room('timer');
   shot('timer-before');
   const cube = await place('[data-ui="ScrambleMoves"]');
   const hold = async (name: string) => {
@@ -225,7 +234,7 @@ if (drawn) {
   // Turned, and dark.
   await open('again');
   shell('settings put system accelerometer_rotation 0'); shell('settings put system user_rotation 1');
-  await sleep(2500); shot('turned');
+  await sleep(2500); await room('turned'); shot('turned');
   shell('settings put system user_rotation 0'); await sleep(1500);
   shell('cmd uimode night yes'); await sleep(2000); shot('dark');
   note('dark', await evaluate(`[document.documentElement.dataset.theme, matchMedia('(prefers-color-scheme: dark)').matches]`));

@@ -92,7 +92,7 @@ jobs:
           wait
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$bin/avdmanager" create avd -n trial -k "$image" --force
-          { echo "hw.lcd.width=$(echo ${{ matrix.size }} | cut -dx -f1)"; echo "hw.lcd.height=$(echo ${{ matrix.size }} | cut -dx -f2)"; echo "hw.lcd.density=${{ matrix.density }}"; echo hw.ramSize=3072; echo hw.keyboard=no; echo hw.gpu.enabled=yes; echo disk.dataPartition.size=4G; } >> "$ANDROID_AVD_HOME"/trial.avd/config.ini
+          { echo "hw.lcd.width=$(echo ${{ matrix.size }} | cut -dx -f1)"; echo "hw.lcd.height=$(echo ${{ matrix.size }} | cut -dx -f2)"; echo "hw.lcd.density=${{ matrix.density }}"; echo hw.ramSize=3072; echo hw.keyboard=no; echo hw.mainKeys=no; echo hw.gpu.enabled=yes; echo disk.dataPartition.size=4G; } >> "$ANDROID_AVD_HOME"/trial.avd/config.ini
       - name: Boot
         run: |
           nohup "$ANDROID_HOME/emulator/emulator" -avd trial -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -writable-system > emulator.log 2>&1 &
@@ -100,13 +100,13 @@ jobs:
           timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
           adb shell settings put global window_animation_scale 1
           if [ -f webview.apk ]; then
-            if ! adb install -r webview.apk; then
-              adb root; sleep 2; adb wait-for-device; adb remount || (adb shell avbctl disable-verification; adb reboot; adb wait-for-device; sleep 40; adb root; sleep 2; adb remount)
-              adb shell 'rm -rf /product/app/webview/oat /system/app/webview/oat'
-              path=$(adb shell pm path com.android.webview | tr -d '\r' | sed 's/package://'); echo "replacing $path"
-              adb push webview.apk "$path"
-              adb reboot; sleep 5; timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
-            fi
+            # Signed otherwise than the image's own, so laid over it, and the system started again.
+            adb root; sleep 2; adb wait-for-device
+            path=$(adb shell pm path com.android.webview | tr -d '\r' | sed 's/package://'); echo "over $path"
+            adb shell mkdir -p /data/local/tmp/webview
+            adb push webview.apk "/data/local/tmp/webview/$(basename "$path")"
+            adb shell "chmod -R a+rX /data/local/tmp/webview && chcon -R u:object_r:system_file:s0 /data/local/tmp/webview && mount -o bind /data/local/tmp/webview $(dirname "$path") && ls -l $(dirname "$path") && setprop sys.boot_completed 0 && stop && sleep 2 && start"
+            sleep 5; timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
           fi
           adb shell dumpsys webviewupdate | head -20
       - name: Look
