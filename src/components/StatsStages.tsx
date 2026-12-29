@@ -29,9 +29,9 @@ const pct = (share: number) => (share > 0 && share < 0.005 ? '<1%' : `${Math.rou
 const Waiting = () => <Loader className="my-pair size-4 text-[#43bd89]" />;
 
 /** A part of the stages (the cross, F2L, OLL...) as a card, its stage's colour before its name. */
-function StageCard({ title, mark, children, ui }: { title: ReactNode; mark: Parameters<typeof StageMark>[0]['stage']; children: ReactNode; ui: string }) {
+function StageCard({ title, mark, children, ui, className = '' }: { title: ReactNode; mark: Parameters<typeof StageMark>[0]['stage']; children: ReactNode; ui: string; className?: string }) {
   return (
-    <section data-ui={ui} className={`${CARD} p-surface`}>
+    <section data-ui={ui} className={`${CARD} p-surface ${className}`}>
       <h3 lang="en" className="mb-part flex items-center gap-pair text-read font-semibold text-body">
         <StageMark stage={mark} />
         {title}
@@ -177,7 +177,13 @@ function RecogTrend({ solves }: { solves: readonly Solve[] }) {
 // way to every case met (StatsCases). Each part only where the kind of solve
 // has its stages; the cases and the fewest moves show a loader in their
 // place until they are read.
-export function StatsStages({ solves, level, className = '' }: { solves: readonly Solve[]; level: number; className?: string }) {
+export function StatsStages({ solves, level, className = '', crossChart }: {
+  solves: readonly Solve[];
+  level: number;
+  className?: string;
+  /** Under the cross's figures: how its moves and times are spread (the mock-up's, CrossSpread). */
+  crossChart?: (cross: NonNullable<StageStats['cross']>) => ReactNode;
+}) {
   const { t } = useT();
   const query = useSearchParams();
   const asked = rangeIn(query);
@@ -203,6 +209,25 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
     stats.inspectionMs !== null && <Figure key="inspection" label={t('solve.inspection')} value={`${formatSolveTime(stats.inspectionMs, { average: true, asIs: true })}s`} />,
   ].filter(Boolean);
 
+  // With its chart the cross is as wide as both columns, its figures beside the chart: in one it would leave the other's foot empty.
+  const crossCard = stats.cross && (
+    <StageCard ui="StatsStages.cross" title={t('solve.stage.cross')} mark="cross" className={crossChart ? 'min-w-0 lg:col-span-2' : ''}>
+      <div className={crossChart ? 'space-y-part lg:grid lg:grid-cols-2 lg:gap-area lg:space-y-0' : 'space-y-part'}>
+        <div className="space-y-part">
+          <div className="flex flex-wrap gap-x-part gap-y-pair">
+            {stats.cross.colours.map(({ colour, share }) => (
+              <span key={colour} className="inline-flex items-center gap-pair font-mono text-note tabular-nums text-body">
+                <CrossColourMark colour={colour} />{pct(share)}
+              </span>
+            ))}
+          </div>
+          <CrossFigures cross={stats.cross} fewest={fewest} />
+        </div>
+        {crossChart?.(stats.cross)}
+      </div>
+    </StageCard>
+  );
+
   return (
     <Panel title={t('solve.stage.section')} info="stats.stages" icon={STAGES_ICON} className={`min-w-0 ${className}`} wrapAction
       action={ranges.length > 1 && <Segmented label={t('stats.range')} value={range} onChange={setRange} options={ranges} />}>
@@ -225,19 +250,9 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
         </div>
         <div className="min-w-0 space-y-area empty:hidden">
           {stats.recognitionPct !== null && <RecogTrend solves={timed} />}
-          {stats.cross && (
-            <StageCard ui="StatsStages.cross" title={t('solve.stage.cross')} mark="cross">
-              <div className="flex flex-wrap gap-x-part gap-y-pair">
-                {stats.cross.colours.map(({ colour, share }) => (
-                  <span key={colour} className="inline-flex items-center gap-pair font-mono text-note tabular-nums text-body">
-                    <CrossColourMark colour={colour} />{pct(share)}
-                  </span>
-                ))}
-              </div>
-              <CrossFigures cross={stats.cross} fewest={fewest} />
-            </StageCard>
-          )}
+          {!crossChart && crossCard}
         </div>
+        {crossChart && crossCard}
         {/* The kinds with cases: side by side where each has the room for its rows, else one under the other. */}
         <div className="grid gap-area empty:hidden lg:col-span-2 lg:grid-cols-3">
           {stats.f2l && (

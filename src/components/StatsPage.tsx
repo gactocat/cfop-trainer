@@ -16,6 +16,7 @@ import {
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
+import { CrossSpreadMock } from './CrossSpreadMock';
 import { Figure, FIGURE_LABEL, Figures } from './Figure';
 import { HeaderPageLink } from './HeaderPageLink';
 import { InfoTip } from './InfoTip';
@@ -284,6 +285,17 @@ function Empty() {
 // is read in a worker (stats-client.ts); the page waits for the figures,
 // and its parts for the cases and the fewest moves.
 export function StatsPage() {
+  // This branch alone: the mock-up in the page's place (CrossSpreadMock).
+  return (
+    <div data-ui="StatsPage" className="mx-auto w-full max-w-2xl lg:max-w-6xl">
+      <HeaderPageLink label="" icon={null} href="/" show={false} lead={<InfoTip help="stats.screen" className="shrink-0" />} />
+      <CrossSpreadMock />
+    </div>
+  );
+}
+
+/** The page as it is on main, kept so the branch's change stays small. */
+export function StatsPageOnMain() {
   const { records, solves, level, loading } = useStatsSolves();
   // Kept here, as the panels are put away for the loader while solves that come in are read.
   const [period, setPeriod] = useState<Period | null>(null);
