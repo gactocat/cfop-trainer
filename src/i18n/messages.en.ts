@@ -682,7 +682,7 @@ export const en = {
   'smartCube.test.human.strong': 'Strong',
   'smartCube.test.cfop.unsolvable': 'This cube cannot be solved.',
   // The models are what version 1.0 of the app connects: drop them, in every language, once 1.1 is out (docs/app-store/updates.md).
-  "smartCube.unsupported.ios": "Browsers on iPhone and iPad cannot connect to Bluetooth devices. Use the {app} (for GAN i4, 12 ui Maglev, 14 and 16), or Chrome or Edge on a computer or an Android device.",
+  "smartCube.unsupported.ios": "Browsers on iPhone and iPad cannot connect to Bluetooth devices. Use the {app}, or Chrome or Edge on a computer or an Android device.",
   "smartCube.unsupported.iosApp": "CFOP Trainer app",
   "smartCube.unsupported.safari": "Safari cannot connect to Bluetooth devices. Use Chrome or Edge.",
   "smartCube.unsupported.firefox": "Firefox cannot connect to Bluetooth devices. Use Chrome or Edge.",

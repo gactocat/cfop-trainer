@@ -473,7 +473,7 @@ export const vi: TranslatedMessages = {
   "smartCube.markSolved": "Đánh dấu đã giải",
   "smartCube.markSolved.done": "Đã đánh dấu là đã giải",
   "smartCube.markSolved.failed": "Không kết nối được với cube. Hãy thử lại.",
-  "smartCube.unsupported.ios": "Trình duyệt trên iPhone và iPad không kết nối được với thiết bị Bluetooth. Hãy dùng {app} (cho GAN i4, 12 ui Maglev, 14 và 16), hoặc Chrome hay Edge trên máy tính hoặc thiết bị Android.",
+  "smartCube.unsupported.ios": "Trình duyệt trên iPhone và iPad không kết nối được với thiết bị Bluetooth. Hãy dùng {app}, hoặc Chrome hay Edge trên máy tính hoặc thiết bị Android.",
   "smartCube.unsupported.iosApp": "ứng dụng CFOP Trainer",
   "smartCube.unsupported.safari": "Safari không kết nối được với thiết bị Bluetooth. Hãy dùng Chrome hoặc Edge.",
   "smartCube.unsupported.firefox": "Firefox không kết nối được với thiết bị Bluetooth. Hãy dùng Chrome hoặc Edge.",

@@ -24,10 +24,11 @@ assert.deepEqual(parseAppConfig({ ios: config }), config);
 for (const broken of [null, 'x', [], {}, { ios: null }, { ios: { minimumVersion: '1.0' } }, { ios: { minimumVersion: 1, latestVersion: '1.0' } }, { ios: { minimumVersion: '1.0', latestVersion: 'latest' } }]) {
   assert.equal(parseAppConfig(broken), null, JSON.stringify(broken));
 }
-// The file on cfop.app asks for nothing of 1.0.
+// The file on cfop.app closes no version off, and tells the latest one nothing.
 const shipped = parseAppConfig(JSON.parse(readFileSync('public/app-config.json', 'utf8')));
 assert.ok(shipped);
-assert.equal(updateNotice('1.0', shipped, null), null, 'the shipped config shows 1.0 nothing');
+assert.notEqual(updateNotice('1.0', shipped, null)?.kind, 'required', 'the shipped config closes 1.0 off');
+assert.equal(updateNotice(shipped.latestVersion, shipped, null), null, 'the shipped config tells its latest version of an update');
 
 // What shows.
 assert.deepEqual(updateNotice('1.0', { minimumVersion: '1.1', latestVersion: '1.1' }, null), { kind: 'required' });
