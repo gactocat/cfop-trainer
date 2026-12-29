@@ -164,6 +164,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-replay-seek.mts <site>',
           'verify-case-playback.mts <site>',
           'verify-hold-area-browser.mts <site>',
+          'verify-app-store-ways.mts <site>',
         ],
       },
     ],
@@ -212,7 +213,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
     parts: [
       { build: 'deployed', checks: ['verify-account-start-browser.mts <site>', 'verify-offline-account.mts <site>', 'verify-offline-pages.mts <site>'] },
       { build: 'app, accounts', checks: ['verify-offline-account.mts out'] },
-      { build: 'app', checks: ['verify-native-intros.mts out'] },
+      { build: 'app', checks: ['verify-native-intros.mts out', 'verify-app-store-ways.mts --app out'] },
     ],
   },
 };
@@ -221,6 +222,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
 export const TWICE: Record<string, string> = {
   'verify-google-sign-in.mts': 'without the client ID (--off) and with it',
   'verify-offline-account.mts': "on the website and on the iOS app's web files",
+  'verify-app-store-ways.mts': "on the website and on the iOS app's web files",
 };
 
 /** The checks CI does not run, and why. A new check belongs in a job; it comes here only with a reason. */
