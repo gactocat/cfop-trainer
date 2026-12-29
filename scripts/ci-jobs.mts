@@ -101,6 +101,8 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-dev-reset.mts',
           'verify-oll.mts',
           'verify-last-layer-setup.mts',
+          // Last, as the development server writes types of its own that `typecheck` would read.
+          'verify-next-dev.mts',
         ],
       },
     ],

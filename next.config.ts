@@ -63,8 +63,9 @@ export default function nextConfig(phase: string): NextConfig {
       ...(nativeApp ? [] : ['web.ts', 'web.tsx']),
       'tsx', 'ts', 'jsx', 'js',
     ],
-    env: { NEXT_PUBLIC_APP_VERSION: appVersion(phase), NEXT_PUBLIC_BUILD_ID: buildId(phase), CARD_IMAGE_VERSION: cardImageVersion(), SOLVE_CARD_VERSION: solveCardVersion(), WORD_FILES: JSON.stringify(wordFiles()), WORD_FILES_QUERY: process.env.NEXT_DEPLOYMENT_ID ? `?dpl=${process.env.NEXT_DEPLOYMENT_ID}` : '' },
-    // Each language's words, fetched by those who read it (src/i18n/words.ts);
+    env: { NEXT_PUBLIC_APP_VERSION: appVersion(phase), NEXT_PUBLIC_BUILD_ID: buildId(phase), CARD_IMAGE_VERSION: cardImageVersion(), SOLVE_CARD_VERSION: solveCardVersion(), WORD_FILES: JSON.stringify(phase === PHASE_DEVELOPMENT_SERVER ? {} : wordFiles()), WORD_FILES_QUERY: process.env.NEXT_DEPLOYMENT_ID ? `?dpl=${process.env.NEXT_DEPLOYMENT_ID}` : '' },
+    // Each language's words, fetched by those who read it (src/i18n/words.ts;
+    // `next dev` writes no such files, so WORD_FILES names none there);
     // on the website also what the pages kept for offline use load later (public/sw.js).
     compiler: {
       runAfterProductionCompile: async ({ distDir }: { distDir: string }) => {
