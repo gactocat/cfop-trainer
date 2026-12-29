@@ -52,10 +52,15 @@ public class MainActivity extends BridgeActivity {
     private boolean pageLost = false;
     private boolean started = false;
 
+    /** The theme chosen in the app (setAppearance keeps it), here as the activity takes its colours from now on. */
+    @Override
+    protected void attachBaseContext(Context base) {
+        AppCompatDelegate.setDefaultNightMode(nightMode(kept(base).getString(THEME, "system")));
+        super.attachBaseContext(base);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // The theme chosen in the app, before anything is drawn (setAppearance keeps it).
-        AppCompatDelegate.setDefaultNightMode(nightMode(kept(this).getString(THEME, "system")));
         registerPlugin(NativeBridge.class);
         super.onCreate(savedInstanceState);
         // After Capacitor's own first setting of the bars, which waits on this thread too.

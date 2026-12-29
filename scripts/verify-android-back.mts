@@ -79,4 +79,4 @@ assert.equal(back('/solve/cfop/'), '');
 timed();
 assert.equal(back('/solve/cfop/'), 'back');
 
-console.log("Android's back: nothing while timed, then what is open, then the page before, and out from the top page.");
+console.log("Android's back: what is open, then nothing while timed, then the page before, and out from the top page.");
