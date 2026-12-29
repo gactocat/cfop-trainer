@@ -14,7 +14,7 @@ export const ja: PageWords = {
     f2l: 'F2L の 41 ケースすべてのアルゴリズム (手順) を 3D のキューブで確かめられます。ランダムな F2L で認識を練習し、タイマーやスマートキューブで計って、使うアルゴリズムに星を付けられます。',
   },
   solve: {
-    cfop: 'CFOP のフルソルブを計る、無料のスピードキューブのタイマー。ランダムステートのスクランブル、インスペクション、ao5、ao12。スマートキューブを接続すると、ソルブを Cross、F2L の各ペア、OLL、PLL に分けて計ります。',
+    cfop: 'CFOP で 6 面をそろえるタイムを計る、無料のスピードキューブのタイマー。ランダムステートのスクランブル、インスペクション、ao5、ao12。スマートキューブを接続すると、タイムを Cross、F2L の各ペア、OLL、PLL に分けて計ります。',
     cross: 'ランダムステートのスクランブルから CFOP の Cross をタイマーで練習し、スクランブルごとの最短の Cross を確かめられます。',
     f2l: 'Cross ができた状態から F2L を練習できます。ランダムなスクランブルとタイマーで計り、スマートキューブを接続すると、ペアごとの時間を最短の手数と並べて見られます。',
     ll: 'ランダムなスクランブルから、OLL、PLL、最後の AUF までの最終層を、タイマーやスマートキューブで練習できます。',
@@ -23,5 +23,5 @@ export const ja: PageWords = {
   privacy: { title: MESSAGES.ja['privacy.title'], description: 'CFOP Trainer が端末とアカウントに保存するもの、計測するもの、その削除のしかた。' },
   support: { title: MESSAGES.ja['support.title'], description: 'CFOP Trainer についての質問、不具合、要望と、開発者への問い合わせのしかた。' },
   records: (solve) => `${solve} の${MESSAGES.ja['solve.records.title']}`,
-  ownData: 'CFOP メソッドのスピードキューブの練習: F2L、OLL、PLL のアルゴリズム、ランダムなケース、ソルブのタイマー。',
+  ownData: 'CFOP メソッドのスピードキューブの練習: F2L、OLL、PLL のアルゴリズム、ランダムなケース、タイマー。',
 };
