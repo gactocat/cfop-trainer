@@ -53,8 +53,8 @@ function StepTrack({ attempt }: { attempt: SmartCubeAttempt }) {
           const stopped = attempt.result === 'failed' && i === last + 1;
           const look = done ? ACCENT_BG
             : stopped ? 'bg-amber-500 dark:bg-amber-400'
-              // The iOS app sends no steps before connecting: nothing skipped there, only not known.
-              : i < last && attempt.platform !== 'ios' ? 'border border-zinc-300 dark:border-zinc-600'
+              // The apps send no steps before connecting: nothing skipped there, only not known.
+              : i < last && attempt.platform !== 'ios' && attempt.platform !== 'android' ? 'border border-zinc-300 dark:border-zinc-600'
                 : 'bg-zinc-200 dark:bg-zinc-800';
           return <li key={step} title={name(i)} className={`h-2 w-3 rounded-mark sm:w-3.5 ${look}`} />;
         })}
@@ -84,7 +84,7 @@ function AttemptRow({ attempt }: { attempt: SmartCubeAttempt }) {
       <span className="flex min-w-0 items-center gap-pair text-read">
         {attempt.platform && (
           <span className={`${STATUS_TAG} border border-zinc-300 text-faint dark:border-zinc-600`}>
-            {attempt.platform === 'ios' ? 'iOS app' : 'Web'}
+            {attempt.platform === 'ios' ? 'iOS app' : attempt.platform === 'android' ? 'Android app' : 'Web'}
           </span>
         )}
         <span className="min-w-0 truncate text-body">{deviceOf(attempt)}</span>

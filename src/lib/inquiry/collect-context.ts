@@ -8,7 +8,7 @@ import { knownCubeWords, redact } from '@/lib/analytics';
 import type { InquiryContext } from '@/lib/inquiry/inquiry';
 import { supportTrail } from '@/lib/inquiry/support-trail';
 import { appInfo } from '@/lib/app-info';
-import { isNativeApp } from '@/lib/native';
+import { appPlatform } from '@/lib/native';
 
 /** What the screen knows: read by the form from its hooks. */
 export interface ScreenFacts {
@@ -44,15 +44,15 @@ export function readUserAgent(ua: string): Pick<InquiryContext, 'os' | 'osVersio
 }
 
 export async function collectInquiryContext(facts: ScreenFacts): Promise<InquiryContext> {
-  const native = isNativeApp();
-  const context: InquiryContext = { platform: native ? 'ios' : 'web' };
-  if (native) {
+  const platform = appPlatform();
+  const context: InquiryContext = { platform };
+  if (platform !== 'web') {
     const info = await appInfo();
     if (info) {
       context.appVersion = info.version || undefined;
       context.appBuild = info.build || undefined;
       context.device = info.model || undefined;
-      if (info.osVersion) { context.os = 'iOS'; context.osVersion = info.osVersion; }
+      if (info.osVersion) { context.os = platform === 'android' ? 'Android' : 'iOS'; context.osVersion = info.osVersion; }
     }
     if (!context.osVersion) Object.assign(context, readUserAgent(navigator.userAgent));
   } else {

@@ -284,9 +284,11 @@ and unhandled promise rejections (a React render error with no boundary
 reaches the page as an uncaught error), never the console. Each is redacted
 as the website's (`scrub` in `analytics.ts`: email addresses, IDs, smart
 cube names and MACs, URLs without query or hash, the app's own
-`capacitor://localhost` URLs too) and carries:
+`capacitor://localhost` URLs too, `https://localhost` on Android) and carries:
 
-- `app_platform: "ios"`
+- `app_platform: "ios"` (the Android app sends nothing yet: a release build
+  waits for Google Play's data safety answers, a debug build only logs, with
+  `"android"`)
 - `$app_version`, `$app_build`: the app's version and build number
 - `$os_version`: the iOS version; `$device_model`: the hardware model (`iPhone17,1`)
 - what posthog-js adds to every event (the library's version, screen size,

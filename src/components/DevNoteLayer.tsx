@@ -8,7 +8,7 @@ import { COMMENT_MAX, saveDevNote, type NewDevNote } from '@/lib/dev-mode/dev-no
 import { collectNoteContext, type NoteContext } from '@/lib/dev-mode/diagnostics';
 import { areaTarget, catalogOf, DEV_LAYER_ATTRIBUTE, elementTarget, partAt, partName, type NoteTarget, type Rect } from '@/lib/dev-mode/note-target';
 import { aroundPart, captureArea } from '@/lib/dev-mode/note-screenshot';
-import { isNativeApp } from '@/lib/native';
+import { appPlatform } from '@/lib/native';
 import { getTimerFocus, getTimerFocusServerSnapshot, subscribeTimerFocus } from '@/lib/timer-focus';
 import { buttonClass, CARD, ERROR_TEXT, Icon, iconButtonClass, TEXTAREA } from './ui';
 
@@ -233,7 +233,7 @@ export default function DevNoteLayer() {
       const context = await draft.context;
       await saveDevNote({
         id: draft.id, page: draft.page, viewport: draft.viewport, theme: draft.theme, locale,
-        appVersion: process.env.NEXT_PUBLIC_APP_VERSION || 'unknown', platform: isNativeApp() ? 'ios' : 'web',
+        appVersion: process.env.NEXT_PUBLIC_APP_VERSION || 'unknown', platform: appPlatform(),
         target: { ...draft.target, shot: info, ...(context ? { context } : {}) }, comment: text, screenshot,
       });
       stop();

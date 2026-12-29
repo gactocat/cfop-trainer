@@ -1,5 +1,6 @@
 import { getPersistenceSnapshot } from '@/lib/persistence';
 import { isMissingOnServer } from '@/lib/solve/solve-library';
+import type { AppPlatform } from '@/lib/native';
 import { getSupabase } from '@/lib/supabase';
 import { groupReplies, type DevNoteReply } from '@/lib/dev-mode/note-replies';
 import type { NoteTarget } from '@/lib/dev-mode/note-target';
@@ -20,7 +21,7 @@ export interface NewDevNote {
   theme: 'light' | 'dark';
   locale: string;
   appVersion: string;
-  platform: 'web' | 'ios';
+  platform: AppPlatform;
   target: NoteTarget;
   comment: string;
   /** A small JPEG as a data URL, or null when the area could not be drawn. */

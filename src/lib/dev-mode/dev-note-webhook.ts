@@ -9,6 +9,8 @@
 // Framework-free, with fetch and the settings passed in, so
 // scripts/verify-dev-notes.mts can drive it with fixtures.
 
+import { APP_ORIGINS } from '@/lib/app-origins';
+import type { AppPlatform } from '@/lib/native';
 import { askDatabase, checkDeveloper } from './developer-check';
 
 export interface DevNoteHandlerOptions {
@@ -29,13 +31,13 @@ export interface DevNoteWebhookBody {
     created_at: string;
     status: 'open' | 'done';
     page: string;
-    /** The page on the website (the iOS app's pages have the same paths). */
+    /** The page on the website (the apps' pages have the same paths). */
     url: string;
     viewport: { width: number; height: number; devicePixelRatio: number };
     theme: string;
     locale: string;
     app_version: string;
-    platform: 'web' | 'ios';
+    platform: AppPlatform;
     target: Record<string, unknown>;
     comment: string;
     /** A small JPEG as a data URL (under 400,000 characters), or null. */
@@ -45,8 +47,6 @@ export interface DevNoteWebhookBody {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOTE_COLUMNS = 'id,user_id,created_at,status,page,viewport,theme,locale,app_version,platform,target,comment,screenshot';
-// The iOS app's pages come from capacitor://localhost; the website calls from its own origin.
-const APP_ORIGINS = ['capacitor://localhost'];
 const TIMEOUT_MS = 10000;
 
 export function createDevNoteHandler(options: DevNoteHandlerOptions) {

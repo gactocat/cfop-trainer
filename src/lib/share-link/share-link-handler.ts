@@ -8,6 +8,7 @@
 // Framework-free, with fetch and the settings passed in, so
 // scripts/verify-share-link.mts can drive it with fixtures.
 
+import { APP_ORIGINS } from '@/lib/app-origins';
 import { senderHash } from '@/lib/inquiry/inquiry-handler';
 import { decodePracticeLink } from '@/lib/practice-link';
 import { isLongLink, isShareLinkId } from '@/lib/share-link/share-link';
@@ -20,7 +21,6 @@ export interface ShareLinkOptions {
   now?: () => Date;
 }
 
-const APP_ORIGINS = ['capacitor://localhost'];
 const BODY_MAX = SOLVE_LINK_MAX + 1024;
 const TIMEOUT_MS = 8000;
 

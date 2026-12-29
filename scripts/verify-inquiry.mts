@@ -147,13 +147,15 @@ reset();
 dbStatus = 500;
 assert.equal((await createInquiryHandler(options)(request())).status, 502);
 
-// Not configured, other methods, and CORS for the iOS app only.
+// Not configured, other methods, and CORS for the apps only.
 reset();
 assert.equal((await createInquiryHandler({ ...options, supabaseUrl: undefined })(request())).status, 503);
 assert.equal((await createInquiryHandler(options)(request(undefined, {}, 'GET'))).status, 405);
-response = await createInquiryHandler(options)(request(undefined, { Origin: 'capacitor://localhost' }, 'OPTIONS'));
-assert.equal(response.status, 204);
-assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'capacitor://localhost');
+for (const origin of ['capacitor://localhost', 'https://localhost']) {
+  response = await createInquiryHandler(options)(request(undefined, { Origin: origin }, 'OPTIONS'));
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin);
+}
 assert.equal((await createInquiryHandler(options)(request(undefined, { Origin: 'https://evil.example' }, 'OPTIONS'))).status, 403);
 response = await createInquiryHandler(options)(request(good, { Origin: 'capacitor://localhost' }));
 assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'capacitor://localhost');
@@ -167,5 +169,7 @@ assert.equal(long?.errors?.length, 5);
 assert.deepEqual(long?.pages, ['/b', '/c', '/d']);
 assert.equal(long?.smartCube, null);
 assert.equal(long?.platform, 'ios');
+assert.equal(cleanInquiryContext({ platform: 'android' })?.platform, 'android');
+assert.equal(cleanInquiryContext({ platform: 'windows' })?.platform, 'web');
 
 console.log('inquiry handler: all checks passed');

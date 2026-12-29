@@ -11,6 +11,7 @@
 // Framework-free, with fetch and the settings passed in, so
 // scripts/verify-inquiry.mts can drive it with fixtures.
 
+import { APP_ORIGINS } from '@/lib/app-origins';
 import { cleanInquiryContext, INQUIRY_MESSAGE_MAX, isEmail, isInquiryCategory } from '@/lib/inquiry/inquiry';
 
 export interface InquiryHandlerOptions {
@@ -32,7 +33,6 @@ export interface InquiryWebhookBody {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const APP_ORIGINS = ['capacitor://localhost'];
 const BODY_MAX = 32 * 1024;
 const TIMEOUT_MS = 10000;
 

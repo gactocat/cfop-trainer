@@ -216,8 +216,8 @@ Cube Coach writes every file. The app writes nothing.
     An attempt is a page load's `attempt` with its `$session_id`; one that
     went no further than the chooser is `left`. `time` is ISO 8601 with
     its offset, and the screen shows its hour and minute as written.
-    `platform` is `web` or `ios`; `os` and `browser` are PostHog's `$os`
-    and `$browser` (`browser` empty for the iOS app). `brand` is the
+    `platform` is `web`, `ios` or `android`; `os` and `browser` are PostHog's `$os`
+    and `$browser` (`browser` empty for the apps). `brand` is the
     events' id (`gan`, `moyu`, `qiyi`, `giiker`, `gocube`), shown by its
     name, or empty; `model` as the events have it. `steps` lists those it
     went through, from `dialog`, `model`, `chooser`, `picked`, `mac`,

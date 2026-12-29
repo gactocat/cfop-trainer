@@ -11,7 +11,7 @@ import type { MessageKey } from '@/i18n/messages';
 import { getLanguagesHere, subscribeWords, wantWords } from '@/i18n/words';
 import { COMMENT_MAX, saveDevNote } from '@/lib/dev-mode/dev-notes';
 import { elementTarget } from '@/lib/dev-mode/note-target';
-import { isNativeApp } from '@/lib/native';
+import { appPlatform } from '@/lib/native';
 import { HELP_BUBBLE, HelpBody, helpText } from './HelpText';
 import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, FLOATING, TEXTAREA } from './ui';
 
@@ -53,7 +53,7 @@ function RequestForm({ id, onSaved, onCancel }: { id: HelpId; onSaved: () => voi
         id: crypto.randomUUID(), page: PAGE,
         viewport: { width: window.innerWidth, height: window.innerHeight, devicePixelRatio: window.devicePixelRatio || 1 },
         theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light', locale,
-        appVersion: process.env.NEXT_PUBLIC_APP_VERSION || 'unknown', platform: isNativeApp() ? 'ios' : 'web',
+        appVersion: process.env.NEXT_PUBLIC_APP_VERSION || 'unknown', platform: appPlatform(),
         target: {
           ...elementTarget(entry), kind: 'help',
           help: {

@@ -3,7 +3,7 @@
 // with the app's fonts (src/fonts/share, scripts/share-image-fonts.py),
 // logo and cube (src/images/share-cube, scripts/make-share-cube.mts).
 // Nothing is stored and no secret is used. The iOS app calls the
-// website's, from capacitor://localhost. A share link's card (GET
+// website's, from the apps' own origins (app-origins.ts). A share link's card (GET
 // /api/solve-card?d=…&v=…, card-address.ts) is drawn the same way from the
 // solve in the link (solve-link.ts), the same image for the same address,
 // so it is cached.
@@ -12,6 +12,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ReactElement } from 'react';
 import { ImageResponse } from 'next/og';
+import { APP_ORIGINS } from '@/lib/app-origins';
 import { holdingFrame } from '@/lib/smart-cube/holding';
 import { decodePracticeLink } from '@/lib/practice-link';
 import { sharedSharePayload } from '@/lib/practice-share';
@@ -23,7 +24,6 @@ import { sharePayload } from './from-record';
 import { anyShareImageSize, isPracticePayload, LINK_IMAGE, parseAnySharePayload, SHARE_PAYLOAD_MAX, type AnySharePayload } from './payload';
 import { decodePng, encodePng } from './png';
 
-const APP_ORIGINS = ['capacitor://localhost'];
 
 type FontWeight = 400 | 500 | 600 | 700 | 800;
 const FONTS: readonly { name: string; file: string; weight: FontWeight; locale?: AnySharePayload['locale'] }[] = [

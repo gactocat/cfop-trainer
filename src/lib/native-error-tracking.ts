@@ -1,5 +1,6 @@
 // The iOS app's errors, to PostHog's error tracking, from version 1.1 on
-// (1.0 declared no crash data to the App Store): uncaught errors and
+// (1.0 declared no crash data to the App Store; the Android app sends none
+// yet): uncaught errors and
 // unhandled rejections (a React render error with no boundary reaches the
 // page as one), as the website sends them. Besides them, only whether a smart
 // cube connected or failed to (brand, model, stage), to count smart cube use
@@ -17,15 +18,15 @@ import type { PostHog, Properties } from 'posthog-js';
 import { audienceGate, scrub } from '@/lib/analytics';
 import { appInfo } from '@/lib/app-info';
 import { versionAtLeast } from '@/lib/app-version';
-import { NativeBridge, type NativeAppInfo } from '@/lib/native';
+import { appPlatform, isAndroidApp, NativeBridge, type NativeAppInfo } from '@/lib/native';
 import type { SmartCubeBrand } from '@/lib/smart-cube/cube-protocol';
 
 /** The first version whose App Privacy answers include crash data. */
 export const ERRORS_FROM_VERSION = '1.1';
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? '';
 const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com';
-/** The app's own pages are capacitor://localhost/...: their queries carry record IDs. */
-const APP_URL_QUERY = /(capacitor:\/\/localhost[^\s?#"'()]*)[?#][^\s"'()]*/g;
+/** The app's own pages are capacitor://localhost/..., on Android https://localhost/...: their queries carry record IDs. */
+const APP_URL_QUERY = /((?:capacitor|https):\/\/localhost[^\s?#"'()]*)[?#][^\s"'()]*/g;
 
 let started = false;
 let client: PostHog | null = null;
@@ -57,7 +58,7 @@ export function exceptionProperties(properties: Properties): Properties {
 
 /** A smart cube's connection or failure, from 1.1 on (smart-cube-store.ts); nothing before then, in a debug build only logged. */
 export function trackNativeCubeEvent(event: NativeCubeEvent, properties: NativeCubeProperties) {
-  client?.capture(event, { ...properties, platform: 'ios' });
+  client?.capture(event, { ...properties, platform: appPlatform() });
 }
 
 /** Starts sending the app's errors when its version allows (native-runtime.ts). */
@@ -65,7 +66,9 @@ export async function startErrorTracking() {
   if (started) return;
   started = true;
   const info = await appInfo();
-  if (!info || !versionAtLeast(info.version, ERRORS_FROM_VERSION)) return;
+  if (!info) return;
+  // Android sends nothing until Google Play's data safety answers name it.
+  if (isAndroidApp() ? !info.debug : !versionAtLeast(info.version, ERRORS_FROM_VERSION)) return;
   if (!KEY && !info.debug) return;
   let posthog: PostHog;
   try {
@@ -86,7 +89,7 @@ function init(posthog: PostHog, info: NativeAppInfo) {
     person_profiles: 'never',
     loaded: (instance) => {
       instance.register({
-        app_platform: 'ios',
+        app_platform: appPlatform(),
         $app_version: info.version,
         $app_build: info.build,
         $os_version: info.osVersion,

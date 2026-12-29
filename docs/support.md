@@ -34,8 +34,8 @@ below is applied, or the form would fail to send.
    goes (the database takes it from the session) and the form says so.
 3. The app posts to `/api/inquiry` (`app/api/inquiry/route.web.ts`, handler in
    `lib/inquiry/inquiry-handler.ts`) with the account's access token when
-   signed in. The iOS app posts to `https://cfop.app/api/inquiry`; the route
-   answers CORS for `capacitor://localhost`. The route is left out of the iOS
+   signed in. The apps post to `https://cfop.app/api/inquiry`; the route
+   answers CORS for their origins (`lib/app-origins.ts`). The route is left out of the iOS
    export.
 4. The route checks the body, drops a send whose hidden `website` field is
    filled (a bot; it answers as if saved), keeps only the known context
@@ -78,10 +78,10 @@ database), `503` (Supabase not configured).
 | `status`, `handled_at`, `handled_by` | `open` or `done`, and when and by whom it was marked done. |
 | `staff_note` | The developers' own note. |
 
-`context` holds only these fields: `platform` (`web` or `ios`), `appVersion`
-and `appBuild` (iOS), `buildId` (the website's deployment), `os`,
+`context` holds only these fields: `platform` (`web`, `ios` or `android`), `appVersion`
+and `appBuild` (the apps), `buildId` (the website's deployment), `os`,
 `osVersion`, `browser`, `browserVersion` (from the user agent), `device`
-(the iOS model identifier, such as `iPhone17,1`, from `NativeBridge.appInfo`, `lib/app-info.ts`),
+(the model: iOS's identifier, such as `iPhone17,1`, or Android's name, from `NativeBridge.appInfo`, `lib/app-info.ts`),
 `locale`, `theme`, `screen`, `viewport`, `signedIn`, `smartCube` (`brand`,
 `protocol` and the model as PostHog gets it, `analyticsModel`), `errors`
 (the latest five errors on this page load, through the same `redact` as

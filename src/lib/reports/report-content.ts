@@ -4,6 +4,8 @@
 // as its HTML instead. Everything read here is checked and cut to size: the
 // repository is ours, but the screen must not break on a file written wrong.
 
+import type { AppPlatform } from '@/lib/native';
+
 /** A release's effect as measured so far. */
 export const EFFECT_STATUSES = ['measuring', 'effective', 'no_change', 'inconclusive'] as const;
 export type EffectStatus = (typeof EFFECT_STATUSES)[number];
@@ -74,7 +76,7 @@ export type AttemptResult = (typeof ATTEMPT_RESULTS)[number];
 export interface SmartCubeAttempt {
   /** As written (ISO with the report's offset); the screen shows its hour and minute. */
   time: string;
-  platform: 'web' | 'ios' | '';
+  platform: AppPlatform | '';
   os: string;
   browser: string;
   /** A brand id (gan, moyu, ...) or ''. */
@@ -274,7 +276,7 @@ function readAttempt(raw: Raw): SmartCubeAttempt[] {
   const given = Array.isArray(raw?.steps) ? raw.steps : [];
   return [{
     time,
-    platform: raw?.platform === 'web' || raw?.platform === 'ios' ? raw.platform : '',
+    platform: (['web', 'ios', 'android'] as const).find((value) => value === raw?.platform) ?? '',
     os: text(raw?.os, 40), browser: text(raw?.browser, 40),
     brand: /^[a-z]{1,16}$/.test(text(raw?.brand, 16)) ? text(raw?.brand, 16) : '',
     model: text(raw?.model, 40),

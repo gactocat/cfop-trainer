@@ -38,9 +38,9 @@ limit), the long link is given and nothing is said.
 
 Answers: `200`, `400` (`body`, `short`, `not a solve`), `413`, `429` (a
 limit), `502` (the database), `503` (Supabase not configured, or the
-migration not run). CORS allows `capacitor://localhost`. The iOS app asks the
-website's route from version 1.1 on: 1.0's App Privacy answers do not have
-the links.
+migration not run). CORS allows the apps' origins (`lib/app-origins.ts`).
+The iOS app asks the website's route from version 1.1 on: 1.0's App Privacy
+answers do not have the links. The Android app asks it from its first version.
 
 The route and the short link's page run in Tokyo (`hnd1`, `vercel.json`),
 beside the database; the project's other functions run in Washington, from

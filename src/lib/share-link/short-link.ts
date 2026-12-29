@@ -5,12 +5,13 @@
 
 import { appInfo } from '@/lib/app-info';
 import { versionAtLeast } from '@/lib/app-version';
+import { isAndroidApp } from '@/lib/native';
 import { isLongLink, isShareLinkId, shareLinkPath } from '@/lib/share-link/share-link';
 import { SOLVE_LINK_PARAM } from '@/lib/solve/solve-link';
 
 const NATIVE = process.env.NEXT_PUBLIC_NATIVE_APP === '1';
 const ENDPOINT = NATIVE ? 'https://cfop.app/api/share-link' : '/api/share-link';
-/** The first version of the iOS app that keeps links: 1.0's App Privacy answers do not have them. */
+/** The first version of the iOS app that keeps links: 1.0's App Privacy answers do not have them. The Android app does from its first. */
 const APP_FROM_VERSION = '1.1';
 const TIMEOUT_MS = 10_000;
 
@@ -22,7 +23,7 @@ const asked = new Map<string, Promise<string | null>>();
 export const knownShortLink = (link: string): string | null => known.get(link) ?? null;
 
 async function ask(link: string, data: string): Promise<string | null> {
-  if (NATIVE) {
+  if (NATIVE && !isAndroidApp()) {
     const info = await appInfo();
     if (!info || !versionAtLeast(info.version, APP_FROM_VERSION)) return null;
   }

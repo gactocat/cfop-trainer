@@ -3,6 +3,8 @@
 // server's /api/inquiry, which keeps only these fields (whatever else comes)
 // before saving it. Pure; see docs/support.md.
 
+import type { AppPlatform } from '@/lib/native';
+
 export const INQUIRY_CATEGORIES = ['bug', 'request', 'smart_cube', 'account', 'other'] as const;
 export type InquiryCategory = (typeof INQUIRY_CATEGORIES)[number];
 
@@ -16,8 +18,8 @@ const PAGES_KEPT = 3;
 
 /** The device and app details sent with an inquiry, when the sender leaves them on. */
 export interface InquiryContext {
-  platform: 'web' | 'ios';
-  /** The iOS app's version and build number. */
+  platform: AppPlatform;
+  /** The app's version and build number. */
   appVersion?: string;
   appBuild?: string;
   /** The website's build (its deployment). */
@@ -26,7 +28,7 @@ export interface InquiryContext {
   osVersion?: string;
   browser?: string;
   browserVersion?: string;
-  /** The iOS device's model identifier (`iPhone17,1`). */
+  /** The device's model in the app: iOS's identifier (`iPhone17,1`), Android's name (`Pixel 9`). */
   device?: string;
   locale?: string;
   /** The theme chosen (`system`, `light`, `dark`) and the one shown. */
@@ -71,7 +73,7 @@ const path = (value: unknown) => {
 export function cleanInquiryContext(value: unknown): InquiryContext | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
-  const context: InquiryContext = { platform: raw.platform === 'ios' ? 'ios' : 'web' };
+  const context: InquiryContext = { platform: raw.platform === 'ios' || raw.platform === 'android' ? raw.platform : 'web' };
   for (const key of ['appVersion', 'appBuild', 'buildId', 'os', 'osVersion', 'browser', 'browserVersion', 'device', 'locale', 'theme'] as const) {
     const field = text(raw[key]);
     if (field) context[key] = field;

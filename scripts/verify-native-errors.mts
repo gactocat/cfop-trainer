@@ -39,6 +39,10 @@ assert.deepEqual([...NATIVE_EVENTS], ['$exception', 'smart_cube_connected', 'sma
 const cube = exceptionProperties({ brand: 'gan', model: 'GANi4', stage: 'not_found', platform: 'ios', $current_url: `capacitor://localhost/pll/random/?x=${id}` });
 assert.deepEqual([cube.brand, cube.model, cube.stage, cube.platform], ['gan', 'GANi4', 'not_found', 'ios']);
 assert.equal(cube.$current_url, 'capacitor://localhost/pll/random/');
+// The Android app's pages are https://localhost: theirs lose the query too, and nobody else's address is touched.
+const android = exceptionProperties({ $current_url: `https://localhost/solve/cfop/records/detail/?id=${id}`, message: 'at https://localhost/s/?d=secret and https://localhost.example/a?b=c' });
+assert.equal(android.$current_url, 'https://localhost/solve/cfop/records/detail/');
+assert.ok(!JSON.stringify(android).includes('secret') && !JSON.stringify(android).includes(id));
 // Before tracking has started (below 1.1, or no key), a cube event goes nowhere and does not throw.
 trackNativeCubeEvent('smart_cube_connected', { brand: 'gan', model: 'GANi4' });
 

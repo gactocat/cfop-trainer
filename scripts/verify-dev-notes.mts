@@ -141,11 +141,13 @@ response = await handler(request());
 assert.equal(response.status, 502);
 assert.deepEqual(await response.json(), { ok: false, reason: 'TimeoutError' });
 
-// The iOS app (capacitor://localhost) may call it; other origins get no CORS headers.
+// The apps (capacitor://localhost, https://localhost) may call it; other origins get no CORS headers.
 reset();
-response = await handler(request(undefined, { Origin: 'capacitor://localhost' }, 'OPTIONS'));
-assert.equal(response.status, 204);
-assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'capacitor://localhost');
+for (const origin of ['capacitor://localhost', 'https://localhost']) {
+  response = await handler(request(undefined, { Origin: origin }, 'OPTIONS'));
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin);
+}
 assert.match(response.headers.get('Access-Control-Allow-Headers') ?? '', /authorization/);
 response = await handler(request(undefined, { Origin: 'https://attacker.test' }, 'OPTIONS'));
 assert.equal(response.status, 403);

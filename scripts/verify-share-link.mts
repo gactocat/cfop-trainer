@@ -86,12 +86,14 @@ assert.equal((await handle(request({ d: cube[0] }))).status, 502);
 assert.equal((await createShareLinkHandler({ ...options, supabaseUrl: undefined })(request({ d: cube[0] }))).status, 503);
 assert.equal((await handle(request(null, {}, 'GET'))).status, 405);
 
-// CORS for the iOS app only.
+// CORS for the apps only.
 answer = memoryRpc();
-const app = { Origin: 'capacitor://localhost' };
-assert.equal((await handle(request(null, app, 'OPTIONS'))).status, 204);
+for (const origin of ['capacitor://localhost', 'https://localhost']) {
+  const app = { Origin: origin };
+  assert.equal((await handle(request(null, app, 'OPTIONS'))).status, 204, origin);
+  assert.equal((await handle(request({ d: practice }, app))).headers.get('Access-Control-Allow-Origin'), origin);
+}
 assert.equal((await handle(request(null, { Origin: 'https://evil.example' }, 'OPTIONS'))).status, 403);
-assert.equal((await handle(request({ d: practice }, app))).headers.get('Access-Control-Allow-Origin'), 'capacitor://localhost');
 assert.equal((await handle(request({ d: practice }))).headers.get('Access-Control-Allow-Origin'), null);
 
 // --- Reading one (/s/<id>)

@@ -262,7 +262,7 @@ its button):
 | `viewport` | `{"width", "height", "devicePixelRatio"}` in CSS pixels. |
 | `theme`, `locale` | `light` / `dark`, `en` / `ja`. |
 | `app_version` | The commit the app was built from (`VERCEL_GIT_COMMIT_SHA`, else `git rev-parse HEAD`; `-dev` under `next dev`). |
-| `platform` | `web` or `ios`. |
+| `platform` | `web`, `ios` or `android` (Android's once [its migration](#notes-from-the-android-app) is run). |
 | `target` | What was picked; see below. |
 | `comment` | 1 to 4000 characters. |
 | `screenshot` | A JPEG data URL, at most 400,000 characters (about 290 KiB); the app aims for 250,000. Null when it could not be drawn. |
@@ -371,9 +371,9 @@ main blocks the same way.
 
 After a save the app posts `{"id": "<note id>"}` with the account's access
 token to `POST /api/dev-note` (`src/app/api/dev-note/route.web.ts`, handler in
-`src/lib/dev-mode/dev-note-webhook.ts`). The iOS app calls
-`https://cfop.app/api/dev-note`; the route answers CORS for
-`capacitor://localhost`. The route is left out of the iOS static export.
+`src/lib/dev-mode/dev-note-webhook.ts`). The apps call
+`https://cfop.app/api/dev-note`; the route answers CORS for their origins
+(`lib/app-origins.ts`). The route is left out of the iOS static export.
 
 The route:
 
@@ -546,6 +546,22 @@ How it is guarded, as for `account_data` and `solves`:
   in `dev_users` (`42501`) and check every field; the table's checks bound
   each column, including the screenshot's size and kind.
 - Deleting an account deletes its notes and its `dev_users` row.
+
+## Notes from the Android app
+
+The migration is
+[`20261229000000_dev_notes_android.sql`](../supabase/migrations/20261229000000_dev_notes_android.sql),
+**not applied yet**. It lets `dev_notes.platform` be `android` and changes
+nothing else. Without it, saving a note in the Android app fails with the
+app's "could not be saved"; the website and the iOS app are not affected. It
+goes in as the others do: the whole file, once, in **SQL Editor**.
+
+To undo it (after deleting the notes from Android, or it is refused):
+
+```sql
+alter table public.dev_notes drop constraint dev_notes_platform_check;
+alter table public.dev_notes add constraint dev_notes_platform_check check (platform in ('web', 'ios'));
+```
 
 ## Shared notes
 

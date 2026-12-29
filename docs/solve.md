@@ -1004,7 +1004,7 @@ JP, SC or TC for the few Japanese and Chinese characters the image can have
 (`text.ts`, `cjkText`); Trainer is
 the logo's own outlines (`BrandName.tsx`). The route is `route.web.ts`, so
 it is not in the iOS export; the app calls https://cfop.app's (CORS allows
-`capacitor://localhost`).
+the apps' origins, `lib/app-origins.ts`).
 
 #### The cube on the images
 

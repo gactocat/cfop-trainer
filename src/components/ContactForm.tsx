@@ -33,8 +33,8 @@ const FAILURE: Record<Exclude<SendResult, 'sent'>, MessageKey> = {
 /** The context as label and value, in the order the form lists it. */
 function contextRows(context: InquiryContext, t: (key: MessageKey) => string): [MessageKey, string][] {
   const rows: [MessageKey, string | undefined][] = [
-    ['contact.field.app', context.platform === 'ios'
-      ? `iOS app${context.appVersion ? ` ${context.appVersion}` : ''}${context.appBuild ? ` (${context.appBuild})` : ''}` : 'Web'],
+    ['contact.field.app', context.platform !== 'web'
+      ? `${context.platform === 'android' ? 'Android' : 'iOS'} app${context.appVersion ? ` ${context.appVersion}` : ''}${context.appBuild ? ` (${context.appBuild})` : ''}` : 'Web'],
     ['contact.field.build', context.buildId],
     ['contact.field.system', [context.os, context.osVersion].filter(Boolean).join(' ') || undefined],
     ['contact.field.browser', [context.browser, context.browserVersion].filter(Boolean).join(' ') || undefined],
