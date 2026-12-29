@@ -6,6 +6,7 @@ name: Android trial
 on:
   push:
     branches: [gactocat/android]
+    paths-ignore: ['.github/workflows/ci.yml', 'docs/**']
 
 permissions:
   actions: read

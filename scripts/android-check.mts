@@ -160,23 +160,40 @@ const ALLOW = /^permission_allow_(foreground_only_)?button$/;
 const DENY = /^permission_deny(_and_dont_ask_again)?_button$/;
 const asked = () => /permissioncontroller|packageinstaller/.test(front());
 
+/** The lightness (0 to 255) of the screen's points between two heights, from the picture itself, every `step`th. */
+function lightness(from: number, to: number, step = 1): number[] {
+  const raw = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 128e6, timeout: 60_000 });
+  const width = raw.readUInt32LE(0);
+  const height = raw.readUInt32LE(4);
+  const start = raw.length - width * height * 4;
+  const lights: number[] = [];
+  for (let y = Math.round(from); y < Math.min(height, to); y += step) {
+    for (let x = 0; x < width; x += step) {
+      const at = start + (y * width + x) * 4;
+      lights.push(Math.round(0.299 * raw[at] + 0.587 * raw[at + 1] + 0.114 * raw[at + 2]));
+    }
+  }
+  return lights;
+}
+/** Waits until something is to be seen on the screen, not only in the page; how long it took, or null. */
+async function seen(ms = 20_000): Promise<number | null> {
+  const from = Date.now();
+  while (Date.now() - from < ms) {
+    const lights = lightness(200, 1000, 4);
+    const ground = lights[0];
+    if (lights.filter((light) => Math.abs(light - ground) > 60).length > lights.length / 200) return Date.now() - from;
+    await sleep(300);
+  }
+  return null;
+}
+
 /**
  * The status bar as it is on the screen, from the picture itself: how light its
  * ground is (0 to 255), and whether the icons on it are lighter or darker.
  */
 function statusBar(): { ground: number; icons: 'light' | 'dark' | 'none' } {
-  const raw = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 128e6, timeout: 60_000 });
-  const width = raw.readUInt32LE(0);
-  const height = raw.readUInt32LE(4);
-  const start = raw.length - width * height * 4;
   const density = Number(shell('wm density').match(/\d+/g)?.at(-1) ?? 320) / 160;
-  const lights: number[] = [];
-  for (let y = Math.round(4 * density); y < Math.round(22 * density); y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const at = start + (y * width + x) * 4;
-      lights.push(Math.round(0.299 * raw[at] + 0.587 * raw[at + 1] + 0.114 * raw[at + 2]));
-    }
-  }
+  const lights = lightness(4 * density, 22 * density);
   const counts = new Map<number, number>();
   for (const light of lights) counts.set(light, (counts.get(light) ?? 0) + 1);
   const ground = [...counts].sort((a, b) => b[1] - a[1])[0][0];
@@ -212,7 +229,7 @@ note('Android', `${shell('getprop ro.build.version.release')} (API ${api}), ${sh
 note('WebView', webView);
 
 if (webViewVersion < 116) {
-  const seen = async (what: string, title: string, words: RegExp) => {
+  const look = async (what: string, title: string, words: RegExp) => {
     note(what, shell(`am start -W -n ${APP}/.MainActivity`).match(/TotalTime: \d+/)?.[0] ?? 'no time');
     await sleep(2500);
     shot(`old-webview-${what}`);
@@ -222,7 +239,7 @@ if (webViewVersion < 116) {
     return buttons.find((button) => words.test(button.text));
   };
   await part('an old WebView', async () => {
-    const button = await seen('English', 'Update Android System WebView', /Open Google Play/);
+    const button = await look('English', 'Update Android System WebView', /Open Google Play/);
     checkBars('on the page for an old WebView', false);
     if (button) shell(`input tap ${button.at[0]} ${button.at[1]}`);
     await sleep(2000);
@@ -231,7 +248,7 @@ if (webViewVersion < 116) {
     await press();
     check('back leaves it', front() !== APP, front());
     shell('cmd uimode night yes'); stop();
-    await seen('dark', 'Update Android System WebView', /Open Google Play/);
+    await look('dark', 'Update Android System WebView', /Open Google Play/);
     checkBars('on the page for an old WebView, dark', true);
     shell('cmd uimode night no');
     // Android 10 has no language of an app's own: the device's.
@@ -239,7 +256,7 @@ if (webViewVersion < 116) {
     for (let i = 0; i < 90 && shell('getprop sys.boot_completed') !== '1'; i++) await sleep(1000);
     await sleep(6000);
     shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
-    await seen('Japanese', 'Android System WebView', /Google Play を開く|Google Play/);
+    await look('Japanese', 'Android System WebView', /Google Play を開く|Google Play/);
   });
   finish();
 }
@@ -247,6 +264,7 @@ if (webViewVersion < 116) {
 await part('the start', async () => {
   await open('first start');
   check('the top page is drawn', await until(TOP, 25_000));
+  check('and is seen', (await seen()) !== null);
   await sleep(1500);
   note('the page', await evaluate(`(() => {
     const probe = document.createElement('div');
@@ -611,7 +629,9 @@ await part('turned, offline, in Thai', async () => {
     stop(); shell(`pm clear ${APP}`); shell(`cmd locale set-app-locales ${APP} --user 0 --locales th-TH`);
     await open('in Thai');
     check('its first start is in the device\'s language', await until(`/[\\u0e00-\\u0e7f]{4}/.test(document.querySelector('main')?.innerText ?? '')`, 20_000));
-    await sleep(1500); shot('thai');
+    const drawn = await seen();
+    shot('thai');
+    check('and is seen, not only there', drawn !== null, drawn);
   }
 });
 finish();
