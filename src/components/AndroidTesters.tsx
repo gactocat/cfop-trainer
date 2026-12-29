@@ -53,11 +53,11 @@ export function AndroidTestersNotice({ place }: { place: 'top' | 'end' | 'dialog
   );
 }
 
-/** The page about the test (/android): what it is, what a tester does, and the one button, to the Google Group. */
+/** The page about the test (/android): for somebody who comes straight to it too: what it is, what to do now (the one button, to the Google Group) and what comes later. */
 export function AndroidTestersPage() {
   const { t } = useT();
   const [pressed, setPressed] = useState(false);
-  const [before, after] = t('android.do.tell').split('{support}');
+  const [before, after] = t('android.later.tell').split('{support}');
   const heading = 'text-lead font-semibold text-body';
   const join = `${buttonClass('primary', 'row')} max-w-full`;
   return (
@@ -72,19 +72,22 @@ export function AndroidTestersPage() {
         <p>{t('android.need.body')}</p>
       </section>
       <section className="space-y-item">
-        <h2 className={heading}>{t('android.do.title')}</h2>
-        <ol className="list-decimal space-y-item pl-area marker:text-faint">
-          <li className="pl-pair">{t('android.do.join')}</li>
-          <li className="pl-pair">{t('android.do.wait')}</li>
-          <li className="pl-pair">{t('android.do.keep')}</li>
-          <li className="pl-pair">{before}<Link href="/support" className={LINK}>{t('support.title')}</Link>{after}</li>
-        </ol>
-        <div className="space-y-item pt-item">
+        <h2 className={heading}>{t('android.now.title')}</h2>
+        <p>{t('android.now.join')}</p>
+        <div className="py-pair">
           {TESTER_GROUP_URL
             ? <a href={TESTER_GROUP_URL} target="_blank" rel="noopener noreferrer" data-ui="AndroidTestersPage.join" className={join}>{t('android.join')}</a>
             : <button type="button" data-ui="AndroidTestersPage.join" onClick={() => setPressed(true)} className={join}>{t('android.join')}</button>}
-          <p role="status" className={pressed ? 'font-medium text-body' : ''}>{t(pressed ? 'android.join.sample' : 'android.leave')}</p>
         </div>
+        <p role="status" className={pressed ? 'font-medium text-body' : ''}>{t(pressed ? 'android.join.sample' : 'android.now.all')}</p>
+      </section>
+      <section className="space-y-item">
+        <h2 className={heading}>{t('android.later.title')}</h2>
+        <ol className="list-decimal space-y-item pl-area marker:text-faint">
+          <li className="pl-pair">{t('android.later.mail')}</li>
+          <li className="pl-pair">{t('android.later.keep')}</li>
+          <li className="pl-pair">{before}<Link href="/support" className={LINK}>{t('support.title')}</Link>{after}</li>
+        </ol>
       </section>
       <section className="space-y-item">
         <h2 className={heading}>{t('android.see.title')}</h2>
