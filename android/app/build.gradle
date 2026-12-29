@@ -7,7 +7,8 @@ android {
         applicationId "com.gactocat.cfoptrainer"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        // -PcfopVersionCode: the same app as a later version, to try an update with.
+        versionCode((findProperty('cfopVersionCode') ?: 1) as Integer)
         versionName "1.0"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -393,6 +393,9 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   minimum it is closed off until updated, below the latest it tells once
   (`lib/app-update*.ts`, `AppUpdate.tsx`). Raise them only as
   `docs/app-store/updates.md` says.
+- `android/` — the Android app, a trial on its own branch (`docs/android.md`):
+  shared code asks `isAndroidApp()`, and what is open over a page notes itself
+  for Android's back button (`lib/back-stack.ts`).
 - `ios/` — Capacitor project and native bridge. Generated public assets and
   config are ignored. Keep normal and native Next builds sequential.
 
