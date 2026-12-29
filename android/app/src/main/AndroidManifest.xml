@@ -37,6 +37,14 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- The app is for a phone without these too: only a smart cube needs
+         Bluetooth. Unsaid, Google Play takes them from the permissions as needed. -->
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+
     <!-- The Bluetooth plugin's own manifest has these without the limits.
          Location is asked for up to Android 11 only, where a scan needs it. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="30" tools:replace="android:maxSdkVersion" />

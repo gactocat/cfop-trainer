@@ -3,4 +3,7 @@
     <color name="icon_background">#0f172a</color>
     <!-- The page's own background (globals.css), for behind the page. -->
     <color name="page_background">#fafafa</color>
+    <!-- Words on it, as text-body and text-secondary. -->
+    <color name="text_body">#18181b</color>
+    <color name="text_secondary">#52525b</color>
 </resources>

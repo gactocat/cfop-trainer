@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="old_webview_title">Android System WebView aktualisieren</string>
+    <string name="old_webview_body">CFOP Trainer braucht Android System WebView ab Version %1$d, den Teil von Android, der die Seiten anzeigt. Auf diesem Gerät ist es %2$s.\n\nAktualisiere es bei Google Play und komm dann hierher zurück. Alles, was in der App gespeichert ist, bleibt, wie es ist.</string>
+    <string name="old_webview_open">Google Play öffnen</string>
+</resources>

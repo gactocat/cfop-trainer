@@ -38,5 +38,16 @@ dependencies {
     implementation project(':capacitor-cordova-android-plugins')
 }
 
+// The smart cube's trial log names devices nearby (docs/smart-cube.md): it is
+// for a debug build only. A release made from a trial's web files stops here.
+def noTrialLog = tasks.register('noTrialLog') {
+    def scripts = fileTree('src/main/assets/public/_next') { include '**/*.js' }
+    doLast {
+        def found = scripts.files.find { it.getText('UTF-8').contains('CubeTrialLog') }
+        if (found) throw new GradleException("$found has the smart cube's trial log: build the web files without NEXT_PUBLIC_CUBE_TRIAL")
+    }
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn noTrialLog }
+
 apply from: 'capacitor.build.gradle'
 

@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CFOP Trainer</string>
+
+    <!-- The page shown in place of the app where the WebView is too old (MainActivity.showOldWebView). -->
+    <string name="old_webview_title">Update Android System WebView</string>
+    <string name="old_webview_body">CFOP Trainer needs version %1$d or newer of Android System WebView, the part of Android that shows its pages. This device has %2$s.\n\nUpdate it on Google Play, then come back here. Everything saved in the app stays as it is.</string>
+    <string name="old_webview_open">Open Google Play</string>
 </resources>

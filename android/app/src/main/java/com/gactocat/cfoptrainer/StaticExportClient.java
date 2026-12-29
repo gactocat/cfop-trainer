@@ -2,6 +2,7 @@ package com.gactocat.cfoptrainer;
 
 import android.content.res.AssetManager;
 import android.net.Uri;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -10,6 +11,7 @@ import com.getcapacitor.BridgeWebViewClient;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
+import java.util.function.Predicate;
 
 /**
  * Next exports an HTML document per route. Capacitor's own server answers
@@ -23,8 +25,12 @@ class StaticExportClient extends BridgeWebViewClient {
     private final Bridge bridge;
     private final AssetManager assets;
 
-    StaticExportClient(Bridge bridge) {
+    /** Whether the app goes on after the page's process has ended. */
+    private final Predicate<WebView> pageLost;
+
+    StaticExportClient(Bridge bridge, Predicate<WebView> pageLost) {
         super(bridge);
+        this.pageLost = pageLost;
         this.bridge = bridge;
         this.assets = bridge.getContext().getAssets();
     }
@@ -33,6 +39,11 @@ class StaticExportClient extends BridgeWebViewClient {
     public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
         WebResourceResponse page = page(request);
         return page != null ? page : super.shouldInterceptRequest(view, request);
+    }
+
+    @Override
+    public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+        return super.onRenderProcessGone(view, detail) || pageLost.test(view);
     }
 
     private WebResourceResponse page(WebResourceRequest request) {

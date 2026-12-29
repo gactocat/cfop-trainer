@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="old_webview_title">Hãy cập nhật Android System WebView</string>
+    <string name="old_webview_body">CFOP Trainer cần Android System WebView phiên bản %1$d trở lên, phần của Android dùng để hiển thị các trang. Thiết bị này đang có %2$s.\n\nHãy cập nhật trên Google Play rồi quay lại đây. Mọi thứ đã lưu trong ứng dụng vẫn được giữ nguyên.</string>
+    <string name="old_webview_open">Mở Google Play</string>
+</resources>

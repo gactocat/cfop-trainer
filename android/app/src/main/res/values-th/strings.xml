@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="old_webview_title">อัปเดต Android System WebView</string>
+    <string name="old_webview_body">CFOP Trainer ต้องใช้ Android System WebView เวอร์ชัน %1$d ขึ้นไป ซึ่งเป็นส่วนของ Android ที่ใช้แสดงหน้าของแอป อุปกรณ์นี้มีเวอร์ชัน %2$s\n\nอัปเดตบน Google Play แล้วกลับมาที่นี่ ทุกอย่างที่บันทึกไว้ในแอปจะยังอยู่เหมือนเดิม</string>
+    <string name="old_webview_open">เปิด Google Play</string>
+</resources>
