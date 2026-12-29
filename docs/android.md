@@ -12,8 +12,9 @@ checks it in emulators.
 - Back (`lib/android-back.ts`, `lib/back-stack.ts`): what is open closes first,
   the last opened before the others, then the page before, and on the top page
   the app is left. On a page the app opened on, with none before it, back goes
-  up in place of it. While a solve is timed or a finger holds to start, nothing
-  happens. A new dialog or menu notes itself with `openLayer` (`AppModal` and
+  up in place of it. From a solve's inspection to its end, and while a
+  finger holds to start, no page is left: a lost solve is worse than a back
+  that does nothing. A new dialog or menu notes itself with `openLayer` (`AppModal` and
   `useDismiss` do); a new timer holds back with `useHoldBack`.
 - The start page: the page last open (`lib/last-screen.ts`), read from
   Preferences before anything is loaded (`MainActivity.lastScreen`).

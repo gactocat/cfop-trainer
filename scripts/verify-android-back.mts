@@ -1,6 +1,6 @@
 // Android's back button and gesture (lib/android-back.ts, lib/back-stack.ts):
-// nothing while a solve is timed or a finger holds, then what is open closes,
-// the last opened first, then the page before, and on the top page the app is
+// what is open closes, the last opened first, then nothing while a solve is
+// timed or a finger holds, then the page before, and on the top page the app is
 // left. Run with Node 24:
 // node --import ./scripts/register-src-alias.mjs scripts/verify-android-back.mts
 import assert from 'node:assert/strict';
@@ -65,18 +65,18 @@ const required = openLayer('leave');
 assert.equal(back('/pll/'), 'leave');
 required();
 
-// Timed, or a finger down: nothing at all, not even a menu closes.
+// Timed, or a finger down: what lies over the timer closes, and no page is left.
 const timed = holdBack();
 const finger = holdBack();
-const open = openLayer({ close: () => closed.push('never') });
+const open = openLayer({ close: () => { closed.push('over the timer'); open(); } });
+assert.equal(back('/solve/cfop/'), '');
+assert.equal(closed.at(-1), 'over the timer');
 for (const path of ['/', '/solve/cfop/']) assert.equal(back(path), '', path);
 finger();
 finger();
 assert.ok(backHeld(), 'let go twice counts once');
 assert.equal(back('/solve/cfop/'), '');
 timed();
-open();
-assert.ok(!closed.includes('never'));
 assert.equal(back('/solve/cfop/'), 'back');
 
 console.log("Android's back: nothing while timed, then what is open, then the page before, and out from the top page.");

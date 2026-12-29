@@ -1,7 +1,7 @@
 // What Android's back button and gesture close before they go anywhere
 // (android-back.ts): the dialogs, menus and bubbles open now, the last opened
-// first; and whether a solve is being timed or a finger holds to start, when
-// back does nothing at all. Kept on every platform, read on Android only.
+// first; and whether a solve is being timed (its inspection too) or a finger
+// holds to start, when back leaves no page. Kept on every platform, read on Android only.
 
 /** How an open layer answers back: it closes, or (an app too old to use) the app is left. */
 type Layer = { close: () => void } | 'leave';

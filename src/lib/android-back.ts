@@ -1,9 +1,9 @@
 // The Android app's back button and gesture, as Android users expect them:
 // an open menu or dialog closes first, then the page before, and on the top
-// page the app is left (it stays as it was behind the home screen). While a
-// solve is timed, or a finger holds to start, nothing happens: a lost solve
-// is worse than a back that does nothing. The header's own back button still
-// leaves. (The keyboard and a choice's list are the system's to close.)
+// page the app is left (it stays as it was behind the home screen). From a
+// solve's inspection to its end, and while a finger holds to start, no page is
+// left: a lost solve is worse than a back that does nothing. The header's own
+// back button still leaves. (The keyboard and a choice's list are the system's to close.)
 
 import { App } from '@capacitor/app';
 import { backHeld, closeTopLayer } from '@/lib/back-stack';
@@ -27,9 +27,8 @@ function goUp() {
 }
 
 export function pressBack(canGoBack: boolean) {
-  if (backHeld()) return;
   const layer = closeTopLayer();
-  if (layer === 'closed') return;
+  if (layer === 'closed' || backHeld()) return;
   if (layer === 'leave' || onTopPage()) void App.minimizeApp().catch(() => {});
   else if (canGoBack) window.history.back();
   else goUp();
