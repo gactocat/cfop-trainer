@@ -6,14 +6,20 @@
 // (PageIntro) never say it, in any language, nor does any other of its words;
 // that the website's French, German and Thai intros do is checked by
 // verify-locale-pages.mts.
+//
+// And what the app says while it looks for a cube, when it finds none and
+// when it needs the cube's MAC is there to its last word, in every language
+// on narrow phones: the end of each is what the person has to do. A stand-in
+// answers for the app's native side; there is no Bluetooth.
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
-import { chromium } from 'playwright';
+import { chromium, type Page } from 'playwright';
 import { LOCALES, WORDS_FOLDER } from '@/i18n/locales';
 import { MESSAGES } from '@/i18n/messages';
+import { live } from './browser-state.mts';
 
 const ROOT = process.argv[2] ?? 'out';
 const TRADEMARK = /rubik|ルービック|鲁比克|魯比克|รูบิ[คก]|zauberwürfel/i;
@@ -48,8 +54,87 @@ for (const locale of LOCALES) {
   }
   await context.close();
 }
+
+/** The app's native side: Bluetooth on, and nothing nearby until `advertise` is called. */
+function native() {
+  type Result = { device: { deviceId: string; name: string }; localName: string };
+  const w = window as unknown as Record<string, unknown> & { advertise: (name: string) => void };
+  let found = (result: Result) => { void result; };
+  const answers: Record<string, unknown> = {
+    'BluetoothLe.isEnabled': { value: true }, 'BluetoothLe.getDevices': { devices: [] }, 'BluetoothLe.getConnectedDevices': { devices: [] }, 'NativeBridge.get': { value: null }, 'NativeBridge.sideStrip': { strip: null },
+    'Preferences.get': { value: null }, 'Preferences.keys': { keys: [] }, 'Network.getStatus': { connected: true, connectionType: 'wifi' }, 'App.getState': { isActive: true },
+  };
+  const plugin = (name: string, methods: string[]) => ({ name, methods: [...methods.map((m) => ({ name: m, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'callback' }] });
+  w.webkit = { messageHandlers: { bridge: { postMessage() {} } } };
+  w.Capacitor = {
+    PluginHeaders: [
+      plugin('NativeBridge', ['get', 'set', 'remove', 'keepAwake', 'setAppearance', 'ready', 'sideStrip', 'debugLog', 'appInfo']), plugin('Preferences', ['get', 'set', 'remove', 'keys', 'clear']),
+      plugin('Network', ['getStatus']), plugin('App', ['getLaunchUrl', 'getState', 'getInfo']), plugin('BluetoothLe', ['initialize', 'isEnabled', 'getDevices', 'getConnectedDevices', 'requestLEScan', 'stopLEScan', 'disconnect']),
+    ],
+    nativePromise: async (name: string, method: string) => answers[`${name}.${method}`] ?? (name === 'App' ? undefined : {}),
+    nativeCallback: (_: string, __: string, options: { eventName?: string }, call: (result: Result) => void) => { if (options?.eventName === 'onScanResult') found = call; return '0'; },
+  };
+  w.advertise = (name) => found({ device: { deviceId: 'stand-in', name }, localName: name });
+}
+const WIDTHS = [320, 390, 411];
+const PANEL = '[data-ui="SmartCubePanel"]';
+const cut: string[] = [];
+let sentences = 0;
+/** `sentence` is in `row`, whole, at each width, in the size of a sentence to be read. */
+async function whole(page: Page, row: string, sentence: string, where: string) {
+  const line = page.locator(row).getByText(sentence, { exact: true });
+  await line.waitFor();
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    const { lost, size } = await line.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const words = [...range.getClientRects()];
+      let lost = words.some(({ left, right }) => left < 0 || right > innerWidth);
+      for (let at: Element | null = element; at && !at.matches('[data-ui="SettingRow"]'); at = at.parentElement) {
+        const box = at.getBoundingClientRect();
+        if (getComputedStyle(at).overflowX !== 'visible' && words.some(({ right, bottom }) => right > box.right + 1 || bottom > box.bottom + 1)) lost = true;
+      }
+      return { lost, size: getComputedStyle(element).fontSize };
+    });
+    sentences++;
+    if (lost || size !== '14px') cut.push(`${where}, ${width} px: ${lost ? 'cut off' : `${size}, not 14px`}: ${sentence}`);
+  }
+}
+await Promise.all([0, 1, 2].map(async (lane) => {
+  for (const locale of LOCALES.filter((_, i) => i % 3 === lane)) {
+    const context = await browser.newContext({ locale, viewport: { width: 390, height: 800 } });
+    await context.addInitScript(native);
+    const page = await context.newPage();
+    const says = MESSAGES[locale];
+    await page.goto(`${base}/pll/random/`);
+    await page.waitForFunction((lang) => document.documentElement.lang === lang, locale);
+    const gear = '[data-ui="PracticeToolbar"] > button';
+    await live(page, gear);
+    await page.locator(gear).click();
+    // The dialog looks for a cube as it opens.
+    await page.locator('dialog [data-ui="CubeConnection"]').click();
+    const press = (name: string) => page.locator(PANEL).getByRole('button', { name, exact: true }).click();
+    await whole(page, PANEL, says['smartCube.status.scanning'], `${locale}, looking for a cube`);
+    await press(says['smartCube.stopScan']);
+    await whole(page, PANEL, says['smartCube.problem.noneFound'], `${locale}, none found`);
+    // The practice's settings say it too.
+    await page.keyboard.press('Escape');
+    await page.locator(PANEL).waitFor({ state: 'detached' });
+    if (!await page.locator('dialog [data-ui="CubeConnection"]').count()) await page.locator(gear).click();
+    await whole(page, 'dialog [data-ui="SettingRow"]', says['smartCube.problem.noneFound'], `${locale}, none found, in the practice's settings`);
+    await page.locator('dialog [data-ui="CubeConnection"]').click();
+    await page.locator(PANEL).getByText(says['smartCube.status.scanning'], { exact: true }).waitFor();
+    // A GAN that tells no MAC.
+    await page.evaluate(() => { (window as unknown as { advertise: (name: string) => void }).advertise('GAN12uiFP_7E57'); });
+    await press(says['smartCube.connectFound']);
+    await whole(page, PANEL, says['smartCube.status.needsMac'], `${locale}, the MAC to type`);
+    await context.close();
+  }
+}));
 await browser.close();
 files.close();
+assert.deepEqual(cut, [], 'the app\'s words on finding a cube are not to be read whole');
 assert.equal(words.size, LOCALES.length * 3, 'an intro was not read in its own language');
 assert.deepEqual(named, [], 'the app names the cube by its trademark');
 
@@ -63,4 +148,4 @@ for (const name of sources) {
   for (const [key, text] of Object.entries({ ...messages, ...captions })) if (TRADEMARK.test(text.replaceAll(/Rubik's\sConnected/g, ''))) said.push(`${name} ${key}: ${text}`);
 }
 assert.deepEqual(said, [], 'the app names the cube by its trademark');
-console.log(`ok: ${words.size} list intros in the app and its ${sources.length} languages' words, none with the cube's trademark`);
+console.log(`ok: ${words.size} list intros in the app and its ${sources.length} languages' words, none with the cube's trademark; ${sentences} times a sentence on finding a cube, each whole`);

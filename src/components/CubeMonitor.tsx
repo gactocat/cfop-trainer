@@ -14,12 +14,12 @@ import { holdingFrame } from '@/lib/smart-cube/holding';
 import { readEachTurn } from '@/lib/smart-cube/slice-moves';
 import {
   connectChosen, connectLast, disconnect, hasChosenDevice, markSolved, openSmartCubeDialog, requestBattery,
-  unsupportedReason, type SmartCubeSnapshot,
+  type SmartCubeSnapshot,
 } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
 import { BatteryLevel } from './BatteryLevel';
 import { Figure, Figures } from './Figure';
-import { CubeStatusText } from './SmartCubePanel';
+import { CubeStatusText, cubeStatusTells } from './SmartCubePanel';
 import { buttonClass, DONE_TEXT, ERROR_TEXT, Icon, Panel, SettingRow, SettingsGroup, SmartCubeIcon, NOTICE_TEXT } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
@@ -126,7 +126,7 @@ function ConnectionPanel({ cube, live, now }: { cube: SmartCubeSnapshot; live: M
         </Figures>
         <SettingsGroup>
           <SettingRow label={t('cubeMonitor.status')} detail={status === 'connected' ? '\u00a0' : <CubeStatusText cube={cube} />}
-            wrapDetail={status !== 'connected' && unsupportedReason() !== null}>
+            wrapDetail={cubeStatusTells(cube)}>
             <span data-ui="CubeMonitor.status" className={`text-read font-medium ${STATUS_TONE[status]}`}>{t(`cubeMonitor.status.${status}`)}</span>
           </SettingRow>
           <SettingRow label={t('cubeMonitor.batteryAt')}>
