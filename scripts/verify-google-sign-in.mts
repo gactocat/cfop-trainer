@@ -115,7 +115,7 @@ async function device(browser: Browser, { locale = 'en-US', dark = false, worker
   const said: string[] = [];
   const errors: string[] = [];
   const elsewhere: string[] = [];
-  const supabase = { refuse: false, down: false, delay: 0, userDelay: 0, idTokens: [] as Record<string, unknown>[], deleted: [] as string[], deletions: [] as number[], rows: new Map<string, { data: Record<string, string>; revision: number }>([[OLD.id, { data: {}, revision: 3 }], [ALONE.id, { data: {}, revision: 2 }]]) };
+  const supabase = { refuse: false, down: false, delay: 0, holds: null as Hold | null, holdsUser: null as Hold | null, idTokens: [] as Record<string, unknown>[], deleted: [] as string[], deletions: [] as number[], rows: new Map<string, { data: Record<string, string>; revision: number }>([[OLD.id, { data: {}, revision: 3 }], [ALONE.id, { data: {}, revision: 2 }]]) };
   const json = (route: Route, value: unknown, status = 200) => route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(value) });
   const whoOf = (authorization: string | undefined) => {
     const claims = authorization?.split('.')[1];
@@ -139,6 +139,7 @@ async function device(browser: Browser, { locale = 'en-US', dark = false, worker
       const body = JSON.parse(sentBody) as { provider: string; id_token: string; nonce: string };
       supabase.idTokens.push(body);
       if (supabase.delay) await new Promise((resolve) => setTimeout(resolve, supabase.delay));
+      await supabase.holds?.told;
       const claims = JSON.parse(Buffer.from(body.id_token.split('.')[1], 'base64url').toString()) as { sub: string; nonce: string };
       if (supabase.refuse || claims.nonce !== sha256(body.nonce)) return json({ error: 'invalid nonce', error_description: 'Nonces mismatch' }, 400);
       return json(session(PEOPLE.find(({ id }) => id === claims.sub)!));
@@ -150,7 +151,7 @@ async function device(browser: Browser, { locale = 'en-US', dark = false, worker
       supabase.deletions.push(answer.status);
       return { status: answer.status, body: await answer.text() };
     }
-    if (pathname.endsWith('/auth/v1/user') && supabase.userDelay) await new Promise((resolve) => setTimeout(resolve, supabase.userDelay));
+    if (pathname.endsWith('/auth/v1/user')) await supabase.holdsUser?.told;
     if (pathname.startsWith('/auth/')) return json(pathname.endsWith('/user') ? who?.user : {});
     if (!who) return json({ code: '42501', message: 'permission denied' }, 401);
     if (pathname.endsWith('/is_developer')) return json(false);
@@ -253,6 +254,13 @@ async function back(page: Page, answer: string, origin = BASE) {
   await page.evaluate((to) => { location.assign(to); }, `${origin}/auth/google${answer}`).catch(() => { /* The page is gone. */ });
 }
 const shown = (page: Page) => page.locator(DIALOG);
+/** Supabase's answer waits for the case: what must not have happened yet is looked at first, then `tell()`, however long the look takes. */
+interface Hold { told: Promise<void>; tell: () => void }
+function hold(): Hold {
+  let tell = () => {};
+  const told = new Promise<void>((resolve) => { tell = resolve; });
+  return { told, tell };
+}
 /** Goes on once something is seen to have happened, however long that takes here; `never` says what has not, after 15 s. */
 async function until(page: Page, seen: () => boolean | Promise<boolean>, never: string) {
   for (const end = Date.now() + 15_000; !await seen();) {
@@ -339,12 +347,13 @@ const inLanguage = (locale: Locale): Case => async (browser) => {
   for (const dark of [true, false]) {
     const d = await device(browser, { locale: TAGS[locale], dark });
     const asked = await leave(d.page);
-    d.supabase.delay = 600;
+    const { tell } = d.supabase.holds = hold();
     d.supabase.refuse = true;
     await back(d.page, answerTo(asked, OLD));
     await d.page.locator('main [data-ui="Loader"]').waitFor();
     const display = () => d.page.evaluate(() => [document.documentElement.lang, document.documentElement.dataset.theme]);
     assert.deepEqual(await display(), [locale, dark ? 'dark' : 'light']);
+    tell();
     await failed(d, MESSAGES[locale]['account.providerFailed']);
     assert.deepEqual(await display(), [locale, dark ? 'dark' : 'light']);
     await d.context.close();
@@ -446,6 +455,8 @@ const addressCases: Record<string, Case> = {
       // Supabase takes the session out of the address in an entry of its own, and back is the one before it; WebKit makes none while the page still loads, and back is /pll.
       const own = await d.page.evaluate(() => history.length) > before + 1;
       await d.page.goBack();
+      // The page takes a session out of the address it steps back to once it is here.
+      await d.page.waitForURL(`${BASE}${own ? '/' : '/pll'}`);
       if (own) await noDialog(d.page);
       assert.equal(d.page.url(), `${BASE}${own ? '/' : '/pll'}`);
       if (!own) await d.page.goForward();
@@ -490,7 +501,7 @@ const addressCases: Record<string, Case> = {
   async 'the address: closed before the session in it is read, with analytics on'(browser) {
     const d = await device(browser, { seen: true });
     const bodies = await withAnalytics(d);
-    d.supabase.userDelay = 2500;
+    const { tell } = d.supabase.holdsUser = hold();
     const address = sessionAddress(OLD).replace(BASE, LIVE);
     const token = new URLSearchParams(new URL(address).hash.slice(1)).get('access_token')!;
     await d.page.goto(address);
@@ -498,6 +509,7 @@ const addressCases: Record<string, Case> = {
     await d.page.keyboard.press('Escape');
     await d.page.waitForURL((url) => url.pathname === '/');
     assert.ok(d.page.url().includes(token), 'Supabase has it still to read');
+    tell();
     await signedIn(d, OLD);
     // Supabase leaves the '#' itself.
     await d.page.waitForURL((url) => url.pathname === '/' && !url.hash);
@@ -613,12 +625,13 @@ const cases: Record<string, Case> = {
     );
     assert.match(asked.get('state')!, /^[0-9a-f]{64}$/);
     assert.match(asked.get('nonce')!, /^[0-9a-f]{64}$/);
-    d.supabase.delay = 700;
+    const { tell } = d.supabase.holds = hold();
     await back(d.page, answerTo(asked, OLD));
     // The Loader while Supabase is asked, at an address without the token.
     await d.page.locator('main [data-ui="Loader"]').waitFor();
     assert.equal(d.page.url(), `${BASE}/auth/google`);
     assert.equal(await d.page.locator('[data-ui="AppHeader"], [data-ui="AppFooter"]').count(), 0);
+    tell();
     await signedIn(d, OLD);
     // The dialog closes by itself, as after every sign-in.
     await shown(d.page).waitFor({ state: 'detached' });
@@ -745,12 +758,13 @@ const cases: Record<string, Case> = {
   },
   async 'loaded again while it works'(browser) {
     const d = await device(browser);
-    d.supabase.delay = 3000;
+    const { tell } = d.supabase.holds = hold();
     await back(d.page, answerTo(await leave(d.page), OLD));
     // The Loader is in the page's HTML, there before any script runs: it does not tell that Supabase was asked.
     await d.page.locator('main [data-ui="Loader"]').waitFor();
     await until(d.page, () => d.supabase.idTokens.length === 1, 'the ID token never reached Supabase, so there was nothing to load again');
     await d.page.reload();
+    tell();
     await failed(d);
     assert.equal(d.supabase.idTokens.length, 1);
     await d.context.close();
@@ -820,7 +834,8 @@ const cases: Record<string, Case> = {
     await d.context.addInitScript(() => {
       if (location.pathname !== '/auth/google') return;
       addEventListener('load', () => setTimeout(() => { throw new Error(`quoting ${location.href} ${performance.getEntriesByType('resource').at(-1)?.name}`); }, 500));
-      addEventListener('load', () => setTimeout(() => { throw new Error(`quoting later ${location.href}`); }, 6000));
+      // Over and over: PostHog hears one once it is there.
+      addEventListener('load', () => setInterval(() => { throw new Error(`quoting later ${location.href}`); }, 3000));
     });
     await back(d.page, answerTo(asked, OLD), LIVE);
     await signedIn(d, OLD);
