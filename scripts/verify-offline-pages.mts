@@ -20,6 +20,9 @@
 //   No case opens a page as one takes over: driven by Playwright, Chromium
 //   leaves a page asked for within some 15 ms of it without an answer, which it
 //   does not on its own (docs/deploys.md).
+// - A page gets every file it has on the device, also when the service worker's
+//   memory is tidied up while it answers (Chromium; made to happen all the
+//   time here, now and then by itself).
 // - Nothing is fetched for it before the page is quiet, while a solve is timed
 //   or a cube connects, with Save-Data or on a slow line; one request at a
 //   time, stopped by a press; nothing twice, and no more than once a day.
@@ -50,8 +53,8 @@ assert.ok(DEPLOYMENT, 'the app was built without NEXT_DEPLOYMENT_ID, which Verce
 const BUILD = (await (await fetch(`${BASE}/api/build`)).text()).trim();
 
 interface Asked { path: string; from: number; to: number | null; cut: boolean; bytes: number }
-/** The app as deployed, and what was asked of it. `tag` names the build: a later deploy has another. `rate` is each file's bytes a second, `heavy` that of the 3D cube's large one. */
-interface Site { url: string; asked: Asked[]; tag: string; renamed: (name: string) => boolean; delay: number; rate: number; heavy: number; close(): void }
+/** The app as deployed, and what was asked of it. `tag` names the build: a later deploy has another. `rate` is each file's bytes a second, `heavy` that of the 3D cube's large one, `worker` a script put before the service worker's. */
+interface Site { url: string; asked: Asked[]; tag: string; renamed: (name: string) => boolean; delay: number; rate: number; heavy: number; worker: string; close(): void }
 
 const isLoader = (name: string) => name.startsWith('turbopack-worker');
 
@@ -69,7 +72,7 @@ function original(path: string, headers: Record<string, string>) {
 }
 
 async function site(): Promise<Site> {
-  const state: Site = { url: '', asked: [], tag: '', renamed: () => true, delay: 0, rate: Infinity, heavy: Infinity, close: () => server.close() };
+  const state: Site = { url: '', asked: [], tag: '', renamed: () => true, delay: 0, rate: Infinity, heavy: Infinity, worker: '', close: () => server.close() };
   const server = createServer(async (request, response: ServerResponse) => {
     const { tag, renamed } = state;
     const path = request.url!;
@@ -94,6 +97,7 @@ async function site(): Promise<Site> {
         // Every script says which build it is of; a worker's loader may be of several (Turbopack makes the same one).
         if (name && path.includes('.js') && !isLoader(name)) text = `(self.__builds??=new Set).add(${JSON.stringify(renamed(inner!) ? tag : 'same')});${text}`;
         // Another deploy's service worker is another file, and says which it is.
+        if (path === '/sw.js') text = `${state.worker}\n${text}`;
         if (path === '/sw.js') text += `\nself.addEventListener('message', ({ data, ports }) => { if (data === 'which') ports[0].postMessage(${JSON.stringify(tag)}); });`;
         body = Buffer.from(text);
       }
@@ -204,10 +208,10 @@ interface Device { app: Site; context: BrowserContext; page: Page; errors: strin
  * loses what the service worker kept when the machine runs short of memory
  * (seen on a Mac that was swapping: every context's caches gone at once).
  */
-async function device(browser: Browser, locale = 'en-US', script?: () => void): Promise<Device> {
+async function device(browser: Browser, locale = 'en-US', script?: () => void, args: string[] = []): Promise<Device> {
   const app = await site();
   const profile = mkdtempSync(join(tmpdir(), 'offline-pages-'));
-  const context = await browser.browserType().launchPersistentContext(profile, { locale, viewport: PHONE });
+  const context = await browser.browserType().launchPersistentContext(profile, { locale, viewport: PHONE, args });
   context.on('close', () => rmSync(profile, { recursive: true, force: true, maxRetries: 5 }));
   context.setDefaultTimeout(15_000);
   await context.addInitScript(watchPage);
@@ -531,6 +535,44 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     await finish({ app, context, page, errors });
   },
   /**
+   * Chromium dropped what it read of the cache through the worker when the
+   * worker's garbage was collected before the end: the page lost scripts that
+   * were on the device, and offline it stayed without them. Collected without a
+   * break here, one page in 150 did; one in five or so where each file is
+   * longer on its way to the page, as with a request of the page's looked at by
+   * this script (none is: that one is looked for makes all of them wait).
+   */
+  async 'the worker\'s memory tidied up as it answers'(browser) {
+    const { app, context, page, errors } = await device(browser, 'en-US', undefined, ['--js-flags=--expose-gc']);
+    app.worker = `self.collected = 0;
+      let until = 0;
+      addEventListener('fetch', () => { until = Date.now() + 250; });
+      setInterval(() => { if (Date.now() < until) { gc(); self.collected += 1; } }, 2);`;
+    await context.route('http://nowhere.test/**', (route) => route.abort());
+    await page.goto(`${app.url}/`);
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await page.goto(`${app.url}/solve/cross`);
+    // Everything a page asks for is on the device then, what it loads once quiet too.
+    await allKept(page, app, 'en');
+    await rest(page);
+    await context.setOffline(true);
+    const lost: string[] = [];
+    for (let time = 1; time <= 12; time++) {
+      await Promise.all([1, 2, 3, 4].map(async (nth) => {
+        const tab = await context.newPage();
+        await (await context.newCDPSession(tab)).send('Emulation.setCPUThrottlingRate', { rate: 3 });
+        tab.on('requestfailed', (request) => { if (request.url().includes('/_next/static/')) lost.push(`page ${time}.${nth}: ${new URL(request.url()).pathname} ${request.failure()?.errorText}`); });
+        await tab.goto(`${app.url}/solve/cross`);
+        await rest(tab);
+        await tab.close();
+      }));
+      assert.deepEqual(lost, [], 'files on the device did not reach the page');
+    }
+    assert.ok(await context.serviceWorkers()[0].evaluate(() => (self as unknown as { collected: number }).collected) > 100, 'the worker\'s memory was hardly tidied up');
+    assert.deepEqual(errors, []);
+    await finish({ app, context, page, errors });
+  },
+  /**
    * The first page after a deploy that changed the service worker, on a line
    * that takes a while: Safari cut off what the earlier worker was answering as
    * the new one took over, and the page had no cube until it loaded itself anew.
@@ -745,13 +787,15 @@ const shown = (name: string) => Promise.all((opened.get(name) ?? []).filter((pag
   new Promise<string>((resolve) => setTimeout(resolve, 5000, 'no answer in 5 s')),
 ])));
 
+/** No other browser lets a script ask for its garbage to be collected. */
+const CHROMIUM_ALONE = ['the worker\'s memory tidied up as it answers'];
 const names = Object.keys(cases).filter((name) => only.length === 0 || only.includes(name));
 assert.ok(names.length > 0, `no such case: ${only.join(', ')}`);
 let failed = 0;
 for (const type of [chromium, webkit].filter((engine) => !process.env.ENGINE || engine.name() === process.env.ENGINE)) {
   const browser = await type.launch();
   await expectWorkingBrowser(browser);
-  const left = [...names];
+  const left = names.filter((name) => type === chromium || !CHROMIUM_ALONE.includes(name));
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     for (let name = left.shift(); name; name = left.shift()) {
       const from = performance.now();

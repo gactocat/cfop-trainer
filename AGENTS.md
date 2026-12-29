@@ -118,7 +118,7 @@ never sees another or a bare key when they come late or not at all), and
 `verify-offline-pages.mts` (after one page opened online, in Chromium and
 WebKit: offline a new tab opens the top page, the timers, the lists and the
 random practices and they work, a deploy in between never mixing two builds;
-what is fetched for it, and when). On a build with a stand-in Supabase the
+no file lost as the worker's memory is tidied up; what is fetched for it, and when). On a build with a stand-in Supabase the
 `accounts` job also runs `verify-catalog-browser.mts` (the component catalog: who
 gets it, every variant drawn and pressed with nothing saved, a note's
 names, and the session table's numbers apart on a narrow phone, in Chromium and
@@ -310,7 +310,8 @@ nothing on this machine from a fault of the app.
   their `*_IDS` arrays.
 - `public/sw.js` — hand-written service worker (network-first navigations and
   Web Workers, stale-while-revalidate assets; RSC requests never cached, as an
-  earlier deploy's payload loads its modules, `docs/deploys.md`; offline a page
+  earlier deploy's payload loads its modules, `docs/deploys.md`; a page is answered
+  from a cache by `matchAll`, never `match`, `docs/offline.md`; offline a page
   it lacks is redirected to its copy in another language, else to the top page,
   `docs/i18n.md`). It also keeps the pages people start from ahead of a visit,
   once the page shown is quiet (`lib/offline-pages.ts`, `lib/offline-paths.ts`,

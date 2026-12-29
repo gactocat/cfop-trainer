@@ -88,6 +88,25 @@ Never one page under another's URL (`docs/i18n.md`).
 
 Accounts' pages, `/auth/`, `/api/` and Supabase's answers are never kept.
 
+## How an answer is read from the cache
+
+With `matchAll`, never `match` (`inCache` in `public/sw.js`). For the URL a
+service worker is answering, Chromium (seen in 159) sends what `match` found
+through the worker, and drops it unfinished when the worker's garbage is
+collected before the end: `net::ERR_ABORTED`, though the file is on the device
+and the worker answered 200. A page then lost one to four of its scripts at
+once ("Failed to load chunk"). Online it loads itself again
+(`docs/deploys.md`); offline it stayed without its cube and timer until it was
+opened again. What `matchAll` finds the browser reads by itself, as a stream
+too, and compiled scripts are kept with it as before.
+
+It was rare: 5 of 300 runs of "a deploy, never two builds in a page" on GitHub,
+2 of 285 pages opened with garbage collected all the time. "the worker's memory
+tidied up as it answers" in `scripts/verify-offline-pages.mts` makes it happen
+to one page in five. A worker that is stopped as it answers looks the same to
+the page, but was not what happened: it ran on in every failure. Load times and
+the number of requests are the same either way.
+
 ## What it costs
 
 Measured on 2026-12-26 with this and without, the top page at 390 px, five

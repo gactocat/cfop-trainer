@@ -84,9 +84,17 @@ function wordsFor(html, page, reader) {
 /** What an HTML's files' URLs end in: the deployment, on Vercel. */
 const queryOf = (html) => /\/_next\/static\/[\w.~/-]+\.js(\?dpl=[\w-]+)/.exec(html)?.[1] ?? '';
 
+/**
+ * What a cache has for a request, to answer it with. Never by `match`: for the
+ * URL being answered Chromium reads that body through this worker, and drops
+ * it unfinished when the worker's memory is tidied up meanwhile. The page then
+ * lost scripts that were here (net::ERR_ABORTED), and offline it has no other
+ * way to them. What `matchAll` finds the browser reads by itself.
+ */
+const inCache = async (name, request, options) => (await (await caches.open(name)).matchAll(request, options))[0];
+
 /** A file of a build's by its name, whichever deployment it came with. */
-const fileHere = async (name) => await (await caches.open(PAGES_CACHE)).match(name)
-  ?? (await caches.open(CACHE_NAME)).match(name, { ignoreSearch: true });
+const fileHere = async (name) => await inCache(PAGES_CACHE, name) ?? inCache(CACHE_NAME, name, { ignoreSearch: true });
 const allHere = async (names) => {
   const held = new Set((await Promise.all([PAGES_CACHE, CACHE_NAME].map(async (name) => (await caches.open(name)).keys()))).flat().map(({ url }) => new URL(url).pathname));
   return names.every((name) => held.has(name));
@@ -215,8 +223,8 @@ self.addEventListener('message', (event) => {
 
 /** A page at an address as it was last loaded, if all its files are here, or as it was kept ahead: the later one. */
 async function pageHere(address) {
-  const kept = await (await caches.open(PAGES_CACHE)).match(address);
-  const loaded = await (await caches.open(CACHE_NAME)).match(address);
+  const kept = await inCache(PAGES_CACHE, address);
+  const loaded = await inCache(CACHE_NAME, address);
   const whole = async (page, names) => (page?.ok && await allHere(await names(page)) ? page : undefined);
   const asKept = () => whole(kept, (page) => JSON.parse(page.headers.get('x-files')));
   const asLoaded = () => whole(loaded, async (page) => {
@@ -236,11 +244,10 @@ async function offlinePage(req, url) {
   const copies = (path, search) => ['', ...LANGUAGE_FOLDERS.map((name) => `/${name}`)].map((folder) => `${folder}${path === '/' && folder ? '' : path}${search}`);
   for (const copy of copies(page, url.search)) if (copy !== address && await pageHere(copy)) return Response.redirect(copy);
   // Loaded, but some of its files did not come.
-  const cache = await caches.open(CACHE_NAME);
-  const loaded = await cache.match(req);
+  const loaded = await inCache(CACHE_NAME, req);
   if (loaded) return loaded;
   if (url.pathname !== '/') for (const top of copies('/', '')) if (top !== address && await pageHere(top)) return Response.redirect(top);
-  const top = await cache.match('/');
+  const top = await inCache(CACHE_NAME, '/');
   return top && url.pathname !== '/' ? Response.redirect('/') : top;
 }
 
@@ -297,7 +304,7 @@ function staleWhileRevalidate(event) {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(event.request);
+      const [cached] = await cache.matchAll(event.request); // As inCache does.
       const fetchPromise = fetch(event.request)
         .then((response) => {
           if (response && response.ok && response.type === 'basic') {
