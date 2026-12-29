@@ -18,6 +18,7 @@
 import assert from 'node:assert/strict';
 import { webkit, type BrowserContext, type Page } from 'playwright';
 import { expectWorkingBrowser } from './browser-state.mts';
+import { timeSolve } from './timer-keys.mts';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const MODES = ['cfop', 'cross', 'f2l', 'll'] as const;
@@ -35,20 +36,6 @@ async function expectIcon(page: Page, mode: string, where: string) {
   });
   const box = await icon(page, mode).boundingBox();
   assert.ok(box && box.x >= 0 && box.x + box.width <= VIEWPORT.width + 0.5, `${where}: the icon is outside the window`);
-}
-
-/** Time a solve with the keyboard: inspection (when on), then the hold timer, then stop. */
-async function timeSolve(page: Page, mode: string) {
-  for (let attempt = 0; attempt < 3 && await icon(page, mode).count() === 0; attempt++) {
-    await page.keyboard.press('Space');
-    await page.waitForTimeout(600);
-    await page.keyboard.down('Space');
-    await page.waitForTimeout(800);
-    await page.keyboard.up('Space');
-    await page.waitForTimeout(800);
-    await page.keyboard.press('Space');
-    await page.waitForTimeout(1200);
-  }
 }
 
 /** A page whose IndexedDB for the solves never answers (`hang`) or fails at once (`fail`). */
@@ -81,7 +68,7 @@ try {
     assert.equal(await kept(page).count(), 0, `${label}: no solves, yet a place kept for the icon`);
     checked++;
 
-    await timeSolve(page, mode);
+    await timeSolve(page);
     await expectIcon(page, mode, `${label} after a solve`);
     await page.goto(`${BASE}${JA}/solve/${mode}`, { waitUntil: 'networkidle' });
     await expectIcon(page, mode, `${label} (opened directly)`);

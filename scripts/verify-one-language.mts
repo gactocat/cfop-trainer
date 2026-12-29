@@ -226,8 +226,8 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     await settings(page);
     const select = page.locator('[data-ui="Select"] select').first();
     await select.selectOption('fr');
-    await page.waitForTimeout(500);
-    assert.equal(await select.inputValue(), 'en', 'the choice shows a language the page is not in');
+    // The choice stays while its words are asked for, and goes back once they are known not to come.
+    await page.waitForFunction(() => document.querySelector<HTMLSelectElement>('[data-ui="Select"] select')?.value === 'en').catch(() => assert.fail('the choice shows a language the page is not in'));
     await lang(page, 'en');
     assert.equal(new URL(page.url()).pathname, '/');
     await noKeys(page);

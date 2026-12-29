@@ -207,7 +207,11 @@ async function verify(name: string, browser: Browser) {
       }
     }
     for (const [selector, path] of [['[data-ui="StatsCaseSolves"] [data-ui="SolveRow"]', /^\/stats\/oll\/solves\?case=OLL-\d+&range=100&from=cases$/], ['[data-ui="StatsCases"] [data-ui="CaseRows.case"]', /^\/stats\/oll\?range=100$/], [READY, /^\/stats\?range=100$/]] as const) {
-      if (reload) await page.reload();
+      if (reload) {
+        await page.reload();
+        // Where back leads to is in the page's query, which its HTML does not know: React puts it there.
+        await page.locator('[data-ui="AppHeader"] a[data-nav="back"][href*="range=100"]').first().waitFor();
+      }
       await arrived(page);
       await headerBack.click();
       await page.waitForSelector(selector);

@@ -39,6 +39,14 @@ for example, has `verify-<name>.mts <site>` in a job with the build `site` and
 
 - The checks of one job run one after another. Many of them measure time or
   press while a page loads, and a busy machine changes what they find.
+- A press, and a look at the page, waits for what it needs, never for a time:
+  the machine is at times three times slower than the last one. There are `live`
+  (React has it; before that a button does nothing and a link loads its page
+  whole) and `learnsBuild` in `scripts/browser-state.mts`, and
+  `scripts/timer-keys.mts`, which times a solve or a practice attempt with the
+  space bar. What must not have happened yet is looked at while the check itself
+  holds the answer back; it lets it go then, by a promise and not after a delay.
+  A fixed time is for what must not come at all.
 - No check needs what another left behind; one that does has to stand after it
   in the same job, with a comment. Even a browser another check has used is
   such a thing: the first use on a machine takes up to 4 s longer, and

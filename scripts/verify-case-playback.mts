@@ -151,12 +151,20 @@ async function checkPages() {
 
     // Scrolled away and back: at rest on the end still, not played again.
     await page.evaluate(() => { document.body.style.paddingBottom = '3000px'; window.scrollTo(0, 2400); });
-    await page.waitForTimeout(500);
+    // Only an F2L cube is taken down out of sight (F2L3DPlayer), and then one is made anew.
+    if (path.startsWith('/f2l/')) await until(`${where}: taken down out of sight`, async () => await page.locator(PLAYED).count() === 0);
+    else await page.waitForTimeout(500);
     await page.evaluate(() => window.scrollTo(0, 0));
     await until(`${where}: back on screen`, async () => await page.locator(PLAYED).count() > 0);
+    // One made anew stands at the start until it is put on its end, at once: anywhere between, it plays.
+    await until(`${where}: scrolled back to, at its end`, async () => {
+      at = await stands(page);
+      assert.ok(at.at === 0 || at.at === at.end, `${where}: scrolled back to, it plays again (${at.at} of ${at.end})`);
+      return at.end > 0 && at.at === at.end;
+    });
     await page.waitForTimeout(900);
     at = await stands(page);
-    assert.equal(at.at, at.end, `${where}: scrolled back to, at its end`);
+    assert.equal(at.at, at.end, `${where}: scrolled back to, stays at its end`);
     assert.equal(await moving(page), false, `${where}: scrolled back to, at rest`);
 
     // Again from the row: from the first move; stopped part way, it stays there.

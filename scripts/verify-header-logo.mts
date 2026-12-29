@@ -81,6 +81,8 @@ try {
       if (width === 320 && !LISTS.includes(path)) continue;
       const where = `${path} ${width}px`;
       await page.goto(BASE + path, { waitUntil: 'networkidle' });
+      // Its logo comes once React has measured the row; one that never comes is said below.
+      await page.waitForFunction((kind) => (window as unknown as { frames_: string[] }).frames_.at(-1)?.startsWith(`${kind}@`), kind, { timeout: 10_000 }).catch(() => {});
       const loaded = await frames(page);
       const at = logoOf(loaded.at(-1)!);
       assert.ok(at.startsWith(`${kind}@`), `${where} (opened directly): the logo is ${at}, not ${kind}`);

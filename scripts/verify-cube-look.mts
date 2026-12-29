@@ -201,7 +201,8 @@ async function pictureOff(page: Page): Promise<{ stickers: number; mean: number 
   });
   return off;
 }
-const pictureLit = (page: Page) => page.evaluate(() => (window as unknown as { __picture?: string }).__picture?.includes('data-lit') ?? null);
+/** Once there is one: React draws it, after the page has loaded. */
+const pictureLit = async (page: Page) => (await page.waitForFunction(() => (window as unknown as { __picture?: string }).__picture)).evaluate((picture) => picture!.includes('data-lit'));
 
 async function open(browser: Browser, renderer: Renderer, path: string) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light', serviceWorkers: 'block' });

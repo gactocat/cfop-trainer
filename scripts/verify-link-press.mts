@@ -28,7 +28,7 @@
 import assert from 'node:assert/strict';
 import { createServer, request as ask } from 'node:http';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
-import { expectWorkingBrowser } from './browser-state.mts';
+import { expectWorkingBrowser, learnsBuild, noteBuildRead } from './browser-state.mts';
 
 const APP = new URL(process.argv[2] ?? 'http://localhost:3000');
 const ONLY = process.argv[3];
@@ -40,9 +40,15 @@ const OTHER = '/solve/f2l';
 
 /** `part`: what of a page is fetched ahead (its route is '/_tree'); a move asks for the page itself. */
 interface Asked { path: string; kind: 'move' | 'ahead' | 'page' | 'file'; part?: string }
-type Hold = (asked: Asked, sameBefore: number) => number;
+type Hold = (asked: Asked, sameBefore: number) => number | Promise<void>;
 
-/** The app through a server that holds each answer for as long as `hold` says. */
+/** Answers that wait for the check: what must not have come yet is looked at first, then `tell()`, however long the look takes. */
+function untilTold() {
+  let tell = () => {};
+  const told = new Promise<void>((resolve) => { tell = resolve; });
+  return { told, tell };
+}
+/** The app through a server that holds each answer for as long as `hold` says: so many ms, or until it is told. */
 async function slowSite(hold: Hold) {
   const all: Asked[] = [];
   const server = createServer(async (request, response) => {
@@ -53,8 +59,8 @@ async function slowSite(hold: Hold) {
     };
     const before = all.filter(({ path, kind }) => path === asked.path && kind === asked.kind).length;
     all.push(asked);
-    const ms = hold(asked, before);
-    if (ms) await new Promise((resolve) => setTimeout(resolve, ms));
+    const held = hold(asked, before);
+    if (held) await (typeof held === 'number' ? new Promise((resolve) => setTimeout(resolve, held)) : held);
     if (response.destroyed) return;
     const up = ask({ host: APP.hostname, port: APP.port, path: request.url, method: request.method, headers: request.headers }, (answer) => {
       response.writeHead(answer.statusCode!, answer.headers);
@@ -77,6 +83,7 @@ async function visit(browser: Browser, site: Site, path: string, link: string, f
   // The service worker leaves the router's requests alone; without it every request is seen here.
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', serviceWorkers: 'block', hasTouch: finger });
   await context.route((url) => url.origin !== site.url, (route) => route.abort());
+  await context.addInitScript(noteBuildRead);
   const page = await context.newPage();
   const errors: string[] = [];
   // Safari says so of a request a page being left had under way.
@@ -141,23 +148,17 @@ async function pressOn(page: Page, selector: string, finger = false) {
   await page.waitForTimeout(80);
   await page.mouse.up();
 }
-/** Nothing is fetched ahead, and a page asked for by a press is held. */
-const HELD: Hold = ({ kind }) => (kind === 'ahead' ? 60_000 : kind === 'move' ? ANSWER_MS : 0);
 /** The tab comes to know of a deploy: every link is a full page load from then on. */
 async function deploy(page: Page) {
   await page.route('**/api/build', (route) => route.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body: 'a-newer-build\n' }));
-  // Come back to after a while, once the page has begun to count it.
-  const answer = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/build');
   await page.evaluate(() => {
     const now = performance.now.bind(performance);
     let later = 0;
     performance.now = () => now() + later;
-    const asks = () => performance.getEntriesByType('resource').some(({ name }) => name.endsWith('/api/build'));
-    const come = () => { if (asks()) return; later += 120_000; window.dispatchEvent(new Event('focus')); setTimeout(come, 250); };
-    come();
+    Object.assign(window, { __comeBack: () => { later += 120_000; window.dispatchEvent(new Event('focus')); } });
   });
-  await answer;
-  await page.waitForTimeout(200);
+  // Come back to after a while.
+  await learnsBuild(page, 'a-newer-build', () => page.evaluate(() => { (window as unknown as { __comeBack: () => void }).__comeBack(); }));
 }
 
 const cases: Record<string, (browser: Browser) => Promise<string>> = {
@@ -266,7 +267,8 @@ const cases: Record<string, (browser: Browser) => Promise<string>> = {
   },
   async 'pressed until its page opens'(browser) {
     for (const finger of [false, true]) {
-      const site = await slowSite(HELD);
+      const { told, tell } = untilTold();
+      const site = await slowSite(({ kind }) => (kind === 'ahead' ? 60_000 : kind === 'move' ? told : 0));
       const { page, end } = await visit(browser, site, '/', TARGET, finger);
       await page.locator(`main a[href="${TARGET}"]`).first().scrollIntoViewIfNeeded();
       const around = () => page.evaluate((href) => [...document.querySelectorAll('main *')].filter((part) => !part.closest(`a[href="${href}"]`))
@@ -277,6 +279,7 @@ const cases: Record<string, (browser: Browser) => Promise<string>> = {
       await page.waitForTimeout(700);
       assert.deepEqual(await pressedNow(page), [TARGET], 'still on while its page is waited for');
       assert.deepEqual(await around(), before, 'nothing around it moves');
+      tell();
       await page.waitForURL(`${site.url}${TARGET}`);
       await page.waitForTimeout(500);
       assert.deepEqual(await looks(page), ['', TARGET, ''], `on once, from the press to the page (${finger ? 'a finger' : 'the mouse'})`);
@@ -316,13 +319,15 @@ const cases: Record<string, (browser: Browser) => Promise<string>> = {
       ['/pll', 'header a[aria-label="Go to the top page"]', 'the logo'],
     ];
     const one = async ([from, selector, name]: (typeof links)[number]) => {
-      const site = await slowSite(({ kind }) => (kind === 'ahead' ? 60_000 : kind === 'move' ? 1200 : 0));
+      const { told, tell } = untilTold();
+      const site = await slowSite(({ kind }) => (kind === 'ahead' ? 60_000 : kind === 'move' ? told : 0));
       const { page, end } = await visit(browser, site, from, selector);
       const href = await page.locator(selector).first().getAttribute('href');
       await page.waitForTimeout(300);
       await pressOn(page, selector);
       await page.waitForTimeout(500);
       assert.deepEqual(await pressedNow(page), [href], `${name}, ${selector}`);
+      tell();
       await page.waitForURL((url) => url.pathname !== from);
       await page.waitForTimeout(300);
       assert.deepEqual(await pressedNow(page), [], `${name}: nothing on the page it opens`);
@@ -397,7 +402,8 @@ const cases: Record<string, (browser: Browser) => Promise<string>> = {
   },
   async 'kept as only the hash is stepped back'(browser) {
     // Entries of others than Next.js, which goes on with its move then: the link stays pressed until its page opens.
-    const site = await slowSite(({ path, kind }) => (kind === 'ahead' ? 60_000 : kind === 'move' || (kind === 'page' && path === TARGET) ? 2500 : 0));
+    const { told, tell } = untilTold();
+    const site = await slowSite(({ path, kind }) => (kind === 'ahead' ? 60_000 : kind === 'move' || (kind === 'page' && path === TARGET) ? told : 0));
     const { page, end } = await visit(browser, site, '/', TARGET);
     await page.waitForFunction(() => history.state?.__NA === true);
     await page.evaluate(() => {
@@ -409,6 +415,7 @@ const cases: Record<string, (browser: Browser) => Promise<string>> = {
     await page.evaluate(() => { history.back(); });
     await page.waitForTimeout(300);
     assert.deepEqual(await pressedNow(page), [TARGET], 'after the step back');
+    tell();
     await page.waitForURL(`${site.url}${TARGET}`);
     await page.waitForFunction(() => document.querySelectorAll('[data-pressed]').length === 0);
     await end();

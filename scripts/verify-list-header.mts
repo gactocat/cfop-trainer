@@ -16,6 +16,7 @@
 // cases, with Done: nothing of it is in the header, which loses only Random.
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
+import { live } from './browser-state.mts';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const LISTS = ['oll', 'pll', 'f2l'] as const;
@@ -118,8 +119,9 @@ try {
           await checkRows(page, `${label} (opened directly)`);
 
           await page.goto(`${BASE}${ja || '/'}`, { waitUntil: 'networkidle' });
-          // Marked so a full page load (the top page not yet hydrated) fails the check instead of hiding it.
+          // Marked so a full page load fails the check instead of hiding it.
           await page.evaluate(() => { (window as unknown as { __clientMove: boolean }).__clientMove = true; });
+          await live(page, `a[href="${ja}/${list}"]`);
           await page.locator(`a[href="${ja}/${list}"]`).first().click();
           await page.waitForURL(`${BASE}${ja}/${list}`);
           const clientMove = await page.evaluate(() => (window as unknown as { __clientMove?: boolean }).__clientMove === true);

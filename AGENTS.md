@@ -136,6 +136,8 @@ contact form before its scripts are here is kept and sent, in Chromium and WebKi
 A new check that presses in WebKit first calls `expectWorkingBrowser`
 (`scripts/browser-state.mts`), which tells a browser that draws or presses
 nothing on this machine from a fault of the app.
+A press in a check waits for what it needs, never for a time (`docs/ci.md`, Rules):
+React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
 
 ## Layout
 

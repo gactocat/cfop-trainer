@@ -17,7 +17,7 @@
 // - lost on the way, it does so once the page has stayed.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Page, type Route } from 'playwright';
-import { expectWorkingBrowser } from './browser-state.mts';
+import { expectWorkingBrowser, learnsBuild, noteBuildRead } from './browser-state.mts';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
@@ -91,6 +91,7 @@ await expectWorkingBrowser(browser);
 // The service worker would answer /api/build itself; the check routes it.
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
 await context.addInitScript(fakeBluetooth);
+await context.addInitScript(noteBuildRead);
 // A device that has connected this cube before, so the connect button opens
 // the chooser at once (a first cube's steps are not this check's matter).
 await context.addInitScript(() => {
@@ -116,13 +117,10 @@ async function open(path: string): Promise<Page> {
 }
 
 /** Past the wait between checks, then back to the front: the tab asks and learns of the deploy. */
-async function learnOfDeploy(page: Page) {
+const learnOfDeploy = (page: Page) => learnsBuild(page, 'a-newer-build', async () => {
   await page.clock.fastForward(6 * 60_000);
-  const answer = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/build');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await answer;
-  await page.waitForTimeout(100);
-}
+});
 
 const mark = (page: Page) => page.evaluate(() => { (window as unknown as { __kept?: boolean }).__kept = true; });
 const kept = (page: Page) => page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept === true);
