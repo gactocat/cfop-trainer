@@ -7,7 +7,7 @@ import { reportAccountLinkError } from '@/lib/account-session';
 import { flushAccount, getPersistenceSnapshot, setStorageOnline } from '@/lib/persistence';
 import { releaseLeftoverCubes } from '@/lib/smart-cube-store';
 import { getSupabase } from '@/lib/supabase';
-import { NATIVE_AUTH_REDIRECT } from '@/lib/native';
+import { isAndroidApp, NATIVE_AUTH_REDIRECT } from '@/lib/native';
 
 let started = false;
 let lastCode: string | null = null;
@@ -43,6 +43,7 @@ async function receiveUrl(raw: string) {
 export async function startNativeRuntime() {
   if (started) return;
   started = true;
+  if (isAndroidApp()) void import('@/lib/android-back').then(({ startAndroidBack }) => startAndroidBack()).catch(() => {});
   // From 1.1 on, the app's errors (native-error-tracking.ts).
   void import('@/lib/native-error-tracking').then(({ startErrorTracking }) => startErrorTracking()).catch(() => {});
   // A cube left linked by the page before a reload stays hidden from other apps.

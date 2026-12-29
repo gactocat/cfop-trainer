@@ -1,13 +1,13 @@
 'use client';
 
-import { usePathname } from '@/hooks/useAppNavigation';
+import { usePathname, useRouter } from '@/hooks/useAppNavigation';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { usePersistence } from '@/hooks/usePersistence';
 import { LAST_SCREEN_KEY, restorablePath } from '@/lib/last-screen';
-import { isNativeApp, NativeBridge } from '@/lib/native';
+import { isAndroidApp, isNativeApp, NativeBridge } from '@/lib/native';
 import { isSideStripKnown, startSideStrip, subscribeSideStrip } from '@/lib/side-strip';
 
-// The iOS app's side of its launch: the launch cover stays until the first
+// The apps' side of their launch: the launch cover stays until the first
 // screen is drawn as it will stay (data loaded, language and theme set, the
 // header's icons down iPhone Duo's side strip if it has one), and
 // each page is remembered for the next launch (lib/last-screen.ts).
@@ -34,6 +34,16 @@ export function NativeShell(): null {
       .then(({ Preferences }) => Preferences.set({ key: LAST_SCREEN_KEY, value: restorablePath(pathname) }))
       .catch(() => {});
   }, [pathname]);
+
+  // Android's back, on a page with none before it, goes up in place of it (android-back.ts).
+  const { replace } = useRouter();
+  useEffect(() => {
+    if (!isAndroidApp()) return;
+    let undo = () => {};
+    let gone = false;
+    void import('@/lib/android-back').then(({ setBackRouter }) => { if (!gone) undo = setBackRouter((href) => replace(href)); }).catch(() => {});
+    return () => { gone = true; undo(); };
+  }, [replace]);
 
   return null;
 }

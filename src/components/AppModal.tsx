@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
+import { openLayer } from '@/lib/back-stack';
 import { InfoTip } from './InfoTip';
 import { CloseIcon, iconButtonClass } from './ui';
 
@@ -94,7 +95,9 @@ export function AppModal({ title, lead, underline, info, wide = false, roomy = f
     // else on close, as before the title had an (i) ahead of it.
     (element.querySelector<HTMLElement>('[data-dialog-focus]') ?? element.querySelector<HTMLElement>('[data-dialog-close]'))?.focus();
     document.body.style.overflow = 'hidden';
+    const closed = openLayer({ close: () => closeRef.current() });
     return () => {
+      closed();
       element.close();
       document.removeEventListener('keydown', escape);
       for (const child of made) child.removeAttribute('inert');

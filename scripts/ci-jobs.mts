@@ -82,6 +82,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-stage-skips.mts',
           'verify-stats-cases.mts',
           'verify-app-update.mts',
+          'verify-android-back.mts',
           'verify-review-prompt.mts',
           'verify-native-errors.mts',
           'verify-unsupported-cube.mts',

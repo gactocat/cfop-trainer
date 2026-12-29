@@ -6,6 +6,7 @@ import { timerHaptic } from '@/lib/haptics';
 import { canWriteData } from '@/lib/persistence';
 import { onlyStops } from '@/lib/stop-press';
 import { setTimerFocus } from '@/lib/timer-focus';
+import { useHoldBack } from '@/hooks/useHoldBack';
 import { useScreenHidden } from '@/components/KeptScreen';
 import { TIMER_LEAVE_ATTR } from '@/lib/header-slots';
 
@@ -183,6 +184,8 @@ export function useHoldTimer({ active: wanted, state, pressOnNext, onStart, onSt
       window.removeEventListener('pointercancel', onEdgeEnd, true);
     };
   }, [holding, running, input]);
+
+  useHoldBack(holding || running);
 
   // Everything but the timer steps aside while armed or running.
   const focus = phase === 'armed' || phase === 'running';

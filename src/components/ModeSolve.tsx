@@ -8,6 +8,7 @@ import { handTime, pressMoment } from '@/lib/hold-timer';
 import { onlyStops } from '@/lib/stop-press';
 import { useMounted } from '@/hooks/useMounted';
 import { useWarmCube } from '@/hooks/useWarmCube';
+import { useHoldBack } from '@/hooks/useHoldBack';
 import { useKeepAwake, useNativeTimer } from '@/hooks/useNativeTimer';
 import { useSampleData } from '@/hooks/usePastSolves';
 import { useModeScrambleSpec, useScramble } from '@/hooks/useScramble';
@@ -275,6 +276,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   useEscapeKey(cancelInspection, inspecting !== null && hold.phase === 'idle' && timer === null);
   // Leaving the iOS app abandons the attempt; a connected cube keeps the screen on.
   useNativeTimer(timer !== null || inspecting !== null, onLeave);
+  // Timed by the cube too (the hold timer sees to a solve by hand).
+  useHoldBack(timer !== null);
   useKeepAwake(connected);
 
   // Result: Try again keeps the scramble, Next (or Space) brings a new one.

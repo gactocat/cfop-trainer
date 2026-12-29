@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type RefObject } from 'react';
+import { openLayer } from '@/lib/back-stack';
 
 const GAP = 6;
 const MARGIN = 8;
@@ -82,11 +83,13 @@ export function useDismiss(open: boolean, parts: readonly RefObject<HTMLElement 
       hide();
       anchor.current?.focus();
     };
+    const closed = openLayer({ close: hide });
     document.addEventListener('pointerdown', onPointer, true);
     document.addEventListener('keydown', onKey, true);
     if (scroll) window.addEventListener('scroll', hide, true);
     window.addEventListener('resize', hide);
     return () => {
+      closed();
       document.removeEventListener('pointerdown', onPointer, true);
       document.removeEventListener('keydown', onKey, true);
       window.removeEventListener('scroll', hide, true);

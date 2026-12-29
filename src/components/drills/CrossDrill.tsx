@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useCubeSolve } from '@/hooks/useCubeSolve';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
+import { useHoldBack } from '@/hooks/useHoldBack';
 import { useKeepAwake, useNativeTimer } from '@/hooks/useNativeTimer';
 import { useCaseHolding } from '@/hooks/usePracticeSettings';
 import { useModeScrambleSpec, useScramble } from '@/hooks/useScramble';
@@ -263,6 +264,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
   useSpacebar(startInspection, tapToInspect);
   useSpacebar(() => finish.current(), cubeRunning);
   useNativeTimer(run !== null || inspecting !== null, () => { setRun(null); setInspecting(null); cubeSolve.restart(); });
+  useHoldBack(run !== null);
   useKeepAwake(connected);
 
   // The inspection: from the cube ready, or the tap.

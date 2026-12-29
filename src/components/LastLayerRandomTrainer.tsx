@@ -5,6 +5,7 @@ import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { handTime } from '@/lib/hold-timer';
 import { useMounted } from '@/hooks/useMounted';
 import { useSpacebar } from '@/hooks/useSpacebar';
+import { useHoldBack } from '@/hooks/useHoldBack';
 import { useNativeTimer } from '@/hooks/useNativeTimer';
 import { recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
 import { useNoScrambleTrainer } from '@/hooks/useNoScrambleTrainer';
@@ -242,6 +243,7 @@ export function LastLayerRandomTrainer<Id extends string>({
 
   // Leaving the app abandons the attempt (a cube-driven solve is recorded on its own otherwise).
   useNativeTimer(state === 'running', noScramble ? virtual.reset : abort);
+  useHoldBack(state === 'running');
 
   // Without a cube: hold to start, let go to go, press to stop; Space too.
   // Without a setup to make first, Space on the result holds for the next case at once.

@@ -9,6 +9,7 @@ import { collectNoteContext, type NoteContext } from '@/lib/dev-mode/diagnostics
 import { areaTarget, catalogOf, DEV_LAYER_ATTRIBUTE, elementTarget, partAt, partName, type NoteTarget, type Rect } from '@/lib/dev-mode/note-target';
 import { aroundPart, captureArea } from '@/lib/dev-mode/note-screenshot';
 import { appPlatform } from '@/lib/native';
+import { openLayer } from '@/lib/back-stack';
 import { getTimerFocus, getTimerFocusServerSnapshot, subscribeTimerFocus } from '@/lib/timer-focus';
 import { buttonClass, CARD, ERROR_TEXT, Icon, iconButtonClass, TEXTAREA } from './ui';
 
@@ -135,7 +136,8 @@ export default function DevNoteLayer() {
       stop();
     };
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    const closed = openLayer({ close: stop });
+    return () => { closed(); window.removeEventListener('keydown', onKey, true); };
   }, [choosing]);
 
   // The page stays where it is while choosing, so the frames stay on their parts.

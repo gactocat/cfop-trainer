@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useT } from '@/hooks/useT';
 import { dismissUpdate, getAppUpdateServerSnapshot, getAppUpdateSnapshot, openAppStore, subscribeAppUpdate } from '@/lib/app-update-store';
+import { openLayer } from '@/lib/back-stack';
 import { isAndroidApp } from '@/lib/native';
 import { AppModal } from './AppModal';
 import { buttonClass } from './ui';
@@ -33,7 +34,8 @@ function UpdateRequired() {
     element.showModal();
     // The dialog itself takes focus, not its button (no ring on a screen just opened).
     element.focus();
-    return () => element.close();
+    const closed = openLayer('leave');
+    return () => { closed(); element.close(); };
   }, []);
   return (
     <dialog ref={dialog} tabIndex={-1} data-ui="AppUpdate.required" aria-labelledby="app-update-title" data-app-overlay

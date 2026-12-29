@@ -10,6 +10,7 @@ import { handTime } from '@/lib/hold-timer';
 import { useMounted } from '@/hooks/useMounted';
 import { useF2LSlot, usePracticeHolding, usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { useSpacebar } from '@/hooks/useSpacebar';
+import { useHoldBack } from '@/hooks/useHoldBack';
 import { useNativeTimer } from '@/hooks/useNativeTimer';
 import { recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
 import { useNoScrambleTrainer } from '@/hooks/useNoScrambleTrainer';
@@ -302,6 +303,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
   const cube = noScramble ? virtual : guided;
   // Leaving the app abandons the attempt (a cube-driven solve is recorded on its own otherwise).
   useNativeTimer(state === 'running', noScramble ? virtual.reset : abort);
+  useHoldBack(state === 'running');
   useEffect(() => { startBlockedRef.current = cubeDriven && !cube.connected; });
   // For the test cube: the setup still to make and the case's solution, in one tap.
   useOfferTestCubeMoves(!shown ? [] : [
