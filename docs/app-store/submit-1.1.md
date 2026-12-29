@@ -177,9 +177,11 @@ Organizer の「Archives」で、CFOP Trainer 1.1 (8) を選ぶ。
 
 ## 公開されたあと
 
-App Store の日本とアメリカのページが 1.1 になってから、`main` で次を変えて push する。早く変えると、まだ 1.0 しかないページに人を送ってしまう。
+App Store の日本とアメリカのページが 1.1 になってから、ブランチ `gactocat/app-store-link` を `main` に入れて push する。早く入れると、まだ 1.0 しかないページに人を送り、1.1 の人にはない更新を知らせてしまう。入るのは次のもの。
 
-1. `public/app-config.json` の `latestVersion` を `"1.1"` にする。`minimumVersion` は `"1.0"` のまま。1.0 には更新を知らせる仕組みがないので、知らせが届くのは 1.1 以降の人だけ ([updates.md](updates.md))。
-2. `src/lib/smart-cube/mac-guide.ts` の `IOS_APP_RELEASED` を `true` にする。MAC アドレスの調べ方に、アプリで見る方法が出る。
-3. iPhone と iPad のブラウザに出る文 (`src/i18n/messages.<言語>.ts` の `smartCube.unsupported.ios`、9 言語) から、GAN の 4 機種の名前を取る。1.1 は Web と同じキューブにつながる。
-4. `README.md` に、提出日、承認日、公開日を書く。
+1. `public/app-config.json` の `latestVersion` が `"1.1"` になる。`minimumVersion` は `"1.0"` のまま。1.0 には更新を知らせる仕組みがないので、知らせが届くのは 1.1 以降の人だけ ([updates.md](updates.md))。
+2. MAC アドレスの調べ方に、アプリで見る方法が出る (`IOS_APP_RELEASED`)。
+3. iPhone と iPad のブラウザに出る文から、GAN の 4 機種の名前がなくなる。1.1 は Web と同じキューブにつながる。
+4. iPhone と iPad の Safari にアプリのバナーが、トップページの終わりに App Store のバッジが出る ([website.md](website.md))。
+
+そのあと、`README.md` に提出日、承認日、公開日を書く。
