@@ -21,6 +21,7 @@ import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { chromium, webkit, type BrowserType, type Locator, type Page } from 'playwright';
 import { expectWorkingBrowser } from './browser-state.mts';
+import { timeAttempt } from './timer-keys.mts';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const KEY = 'pll-app:oll-selection-presets:v1';
@@ -721,12 +722,7 @@ async function run(type: BrowserType) {
 
 /** Times an attempt with the space bar and goes on; the name of its case. */
 async function attempt(page: Page, name = page.locator('main').getByText(/OLL \d+/).first(), pattern = /OLL \d+/): Promise<string> {
-  const start = page.locator('[data-ui="SolveFrame"]');
-  await start.waitFor();
-  await page.waitForTimeout(150);
-  await page.keyboard.down(' '); await page.waitForTimeout(700); await page.keyboard.up(' ');
-  await page.waitForTimeout(150);
-  await page.keyboard.press(' ');
+  await timeAttempt(page);
   const text = await name.innerText();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   return text.match(pattern)![0];

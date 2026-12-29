@@ -28,6 +28,7 @@ import { F2L_IDS } from '@/types/f2l';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';
 import { expectWorkingBrowser } from './browser-state.mts';
+import { timeSolve } from './timer-keys.mts';
 
 const args = process.argv.slice(2);
 const BASE = (args.find((arg) => !arg.startsWith('--')) ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -231,22 +232,15 @@ async function language(browser: Browser, locale: PathLocale) {
   page = await open(browser, TAG[locale], `${own}/solve/cfop`);
   await mark(page);
   const records = page.locator(`#header-actions a[href="${own}/solve/cfop/records"]`);
-  for (let attempt = 0; attempt < 3 && await records.count() === 0; attempt++) {
-    await page.keyboard.press('Space');
-    await page.waitForTimeout(600);
-    await page.keyboard.down('Space');
-    await page.waitForTimeout(800);
-    await page.keyboard.up('Space');
-    await page.waitForTimeout(800);
-    await page.keyboard.press('Space');
-    await page.waitForTimeout(1200);
-  }
+  await timeSolve(page);
   const result = await page.locator('main').innerText();
   await records.click();
   await page.waitForURL(`${BASE}${own}/solve/cfop/records`);
   await page.goBack();
   await page.waitForURL(`${BASE}${own}/solve/cfop`);
-  await page.waitForTimeout(800);
+  // The URL is there a moment before its page is.
+  await page.locator('[data-ui="SolveRecords"]').waitFor({ state: 'hidden' });
+  await page.locator('[data-ui="ResultTime"]').waitFor();
   assert.ok(await marked(page), 'the records loaded the page again');
   assert.equal(await page.locator('main').innerText(), result, 'the solve was not kept behind its records');
   await page.context().close();
@@ -298,6 +292,8 @@ async function opensOffline(browser: Browser) {
   await context.setOffline(true);
   await page.goto(`${BASE}/pll`);
   await page.waitForFunction(() => document.documentElement.lang === 'es');
+  // Its words come after that. Then it has the time to move.
+  await page.locator('main h1', { hasText: listHeading('es') }).first().waitFor();
   await page.waitForTimeout(1500);
   assert.equal(at(page), '/pll', 'moved without a connection');
   assert.equal(await heading(page), listHeading('es'), 'another page in its place without a connection');

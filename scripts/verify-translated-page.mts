@@ -12,7 +12,8 @@
 // may come, and the page must stay. --strict translates text marked
 // translate="no" as well, to check the guard on its own (translation-guard.ts).
 import assert from 'node:assert/strict';
-import { chromium, type Page } from 'playwright';
+import { chromium } from 'playwright';
+import { beginInspection, scrambleComes, startTimer, stopTimer } from './timer-keys.mts';
 
 const args = process.argv.slice(2);
 const STRICT = args.includes('--strict');
@@ -69,7 +70,21 @@ let checked = 0;
 
 async function open(path: string) {
   await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(800);
+  // A visitor's page is translated once it is there: React has it, nothing in it is still loading, and its words stay.
+  await page.evaluate(() => new Promise<void>((done, fail) => {
+    const end = performance.now() + 20_000;
+    let words = '', since = performance.now();
+    const look = () => {
+      const main = document.querySelector<HTMLElement>('main'), parts = [...document.querySelectorAll('body :not(script, next-route-announcer, twisty-player, [data-ui="InfoTip.text"] *)')];
+      // React takes the page part by part, in more than one go: all of what it draws.
+      const now = performance.now(), mine = parts.length > 0 && parts.every((part) => Object.keys(part).some((key) => key.startsWith('__reactProps'))), loads = !!main?.querySelector('[data-ui="Loader"]');
+      if (!mine || loads || main?.innerText !== words) { words = main?.innerText ?? ''; since = now; }
+      if (now - since >= 300) done();
+      else if (now > end) fail(new Error(`${location.pathname} never came to rest: ${mine ? loads ? 'it still loads something' : 'its words change' : 'React does not have it'}`));
+      else setTimeout(look, 50);
+    };
+    look();
+  }));
   await page.evaluate(() => (window as unknown as { translate_: () => void }).translate_());
   await page.waitForTimeout(200);
 }
@@ -105,7 +120,11 @@ async function pressAll(path: string, scope = 'main') {
 async function casePage(path: string, algorithm: string) {
   await open(path);
   await click('[data-ui="StepButtons.play"]', path);
-  await page.waitForTimeout(1500);
+  // Stopped while it plays, once its cube is there.
+  await page.waitForFunction(async () => {
+    const player = document.querySelector('[data-ui="CaseDetail.player"] twisty-player') as unknown as { experimentalModel: { detailedTimelineInfo: { get(): Promise<{ timestamp: number }> } } } | null;
+    return !!player && (await player.experimentalModel.detailedTimelineInfo.get()).timestamp > 0;
+  }, null, { timeout: 20_000 }).catch(() => assert.fail(`${path}: the cube never played`));
   await click('[data-ui="StepButtons.play"]', path);
   await click('[data-ui="StepButtons"] button:nth-child(4)', path);
   await click('[data-ui="AlgorithmRow.play"]', path);
@@ -130,14 +149,13 @@ async function casePage(path: string, algorithm: string) {
 async function solve(mode: string) {
   const path = `/solve/${mode}`;
   await open(path);
-  for (const step of ['press', 'hold', 'stop'] as const) {
-    if (step === 'press') await page.keyboard.press('Space');
-    if (step === 'hold') { await page.keyboard.down('Space'); await page.waitForTimeout(800); await page.keyboard.up('Space'); }
-    if (step === 'stop') await page.keyboard.press('Space');
+  await scrambleComes(page);
+  for (const [step, press] of [['press', beginInspection], ['hold', startTimer], ['stop', stopTimer]] as const) {
+    await press(page);
+    // What it shows is drawn for a while, translated.
     await page.waitForTimeout(800);
     await check(`${path} ${step}`);
   }
-  await page.locator('[data-ui="ResultTime"]').first().waitFor({ timeout: 5000 });
   // Try again, back to the timer.
   await click('[data-ui="SolveResult.tryAgain"]', path);
 }
@@ -152,6 +170,9 @@ try {
   await pressAll('/solve/cfop');
   await pressAll('/');
   await pressAll('/stats');
+} catch (error) {
+  if (errors.length) console.error(`page errors before it: ${errors.join('; ')}`);
+  throw error;
 } finally {
   await browser.close();
 }
