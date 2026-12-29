@@ -532,7 +532,7 @@ export const de: TranslatedMessages = {
   "smartCube.forgetMacs": "Gespeicherte MAC-Adressen vergessen",
   "smartCube.forgotMacs": "Die gespeicherten MAC-Adressen sind entfernt.",
   "smartCube.mac.guide": "So findest du die MAC-Adresse",
-  "smartCube.mac.guide.auto": "Automatisch lesen",
+  "smartCube.mac.guide.auto": "Automatisch",
   "smartCube.mac.guide.pick": "Es gibt {count} Wege.",
   "smartCube.mac.guide.app": "iOS-App",
   "smartCube.mac.auto.intro": "Lass {browser} die MAC-Adresse des Würfels lesen. Das musst du nur einmal einrichten.",
