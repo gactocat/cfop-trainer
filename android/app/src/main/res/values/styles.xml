@@ -2,6 +2,9 @@
 <resources>
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/page_background</item>
+        <!-- Up to Android 14, where the bars have a ground of their own. -->
+        <item name="android:statusBarColor">@color/page_background</item>
+        <item name="android:navigationBarColor">@color/page_background</item>
     </style>
 
     <!-- Capacitor's BridgeActivity sets this one by its name. -->

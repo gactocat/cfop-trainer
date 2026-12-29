@@ -230,12 +230,21 @@ public class MainActivity extends BridgeActivity {
         drawBars();
     }
 
+    @SuppressWarnings("deprecation")
+    private void setBarColours(int ground) {
+        getWindow().setStatusBarColor(ground);
+        getWindow().setNavigationBarColor(ground);
+    }
+
     /** Dark icons over the light theme, light ones over the dark. */
     private void drawBars() {
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         bars.setAppearanceLightStatusBars(!night);
         bars.setAppearanceLightNavigationBars(!night);
-        getWindow().getDecorView().setBackgroundColor(getColor(R.color.page_background));
+        int ground = getColor(R.color.page_background);
+        getWindow().getDecorView().setBackgroundColor(ground);
+        // From Android 15 on the bars have no ground of their own: the page is seen through them.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) setBarColours(ground);
     }
 }
