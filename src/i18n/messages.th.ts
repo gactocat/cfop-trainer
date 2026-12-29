@@ -59,6 +59,7 @@ export const th: TranslatedMessages = {
   "contact.title": "ติดต่อ",
   "contact.intro": "บอกเราได้ทั้งปัญหา คำถาม หรือไอเดีย ผู้พัฒนาเป็นผู้อ่านข้อความเอง",
   "support.contact.form": "ส่งข้อความ",
+  "support.trademarks": "Apple และโลโก้ Apple เป็นเครื่องหมายการค้าของ Apple Inc. ที่จดทะเบียนในสหรัฐอเมริกาและประเทศอื่นๆ App Store เป็นเครื่องหมายบริการของ Apple Inc. ที่จดทะเบียนในสหรัฐอเมริกาและประเทศอื่นๆ",
   "contact.message": "ข้อความ",
   "contact.message.placeholder": "เกิดอะไรขึ้น และคุณคาดว่าจะเป็นอย่างไร ถ้าบอกขั้นตอนที่ทำให้เกิดปัญหาได้จะช่วยได้มาก",
   "contact.category": "หัวข้อ",

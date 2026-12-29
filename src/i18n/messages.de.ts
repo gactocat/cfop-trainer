@@ -62,6 +62,7 @@ export const de: TranslatedMessages = {
   "contact.title": "Kontakt",
   "contact.intro": "Schreib uns, wenn du ein Problem, eine Frage oder eine Idee hast. Der Entwickler liest die Nachrichten.",
   "support.contact.form": "Nachricht senden",
+  "support.trademarks": "Apple und das Apple-Logo sind Marken der Apple Inc., die in den USA und weiteren Ländern und Regionen eingetragen sind. App Store ist eine Dienstleistungsmarke der Apple Inc., die in den USA und weiteren Ländern und Regionen eingetragen ist.",
   "contact.message": "Nachricht",
   "contact.message.placeholder": "Was ist passiert, und was hast du erwartet? Schritte zum Nachstellen helfen.",
   "contact.category": "Thema",

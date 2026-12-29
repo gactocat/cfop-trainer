@@ -46,6 +46,7 @@ export const en = {
   "contact.title": "Contact",
   "contact.intro": "Tell us about a problem, a question or an idea. Messages are read by the developer.",
   "support.contact.form": "Send a message",
+  "support.trademarks": "Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries.",
   "contact.message": "Message",
   "contact.message.placeholder": "What happened, and what did you expect? Steps to reproduce help.",
   "contact.category": "Topic",

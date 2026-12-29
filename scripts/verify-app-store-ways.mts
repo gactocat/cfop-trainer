@@ -12,7 +12,9 @@
 // Apple's file for the language shown and no other, fetched once it is near
 // the window, at Apple's least height and clear space; its link leads to the
 // App Store page. Without its picture its name is there as a link.
-// The app has neither the tag, the badge nor its files.
+// Apple's credit line: once, at the very end of the support page, in the
+// language shown, and on no other page.
+// The app has neither the tag, the badge nor its files, nor the credit line.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,6 +33,9 @@ const ONLY = valueOf('--only');
 const BASE = (args.find((arg, i) => !arg.startsWith('--') && !args[i - 1]?.startsWith('--')) ?? 'http://localhost:3000').replace(/\/$/, '');
 const FOLDER = 'app-store-badge';
 const BADGE = '[data-ui="AppStoreBadge"]';
+const CREDIT = 'PublicPage.trademarks';
+/** In every language's credit line, in Apple's own letters. */
+const APPLES = ['Apple Inc.', 'App Store'];
 const TAG = /<meta\b[^>]*\bapple-itunes-app\b[^>]*>/g;
 const HAS_BANNER = /^\/(?:$|(?:pll|oll|f2l)(?:\/[^/]+)?$)/;
 
@@ -47,11 +52,14 @@ if (APP) {
   assert.ok(pages.length > 100, `${APP} has ${pages.length} pages: is it the app's web files?`);
   for (const name of files.filter((file) => /\.(?:html|js|txt)$/.test(file))) {
     const text = readFileSync(join(APP, name), 'utf8');
-    for (const word of ['apple-itunes-app', `/${FOLDER}/`]) check(!text.includes(word), `${name} has ${word}`);
-    if (name.endsWith('.html')) check(!text.includes('data-ui="AppStoreBadge"'), `${name} has the badge`);
+    for (const word of ['apple-itunes-app', `/${FOLDER}/`, CREDIT]) check(!text.includes(word), `${name} has ${word}`);
+    if (name.endsWith('.html')) {
+      check(!text.includes('data-ui="AppStoreBadge"'), `${name} has the badge`);
+      check(!text.includes(MESSAGES.en['support.trademarks']), `${name} has the credit line`);
+    }
   }
   check(!existsSync(join(APP, FOLDER)), `the badge's files are in ${APP}`);
-  report(`the app's ${pages.length} pages and their scripts have neither the banner's tag nor the badge`);
+  report(`the app's ${pages.length} pages and their scripts have neither the banner's tag, the badge nor the credit line`);
   process.exit(0);
 }
 
@@ -69,6 +77,9 @@ const withBanner = [...wanted.values()].filter(Boolean).length;
 assert.equal(withBanner, 9 * (1 + 3 + indexedPaths().filter((path) => /^\/(?:pll|oll|f2l)\//.test(path)).length), 'the pages that should have the tag');
 
 const tops = new Set(['en' as const, ...PATH_LOCALES].map((locale) => localePath('/', locale)));
+/** The support pages and their languages. */
+const supports = new Map(['en' as const, ...PATH_LOCALES].map((locale) => [localePath('/support', locale), locale]));
+for (const locale of LOCALES) check(APPLES.every((name) => MESSAGES[locale]['support.trademarks'].includes(name)), `${locale}: Apple's names are not in the credit line`);
 const queue = [...wanted];
 await Promise.all(Array.from({ length: 8 }, async () => {
   for (let next = queue.pop(); next; next = queue.pop()) {
@@ -81,6 +92,10 @@ await Promise.all(Array.from({ length: 8 }, async () => {
     // /account is the top page too, with the account dialog over it.
     const top = path === '/account' || tops.has(path);
     check(html.includes('data-ui="AppStoreBadge"') === top, `${path}: ${top ? 'no badge' : 'a badge'} in the HTML`);
+    const locale = supports.get(path);
+    const credits = html.split(`data-ui="${CREDIT}"`).length - 1;
+    check(credits === (locale ? 1 : 0), `${path}: ${credits} credit lines in the HTML`);
+    if (locale) check(new RegExp(`<p data-ui="${CREDIT}"[^>]*>([^<]*)</p></article>`).exec(html)?.[1] === MESSAGES[locale]['support.trademarks'], `${path}: its credit line is not the page's last words, in ${locale}`);
   }
 }));
 
@@ -138,6 +153,26 @@ for (const type of [chromium, webkit]) {
     }
     await context.close();
   }
+  // The credit line in the reader's language, also from the English URL, and nothing below it.
+  for (const locale of LOCALES) {
+    const context = await browser.newContext({ locale, viewport: { width: 390, height: 664 } });
+    const page = await context.newPage();
+    await page.goto(`${BASE}/support`);
+    await page.waitForURL(`${BASE}${localePath('/support', locale)}`);
+    await page.waitForFunction((lang) => document.documentElement.lang === lang, locale);
+    const line = page.locator(`[data-ui="${CREDIT}"]`);
+    await line.filter({ hasText: MESSAGES[locale]['support.trademarks'] }).waitFor({ timeout: 10_000 }).catch(() => problems.push(`${name} ${locale}: no credit line on the support page`));
+    if (await line.count() === 1) {
+      const below = await line.evaluate((element) => {
+        const range = document.createRange();
+        range.setStartAfter(element);
+        range.setEndAfter(document.querySelector('main')!);
+        return range.toString().trim();
+      });
+      check(below === '' && await line.isVisible(), `${name} ${locale}: after the credit line there is "${below}"`);
+    } else check(false, `${name} ${locale}: ${await line.count()} credit lines`);
+    await context.close();
+  }
   // A wide window has it near at once: still the reader's alone, though the HTML is in English.
   for (const locale of ['de', 'ja'] as const) {
     const context = await browser.newContext({ locale, viewport: { width: 1280, height: 800 } });
@@ -161,4 +196,4 @@ for (const type of [chromium, webkit]) {
   check(await page.locator(`${BADGE} img`).count() === 0 && (await page.locator(BADGE).boundingBox())?.height === height, `${name}: the place of a missing picture is broken`);
   await browser.close();
 }
-report(`the banner's tag on ${withBanner} of ${wanted.size} pages, and the badge in ${LOCALES.length} languages`);
+report(`the banner's tag on ${withBanner} of ${wanted.size} pages, the badge and Apple's credit line in ${LOCALES.length} languages`);

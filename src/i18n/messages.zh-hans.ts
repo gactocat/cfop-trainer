@@ -151,6 +151,7 @@ export const zhHans: TranslatedMessages = {
   "contact.title": "联系我们",
   "contact.intro": "告诉我们遇到的问题、疑问或想法。开发者会阅读每条消息。",
   "support.contact.form": "发送消息",
+  "support.trademarks": "Apple 和 Apple 标志是 Apple Inc. 在美国和其他国家或地区注册的商标。App Store 是 Apple Inc. 在美国和其他国家或地区注册的服务商标。",
   "contact.message": "内容",
   "contact.message.placeholder": "发生了什么？你原本期望怎样？附上重现步骤会很有帮助。",
   "contact.category": "类别",
