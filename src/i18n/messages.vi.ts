@@ -54,6 +54,7 @@ export const vi: TranslatedMessages = {
   "contact.title": "Liên hệ",
   "contact.intro": "Hãy cho chúng tôi biết về một lỗi, một câu hỏi hay một ý tưởng. Tin nhắn được nhà phát triển đọc.",
   "support.contact.form": "Gửi tin nhắn",
+  "support.trademarks": "Apple và logo Apple là các nhãn hiệu của Apple Inc., được đăng ký tại Hoa Kỳ và các quốc gia khác. App Store là nhãn hiệu dịch vụ của Apple Inc., được đăng ký tại Hoa Kỳ và các quốc gia khác.",
   "contact.message": "Tin nhắn",
   "contact.message.placeholder": "Chuyện gì đã xảy ra, và bạn mong đợi điều gì? Các bước tái hiện sẽ rất hữu ích.",
   "contact.category": "Chủ đề",

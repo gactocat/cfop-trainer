@@ -54,6 +54,7 @@ export const zhHant: TranslatedMessages = {
   "contact.title": "聯絡我們",
   "contact.intro": "遇到問題、有疑問或有想法，都可以告訴我們。訊息由開發者閱讀。",
   "support.contact.form": "傳送訊息",
+  "support.trademarks": "Apple 和 Apple 標誌是 Apple Inc. 在美國及其他國家和地區註冊的商標。App Store 是 Apple Inc. 在美國及其他國家和地區註冊的服務標誌。",
   "contact.message": "訊息",
   "contact.message.placeholder": "發生了什麼事？你原本預期會怎樣？附上重現步驟會更有幫助。",
   "contact.category": "主題",

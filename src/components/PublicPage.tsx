@@ -38,5 +38,7 @@ export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
       </>}
     </section>)}
     {!form && <p><a href="mailto:gactocat@gmail.com" className={`${LINK} break-all underline`}>gactocat@gmail.com</a></p>}
+    {/* Apple's credit line for the badge on the top page, once on the website (docs/app-store/website.md). */}
+    {kind === 'support' && process.env.NEXT_PUBLIC_NATIVE_APP !== '1' && <p data-ui="PublicPage.trademarks" className="text-note text-faint">{t('support.trademarks')}</p>}
   </article>;
 }

@@ -47,6 +47,7 @@ export const ja: Messages = {
   "contact.title": "問い合わせ",
   "contact.intro": "不具合、質問、要望を開発者にお送りください。",
   "support.contact.form": "問い合わせを送る",
+  "support.trademarks": "Apple と Apple のロゴは、米国およびその他の国で登録された Apple Inc. の商標です。App Store は、米国およびその他の国で登録された Apple Inc. のサービスマークです。",
   "contact.message": "内容",
   "contact.message.placeholder": "何が起きて、どうなると思っていたかを書いてください。再現する手順があると助かります。",
   "contact.category": "種類",

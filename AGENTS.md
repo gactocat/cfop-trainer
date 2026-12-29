@@ -396,7 +396,7 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
 - `components/AppStoreBadge.tsx`, `appBanner` in `lib/page-metadata.ts` — the
   website's ways to the iOS app: Apple's badge at the end of the top page, and
   Safari's Smart App Banner on the top page, the lists and the cases, never on
-  a timer (`docs/app-store/website.md`, `scripts/verify-app-store-ways.mts`).
+  a timer; Apple's credit line ends the support page (`docs/app-store/website.md`, `scripts/verify-app-store-ways.mts`).
 - `public/app-config.json` — the versions the iOS app asks for: below the
   minimum it is closed off until updated, below the latest it tells once
   (`lib/app-update*.ts`, `AppUpdate.tsx`). Raise them only as

@@ -1,7 +1,7 @@
 # The ways from the website to the app
 
-On the website only; the app's own files have neither (`NEXT_PUBLIC_NATIVE_APP`,
-`scripts/build-ios-web.mjs`). `scripts/verify-app-store-ways.mts` checks both.
+On the website only; the app's own files have none of it (`NEXT_PUBLIC_NATIVE_APP`,
+`scripts/build-ios-web.mjs`). `scripts/verify-app-store-ways.mts` checks all of it.
 
 ## Safari's banner
 
@@ -14,9 +14,10 @@ pressed by mistake.
 
 - It is in the `<head>` of the HTML the server sends. A move inside the site
   loads no page, so Next.js takes the tag out and puts it in. Apple does not
-  say what Safari does then; people report that it goes by the page it loaded.
-  So a timer opened from the top page may still have the banner over it. Its
-  screens are sized by `dvh`, so they fit the window that is left.
+  say what Safari does then; on an iPhone the banner stays (seen on 2026-12-29).
+  So a timer opened from the top page has the banner over it until somebody
+  closes it. That is accepted: no reload to be rid of it. The timer's screens
+  are sized by `dvh`, so they fit the window that is left.
 - No `app-argument`: the app opens where it was left. It takes one kind of URL,
   its own sign-in's (`NATIVE_AUTH_REDIRECT`), and drops any other
   (`receiveUrl` in `lib/native-runtime.ts`).
@@ -42,4 +43,10 @@ they bear on it:
 - Not changed, tilted or animated, one per page, and not the page's main
   picture. Pressed it fades as a whole (`press-dim`), and it does not shrink.
 - The words are Apple's; "App Store" is never translated.
-- A credit line once on the site, where its legal words are. Not there yet.
+- A credit line once on the site: the last words of the support page
+  (`support.trademarks`, `PublicPage`), not in the app. It names what the badge
+  shows: Apple, the Apple logo and App Store, a service mark. The sentence is
+  Apple's own in English, Japanese and Simplified Chinese (the foot of the
+  rules' pages, spaced as the site's words are), and in German, French, Spanish and
+  Traditional Chinese (the copyright pages of its user guides). Vietnamese and
+  Thai are translations, which the rules allow; the names stay as they are.

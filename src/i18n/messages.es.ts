@@ -151,6 +151,7 @@ export const es: TranslatedMessages = {
   "contact.title": "Contacto",
   "contact.intro": "Cuéntanos un problema, una pregunta o una idea. Los mensajes los lee el desarrollador.",
   "support.contact.form": "Enviar un mensaje",
+  "support.trademarks": "Apple y el logotipo de Apple son marcas comerciales de Apple Inc., registradas en EE. UU. y en otros países y regiones. App Store es una marca de servicio de Apple Inc., registrada en EE. UU. y en otros países y regiones.",
   "contact.message": "Mensaje",
   "contact.message.placeholder": "¿Qué pasó y qué esperabas? Los pasos para reproducirlo ayudan.",
   "contact.category": "Tema",
