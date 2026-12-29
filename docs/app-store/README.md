@@ -18,6 +18,13 @@ releases: [app-store-connect.md](app-store-connect.md).
   used"; only an owner of the trademark can claim it) and took it for es-MX, th,
   vi and zh-Hant, which were put back so that the app has one kind of name
   everywhere. App Review had not seen any of them.
+  The same day it took each of `CFOP Trainer 3x3`, `CFOP Trainer³` (U+00B3) and
+  `CFOP Trainer.` in all nine languages. They were only tried on the draft and
+  put back; a name taken there is not yet approved, as App Review sees it with
+  the next version, and not kept for the app.
+- The Japanese promotional text of 1.1 was changed on December 30, 2026 (タイム in
+  place of ソルブ), as Apple lets this field alone change without a review; the
+  draft of 1.2 has the same
 - Version 1.2 is there as an empty draft since then, a copy of 1.1 without
   What's New; the next release fills it in
 - Apple app ID: `6814041928`
