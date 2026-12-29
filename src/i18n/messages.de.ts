@@ -834,7 +834,7 @@ export const de: TranslatedMessages = {
   "stats.better": "Besser",
   "stats.progress.none": "In diesem Zeitraum noch nichts.",
   "stats.crossChart": "Das Cross aus {count} Solves, jedes nach Zügen und Zeit. Mittelwert: {moves} Züge, {time} s.",
-  "stats.crossChart.dot": "Ein Punkt, ein Solve",
+  "stats.crossChart.dot": "Solve",
   "stats.crossChart.dots": "Ein Punkt, bis zu {count} Solves",
   "stats.crossChart.faint": "Weniger als die Hälfte",
   "stats.crossChart.few": "Das Diagramm mit Zügen und Zeiten kommt ab {from} Crosses (bisher {count}).",

@@ -831,7 +831,7 @@ export const th: TranslatedMessages = {
   "stats.better": "ดีขึ้น",
   "stats.progress.none": "ยังไม่มีข้อมูลในช่วงนี้",
   "stats.crossChart": "Cross จากการแก้ {count} ครั้ง ตามจำนวนมูฟและเวลา ค่าเฉลี่ย {moves} มูฟ {time} วินาที",
-  "stats.crossChart.dot": "1 จุด คือ 1 ครั้ง",
+  "stats.crossChart.dot": "Solve",
   "stats.crossChart.dots": "1 จุด คือไม่เกิน {count} ครั้ง",
   "stats.crossChart.faint": "ไม่ถึงครึ่ง",
   "stats.crossChart.few": "กราฟจำนวนมูฟและเวลาจะแสดงเมื่อมี Cross ครบ {from} ครั้ง (ตอนนี้ {count} ครั้ง)",

@@ -140,7 +140,7 @@ async function checkCrossChart(page: Page, where: string): Promise<string> {
   assert.ok(said && chart.role === 'img', `${where}: what the chart says it is: ${chart.label}`);
   assert.deepEqual([said[3], said[2]], chart.figures, `${where}: the chart's means are the card's Time and Moves`);
   assert.equal(chart.paths, 2, `${where}: its dots are two paths, however many`);
-  if (/One dot, one solve/.test(chart.key)) assert.equal(chart.dots, Number(said[1]), `${where}: a dot for each cross`);
+  if (/^Solve$/m.test(chart.key)) assert.equal(chart.dots, Number(said[1]), `${where}: a dot for each cross`);
   else {
     assert.match(chart.key, /One dot, up to \d+ solves/, `${where}: its key`);
     assert.ok(chart.dots < Number(said[1]), `${where}: fewer dots than crosses`);

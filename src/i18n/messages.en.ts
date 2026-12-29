@@ -1049,7 +1049,7 @@ export const en = {
   "stats.better": "Better",
   "stats.progress.none": "Nothing in this period yet.",
   "stats.crossChart": "The cross of {count} solves, each by its moves and time. Mean: {moves} moves, {time} s.",
-  "stats.crossChart.dot": "One dot, one solve",
+  "stats.crossChart.dot": "Solve",
   "stats.crossChart.dots": "One dot, up to {count} solves",
   "stats.crossChart.faint": "Under half of that",
   "stats.crossChart.few": "The chart of moves and times comes with {from} crosses ({count} so far).",

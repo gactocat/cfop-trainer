@@ -830,7 +830,7 @@ export const fr: TranslatedMessages = {
   "stats.better": "Mieux",
   "stats.progress.none": "Rien sur cette période pour l’instant.",
   "stats.crossChart": "Le Cross de {count} résolutions, chacun selon ses mouvements et son temps. Moyenne : {moves} mouvements, {time} s.",
-  "stats.crossChart.dot": "Un point, une résolution",
+  "stats.crossChart.dot": "Solve",
   "stats.crossChart.dots": "Un point, jusqu’à {count} résolutions",
   "stats.crossChart.faint": "Moins de la moitié",
   "stats.crossChart.few": "Le graphique des mouvements et des temps apparaît à partir de {from} Cross ({count} pour l’instant).",

@@ -18,7 +18,7 @@
 //   titles (PLL Random, Stats...).
 // - English in every language: the names of measured values and the column
 //   heads of measurement tables (Time, Moves, Inspection, Recog, Exec, TPS,
-//   Best, Mean, Single, Total, Count, Solves, Recog %...), units in figures
+//   Best, Mean, Single, Total, Count, Solve, Solves, Recog %...), units in figures
 //   (moves · TPS, 4m 11s), result tags and marks (Best, Fast, Slow, Wasted,
 //   Stuck, Skip), the solve kinds (Full Solve, Cross Solve..., and the top
 //   page's lowercase captions), stage and method names, notation and case

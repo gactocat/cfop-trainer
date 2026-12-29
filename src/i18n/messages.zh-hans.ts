@@ -834,7 +834,7 @@ export const zhHans: TranslatedMessages = {
   "stats.better": "更好",
   "stats.progress.none": "这个周期还没有记录。",
   "stats.crossChart": "{count} 次复原的 Cross，按步数和时间分布。平均 {moves} 步，{time} 秒。",
-  "stats.crossChart.dot": "一个点是一次复原",
+  "stats.crossChart.dot": "Solve",
   "stats.crossChart.dots": "一个点最多代表 {count} 次复原",
   "stats.crossChart.faint": "不到一半",
   "stats.crossChart.few": "完成 {from} 次 Cross 后会显示步数和时间的图表（现在 {count} 次）。",

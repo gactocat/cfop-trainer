@@ -834,7 +834,7 @@ export const es: TranslatedMessages = {
   "stats.better": "Mejor",
   "stats.progress.none": "Aún no hay nada en este periodo.",
   "stats.crossChart": "El Cross de {count} resoluciones, cada uno por sus movimientos y su tiempo. Media: {moves} movimientos, {time} s.",
-  "stats.crossChart.dot": "Un punto, una resolución",
+  "stats.crossChart.dot": "Solve",
   "stats.crossChart.dots": "Un punto, hasta {count} resoluciones",
   "stats.crossChart.faint": "Menos de la mitad",
   "stats.crossChart.few": "El gráfico de movimientos y tiempos aparece con {from} Cross (llevas {count}).",

@@ -955,7 +955,7 @@ export const ja: Messages = {
   "stats.better": "良い",
   "stats.progress.none": "この期間の記録はまだありません。",
   "stats.crossChart": "Cross {count} 回の、手数とタイムのちらばり。平均は {moves} 手、{time} 秒。",
-  "stats.crossChart.dot": "点 1 つが 1 回",
+  "stats.crossChart.dot": "Solve",
   "stats.crossChart.dots": "点 1 つが最大 {count} 回",
   "stats.crossChart.faint": "その半分未満",
   "stats.crossChart.few": "Cross が {from} 回になると、手数とタイムのグラフが出ます (今は {count} 回)。",

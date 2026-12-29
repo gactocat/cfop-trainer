@@ -826,7 +826,7 @@ export const zhHant: TranslatedMessages = {
   "stats.better": "更好",
   "stats.progress.none": "這段期間還沒有紀錄。",
   "stats.crossChart": "{count} 次還原的 Cross，依步數與時間分布。平均 {moves} 步，{time} 秒。",
-  "stats.crossChart.dot": "一個點是一次還原",
+  "stats.crossChart.dot": "Solve",
   "stats.crossChart.dots": "一個點最多代表 {count} 次還原",
   "stats.crossChart.faint": "不到一半",
   "stats.crossChart.few": "完成 {from} 次 Cross 後會顯示步數與時間的圖表（目前 {count} 次）。",

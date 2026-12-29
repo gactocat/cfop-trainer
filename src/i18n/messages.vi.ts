@@ -826,7 +826,7 @@ export const vi: TranslatedMessages = {
   "stats.better": "Tốt hơn",
   "stats.progress.none": "Chưa có gì trong khoảng thời gian này.",
   "stats.crossChart": "Cross của {count} lượt giải, theo số bước và thời gian. Trung bình: {moves} bước, {time} giây.",
-  "stats.crossChart.dot": "Một chấm là một lượt giải",
+  "stats.crossChart.dot": "Solve",
   "stats.crossChart.dots": "Một chấm là tối đa {count} lượt giải",
   "stats.crossChart.faint": "Dưới một nửa",
   "stats.crossChart.few": "Biểu đồ số bước và thời gian sẽ hiện khi có {from} lần Cross (hiện có {count}).",
