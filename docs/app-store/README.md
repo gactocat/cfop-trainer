@@ -1,13 +1,13 @@
 # App Store release
 
-CFOP Trainer 1.0 (build 7) is live on the App Store since December 28, 2026:
+CFOP Trainer 1.1 (build 8) is live on the App Store since December 30, 2026:
 <https://apps.apple.com/app/id6814041928> (no country in the path, so each
-visitor gets their own store). See [Approved](#approved-on-december-28-2026).
-Version 1.1 (build 8) is prepared for submission: the owner's steps are in
-[submit-1.1.md](submit-1.1.md), its privacy answers in
-[1.1-privacy.md](1.1-privacy.md). App Store Connect is filled in from the
-files here by a script, for this and later releases:
-[app-store-connect.md](app-store-connect.md).
+visitor gets their own store). See [Version 1.1](#version-11-build-8). The
+steps of its submission are in [submit-1.1.md](submit-1.1.md), its privacy
+answers in [1.1-privacy.md](1.1-privacy.md). The first version, 1.0 (build 7),
+was live from [December 28, 2026](#approved-on-december-28-2026). App Store
+Connect is filled in from the files here by a script, for this and later
+releases: [app-store-connect.md](app-store-connect.md).
 
 ## Registration
 
@@ -20,7 +20,7 @@ files here by a script, for this and later releases:
   `scripts/verify-store-listing.mts`): German `de-DE`, Spanish `es-MX` (all of
   Latin America and the US; `es-ES` is for Spain alone), French `fr-FR`
   (`fr-CA` is for Canada alone), `vi`, `th`, `zh-Hans` and `zh-Hant`.
-- Version: 1.0 (build 7, released), iOS 18+, iPhone and iPad
+- Version: 1.1 (build 8, released), iOS 18+, iPhone and iPad
 - Categories: Education, Utilities
 - Price: free; all 175 available territories selected, including future territories
 - Calculated age rating: 4+; not enrolled in the Kids category
@@ -131,10 +131,10 @@ Build 2 screenshots and the dedicated review account remain unchanged.
   Gen4 smart cubes, the reworked practice, 3D playback on case pages, the
   20% larger icon (`0e3ecc7`), and in the app swipe back, reopening on the
   last screen and haptics.
-- Build 7, the released one, still has the Haptics switch in the top page's
-  settings; the next build removes it (haptics always on).
+- Build 7, 1.0 as released, still has the Haptics switch in the top page's
+  settings; build 8 (1.1) has none (haptics always on).
   `review-notes.txt` was 1.0's then (`git show d9544922:docs/app-store/review-notes.txt`);
-  now it is the coming release's.
+  now it is 1.1's.
 
 ## Resubmission of 1.0 (build 7)
 
@@ -298,6 +298,23 @@ questions.
   smart cube.
 - Approved on December 28, 2026 at 12:54 JST (Ready for Distribution), and
   released automatically. At 13:03 JST its pages for Japan and the US opened.
+
+## Version 1.1 (build 8)
+
+| Step | JST |
+| --- | --- |
+| Uploaded | December 29, 2026, 09:51 |
+| Submitted for review | December 29, 2026, 11:14 |
+| Approved | December 30, 2026, 03:11 |
+| Live | December 30, 2026, 03:17 |
+
+The website follows the release since the same day: `latestVersion` 1.1 in
+`app-config.json` ([updates](updates.md)), Safari's banner, the App Store badge
+and the smart cube texts ([website](website.md)).
+
+To see which version the store has, add a parameter that changes to the lookup
+(`https://itunes.apple.com/lookup?id=6814041928&country=jp&t=<now>`): Apple's
+cache still answered 1.0 to the plain address an hour after 1.1 was live.
 
 ## App Privacy answers
 
