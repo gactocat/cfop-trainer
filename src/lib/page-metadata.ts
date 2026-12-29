@@ -126,7 +126,12 @@ export function caseMetadata(practice: Practice, caseId: string, locale: PageLoc
 /** A list of every case: /pll, /oll, /f2l. */
 export function listMetadata(practice: Practice, locale: PageLocale = 'en'): Metadata {
   const words = PAGE_WORDS[locale];
-  return pageMetadata({ title: `${words.algorithms(practice.toUpperCase())} | ${SITE_NAME}`, description: words.list[practice], path: `/${practice}`, locale });
+  // A trial from 2026-12-29, to be judged about 2027-01-08, after which the
+  // three lists are alike again: does the English PLL list's title of before
+  // 2026-12-22 bring back the searches for "pll trainer"? OLL and F2L are what
+  // it is compared with.
+  const title = practice === 'pll' && locale === 'en' ? 'PLL Trainer & Algorithms' : words.algorithms(practice.toUpperCase());
+  return pageMetadata({ title: `${title} | ${SITE_NAME}`, description: words.list[practice], path: `/${practice}`, locale });
 }
 
 /** A kind of solve: /solve/cfop and the others. */

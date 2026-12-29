@@ -17,7 +17,9 @@ import type { Practice } from '@/types/practice';
 // One title pattern in every language: a list or a case is "<name>
 // Algorithms", a stage's timer "<stage> Timer", followed by " | CFOP Trainer"
 // alone. As short as it can be without losing searches, no word twice
-// ("CFOP Trainer" is the site's name). The full solve's page is the
+// ("CFOP Trainer" is the site's name). For a trial until about 2027-01-08 the
+// English PLL list alone is "PLL Trainer & Algorithms" (listMetadata in
+// lib/page-metadata.ts). The full solve's page is the other
 // exception, named for the cube's timer: "Rubik's Cube" is how searchers say
 // it. That name is allowed in titles and descriptions only, and once in the
 // French and Thai lists' intros (`list.intro.*`), as their searches put it beside
