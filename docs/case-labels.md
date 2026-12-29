@@ -64,7 +64,8 @@ A list, or Random, opened on a label without a case (from another page, back, a
 reload) shows every case, and All is what is chosen from then on, so a case
 given to the label later narrows nothing by itself (`useOpenedWithCases`). It is
 decided once, when the labels are read: for an account, from the copy on the
-device, or from the server where there is none. An empty label chosen in the
+device, or from the server where there is none or it comes later than that (a
+label with a case there is then kept). An empty label chosen in the
 list, or one emptied there, stays and says so, with Choose cases, until the
 list is opened again.
 

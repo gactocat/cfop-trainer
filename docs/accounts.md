@@ -509,7 +509,7 @@ iOS app's web files, with a stand-in Supabase:
 ```sh
 export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fake
 npm run build && npm start -- -p 3100
-node scripts/verify-offline-account.mts http://localhost:3100   # ENGINE=webkit for WebKit
+node scripts/verify-offline-account.mts http://localhost:3100   # Chromium, then WebKit; ENGINE=webkit for that alone
 npm run build:ios:web
 node scripts/verify-offline-account.mts out
 ```

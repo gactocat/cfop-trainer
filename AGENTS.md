@@ -56,7 +56,7 @@ to main and the `scripts/verify-*.mts` checks, in nine jobs side by side. Which
 check runs in which job is listed in `scripts/ci-jobs.mts` alone: add a new one
 to a job there (`docs/ci.md`; `scripts/verify-ci-jobs.mts` fails on a check in no
 job or in two). Among them are `verify-solves-reach-account.mts` and
-`verify-offline-account.mts` (also on the iOS web files) and
+`verify-offline-account.mts` (also on the iOS web files, in Chromium and WebKit) and
 `verify-share-link-browser.mts` (the Share dialog's short link, and one opened) and
 `verify-account-start-browser.mts` (a new account whose start is not chosen: every
 page works on the device's data and says so) on builds with a

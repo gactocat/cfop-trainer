@@ -1,15 +1,16 @@
 // Run with Node 24, against the built app with a stand-in Supabase:
 //   export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fake
-//   npx playwright install chromium webkit   # once; ENGINE=webkit for the second
+//   npx playwright install chromium webkit   # once; ENGINE=webkit (or chromium) for one of the two
 //   npm run build && npm start -- -p 3100
 //   node scripts/verify-offline-account.mts http://localhost:3100 [case...]
 //   npm run build:ios:web
 //   node scripts/verify-offline-account.mts out [case...]     # the iOS app's web files
 //
 // Practising while signed in, without a connection or with Supabase not
-// answering (docs/accounts.md, "The copy on the device"): the account shows at
-// once, practice works and reaches it later, nothing goes to or comes from
-// anybody else, and a running timer is left alone. The rules themselves are
+// answering (docs/accounts.md, "The copy on the device"), in Chromium and
+// WebKit: the account shows at once, practice works and reaches it later,
+// nothing goes to or comes from anybody else, and a running timer is left
+// alone. The rules themselves are
 // checked without a browser by verify-account-merge.mts and
 // verify-account-copy.mts. The stand-in is in the browser's requests (for the
 // app's files also a stand-in for its native side); nothing reaches a real
@@ -19,7 +20,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
-import { chromium, webkit, type Locator, type Page } from 'playwright';
+import { chromium, webkit, type Browser, type Locator, type Page } from 'playwright';
 
 const target = (process.argv[2] ?? 'http://localhost:3100').replace(/\/$/, '');
 const APP = !/^https?:/.test(target);
@@ -88,8 +89,9 @@ function native() {
   };
 }
 
-const WEBKIT = process.env.ENGINE === 'webkit';
-const browser = await (WEBKIT ? webkit : chromium).launch();
+/** The one the cases run in now, first one browser and then the other. */
+let browser: Browser;
+let WEBKIT = false;
 /** Ann's data as the app itself makes it, and a guest's with one time on T. */
 let seed: { account: Data; guest: Data } | null = null;
 
@@ -105,6 +107,7 @@ async function device() {
     answers: true, /** What is saved is kept, but its answer gets lost. */ losesAnswers: false, refuses: false, refusesAfter: 0, gone: false, developer: false,
     /** Said to a renewal in place of Auth's own answer, and how often it was. */
     notAuth: null as { status: number; body: object } | null, notRenewed: 0,
+    /** What the account has is not told before this. */ holds: null as Promise<void> | null,
   };
   /** How many more times a request is turned away though its token is good, by its name (is_developer, ...), as PostgREST does now and then after a quiet time. */
   const refusals: Record<string, number> = {};
@@ -148,12 +151,31 @@ async function device() {
       return json(body.p_revision + 1);
     }
     if (pathname === '/rest/v1/account_data') {
+      await server.holds;
       const row = rows.get(who);
       return json(row && (request.headers().accept ?? '').includes('vnd.pgrst.object') ? row : row ? [row] : []);
     }
     return json([]);
   });
   if (APP) await context.addInitScript(native);
+  /** From the next visit on, and until the page's `giveCopy()`, the device does not answer when the copy is opened, as WebKit does now and then for a while. */
+  const holdCopy = () => context.addInitScript(() => {
+    const { open } = IDBFactory.prototype;
+    let give = () => {};
+    const given = new Promise<void>((resolve) => { give = resolve; });
+    Object.assign(window, { giveCopy: give });
+    IDBFactory.prototype.open = function (name, version) {
+      const request = version === undefined ? open.call(this, name) : open.call(this, name, version);
+      let held = name === 'cfop-account';
+      request.addEventListener('success', (event) => {
+        if (!held) return;
+        held = false;
+        event.stopImmediatePropagation();
+        void given.then(() => { request.dispatchEvent(new Event('success')); });
+      });
+      return request;
+    };
+  });
   /** Another visit to a page on this device; the one open is closed as it is. */
   const visit = async (path: string) => {
     await page.close();
@@ -217,7 +239,7 @@ async function device() {
   };
   const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${APP ? 'app' : 'web'}-${name}.png` }); };
   const data = (who = ANN) => rows.get(who.id)?.data;
-  return { context, rows, saves, errors, server, refusals, visit, open, put, network, guest, copy, home, shot, data, get page() { return page; }, get loads() { return loads; }, close: () => context.close() };
+  return { context, rows, saves, errors, server, refusals, holdCopy, visit, open, put, network, guest, copy, home, shot, data, get page() { return page; }, get loads() { return loads; }, close: () => context.close() };
 }
 type Device = Awaited<ReturnType<typeof device>>;
 
@@ -769,7 +791,7 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     await until('a copy without marks is written again', async () => { const now = await d.copy(); return now && now.marks?.length && !now.waits; });
     assert.equal(starredOn(d.data()) !== starredOn(seed!.account), true, 'and the star is sent');
   },
-  /** A label chosen on this device, its cases in the account: kept when they come from the server after the list is opened. One empty in the device's copy gives way to every case, and stays so when the server has a case for it. */
+  /** A label chosen on this device, its cases in the account: kept when they come from the server after the list is opened. One empty in the device's copy gives way to every case, and stays so when the server has a case for it; where the copy comes after the server, the label has its case and is kept, and the copy takes nothing back. */
   async labelArrives(d) {
     const LABELS = 'pll-app:pll-selection-presets:v1', VIEW = 'cfop:case-view:v1';
     const put = (ids: string[]) => { const row = d.rows.get(ANN.id)!; d.rows.set(ANN.id, { ...row, data: { ...row.data, [LABELS]: JSON.stringify([{ id: 'learned', name: 'Learned', ids, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' }]), 'pll-app:pll-random-selection:v1': '[]' }, revision: row.revision + 1, writeId: crypto.randomUUID() }); };
@@ -780,13 +802,31 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     await d.page.evaluate((key) => localStorage.setItem(key, '{"pll":"learned"}'), VIEW);
     await d.visit(PAGES.list);
     assert.deepEqual([await shown(), await view()], [2, 'learned'], 'no copy here yet: the label is kept');
-    put([]);
-    await d.home(86_400);
-    await d.page.evaluate((key) => localStorage.setItem(key, '{"pll":"learned"}'), VIEW);
-    put(['T']);
+    /** Learned is chosen, empty in the copy, and has a case on the server by now. */
+    const emptyHere = async () => {
+      put([]);
+      await d.home(86_400);
+      await d.page.evaluate((key) => localStorage.setItem(key, '{"pll":"learned"}'), VIEW);
+      put(['T']);
+    };
+    const marked = () => d.page.locator('[data-case="T"] [data-ui="CaseLabelMarks"]').count();
+    // Which comes first, the copy or the server, is decided here: a slow machine must not.
+    await emptyHere();
+    let tell = () => {};
+    d.server.holds = new Promise((resolve) => { tell = resolve; });
     await d.visit(PAGES.list);
-    await until('the case from the server', async () => await d.page.locator('[data-case="T"] [data-ui="CaseLabelMarks"]').count() === 1);
-    assert.deepEqual([await shown(), await view()], [21, 'all'], 'empty in the copy: every case, also once the server has one');
+    assert.deepEqual([await shown(), await view(), await marked()], [21, 'all', 0], 'empty in the copy: every case');
+    tell();
+    await until('the case from the server', async () => await marked() === 1);
+    assert.deepEqual([await shown(), await view()], [21, 'all'], 'also once the server has one');
+    d.server.holds = null;
+    await emptyHere();
+    await d.holdCopy();
+    await d.visit(PAGES.list);
+    assert.deepEqual([await shown(), await view()], [1, 'learned'], 'the server first: the label has its case, and is kept');
+    await d.page.evaluate(() => { (window as unknown as { giveCopy: () => void }).giveCopy(); });
+    await until('the copy is brought up to date', async () => { const now = await d.copy(); return now?.waits === false && now.revision === d.rows.get(ANN.id)!.revision; });
+    assert.deepEqual([await shown(), await view(), JSON.parse(d.data()![LABELS])[0].ids], [1, 'learned', ['T']], 'and stays so once the copy is read');
     assert.equal(d.saves.length, 0, 'and nothing is sent');
   },
   /** An account with no case selected (an old Deselect all) has every case, in the list and at random, and nothing is sent for it; some selected on another device are the ones shown. */
@@ -840,27 +880,32 @@ const wanted = process.argv.slice(3);
 if (APP) { delete cases.signedOutTab; delete cases.refusedStorage; }
 const names = wanted.length ? wanted : Object.keys(cases);
 const failed: string[] = [];
+const engines = [chromium, webkit].filter((engine) => !process.env.ENGINE || process.env.ENGINE === engine.name());
 const began = Date.now();
-await makeSeed();
-// Each on a device of its own, a few at a time: most of it is waiting for the session to be tried again.
-const queue = [...names];
-await Promise.all(Array.from({ length: Number(process.env.AT_ONCE ?? 4) }, async () => {
-  for (let name = queue.shift(); name; name = queue.shift()) {
-    const from = Date.now(), d = await device();
-    const seconds = () => `${((Date.now() - from) / 1000).toFixed(0)} s`;
-    try {
-      const note = await Promise.race([cases[name](d), new Promise<never>((_, reject) => { setTimeout(() => reject(new Error('Not over within 100 s')), 100_000).unref(); })]);
-      assert.deepEqual(d.errors, [], 'no errors on the page');
-      console.log(`ok   ${name} (${seconds()})${note ? `: ${note}` : ''}`);
-    } catch (error) {
-      failed.push(name);
-      await d.shot(`failed-${name}`).catch(() => {});
-      console.log(`FAIL ${name} (${seconds()}): ${(error as Error).message.split('\n').slice(0, 6).join(' ')}\n     ${(error as Error).stack?.split('\n').find((line) => line.includes('verify-offline-account') && !line.includes('until') && !line.includes('looks'))?.trim() ?? ''} ${d.errors.join(' | ')}`);
-    }
-    await d.close();
+for (const engine of engines) {
+  browser = await engine.launch();
+  WEBKIT = engine === webkit;
+  seed = null;
+  await makeSeed();
+  // Each on a device of its own, a few at a time: most of it is waiting for the session to be tried again.
+  const queue = [...names];
+  await Promise.all(Array.from({ length: Number(process.env.AT_ONCE ?? 4) }, async () => { for (let name = queue.shift(); name; name = queue.shift()) await run(name); }));
+  await browser.close();
+}
+async function run(name: string) {
+  const from = Date.now(), d = await device();
+  const seconds = () => `${((Date.now() - from) / 1000).toFixed(0)} s`, engine = browser.browserType().name();
+  try {
+    const note = await Promise.race([cases[name](d), new Promise<never>((_, reject) => { setTimeout(() => reject(new Error('Not over within 100 s')), 100_000).unref(); })]);
+    assert.deepEqual(d.errors, [], 'no errors on the page');
+    console.log(`ok   ${engine}: ${name} (${seconds()})${note ? `: ${note}` : ''}`);
+  } catch (error) {
+    failed.push(`${engine}: ${name}`);
+    await d.shot(`failed-${engine}-${name}`).catch(() => {});
+    console.log(`FAIL ${engine}: ${name} (${seconds()}): ${(error as Error).message.split('\n').slice(0, 6).join(' ')}\n     ${(error as Error).stack?.split('\n').find((line) => line.includes('verify-offline-account') && !line.includes('until') && !line.includes('looks'))?.trim() ?? ''} ${d.errors.join(' | ')}`);
   }
-}));
-await browser.close();
+  await d.close();
+}
 files?.close();
-if (failed.length) { console.error(`Failed: ${failed.join(', ')}`); process.exit(1); }
-console.log(`Verified practising while signed in without a connection, ${APP ? 'the app\'s web files' : 'the website'}: ${names.length} cases in ${((Date.now() - began) / 1000).toFixed(0)} s.`);
+if (failed.length || !engines.length) { console.error(`Failed: ${failed.join(', ')}`); process.exit(1); }
+console.log(`Verified practising while signed in without a connection, ${APP ? 'the app\'s web files' : 'the website'}: ${names.length} cases in ${engines.map((engine) => engine.name()).join(' and ')}, ${((Date.now() - began) / 1000).toFixed(0)} s.`);

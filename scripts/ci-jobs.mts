@@ -186,7 +186,8 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
     ],
   },
 
-  // The 3D cubes and the replay, and what is drawn or pressed beside them.
+  // The 3D cubes and the replay, and what is drawn or pressed beside them. Then
+  // the account's copy in the iOS app, as this job has the time for its build.
   cubes: {
     browsers: true,
     parts: [
@@ -199,6 +200,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-hold-area-browser.mts <site>',
         ],
       },
+      { build: 'app, accounts', checks: ['verify-offline-account.mts out'] },
     ],
   },
 
@@ -233,18 +235,18 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-share-link-browser.mts <site>',
           'verify-hold-timer-browser.mts <site>',
           'verify-sample-data-browser.mts <site>',
+          'verify-offline-account.mts <site>',
         ],
       },
       { build: 'accounts', checks: ['verify-catalog-browser.mts <site>', 'verify-press-wins.mts <site>'] },
     ],
   },
 
-  // The device's own copies, and the iOS app's web files.
+  // The device's own copies, and words in the iOS app's web files.
   offline: {
     browsers: true,
     parts: [
-      { build: 'deployed', checks: ['verify-account-start-browser.mts <site>', 'verify-offline-account.mts <site>', 'verify-offline-pages.mts <site>'] },
-      { build: 'app, accounts', checks: ['verify-offline-account.mts out'] },
+      { build: 'deployed', checks: ['verify-account-start-browser.mts <site>', 'verify-offline-pages.mts <site>'] },
       { build: 'app', checks: ['verify-native-intros.mts out'] },
     ],
   },
