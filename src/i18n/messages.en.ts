@@ -749,7 +749,7 @@ export const en = {
   "smartCube.mac.read": "Read {mac}",
   "smartCube.mac.mismatch": "The name ends {tail}; this does not",
   "smartCube.mac.invalid": "Six pairs of hex digits, as AB:12:CD:34:EF:56",
-  "smartCube.mac.guide.browser": "Look it up yourself",
+  "smartCube.mac.guide.browser": "Look it up",
   "smartCube.mac.scan.start": "Press Start Scan and turn the cube to wake it",
   "smartCube.mac.scan.copy": "Copy the Manufacturer Data on the row named {name} and paste it above as it is",
   "smartCube.mac.scan.nrf": "If the page does not open, a Bluetooth app such as nRF Connect shows the address beside the name.",
