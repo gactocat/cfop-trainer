@@ -871,12 +871,27 @@ Progress and Top 5, Stages across):
   of 10 s or more (a 320 px phone) they go two by two, in all three of F2L,
   OLL and PLL, which keep their rows in line side by side. The cards' own:
   the cross's colours, moves over the fewest (`crossDistances`) and share in
-  8 moves or fewer; a pair's moves, those over the fewest (`shortestPairs`)
+  8 moves or fewer, and its chart (below); a pair's moves, those over the fewest (`shortestPairs`)
   and LBL / M2L shares; OLL and PLL skips and cases not met yet; the five
   slowest cases of each of the last three
   (Stats' cases, below). The range is in the query (`?range=100`), so it is
   kept on the way back. A stage's share, and its bar, are of its own method's
   mean solve: Roux's stages beside CFOP's change none of CFOP's figures.
+
+**The Cross card's chart** (`CrossChart` in `StatsCharts.tsx`, laid out by
+`lib/solve/cross-chart.ts`): each cross a dot, its moves across and its time up
+(up is slower, unlike Progress), so a dot at the upper left is a cross of few
+moves that still took long. It is of the crosses the card's means are of
+(`cross.made`: no skip, no XCross) in the range chosen, and its green lines are
+those means, at the card's own Moves and Time. A scale ends at the third
+quartile plus twice the middle half's width, and its last step takes the rest
+("12+"). Dots stand side by side in rows by time and never on each other or out
+of their column: a few too many go to the row under or over, and where there
+are more, every dot stands for up to 2, 3, 5, 10... of them, which the key
+under the chart says, and one that stands for under half of that is faint. They
+are two SVG paths however many there are, and none is pressed. Under five
+crosses a line says when the chart comes. The card takes both columns of a wide
+screen, its figures as wide as F2L's under them and in the same rows.
 
 **Stats' cases** (`CaseRows`): each case met with its picture as its list
 draws it (`CasePicture`, flat, the starred algorithm), how often it came
@@ -902,8 +917,9 @@ A solve opened there keeps the case's query (`fromCaseSolves`), which the
 header's back, its neighbours and Delete follow. The header's back steps
 back in history wherever the entry before is the page it leads to
 (`isBehind` in `AppHeader`), so each page comes back where it was scrolled.
-`scripts/verify-stats-cases.mts` checks the figures and paths,
-`verify-stats-cases-browser.mts` the pages and the way back.
+`scripts/verify-solve-analysis.mts` checks the chart's crosses, lines and dots,
+`scripts/verify-stats-cases.mts` the figures and paths,
+`verify-stats-cases-browser.mts` the chart as drawn, the pages and the way back.
 
 What the page needs of a solve is read from its turns in a worker
 (`record-facts.ts`, `stats-worker.ts`, `stats-client.ts`), a level at a

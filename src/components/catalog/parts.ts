@@ -681,6 +681,16 @@ export const PARTS = {
     pairs: true,
     wide: true,
   },
+  'cross-chart': {
+    group: 'records', name: ['Cross のグラフ', 'Cross chart'],
+    code: ['CrossChart'], ui: ['CrossChart', 'CrossChart.few'], file: 'src/components/StatsCharts.tsx',
+    use: ['Cross 1 回ごとの手数とタイム。緑の線は、枠の Moves と Time の平均。', 'Each cross by its moves and time; the green lines are the card’s own Moves and Time.'],
+    rule: ['点は押せない。点が入りきらない数では、1 つの点が何回分かを下に書く。', 'No dot is pressed. Where there are too many for a dot each, the key says how many a dot stands for.'],
+    where: ['stats'],
+    variants: { normal: '標準', many: '回数が多い', few: '5 回未満' },
+    pairs: true,
+    wide: true,
+  },
   activity: {
     group: 'records', name: ['練習の記録表', 'Activity grid'],
     code: ['ActivityGrid'], ui: ['ActivityGrid'], file: 'src/components/StatsCharts.tsx',

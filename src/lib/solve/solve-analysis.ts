@@ -332,6 +332,8 @@ export interface StageStats {
     colours: { colour: CubeColour; count: number; share: number }[];
     /** The cross's own summary, the same as in `stages`: its means, of the crosses alone (no XCross), as the figures under here. */
     means: StageSummary;
+    /** The crosses those means are of, one by one (CrossChart). */
+    made: readonly StageFacts[];
     /** Mean moves over the fewest, of the solves whose fewest is known. */
     overFewest: number | null;
     /** Share of crosses in 8 moves or fewer. */
@@ -421,6 +423,9 @@ export function byCase(entries: readonly CaseMet[]): CaseSummary[] {
   })).sort((a, b) => b.ms - a.ms || b.count - a.count);
 }
 
+/** A stage its means are of: no skip, and no more than its stage (an XCross, a ZBLL). */
+const isMade = (stage: StageFacts) => !stage.skip && !stage.kind;
+
 /** The means of stages, or of what is timed as one (the four pairs). */
 function meansOf(made: readonly Pick<StageFacts, keyof StageMeans>[]): StageMeans {
   return {
@@ -481,7 +486,7 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
   }
   const stages = ORDER.filter((stage) => byStage.has(stage)).map((stage): StageSummary => {
     const all = byStage.get(stage)!;
-    const made = all.filter((s) => !s.skip && !s.kind);
+    const made = all.filter(isMade);
     const total = all.reduce((sum, s) => sum + s.ms, 0);
     const whole = wholes[isRouxStage(stage) ? 1 : 0];
     return {
@@ -532,6 +537,7 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
     cross: crosses.length ? {
       colours: [...colourCounts.entries()].map(([colour, count]) => ({ colour, count, share: count / crosses.length })).sort((a, b) => b.count - a.count),
       means: stages.find((s) => s.stage === 'cross')!,
+      made: byStage.get('cross')!.filter(isMade),
       overFewest: mean(crossOver),
       withinEight: alone.length ? alone.filter((c) => c.cross.moves <= 8).length / alone.length : null,
     } : null,

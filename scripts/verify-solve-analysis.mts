@@ -5,7 +5,9 @@
 // solve for them (record-facts.ts): averages of 5 to 10,000 with +2 and DNF,
 // the summary, days in the device's time zone, the activity's shades and
 // streaks, the figures by period, the five best, and the stages of cube
-// solves made by the developer cube's solver.
+// solves made by the developer cube's solver; and the chart of the crosses
+// (cross-chart.ts): of the same crosses as the card's means, 5 to 10,000 of
+// them each in a dot that lies on no other and leaves no column.
 import assert from 'node:assert/strict';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
@@ -19,6 +21,7 @@ import {
   activityByDay, activityLevels, activityWeeks, AVERAGES, dayKey, firstPeriod, inRange, metricOf, periodSeries, periodStart, progressOf, recordRows,
   stagedSolves, stageStatsOf, streaks, summaryOf, topSolves, type Solve,
 } from '@/lib/solve/solve-analysis';
+import { along, alongMoves, CROSS_CHART_FROM, movesScale, placeDots, timeScale } from '@/lib/solve/cross-chart';
 import { modeGoal } from '@/lib/solve/solve-goal';
 import type { Penalty, SolveRecord } from '@/lib/solve/solve-record';
 import { averageOf, averageTrim, bestAverageOf, bestAveragesOf, countedMs, DNF, formatSplit } from '@/lib/solve/solve-stats';
@@ -264,6 +267,7 @@ eq(stats.cross!.colours, [{ colour: 'white', count: 3, share: 1 }], 'the cross c
     const row = stages.find((s) => s.stage === 'cross')!;
     eq(card!.means, row, `${asked}: the card's means are the table's Cross row`);
     const alone = latest.map((s) => s.facts!.stages![0]).filter((s) => !s.skip && !s.kind);
+    eq(card!.made, alone, `${asked}: the chart's crosses are those the means are of, no XCross and no skip`);
     near(row.ms, alone.reduce((s, c) => s + c.ms, 0) / alone.length, `${asked}: of the crosses alone`);
     near(row.moves, alone.reduce((s, c) => s + c.moves, 0) / alone.length, `${asked}: their moves too`);
     near(row.recognitionMs! + row.executionMs!, row.ms!, `${asked}: Recog and Exec make Time`);
@@ -273,6 +277,86 @@ eq(stats.cross!.colours, [{ colour: 'white', count: 3, share: 1 }], 'the cross c
   });
   eq(new Set(seen).size, 3, 'each range has means of its own');
   eq(stageStatsOf([]), null, 'no solves: no card');
+}
+
+// The chart of the crosses: its lines at the card's means, its dots the crosses the means are of.
+{
+  const cross = facts[0].stages![0];
+  type Cross = { moves: number; ms: number };
+  const carded = (crosses: readonly Cross[], change: (i: number) => Partial<typeof cross> = () => ({})) => stageStatsOf(crosses.map((own, i): Solve => ({
+    record: { ...cube[0], id: `chart-${i}` },
+    facts: { ...facts[0], id: `chart-${i}`, stages: [{ ...cross, ...own, recognitionMs: 0, executionMs: own.ms, ...change(i) }, ...facts[0].stages!.slice(1)] },
+  })))!.cross!;
+  /** Mostly 5 to 8 moves, up to 14, about 0.7 s each with a long slow end. */
+  const some = (count: number): Cross[] => Array.from({ length: count }, () => {
+    const moves = 5 + Math.floor(random() * 4) + (random() < 0.1 ? Math.floor(random() * 6) : 0);
+    return { moves, ms: Math.round(moves * 450 + random() * random() * 5000 + (random() < 0.05 ? random() * 20_000 : 0)) };
+  });
+  const HEIGHT = 154;
+  // The plot in a card of a 320 px phone, of one of 382 px, and beside the figures on a wide screen.
+  const WIDTHS = [205, 265, 670];
+
+  const checkChart = ({ made, means }: ReturnType<typeof carded>, what: string) => {
+    const [moves, times] = [made.map((s) => s.moves), made.map((s) => s.ms)];
+    const [across, up] = [movesScale(moves), timeScale(times)];
+    near(moves.reduce((s, v) => s + v, 0) / made.length, means.moves!, `${what}: the dots' mean moves are the card's`);
+    near(times.reduce((s, v) => s + v, 0) / made.length / 1000, means.ms! / 1000, `${what}: their mean time too`);
+    ok(up.steps <= 14 && across.steps <= 40, `${what}: ${up.steps} steps of time, ${across.steps} columns`);
+    ok(across.from === Math.min(...moves) && up.from <= Math.min(...times), `${what}: the scales begin at the least`);
+    for (const [scale, values] of [[across, moves], [up, times]] as const) {
+      const end = scale.from + scale.steps * scale.step;
+      eq(scale.open, Math.max(...values) >= end, `${what}: the last step takes the rest where there is a rest`);
+      ok(values.filter((v) => v >= end).length <= values.length / 4, `${what}: and that is the few`);
+    }
+    // The lines: at the mean on its scale, within the plot.
+    const [x, y] = [alongMoves(across, means.moves!), along(up, means.ms!)];
+    ok(x >= 0.5 && x <= across.steps - 0.5 && y >= 0 && y <= up.steps, `${what}: the lines within the plot`);
+    if (x < across.steps - 0.5) near(across.from + x - 0.5, means.moves!, `${what}: the line across at the mean moves`);
+    if (!(up.open && y === up.steps - 0.5)) near((up.from + y * up.step) / 1000, means.ms! / 1000, `${what}: the line up at the mean time`);
+
+    return WIDTHS.map((width) => {
+      const column = Math.min(width / across.steps, 72);
+      const row = HEIGHT / up.steps;
+      const { dots, size, each } = placeDots({ moves, times, across, up, column, row });
+      const where = `${what}, ${width} px`;
+      const cells = dots.map((dot) => ({ ...dot, column: Math.floor(dot.x / column + 1e-9), line: Math.floor(dot.y / size + 1e-9) }));
+      // None lies on another, leaves its column or the plot.
+      const beside = new Map<string, number[]>();
+      for (const { column: at, line, x } of cells) beside.set(`${at} ${line}`, [...beside.get(`${at} ${line}`) ?? [], x]);
+      ok([...beside.values()].every((xs) => xs.every((x, i) => i === 0 || x - xs[i - 1] >= size - 1e-6)), `${where}: no dot on another`);
+      if (column >= size) ok(cells.every((dot) => Math.abs(dot.x - (dot.column + 0.5) * column) + size / 2 <= column / 2 + 1e-6), `${where}: no dot out of its column`);
+      ok(dots.every((dot) => dot.x > 0 && dot.x < across.steps * column && dot.y > 0 && dot.y < HEIGHT), `${where}: nor out of the plot`);
+      // Each cross is in a dot: one each, or up to `each` in one.
+      for (let i = 0; i < across.steps; i++) {
+        const own = made.filter((s) => Math.min(across.steps - 1, s.moves - across.from) === i).length;
+        const drawn = cells.filter((dot) => dot.column === i).length;
+        ok(each === 1 ? drawn === own : drawn <= own && drawn * each >= own, `${where}: ${own} crosses in ${drawn} dots of ${each}`);
+      }
+      ok(each > 1 || dots.every((dot) => !dot.faint), `${where}: a dot for each is never faint`);
+      // A cross's dot is in its column, at its time or in the row beside.
+      for (const s of made.slice(0, 200)) {
+        const time = (s.ms - up.from) / up.step;
+        const at = up.open && time >= up.steps - 1 ? null : time * row;
+        const [low, high] = at === null ? [(up.steps - 1) * row - 2 * size, HEIGHT] : [at - 1.5 * size - 1e-6, at + 1.5 * size + 1e-6];
+        ok(cells.some((dot) => dot.column === Math.min(across.steps - 1, s.moves - across.from) && dot.y >= low && dot.y <= high), `${where}: a dot at ${s.moves} moves, ${s.ms} ms`);
+      }
+      return each;
+    });
+  };
+
+  eq([0, 4].map((count) => (count ? carded(some(count)).made.length : 0) >= CROSS_CHART_FROM), [false, false], 'under five crosses: no chart');
+  eq([5, 12, 100].map((count) => checkChart(carded(some(count)), `${count} crosses`)), Array.from({ length: 3 }, () => [1, 1, 1]), 'to a hundred: a dot each, on a phone too');
+  const manyEach = [1200, 5000, 10_000].map((count) => checkChart(carded(some(count)), `${count} crosses`));
+  ok(manyEach.every(([narrow, , wide]) => narrow > 1 && narrow >= wide), `thousands: several to a dot (${manyEach.join(' / ')})`);
+
+  const mixedKinds = carded(some(100), (i) => (i % 10 === 3 ? { kind: 'XCross' } : i % 10 === 7 ? { moves: 0, ms: 0, executionMs: 0, tps: null, skipped: true, skip: true } : {}));
+  eq(mixedKinds.made.length, 80, 'an XCross and a skip have no dot');
+  checkChart(mixedKinds, 'with XCrosses and skips');
+  eq(carded(some(12), () => ({ kind: 'XCross' })).made.length, 0, 'nothing but XCrosses: none');
+  checkChart(carded(some(100).map((s) => ({ ...s, moves: 7 }))), 'one number of moves');
+  checkChart(carded(some(12).map(() => ({ moves: 7, ms: 4321 }))), 'one cross again and again');
+  checkChart(carded(some(12).map((s, i) => (i === 5 ? { moves: 31, ms: 240_000 } : s))), 'one of four minutes');
+  checkChart(carded(some(300).map((s, i) => ({ moves: 8 + ((i * 7919) % 45), ms: s.ms * 8 }))), 'a beginner\'s');
 }
 
 // The F2L, OLL and PLL cards: OLL's and PLL's figures are the table's rows, F2L's the four pairs of the solves that made all four.

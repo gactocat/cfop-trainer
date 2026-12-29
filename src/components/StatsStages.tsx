@@ -14,7 +14,7 @@ import { PLL_IDS } from '@/types/pll';
 import { CaseRows } from './CaseRows';
 import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
-import { ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
+import { CrossChart, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
 import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE, useStagesFit } from './SolveStages';
 import { buttonClass, CARD, Icon, Loader, Panel, Segmented } from './ui';
 import { formatTps } from '@/lib/shown-time';
@@ -29,9 +29,9 @@ const pct = (share: number) => (share > 0 && share < 0.005 ? '<1%' : `${Math.rou
 const Waiting = () => <Loader className="my-pair size-4 text-[#43bd89]" />;
 
 /** A part of the stages (the cross, F2L, OLL...) as a card, its stage's colour before its name. */
-function StageCard({ title, mark, children, ui }: { title: ReactNode; mark: Parameters<typeof StageMark>[0]['stage']; children: ReactNode; ui: string }) {
+function StageCard({ title, mark, children, ui, className = '' }: { title: ReactNode; mark: Parameters<typeof StageMark>[0]['stage']; children: ReactNode; ui: string; className?: string }) {
   return (
-    <section data-ui={ui} className={`${CARD} p-surface`}>
+    <section data-ui={ui} className={`${CARD} p-surface ${className}`}>
       <h3 lang="en" className="mb-part flex items-center gap-pair text-read font-semibold text-body">
         <StageMark stage={mark} />
         {title}
@@ -189,7 +189,8 @@ function RecogTrend({ solves }: { solves: readonly Solve[] }) {
 // skips), recognition's share and how it went over time, the inspection,
 // then the cross, F2L (the four pairs together), OLL and PLL, each with its
 // means and then its own: the cross's colours, its moves against the fewest
-// and how often in 8 or fewer, a pair's moves against the fewest, LBL and
+// and how often in 8 or fewer, and each one by its moves and time
+// (CrossChart), a pair's moves against the fewest, LBL and
 // M2L, skips and cases not met yet; each of the last three with its
 // slowest cases (CaseRows), which open the solves they came up in, and the
 // way to every case met (StatsCases). Each part only where the kind of solve
@@ -246,22 +247,31 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
         </div>
         <div className="min-w-0 space-y-area empty:hidden">
           {stats.recognitionPct !== null && <RecogTrend solves={timed} />}
-          {stats.cross && (
-            <StageCard ui="StatsStages.cross" title={t('solve.stage.cross')} mark="cross">
-              <div className="flex flex-wrap gap-x-part gap-y-pair">
-                {stats.cross.colours.map(({ colour, share }) => (
-                  <span key={colour} className="inline-flex items-center gap-pair font-mono text-note tabular-nums text-body">
-                    <CrossColourMark colour={colour} />{pct(share)}
-                  </span>
-                ))}
-              </div>
-              <StageFigures means={stats.cross.means} own={[
-                over(stats.cross.overFewest),
-                <Figure key="eight" label={t('stats.withinEight')} value={stats.cross.withinEight === null ? NONE : pct(stats.cross.withinEight)} />,
-              ].filter(Boolean)} />
-            </StageCard>
-          )}
         </div>
+        {/* As wide as both columns: in one it would leave the other's foot empty. On a wide screen its figures are as wide
+            as F2L's under it, in the same rows, and its chart as OLL and PLL together. */}
+        {stats.cross && (
+          <StageCard ui="StatsStages.cross" title={t('solve.stage.cross')} mark="cross" className="min-w-0 lg:col-span-2">
+            <div className="space-y-part lg:grid lg:grid-cols-[calc((100%-2*var(--spacing-area)-4*var(--spacing-surface))/3)_minmax(0,1fr)] lg:gap-group lg:space-y-0">
+              <div className="space-y-part">
+                <div className="flex flex-wrap gap-x-part gap-y-pair">
+                  {stats.cross.colours.map(({ colour, share }) => (
+                    <span key={colour} className="inline-flex items-center gap-pair font-mono text-note tabular-nums text-body">
+                      <CrossColourMark colour={colour} />{pct(share)}
+                    </span>
+                  ))}
+                </div>
+                <StageFigures means={stats.cross.means} own={[
+                  over(stats.cross.overFewest),
+                  <Figure key="eight" label={t('stats.withinEight')} value={stats.cross.withinEight === null ? NONE : pct(stats.cross.withinEight)} />,
+                ].filter(Boolean)} />
+              </div>
+              <div className="border-t border-zinc-200 pt-part lg:border-t-0 lg:pt-0 dark:border-zinc-800">
+                <CrossChart made={stats.cross.made} means={stats.cross.means} />
+              </div>
+            </div>
+          </StageCard>
+        )}
         {/* The kinds with cases: side by side where each has the room for its rows, else one under the other. */}
         <div className="grid gap-area empty:hidden lg:col-span-2 lg:grid-cols-3">
           {stats.f2l && (

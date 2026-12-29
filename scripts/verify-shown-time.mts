@@ -359,7 +359,8 @@ const TIME_WORDS = /tps|seconds|Ms\b|\bms\b|\/ 1000/i;
 // already shown.
 const ALLOWED: Record<string, RegExp[]> = {
   'src/components/PracticeSettings.tsx': [/format=\{\(seconds\) => `\$\{seconds\.toFixed\(1\)\}s`\}/],
-  'src/components/StatsPage.tsx': [/if \(metric === 'time'\) return \(value \/ 1000\)\.toFixed/, /return asIs \? value\.toFixed\(2\)/],
+  'src/components/StatsCharts.tsx': [/if \(metric === 'time'\) return \(value \/ 1000\)\.toFixed/],
+  'src/components/StatsPage.tsx': [/return asIs \? value\.toFixed\(2\)/],
   'src/components/CubeMonitor.tsx': [/./],
   'src/components/TestCubePanel.tsx': [/./],
   'src/app/dev/gan-i4/GanI4Spike.tsx': [/./],

@@ -20,7 +20,7 @@ import { Figure, FIGURE_LABEL, Figures } from './Figure';
 import { HeaderPageLink } from './HeaderPageLink';
 import { InfoTip } from './InfoTip';
 import { SolveRow } from './SolveRecords';
-import { ActivityGrid, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
+import { ActivityGrid, axisMetric, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
 import { SampleSwitch } from './SampleSwitch';
 import { StatsIcon } from './StatsIcon';
 import { StatsStages } from './StatsStages';
@@ -47,18 +47,6 @@ export function formatMetric(metric: Metric, value: number, { average = false, a
 
 /** A metric's value as shown (shown-time.ts), for a chart drawn from it: its scale's ticks fall on round values shown. */
 const shownMetric = (metric: Metric, value: number) => (metric === 'time' ? shownMs(value) : metric === 'tps' ? shownTps(value) : value);
-
-/** A tick on a metric's scale: seconds, moves or TPS, with as many decimals as the ticks' spacing needs. */
-export function axisMetric(metric: Metric, value: number, step: number): string {
-  // As many decimals as the spacing has (2.5 s apart: one).
-  const decimals = (unit: number) => {
-    let d = 0;
-    while (d < 3 && Math.abs((step / unit) * 10 ** d - Math.round((step / unit) * 10 ** d)) > 1e-6) d++;
-    return d;
-  };
-  if (metric === 'time') return (value / 1000).toFixed(decimals(1000));
-  return value.toFixed(decimals(1));
-}
 
 /** Time spent, as "3h 12m", "12m 05s" or "45s". */
 function useDuration() {
