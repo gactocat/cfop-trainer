@@ -28,13 +28,40 @@ with 1 until everything is as in the files.
 1. Raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in Xcode.
 2. Write What's New in every `metadata/<locale>/release_notes.txt`, and what
    else changed; `node scripts/verify-store-listing.mts` checks it.
-3. Upload the build ([submit-1.1.md](submit-1.1.md) has the steps in Xcode).
+3. Upload the build ([submit-1.1.md](submit-1.1.md) has the steps in Xcode,
+   the next section those without its window).
 4. `npm run store:connect`, read the plan, then `-- --apply`. Before the build
    is there it does all the rest and says so; run it again afterwards.
 5. The parts by hand, below.
 
 Texts that stay in English and Japanese are compared too, so a change made by
 hand in App Store Connect is put back: change the files.
+
+## The build from the command line
+
+1. A clean `npm run ios:sync`, then `scripts/verify-ios-release.mts`.
+2. `xcodebuild … archive`, **without** `-allowProvisioningUpdates`. The archive
+   is signed with the development certificate and profile on this Mac: that of
+   1.1 (8) was made although the account could not be read (below).
+3. `xcodebuild -exportArchive … -allowProvisioningUpdates` with `method`
+   `app-store-connect` and `destination` `export`. This one needs the account
+   in Xcode's settings (Accounts), for Apple's cloud-managed distribution
+   certificate. The API key above cannot stand in for it: as App Manager it
+   gets "Cloud signing permission error".
+4. `xcrun altool --validate-app`, then `--upload-package`, with the API key.
+   These need no account in Xcode.
+
+Why step 2 goes without the flag: with it `xcodebuild` reads the account's
+credentials. On December 29, 2026 it could not ("Invalid credentials in
+keychain … missing Xcode-Username" in the archive's log), and two seconds later
+the account was gone from Xcode's settings, so the export after it failed with
+"No Accounts" until the owner had signed in again. Why the keychain could not
+be read is not known. So use the account for the export alone, soon after
+seeing that it is there:
+
+```bash
+defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists
+```
 
 ## The key
 
