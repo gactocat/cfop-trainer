@@ -97,18 +97,18 @@
 }
 .ts-label { align-self: end; display: flex; zoom: var(--ts-z); }
 .ts-digits { font-size: var(--ts-digits); line-height: 1; transition: transform 180ms cubic-bezier(0.32, 0.72, 0, 1); }
-.ts-line { width: 80%; }
-.ts-next { zoom: var(--ts-z); text-align: center; text-wrap: balance; animation: ts-come 160ms ease-out; }
+.ts-line { width: 86%; }
+.ts-next { zoom: var(--ts-z); text-align: center; text-wrap: balance; word-break: keep-all; animation: ts-come 160ms ease-out; }
 
 /* a: the ring under the cube, in the thumb's reach. */
 [data-design="a"] .ts-set { grid-template-rows: auto minmax(0, 1fr) auto; }
-[data-design="a"], [data-design="b"] { --ts-digits: calc(0.18 * var(--ts-d)); }
+[data-design="a"], [data-design="b"] { --ts-digits: calc(0.19 * var(--ts-d)); }
 .ts-set {
   --ts-cube-least: max(5rem, 40cqh - 6rem);
   --ts-d: min(92cqw, 50cqh, 100cqh - var(--ts-panel) - 2 * var(--ts-gap) - var(--ts-cube-least));
 }
 [data-design="a"] .ts-area, [data-design="b"] .ts-area { width: var(--ts-d); height: var(--ts-d); border-radius: 50%; }
-[data-design="a"] .ts-face, [data-design="b"] .ts-face { --ts-digits: calc(0.18 * var(--ts-d)); }
+[data-design="a"] .ts-face, [data-design="b"] .ts-face { --ts-digits: calc(0.19 * var(--ts-d)); }
 
 /* b: the ring round the cube; the digits, small under it, rise into its place. */
 [data-design="b"] .ts-set {
@@ -117,11 +117,13 @@
 }
 [data-design="b"] .ts-cube {
   position: absolute;
-  inset: 7% 0 auto;
-  height: 56%;
+  inset: 5% 0 auto;
+  height: 55%;
 }
-[data-design="b"][data-stage="rest"] .ts-digits { transform: translateY(calc(0.24 * var(--ts-d))) scale(0.66); }
-[data-design="b"][data-stage="rest"] .ts-line { transform: translateY(calc(0.205 * var(--ts-d))); }
+[data-design="b"][data-stage="rest"] .ts-digits { transform: translateY(calc(0.215 * var(--ts-d))) scale(0.66); }
+/* Not over the cube on its way out. */
+[data-design="b"] .ts-label > * { animation: ts-come 120ms ease-out 120ms backwards; }
+[data-design="b"][data-stage="rest"] .ts-line { transform: translateY(calc(0.165 * var(--ts-d))); }
 
 /* c: a panel as wide as the scramble's. */
 [data-design="c"] .ts-set {
@@ -146,10 +148,8 @@
 /* A phone on its side: too low for one column. */
 @media (orientation: landscape) and (max-height: 37.5rem) {
   [data-design="b"] .ts-set {
-    --ts-d: min(100cqh, 48cqw);
-    grid-template: minmax(0, 1fr) / minmax(0, 22rem) auto;
-    justify-content: center;
-    gap: var(--spacing-group);
+    --ts-d: min(100cqh, 42cqw);
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto minmax(0, 1fr);
   }
   [data-design="c"] .ts-set {
     --ts-w: 38cqw;
@@ -200,7 +200,7 @@
 /* Without motion: the inspection goes on a second at a time, the hold only turns red and green, and nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   .ts-scramble, .ts-cube, .ts-digits { transition: none; }
-  .ts-next { animation: none; }
+  .ts-next, [data-design="b"] .ts-label > * { animation: none; }
   .ts-traveller { display: none; }
   .ts-held { border: 3px solid var(--ts-red); border-radius: inherit; }
   .ts-held > * { display: none; }

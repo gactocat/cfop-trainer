@@ -34,10 +34,13 @@ type Design = Exclude<TimerSampleId, 'today'>;
 
 export const useTimerSample = () => useSyncExternalStore(subscribeTimerSample, getTimerSample, getServerTimerSample);
 
+/** Words that break only at a space or, in Japanese, at a |. */
+const breaking = (words: string) => words.split('|').flatMap((part, i) => (i === 0 ? [part] : [<wbr key={i} />, part]));
+
 // In English and Japanese until one of the samples is chosen; then these go to messages.<locale>.ts.
 const WORDS = {
   en: { inspect: 'Tap to inspect', hold: 'Hold to start', inspectKey: 'Space to inspect', holdKey: 'Hold Space to start' },
-  ja: { inspect: 'タップでインスペクション', hold: '長押しでスタート', inspectKey: 'Space でインスペクション', holdKey: 'Space 長押しでスタート' },
+  ja: { inspect: 'タップで|インスペクション', hold: '長押しで|スタート', inspectKey: 'Space で|インスペクション', holdKey: 'Space 長押しで|スタート' },
 };
 
 const NAMES: Record<TimerSampleId, string> = { today: 'Today', a: 'A Ring', b: 'B Cube in ring', c: 'C Panel' };
@@ -46,10 +49,12 @@ const NAMES: Record<TimerSampleId, string> = { today: 'Today', a: 'A Ring', b: '
 export function TimerSampleSwitch() {
   const design = useTimerSample();
   return (
-    <select data-ui="TimerSampleSwitch" aria-label="Timer sample" value={design} onChange={(event) => setTimerSample(event.target.value as TimerSampleId)}
-      className="h-control w-14 appearance-none rounded-control border border-dashed border-zinc-400 bg-transparent text-center text-lead text-body dark:border-zinc-500">
-      {Object.entries(NAMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-    </select>
+    <span data-ui="TimerSampleSwitch" className="relative inline-flex h-control min-w-control items-center justify-center rounded-control border border-dashed border-zinc-400 px-item text-read font-medium text-body dark:border-zinc-500">
+      {design === 'today' ? 'Today' : design.toUpperCase()}
+      <select aria-label="Timer sample" value={design} onChange={(event) => setTimerSample(event.target.value as TimerSampleId)} className="absolute inset-0 w-full cursor-pointer text-lead opacity-0">
+        {Object.entries(NAMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      </select>
+    </span>
   );
 }
 
@@ -168,7 +173,7 @@ export function TimerSample({ design, label, ready, inspectionOn, inspectionSinc
             <div className="ts-line">
               {next && (
                 <p key={next[0]} data-ui="TimerSample.next" className={`ts-next ${GUIDE}`}>
-                  <span className="keyboard:hidden">{next[0]}</span><span className="hidden keyboard:inline">{next[1]}</span>
+                  <span className="keyboard:hidden">{breaking(next[0])}</span><span className="hidden keyboard:inline">{breaking(next[1])}</span>
                 </p>
               )}
             </div>
