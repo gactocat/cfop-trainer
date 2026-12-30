@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 const [folder = 'out', option] = process.argv.slice(2);
 /** Words of the log's screen and of its first lines, as they stand in the source. */
-const WORDS = ['CubeTrialLog', 'Copy log', 'MACs to try', 'packets: '];
+const WORDS = ['CubeTrialLog', 'Copy log', 'MACs to try', 'packets: ', 'the cube is lost (', 'the reader does not use'];
 const scripts = readdirSync(join(folder, '_next'), { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.js'));
 if (scripts.length === 0) throw new Error(`No scripts in ${folder}: build the app first (npm run build:ios:web)`);
 const all = scripts.map((name) => ({ name, text: readFileSync(join(folder, '_next', name), 'utf8') }));

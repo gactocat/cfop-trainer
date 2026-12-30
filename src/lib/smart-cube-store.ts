@@ -216,7 +216,9 @@ function update(patch: Partial<SmartCubeSnapshot>) {
   // On the MAC step while the MAC is asked for, and while a link from it comes up.
   next.macStep = !isNativeApp() && (next.status === 'needs-mac' || (next.status === 'connecting' && snapshot.macStep));
   if ((next.status === 'connected') !== (snapshot.status === 'connected')) noteSmartCube(next.status === 'connected');
-  if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1' && (next.status !== snapshot.status || next.problem !== snapshot.problem)) noteTrial(`screen: ${next.status}${next.problem ? `, ${next.problem}` : ''}`);
+  if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1' && (next.status !== snapshot.status || next.problem !== snapshot.problem || next.reconnecting !== snapshot.reconnecting)) {
+    noteTrial(`screen: ${next.status}${next.reconnecting ? ', connecting again' : ''}${next.problem ? `, ${next.problem}` : ''}`);
+  }
   snapshot = next;
   listeners.forEach((l) => l());
 }
@@ -592,6 +594,7 @@ function onEvent(event: CubeEvent) {
       // Most reports repeat the state tracked here: keep that object, so what
       // follows it (the 3D guide) does not start again each second.
       if (snapshot.state && stateEquals(snapshot.state, state)) break;
+      if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1') noteTrial(snapshot.state ? 'the cube’s own state is not the one its turns gave: taken from the cube' : 'the cube’s state is known');
       update({ state });
       break;
     }
@@ -720,6 +723,7 @@ function startReconnect(why: 'silence' | 'dropped') {
   if (!snapshot.reconnecting) {
     lostAt = performance.now();
     reconnectUntil = lostAt + RECONNECT_MS;
+    if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1') noteTrial(`the cube is lost (${why}), tried again for ${RECONNECT_MS / 1000} s`);
     noteDiagnostic('smart-cube-lost', { why, virtual: snapshot.virtual, deviceName: snapshot.deviceName, retryForMs: RECONNECT_MS });
     update({ reconnecting: true, problem: null });
   }
@@ -779,6 +783,7 @@ async function reconnectOnce() {
 function reconnected() {
   const afterMs = Math.round(performance.now() - lostAt);
   stopReconnect();
+  if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1') noteTrial(`the cube is back after ${afterMs} ms`);
   noteDiagnostic('smart-cube-reconnected', { virtual: snapshot.virtual, afterMs });
   if (announced) track('smart_cube_reconnect', { success: true });
   update({ reconnecting: false });

@@ -135,6 +135,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-smart-cube-mac.mts',
           'verify-smart-cube-link.mts',
           'verify-smart-cube-android.mts',
+          'verify-cube-trial-log.mts',
         ],
       },
     ],

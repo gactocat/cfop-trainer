@@ -9,7 +9,12 @@
 // compiler leave it out of every other build (scripts/verify-no-cube-trial.mts). android/app/build.gradle
 // refuses to put a trial build in a release.
 
-const KEEP = 600;
+/** Lines kept: the first ones (the search, the first connection) and the latest; what goes is from between. */
+const KEEP_FIRST = 200;
+const KEEP_LAST = 600;
+let first: readonly string[] = [];
+let last: readonly string[] = [];
+let leftOut = 0;
 let lines: readonly string[] = [];
 const listeners = new Set<() => void>();
 const EMPTY: readonly string[] = [];
@@ -19,7 +24,16 @@ export function noteTrial(text: string) {
   const now = new Date();
   const pad = (n: number, width = 2) => String(n).padStart(width, '0');
   const time = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}.${pad(now.getMilliseconds(), 3)}`;
-  lines = [...lines, `${time} ${text}`].slice(-KEEP);
+  const line = `${time} ${text}`;
+  if (first.length < KEEP_FIRST) first = [...first, line];
+  else {
+    last = [...last, line];
+    if (last.length > KEEP_LAST) {
+      leftOut += last.length - KEEP_LAST;
+      last = last.slice(-KEEP_LAST);
+    }
+  }
+  lines = leftOut > 0 ? [...first, `(${leftOut} lines left out here)`, ...last] : [...first, ...last];
   listeners.forEach((listener) => listener());
 }
 
@@ -30,6 +44,9 @@ export function subscribeTrial(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 export function clearTrial() {
+  first = [];
+  last = [];
+  leftOut = 0;
   lines = [];
   listeners.forEach((listener) => listener());
 }
