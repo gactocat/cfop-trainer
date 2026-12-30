@@ -8,8 +8,11 @@
 // every case only where there are more; each row's picture (flat, no canvas),
 // count and bar, on one scale with every case's page; Time as Recog plus
 // Exec; the latest 100 and 12 carried on; a row opens as many solves as its
-// count, and one of them its solve; the Cross card's figures those of the
-// table's Cross row in each range; back, by the header and by the browser,
+// count, and one of them its solve; the Cross, OLL and PLL cards' figures those
+// of the table's rows in each range, F2L's its four rows added up, and the last
+// three's in line side by side; the Cross card's chart: its means the card's
+// Moves and Time in each range, all of it in the card, nothing in it to press,
+// and a line in its place under five crosses; back, by the header and by the browser,
 // to each page as it was left (range and place), after a reload too; no
 // solve timed by a cube, and no page for an unknown case.
 import assert from 'node:assert/strict';
@@ -82,19 +85,83 @@ function checkRows(rows: Row[], where: string) {
   }
 }
 
-/** The Cross card's figures are the table's Cross row: in its order, the times to the thousandth and adding up. */
-async function checkCross(page: Page, where: string) {
-  const row = await page.locator('[data-ui="StatsStages.table"] [role="rowgroup"] [role="row"]').first().locator('[role="cell"]').allInnerTexts();
-  const figures = await page.locator('[data-ui="StatsStages.cross"] [data-ui="Figure"]').evaluateAll((all) => all.map((f) => [f.querySelector('dt')!.innerText, f.querySelector('dd')!.innerText]));
-  assert.deepEqual(figures.slice(0, 5).map(([label]) => label), ['Time', 'Moves', 'TPS', 'Recog', 'Exec'], `${where}: the table's figures, in its order`);
+/**
+ * A card's figures: the table's in its order, then its own, the times to the
+ * thousandth and adding up. The Cross, OLL and PLL cards' are their rows; the
+ * F2L card's the four pairs' rows added up, in a range with no pair skipped.
+ */
+async function checkCard(page: Page, kind: 'cross' | 'f2l' | 'oll' | 'pll', where: string): Promise<boolean> {
+  where = `${where} ${kind}`;
+  const table = await page.locator('[data-ui="StatsStages.table"] [role="rowgroup"] [role="row"]').evaluateAll((all) => all.map((row) => ({
+    name: row.querySelector('[role="rowheader"] span')!.textContent!, cells: [...row.querySelectorAll<HTMLElement>('[role="cell"]')].map((cell) => cell.innerText),
+  })));
+  const rows = table.filter(({ name }) => (kind === 'f2l' ? /^F2L ?\d$/ : new RegExp(`^${kind}$`, 'i')).test(name.trim()));
+  assert.equal(rows.length, kind === 'f2l' ? 4 : 1, `${where}: its rows among ${table.map((row) => row.name)}`);
+  const figures = await page.locator(`[data-ui="StatsStages.${kind}"] [data-ui="Figure"]`).evaluateAll((all) => all.map((f) => [f.querySelector('dt')!.innerText, f.querySelector('dd')!.innerText]));
+  const own = { cross: ['vs Fewest', '≤ 8 Moves'], f2l: ['Pair Moves', 'vs Fewest'], oll: ['Skip', 'Unseen'], pll: ['Skip', 'Unseen'] }[kind];
+  assert.deepEqual(figures.map(([label]) => label), ['Time', 'Moves', 'TPS', 'Recog', 'Exec', ...own], `${where}: the table's figures, in its order, then its own`);
   const [time, moves, tps, recognition, execution] = figures.map(([, value]) => value);
-  assert.deepEqual([moves, tps], [row[1], row[2]], `${where}: Moves and TPS as the table's`);
   const ms = (value: string) => { assert.match(value, /^\d+\.\d{3}$/, where); return Math.round(Number(value) * 1000); };
   assert.equal(ms(recognition) + ms(execution), ms(time), `${where}: Recog and Exec make Time`);
+  if (rows.some(({ cells }) => kind === 'f2l' && /Skip/.test(cells.at(-1)!))) return false;
+  const sum = (column: number) => rows.reduce((total, { cells }) => total + Number(cells[column].replace('s', '')), 0);
+  if (kind === 'f2l') near(Number(moves) * 10, sum(1) * 10, `${where}: Moves the four rows'`);
+  else assert.deepEqual([moves, tps], [rows[0].cells[1], rows[0].cells[2]], `${where}: Moves and TPS as the table's`);
   // The table's are cut to the tenth, these rounded to the thousandth.
-  for (const [value, tenths] of [[time, row[0]], [recognition, row[3]], [execution, row[4]]]) {
-    const over = ms(value) - Number(tenths.replace('s', '')) * 1000;
-    assert.ok(over > -1.5 && over < 101.5, `${where}: ${value} is the table's ${tenths}`);
+  for (const [value, column] of [[time, 0], [recognition, 3], [execution, 4]] as const) {
+    const over = ms(value) - Math.round(sum(column) * 1000);
+    assert.ok(over > -1.5 && over < 100 * rows.length + 1.5, `${where}: ${value} is the table's ${sum(column).toFixed(1)}`);
+  }
+  return true;
+}
+
+/** The Cross card's chart: the means it is drawn and read out with are the card's own; whole, within the card, its words apart, nothing to press. */
+async function checkCrossChart(page: Page, where: string): Promise<string> {
+  const chart = await page.locator('[data-ui="StatsStages.cross"]').evaluate((card) => {
+    const svg = card.querySelector('[data-ui="CrossChart"] svg')!;
+    const [box, inside] = [svg.getBoundingClientRect(), card.getBoundingClientRect()];
+    const paths = [...svg.querySelectorAll('path')];
+    const words = [...svg.querySelectorAll('text')].map((el) => el.getBoundingClientRect());
+    return {
+      label: svg.getAttribute('aria-label')!, role: svg.getAttribute('role'),
+      figures: [...card.querySelectorAll<HTMLElement>('[data-ui="Figure"] dd')].slice(0, 2).map((el) => el.innerText),
+      key: card.querySelector<HTMLElement>('[data-ui="CrossChart"] > div:last-child')!.innerText,
+      paths: paths.length, dots: paths.reduce((sum, path) => sum + path.getAttribute('d')!.split('M').length - 1, 0),
+      out: [...svg.querySelectorAll('text, path, line')].filter((el) => {
+        const at = el.getBoundingClientRect();
+        return at.width + at.height > 0 && (at.left < box.left - 1 || at.right > box.right + 1 || at.top < box.top - 1 || at.bottom > box.bottom + 1);
+      }).map((el) => el.outerHTML.slice(0, 120)),
+      within: box.left >= inside.left && box.right <= inside.right && box.bottom <= inside.bottom,
+      overlaps: words.filter((a, i) => words.some((b, k) => k > i && a.left < b.right && b.left < a.right && a.top + 2 < b.bottom && b.top + 2 < a.bottom)).length,
+      pressed: svg.querySelectorAll('a, button, [tabindex]').length,
+    };
+  });
+  const said = /^The cross of (\d+) solves, .* Mean: ([\d.]+) moves, ([\d.]+) s\.$/.exec(chart.label);
+  assert.ok(said && chart.role === 'img', `${where}: what the chart says it is: ${chart.label}`);
+  assert.deepEqual([said[3], said[2]], chart.figures, `${where}: the chart's means are the card's Time and Moves`);
+  assert.equal(chart.paths, 2, `${where}: its dots are two paths, however many`);
+  if (/^Solve$/m.test(chart.key)) assert.equal(chart.dots, Number(said[1]), `${where}: a dot for each cross`);
+  else {
+    assert.match(chart.key, /One dot, up to \d+ solves/, `${where}: its key`);
+    assert.ok(chart.dots < Number(said[1]), `${where}: fewer dots than crosses`);
+  }
+  assert.deepEqual({ out: chart.out, within: chart.within, overlaps: chart.overlaps, pressed: chart.pressed }, { out: [], within: true, overlaps: 0, pressed: 0 }, `${where}: the chart whole in its card`);
+  return chart.label;
+}
+
+/** The three kinds' cards side by side: of one height to their cases, each row of figures at one place, and no figure cut. */
+async function checkRowOfCards(page: Page, where: string) {
+  const cards = await page.evaluate(() => ['f2l', 'oll', 'pll'].map((kind) => {
+    const card = document.querySelector<HTMLElement>(`[data-ui="StatsStages.${kind}"]`)!;
+    const y = (el: Element) => Math.round(el.getBoundingClientRect().top);
+    return {
+      at: [card, ...card.querySelectorAll('[data-ui="Figure"], [data-ui="StatsStages.cases"]')].map(y),
+      cut: [...card.querySelectorAll<HTMLElement>('[data-ui="Figure"] dt, [data-ui="Figure"] dd')].filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.innerText),
+    };
+  }));
+  for (const { at, cut } of cards) {
+    assert.deepEqual(at, cards[0].at, `${where}: the cards' rows in line`);
+    assert.deepEqual(cut, [], `${where}: every figure whole`);
   }
 }
 
@@ -109,11 +176,15 @@ async function verify(name: string, browser: Browser) {
   await page.waitForSelector(READY);
 
   // Each kind's rows here and on its page, in each range.
+  let added = 0;
+  const charts = new Set<string>();
   for (const asked of ['all', '12', '100'] as const) {
     if (asked !== 'all') await range(page).getByText(`Latest ${asked}`, { exact: true }).click();
     const query = asked === 'all' ? '' : `?range=${asked}`;
     await page.waitForFunction((search) => location.search === search, query);
-    await checkCross(page, `${name} ${asked}`);
+    for (const kind of ['cross', 'oll', 'pll'] as const) await checkCard(page, kind, `${name} ${asked}`);
+    charts.add(await checkCrossChart(page, `${name} ${asked}`));
+    if (await checkCard(page, 'f2l', `${name} ${asked}`)) added++;
     for (const kind of ['f2l', 'oll', 'pll']) {
       const card = `[data-ui="StatsStages.${kind}"]`;
       const rows = await rowsIn(page, card);
@@ -139,6 +210,19 @@ async function verify(name: string, browser: Browser) {
       assert.equal(at(page), `/stats${query}`);
     }
   }
+
+  assert.equal(charts.size, 3, `${name}: a chart of its own in each range`);
+  assert.ok(added > 0, `${name}: F2L was held against its rows in some range`);
+  // On a wide screen the three cards stand side by side.
+  for (const width of [1024, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await checkRowOfCards(page, `${name} ${width}`);
+    await checkCrossChart(page, `${name} ${width}`);
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
+  await checkCrossChart(page, `${name} 320`);
+  await fits(page, '/stats at 320 px');
+  await page.setViewportSize({ width: 390, height: 844 });
 
   // A case twice in one solve, or the most met: as many rows as its count.
   await page.goto(`${BASE}/stats/f2l?range=100`);
@@ -236,8 +320,23 @@ async function verify(name: string, browser: Browser) {
     await empty.goto(`${BASE}/stats/pll`);
     await empty.getByText('No solves to show.').waitFor();
     await fits(empty, 'an empty list');
+    await empty.goto(`${BASE}/stats`);
+    await empty.locator(records.length ? '[data-ui="StatsSummary"]' : '[data-ui="StatsEmpty"]').waitFor();
+    assert.equal(await empty.locator('[data-ui="StatsStages.cross"], [data-ui^="CrossChart"]').count(), 0, 'no cross, no chart');
     await other.close();
   }
+  // Four crosses have a line that says when the chart comes; the fifth brings it.
+  const few = await browser.newContext({ viewport: { width: 320, height: 640 }, locale: 'en-US', serviceWorkers: 'block' });
+  const counted = await few.newPage();
+  await seed(counted, base.slice(0, 4));
+  await counted.goto(`${BASE}/stats`);
+  assert.equal(await counted.locator('[data-ui="CrossChart.few"]').innerText(), 'The chart of moves and times comes with 5 crosses (4 so far).');
+  assert.equal(await counted.locator('[data-ui="CrossChart"]').count(), 0);
+  await seed(counted, base.slice(4, 5));
+  await counted.goto(`${BASE}/stats`);
+  await counted.locator('[data-ui="CrossChart"] svg').waitFor();
+  assert.match(await checkCrossChart(counted, `${name}, five`), /of 5 solves/);
+  await few.close();
   console.log(`${name}: Stats' cases, their solves and the way back`);
 }
 

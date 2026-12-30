@@ -16,7 +16,7 @@ and can close off a version too old to keep working, or tell of a newer one.
 {
   "ios": {
     "minimumVersion": "1.0",
-    "latestVersion": "1.0"
+    "latestVersion": "1.1"
   },
   "android": {
     "minimumVersion": "1.0",
@@ -54,20 +54,15 @@ The values change with a push to `main` (Vercel deploys it).
    nobody can use the app: the update it asks for is not there yet.
 3. Never set `minimumVersion` above `latestVersion`.
 
-`scripts/verify-app-update.mts` (in CI) checks the file still asks nothing of
-1.0; change that check when the minimum is meant to rise.
+`scripts/verify-app-update.mts` (in CI) checks the file closes 1.0 off
+nowhere and tells the latest version nothing; change that check when the
+minimum is meant to rise.
 
-### Once 1.1 is out
-
-The website says less about the app while its released version is 1.0. After
-1.1 is out on the App Store in every country, besides raising `latestVersion`:
-
-- Set `IOS_APP_RELEASED` to `true` in `src/lib/smart-cube/mac-guide.ts`: the
-  guide to a cube's MAC address then offers copying it from the app, whose
-  dialog shows it from 1.1 on. Read that tab again in every language.
-- Drop the model names (GAN i4, 12 ui Maglev, 14, 16) from
-  `smartCube.unsupported.ios` in every `src/i18n/messages.<locale>.ts`: 1.0
-  connects GAN Gen4 cubes only, 1.1 every cube the website does.
+The website goes by the released version too: since 1.1 it offers copying a
+cube's MAC address from the app (`IOS_APP_RELEASED` in
+`src/lib/smart-cube/mac-guide.ts`; 1.0 does not show it) and names no cubes
+beside the app (1.0 connects GAN Gen4 cubes only, 1.1 every cube the website
+does).
 
 ## When the app checks
 

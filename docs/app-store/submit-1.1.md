@@ -1,6 +1,8 @@
 # CFOP Trainer 1.1 (ビルド 8) の提出の手順
 
-1.0 (ビルド 7) は 2026-12-28 に公開された。この文書は、その次の 1.1 (ビルド 8) を提出するときに、Xcode と App Store Connect でする作業をまとめたもの。App Store Connect への入力はスクリプトがする。オーナーが手でするのは、動画のリンクを決めること、「アプリのプライバシー」の答え、最後の確認と提出。リポジトリ側の準備は `main` に入っている。ブランチ `gactocat/ios-1.1` に残してあるのは、プライバシーポリシーのコミットだけ (下の「プライバシーポリシーを main へ入れる」)。
+**Released.** 1.1 (build 8) was uploaded on 2026-12-29 at 09:51, submitted at 11:14, approved on 2026-12-30 at 03:11 and live at 03:17 (JST). The steps below are kept as they were followed, for the next release.
+
+1.0 (ビルド 7) は 2026-12-28 に公開された。この文書は、その次の 1.1 (ビルド 8) を提出するときに、Xcode と App Store Connect でする作業をまとめたもの。App Store Connect への入力はスクリプトがする。オーナーが手でするのは、動画のリンクを決めること、「アプリのプライバシー」の答え、最後の確認と提出。リポジトリ側の準備は、プライバシーポリシーも含めて、すべて `main` に入っている。
 
 ## 先に決めること
 
@@ -175,11 +177,11 @@ Organizer の「Archives」で、CFOP Trainer 1.1 (8) を選ぶ。
 
 審査の間は、審査用アカウントを変えず、Supabase のプロジェクトが動いていること (Paused でないこと) をときどき見る。
 
-## 公開されたあと
+## After the release
 
-App Store の日本とアメリカのページが 1.1 になってから、`main` で次を変えて push する。早く変えると、まだ 1.0 しかないページに人を送ってしまう。
+Done on 2026-12-30, once the store's pages for Japan and the US showed 1.1: before that the website would have sent people to 1.0 and told of an update nobody could get. What went to `main`:
 
-1. `public/app-config.json` の `latestVersion` を `"1.1"` にする。`minimumVersion` は `"1.0"` のまま。1.0 には更新を知らせる仕組みがないので、知らせが届くのは 1.1 以降の人だけ ([updates.md](updates.md))。
-2. `src/lib/smart-cube/mac-guide.ts` の `IOS_APP_RELEASED` を `true` にする。MAC アドレスの調べ方に、アプリで見る方法が出る。
-3. iPhone と iPad のブラウザに出る文 (`src/i18n/messages.<言語>.ts` の `smartCube.unsupported.ios`、9 言語) から、GAN の 4 機種の名前を取る。1.1 は Web と同じキューブにつながる。
-4. `README.md` に、提出日、承認日、公開日を書く。
+1. `latestVersion` is `"1.1"` in `public/app-config.json`; `minimumVersion` stays `"1.0"`. 1.0 cannot tell of an update, so only 1.1 and later ever do ([updates.md](updates.md)).
+2. The MAC address guide shows the way through the app (`IOS_APP_RELEASED`).
+3. The message for browsers on iPhone and iPad no longer names four GAN models: 1.1 connects the cubes the website does.
+4. Safari's banner on iPhone and iPad, and the App Store badge at the end of the top page ([website.md](website.md)).

@@ -119,7 +119,7 @@ export interface AnalyticsEvents {
   case_label_picking_opened: { practice: Practice; label: Exclude<LabelSort, '2look'> | 'selected'; from: 'menu' | 'empty' | 'new' };
   /** What a list shows, chosen in its menu; `selected`: the cases selected without a label. */
   case_label_chosen: { practice: Practice; label: LabelSort | 'all' | 'selected'; cases: number };
-  account_signed_up: Record<string, never>;
+  account_signed_up: { method: 'password' | 'google' | 'apple' };
   account_signed_in: { method: 'password' | 'google' | 'apple' };
   account_deleted: Record<string, never>;
   language_changed: { language: Locale };

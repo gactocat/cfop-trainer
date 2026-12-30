@@ -1,10 +1,13 @@
 'use client';
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
-import type { DayCount, Period, PeriodPoint } from '@/lib/solve/solve-analysis';
+import type { DayCount, Metric, Period, PeriodPoint, StageMeans, StageStats } from '@/lib/solve/solve-analysis';
+import { along, alongMoves, CROSS_CHART_FROM, movesScale, placeDots, timeScale } from '@/lib/solve/cross-chart';
+import { formatSolveTime } from '@/lib/solve/solve-stats';
+import { shownMs } from '@/lib/shown-time';
 import { activityLevels, activityWeeks, dayKey, DAYS_SHOWN } from '@/lib/solve/solve-analysis';
-import { Loader } from './ui';
+import { GUIDE, Loader } from './ui';
 import { selectionHaptic } from '@/lib/haptics';
 
 /**
@@ -67,6 +70,18 @@ export function niceTicks(lo: number, hi: number): { ticks: number[]; step: numb
   const ticks: number[] = [];
   for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) ticks.push(v);
   return { ticks, step };
+}
+
+/** A tick on a metric's scale: seconds, moves or TPS, with as many decimals as the ticks' spacing needs. */
+export function axisMetric(metric: Metric, value: number, step: number): string {
+  // As many decimals as the spacing has (2.5 s apart: one).
+  const decimals = (unit: number) => {
+    let d = 0;
+    while (d < 3 && Math.abs((step / unit) * 10 ** d - Math.round((step / unit) * 10 ** d)) > 1e-6) d++;
+    return d;
+  };
+  if (metric === 'time') return (value / 1000).toFixed(decimals(1000));
+  return value.toFixed(decimals(1));
 }
 
 const COUNT_H = 22;
@@ -207,6 +222,108 @@ function Key({ mark, children }: { mark: ReactNode; children: ReactNode }) {
   return <span className="inline-flex items-center gap-pair">{mark}{children}</span>;
 }
 
+// --- The crosses, by moves and time
+
+/** A plot's room around it: over it the time's name, under it the moves' ticks and name. */
+const CROSS_PAD = { top: 26, right: 2, bottom: 34 };
+/** With its key, as tall as the card's figures, which stand beside it on a wide screen. */
+const CROSS_H = 212;
+const CROSS_FOOT = CROSS_H - CROSS_PAD.bottom;
+const DOT = { full: 'stroke-zinc-500 dark:stroke-zinc-400', faint: 'stroke-zinc-400 dark:stroke-zinc-600' };
+/** A tick's width in px: the note's size (12 px at most) in the monospaced face, and a little for a wider fallback. */
+const tickWidth = (text: string) => text.length * 7.6;
+/** How many of a scale's steps apart its ticks are, so that each has `need` px. */
+const ticksApart = (step: number, need: number) => [1, 2, 5, 10, 20].find((n) => n * step >= need) ?? 50;
+
+/**
+ * Each cross a dot, its moves across and its time up (up is slower), so a
+ * few moves that still took long show as dots high at the left; the green
+ * lines are the card's own Moves and Time. The crosses are those the card's
+ * means are of. Laid out by lib/solve/cross-chart.ts, and drawn as two paths
+ * however many there are; where they are too many for a dot each, the key
+ * says how many a dot stands for, and what a faint one is. Nothing in it is
+ * pressed. With too few to have a shape, a line says when it comes.
+ */
+export function CrossChart({ made, means }: { made: NonNullable<StageStats['cross']>['made']; means: Pick<StageMeans, 'ms' | 'moves'> }) {
+  const { t, scales } = useT();
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const enough = made.length >= CROSS_CHART_FROM && means.moves !== null && means.ms !== null;
+  const values = useMemo(() => {
+    if (!enough) return null;
+    const moves = made.map((s) => s.moves);
+    // As shown, so the ticks fall on round times shown (`scales`: again as those change).
+    const times = made.map((s) => (scales ? shownMs(s.ms) : s.ms));
+    return { moves, times, across: movesScale(moves), up: timeScale(times) };
+  }, [enough, made, scales]);
+  const chart = useMemo(() => {
+    if (!values || width <= 0) return null;
+    const { across, up } = values;
+    const name = (i: number) => `${axisMetric('time', up.from + i * up.step, up.step)}${up.open && i === up.steps - 1 ? '+' : ''}`;
+    const left = Math.ceil(Math.max(...Array.from({ length: up.steps + 1 }, (_, i) => tickWidth(name(i))))) + 8;
+    const plot = width - left - CROSS_PAD.right;
+    // A few columns stay together in the middle of a wide card.
+    const column = Math.min(plot / across.steps, 72);
+    const row = (CROSS_FOOT - CROSS_PAD.top) / up.steps;
+    return { name, left, column, row, start: left + (plot - column * across.steps) / 2, ...placeDots({ ...values, column, row }) };
+  }, [values, width]);
+
+  if (!values) {
+    return (
+      <p data-ui="CrossChart.few" className={`flex min-h-12 items-center justify-center lg:h-full ${GUIDE}`}>
+        {t('stats.crossChart.few', { from: CROSS_CHART_FROM, count: made.length })}
+      </p>
+    );
+  }
+  const { across, up } = values;
+  const each = chart?.each ?? 1;
+  const moves = means.moves!.toFixed(1);
+  const label = t('stats.crossChart', { count: made.length, moves, time: formatSolveTime(means.ms, { average: true }) });
+  return (
+    <div data-ui="CrossChart" className="w-full min-w-0">
+      <div ref={ref} className="w-full" style={{ height: CROSS_H }}>
+        {chart && (
+          <svg role="img" aria-label={label} width={width} height={CROSS_H} className="block select-none">
+            <text lang="en" x={0} y={12} className={AXIS_TEXT}>↑ {t('solve.time')}</text>
+            <text lang="en" x={width - CROSS_PAD.right} y={CROSS_H - 3} textAnchor="end" className={AXIS_TEXT}>{t('solve.moves')} →</text>
+            {Array.from({ length: up.steps + (up.open ? 0 : 1) }, (_, i) => {
+              // The step that takes the rest has its name in its middle and no line; the ticks too close under it are left out.
+              const rest = up.open && i === up.steps - 1;
+              if (!rest && (Math.round(up.from / up.step + i) % ticksApart(chart.row, 22) !== 0 || (up.open && (up.steps - 0.5 - i) * chart.row < 16))) return null;
+              const y = CROSS_FOOT - (rest ? i + 0.5 : i) * chart.row;
+              return (
+                <g key={i}>
+                  {!rest && <line x1={chart.left} x2={width - CROSS_PAD.right} y1={y} y2={y} strokeWidth={1} className={GRID} />}
+                  <text x={chart.left - 6} y={y} dy="0.32em" textAnchor="end" className={`${AXIS_TEXT} font-mono`}>{chart.name(i)}</text>
+                </g>
+              );
+            })}
+            {[true, false].map((faint) => (
+              <path key={String(faint)} data-dots={faint ? 'faint' : 'full'} fill="none" strokeWidth={chart.size - 0.75} strokeLinecap="round" className={faint ? DOT.faint : DOT.full}
+                d={chart.dots.filter((dot) => dot.faint === faint).map(({ x, y }) => `M${(chart.start + x).toFixed(1)},${(CROSS_FOOT - y).toFixed(1)}h0`).join('')} />
+            ))}
+            <line x1={chart.start + alongMoves(across, means.moves!) * chart.column} x2={chart.start + alongMoves(across, means.moves!) * chart.column}
+              y1={CROSS_PAD.top - 4} y2={CROSS_FOOT} strokeWidth={1.5} className={MEAN} />
+            <line x1={chart.left} x2={width - CROSS_PAD.right} y1={CROSS_FOOT - along(up, shownMs(means.ms!)) * chart.row} y2={CROSS_FOOT - along(up, shownMs(means.ms!)) * chart.row}
+              strokeWidth={1.5} className={MEAN} />
+            {Array.from({ length: across.steps }, (_, i) => {
+              const rest = across.open && i === across.steps - 1;
+              const name = `${across.from + i}${rest ? '+' : ''}`;
+              const need = tickWidth(String(across.from + across.steps)) + 5;
+              if (!rest && ((across.from + i) % ticksApart(chart.column, need) !== 0 || (across.open && (across.steps - 1 - i) * chart.column < need + 4))) return null;
+              return <text key={i} x={chart.start + (i + 0.5) * chart.column} y={CROSS_FOOT + 14} textAnchor="middle" className={`${AXIS_TEXT} font-mono`}>{name}</text>;
+            })}
+          </svg>
+        )}
+      </div>
+      <div className="mt-item flex flex-wrap items-center justify-center gap-x-area gap-y-pair text-note text-faint">
+        <Key mark={<span className="size-1.5 rounded-full bg-zinc-500 dark:bg-zinc-400" />}>{each === 1 ? t('stats.crossChart.dot') : t('stats.crossChart.dots', { count: each })}</Key>
+        {each > 2 && <Key mark={<span className="size-1.5 rounded-full bg-zinc-400 dark:bg-zinc-600" />}>{t('stats.crossChart.faint')}</Key>}
+        <Key mark={<span className="h-3 w-0.5 rounded-full bg-emerald-600 dark:bg-[#43bd89]" />}>{t('stats.mean')}</Key>
+      </div>
+    </div>
+  );
+}
+
 // --- Activity
 
 const CELL = 11;
@@ -222,14 +339,25 @@ const SHADE = [
   'bg-[#23845b] dark:bg-[#62d9a4]',
 ] as const;
 
+/** A day and its counts, in lines that break between them only. */
+function DayWords({ words }: { words: readonly string[] }) {
+  return words.map((word, i) => (
+    <Fragment key={i}>
+      {i > 0 && ' '}
+      <span className={`whitespace-nowrap ${i === 0 ? 'font-medium text-body' : ''}`}>{word}</span>
+      {i < words.length - 1 && '\u00a0·'}
+    </Fragment>
+  ));
+}
+
 /**
  * Practice day by day over the last year, as GitHub shows contributions: a
  * square a day, a week a column (Sunday at the top), the months over them,
  * each day shaded by how much was practised. On a narrow screen it starts
  * scrolled to the latest weeks, and keeps to them, or to the week scrolled
  * back to, as its width changes (an iPhone Duo folded); a month's name half
- * out of its window is not shown. A press on a day gives its count in the line
- * under it (kept for it); until then, the year's.
+ * out of its window is not shown. A press on a day gives its count under it, in
+ * a place kept for it: empty until then, and as tall as the longest day needs.
  */
 export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCount>; today: Date }) {
   const { t, tn, intl } = useT();
@@ -291,19 +419,13 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
     showWholeNames();
   };
 
-  const year = useMemo(() => {
-    let solves = 0;
-    let practice = 0;
-    for (const week of weeks) for (const day of week) {
-      const c = day && days.get(dayKey(day));
-      if (c) { solves += c.solves; practice += c.practice; }
-    }
-    return { solves, practice };
-  }, [weeks, days]);
-
   const pickedDay = picked && weeks.flat().find((d) => d && dayKey(d) === picked);
-  const pickedCount = picked ? days.get(picked) : undefined;
-  const counts = (c: DayCount) => [tn('common.solves', c.solves), tn('stats.practiceCount', c.practice)].join(' · ');
+  const counts = (c: DayCount | undefined) => (c ? [tn('common.solves', c.solves), tn('stats.practiceCount', c.practice)] : [t('stats.activity.none')]);
+  // The longest date with the longest counts: takes the lines any day's may (with a little to
+  // spare where it is drawn, as one of as many letters may be wider: Wed, Sun).
+  const longest = (words: string[]) => words.reduce((a, b) => (b.length > a.length ? b : a), '');
+  const active = days.size ? [...days.values()].map(counts) : [counts(undefined)];
+  const room = [longest(weeks.flat().map((d) => (d ? dayName.format(d) : ''))), ...active[0].map((_, i) => longest(active.map((words) => words[i])))];
 
   return (
     <div ref={box} data-ui="ActivityGrid">
@@ -330,7 +452,7 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
                   if (!day) return <span key={d} style={{ width: cell, height: cell }} />;
                   const key = dayKey(day);
                   const c = days.get(key);
-                  const label = `${dayName.format(day)}: ${c ? counts(c) : t('stats.activity.none')}`;
+                  const label = `${dayName.format(day)}: ${counts(c).join(' · ')}`;
                   return (
                     <button key={d} type="button" aria-label={label} title={label} aria-pressed={picked === key}
                       onClick={() => { selectionHaptic(); setPicked(picked === key ? null : key); }}
@@ -343,13 +465,13 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
           })}
         </div>
       </div>
-      {/* The day picked, or the year's; and the shades' key. */}
-      <div className="mt-item flex flex-wrap items-center justify-between gap-x-area gap-y-item text-note text-faint">
-        <span aria-live="polite" className="min-h-4 tabular-nums">
-          {pickedDay ? <><span className="font-medium text-body">{dayName.format(pickedDay)}</span> · {pickedCount ? counts(pickedCount) : t('stats.activity.none')}</>
-            : t('stats.activity.year', { counts: counts(year) })}
-        </span>
-        <span className="flex items-center gap-pair">
+      {/* The day picked, and the shades' key, which stays where it is whatever is picked. */}
+      <div className="mt-item flex items-center justify-between gap-item text-note text-faint">
+        <div className="grid min-w-0 flex-1 items-center tabular-nums *:[grid-area:1/1]">
+          <span aria-hidden className="invisible pr-item"><DayWords words={room} /></span>
+          <span aria-live="polite">{pickedDay && <DayWords words={[dayName.format(pickedDay), ...counts(days.get(dayKey(pickedDay)))]} />}</span>
+        </div>
+        <span className="flex shrink-0 items-center gap-pair">
           {t('stats.activity.less')}
           {SHADE.map((shade, i) => <span key={i} aria-hidden className={`rounded-mark ${shade}`} style={{ width: CELL - 1, height: CELL - 1 }} />)}
           {t('stats.activity.more')}

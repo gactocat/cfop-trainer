@@ -55,7 +55,8 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR and push
 to main and the `scripts/verify-*.mts` checks, in nine jobs side by side. Which
 check runs in which job is listed in `scripts/ci-jobs.mts` alone: add a new one
 to a job there (`docs/ci.md`; `scripts/verify-ci-jobs.mts` fails on a check in no
-job or in two). Among them are `verify-solves-reach-account.mts` and
+job or in two). Among them are `verify-next-dev.mts` (`next dev` opens the app, which a
+build does not tell) and `verify-solves-reach-account.mts` and
 `verify-offline-account.mts` (also on the iOS web files, in Chromium and WebKit) and
 `verify-share-link-browser.mts` (the Share dialog's short link, and one opened) and
 `verify-account-start-browser.mts` (a new account whose start is not chosen: every
@@ -71,10 +72,15 @@ deleted, a label's cases chosen there, and undone, in Chromium and WebKit),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
 frame by frame, the same after a link, back and forward as on a load, and on
 the random practices with a label chosen, in every language, and no error of the
-page as its place or the title changes, in Chromium and WebKit), and
+page as its place or the title changes, in Chromium and WebKit),
+`verify-header-labels.mts` (the words beside the icons of the header's links:
+where they show at each width in every language, the logo and the title as
+without them, and no frame of a load or a move in which they change), and
 `verify-translated-page.mts` (the main screens used while the browser's
 translation swaps the text for `<font>`, as Chrome's does),
 `verify-sw-rsc.mts` (the service worker leaves RSC requests to the network),
+`verify-returning-worker.mts` (a device whose service worker is from before
+that mixes no earlier build into its first page back),
 `verify-deploy-watch.mts` (after a deploy, a move is a full page load, but
 not while a smart cube is connected; moving on while a page still loads gets
 there in Safari too, and a page whose part does not load loads itself anew),
@@ -104,8 +110,8 @@ background, and stops anywhere, in Chromium and WebKit), `verify-stats-records.m
 enough for, and no other row, in Chromium and WebKit), `verify-activity-months.mts`
 (the months over Stats' activity grid: one cut by the grid's edge is not shown,
 wherever it is scrolled, in every language, and the latest weeks, or the week scrolled
-back to, kept as the window's width changes, in Chromium and WebKit), `verify-stats-cases-browser.mts`
-(Stats' F2L, OLL and PLL cases, every one of them, the solves one came up in and the way back, in Chromium and WebKit), `verify-locale-pages.mts` (the pages under /de, /es,
+back to, kept as the window's width changes, and a day pressed moving nothing, in Chromium and WebKit), `verify-stats-cases-browser.mts`
+(Stats' F2L, OLL and PLL cases, every one of them, the solves one came up in and the way back, and the Cross card's chart, in Chromium and WebKit), `verify-locale-pages.mts` (the pages under /de, /es,
 /fr, /vi, /th, /ja, /zh-hans and /zh-hant: their language in their HTML, hreflang and the sitemap, and the URL
 following the language shown; Japanese filling its lines),
 `verify-language-change.mts` (after a change of language, in Chromium and
@@ -123,13 +129,16 @@ no file lost as the worker's memory is tidied up; what is fetched for it, and wh
 `accounts` job also runs `verify-catalog-browser.mts` (the component catalog: who
 gets it, every variant drawn and pressed with nothing saved, a note's
 names, and the session table's numbers apart on a narrow phone, in Chromium and
-WebKit) and `verify-press-wins.mts` (a link pressed before the account's data, or
+WebKit), `verify-dev-note-picture.mts` (a developer note's picture shows the part
+chosen, and the outline stays on it, as the keyboard comes and goes, in Chromium
+and WebKit) and `verify-press-wins.mts` (a link pressed before the account's data, or
 whatever else the site moves for by itself, has come: its page opens, in Chromium
 and WebKit).
 The `sign-in` job runs `verify-google-sign-in.mts` (Google's return to
 /auth/google with stand-ins for Google and Supabase: accounts, a deletion's
-confirmation, every failure, and the ID token in no request but the one to
-Supabase with analytics on, in Chromium and WebKit) on a build with the client
+confirmation, every failure, the ID token in no request but the one to
+Supabase with analytics on, and what PostHog is told of accounts made, in
+Chromium and WebKit) on a build with the client
 ID and, with `--off`, on one without.
 On the first it also runs `verify-early-typing.mts` (what is typed into the
 contact form before its scripts are here is kept and sent, in Chromium and WebKit).
@@ -151,13 +160,13 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   (`/pll/[id]/times/detail?id=<time id>`, its attempt as the result showed
   it; a cube-timed attempt is kept beside its time, `lib/practice-solve.ts`), `/random` (a redirect), `/account`,
   `/auth/google` (where Google's sign-in on the web returns to when
-  `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set, `lib/google-return.ts`: the first
-  script in `<head>` takes the ID token out of the address, and it goes to
+  `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set, `lib/google-return.ts`: a
+  script in `<head>` takes the ID token out of the address before any reads it, and it goes to
   Supabase alone; `docs/auth/google-apple-setup.md`),
   `/solve/[mode]` (cfop, cross, f2l, ll) with its records
   (`/solve/cfop/records`), the Stats page (`/stats`, `StatsPage`: Full
   Solve's figures, the practice by day, averages to ao10000, progress, the five
-  best and the stages; `lib/solve/solve-analysis.ts`, each solve read in a
+  best and the stages, the crosses also on a chart by moves and time, `lib/solve/cross-chart.ts`; `lib/solve/solve-analysis.ts`, each solve read in a
   worker by `record-facts.ts` / `stats-client.ts`) with every F2L, OLL or PLL case met
   (`/stats/oll`) and the solves one came up in (`/stats/oll/solves?case=OLL-27`; `StatsCases`, `lib/stats-pages.ts`), `/cube-monitor` (developer mode), `/contact` (the contact form,
   `lib/inquiry/`) and `/inquiries` (what it brings, developers only), one solve of them
@@ -320,6 +329,8 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   once the page shown is quiet (`lib/offline-pages.ts`, `lib/offline-paths.ts`,
   the files they load later listed by the build, `lib/offline-files.ts`;
   `docs/offline.md`). Bump `CACHE_NAME` if you change what it caches.
+  A script in `<head>` deletes what the workers of before 2026-12-13 kept
+  (`lib/old-caches.ts`), as those outlive their fix on a device not back since.
   It leaves `/_vercel/` and scripts outside `/_next/` (Web Analytics, served
   from a per-project path on cfop.app) to the network.
 - `src/components/WebAnalytics.tsx` — Vercel Web Analytics, page views only,
@@ -389,6 +400,11 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   own header icons in another, and the screen's primary button below them
   (a page puts one there with `StripPortal` when `useSideStrip()` is set), from what `NativeBridge.swift` reads
   (`docs/ios.md`). Without a strip nothing changes.
+- `components/AppStoreBadge.tsx`, `appBanner` in `lib/page-metadata.ts` — the
+  website's ways to the iOS app: Apple's badge at the end of the top page, and
+  Safari's Smart App Banner on the top page, the lists and the cases, never on
+  a timer; Apple's credit line ends the support page, and the top page's data for
+  search engines names the App Store page (`sameAs`, `lib/app-json-ld.ts`; `docs/app-store/website.md`, `scripts/verify-app-store-ways.mts`).
 - `public/app-config.json` — the versions the iOS app asks for: below the
   minimum it is closed off until updated, below the latest it tells once
   (`lib/app-update*.ts`, `AppUpdate.tsx`). Raise them only as
@@ -541,7 +557,10 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   (`buttonClass('secondary')` for a quiet one).
 - The header says where you are and where you can go: back, the screen's name
   and its (i), the logo, and links to other screens (times, session, stats,
-  Random, Timer). What changes the screen's own content, such as a filter, a
+  Random, Timer). Such a link is an icon with its words beside it
+  (`HeaderPageLink`) where the header has room: back and the name come first,
+  then the logo, then the words, all of a header's links with them or none; a
+  phone may show icons alone, as iPhone Duo's strip does. What changes the screen's own content, such as a filter, a
   selection or display settings, sits directly above what it changes (a
   list's `ListTools`), so it scrolls away with it. While a label's cases are
   chosen, a bar in the label menu's place (`LabelPickingBar`: name, count,

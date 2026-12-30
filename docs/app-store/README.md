@@ -1,17 +1,42 @@
 # App Store release
 
-CFOP Trainer 1.0 (build 7) is live on the App Store since December 28, 2026:
+CFOP Trainer 1.1 (build 8) is live on the App Store since December 30, 2026:
 <https://apps.apple.com/app/id6814041928> (no country in the path, so each
-visitor gets their own store). See [Approved](#approved-on-december-28-2026).
-Version 1.1 (build 8) is prepared for submission: the owner's steps are in
-[submit-1.1.md](submit-1.1.md), its privacy answers in
-[1.1-privacy.md](1.1-privacy.md). App Store Connect is filled in from the
-files here by a script, for this and later releases:
-[app-store-connect.md](app-store-connect.md).
+visitor gets their own store). See [Version 1.1](#version-11-build-8). The
+steps of its submission are in [submit-1.1.md](submit-1.1.md), its privacy
+answers in [1.1-privacy.md](1.1-privacy.md). The first version, 1.0 (build 7),
+was live from [December 28, 2026](#approved-on-december-28-2026). App Store
+Connect is filled in from the files here by a script, for this and later
+releases: [app-store-connect.md](app-store-connect.md).
 
 ## Registration
 
-- Store name: CFOP Trainer: Cube Practice
+- Store name, live with 1.1: CFOP Trainer: Cube Practice (en-US and ja; the
+  other languages say speedcubing or practice in their own words)
+- Store name from the next version: `CFOP Trainer App` in all nine languages
+  (`metadata/<locale>/name.txt`), the owner's choice of December 30, 2026: who
+  knows CFOP Trainer from the website sees at once that this is its app. It is
+  on the draft of 1.2 since that day. App Review still has to see it, with that
+  version; if Apple objects, the name is `CFOP Trainer 3x3`. The name under the
+  icon stays `CFOP Trainer`.
+- Names tried on the draft of 1.2 on December 30, 2026:
+
+  | Name | App Store Connect's answer |
+  | --- | --- |
+  | `CFOP Trainer` | taken: refused for en-US, de-DE, fr-FR, ja and zh-Hans (`ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE.DIFFERENT_ACCOUNT`), accepted for es-MX, th, vi and zh-Hant |
+  | `CFOP Trainer 3x3` | accepted for all nine |
+  | `CFOP Trainer³` (U+00B3) | accepted for all nine |
+  | `CFOP Trainer.` | accepted for all nine |
+  | `CFOP Trainer App` | accepted for all nine; chosen |
+
+- The search words that left the names (cube, practice, speedcubing and the like)
+  are in each language's `keywords.txt` or subtitle. Never "app", which Apple
+  advises against
+- The Japanese promotional text of 1.1 was changed on December 30, 2026 (タイム in
+  place of ソルブ), as Apple lets this field alone change without a review; the
+  draft of 1.2 has the same
+- Version 1.2 is there as a draft since then: a copy of 1.1 without What's New,
+  with the new names; the next release fills in the rest
 - Apple app ID: `6814041928`
 - Bundle ID: `com.gactocat.cfoptrainer`
 - SKU: `cfop-trainer-ios`
@@ -20,7 +45,7 @@ files here by a script, for this and later releases:
   `scripts/verify-store-listing.mts`): German `de-DE`, Spanish `es-MX` (all of
   Latin America and the US; `es-ES` is for Spain alone), French `fr-FR`
   (`fr-CA` is for Canada alone), `vi`, `th`, `zh-Hans` and `zh-Hant`.
-- Version: 1.0 (build 7, released), iOS 18+, iPhone and iPad
+- Version: 1.1 (build 8, released), iOS 18+, iPhone and iPad
 - Categories: Education, Utilities
 - Price: free; all 175 available territories selected, including future territories
 - Calculated age rating: 4+; not enrolled in the Kids category
@@ -131,10 +156,10 @@ Build 2 screenshots and the dedicated review account remain unchanged.
   Gen4 smart cubes, the reworked practice, 3D playback on case pages, the
   20% larger icon (`0e3ecc7`), and in the app swipe back, reopening on the
   last screen and haptics.
-- Build 7, the released one, still has the Haptics switch in the top page's
-  settings; the next build removes it (haptics always on).
+- Build 7, 1.0 as released, still has the Haptics switch in the top page's
+  settings; build 8 (1.1) has none (haptics always on).
   `review-notes.txt` was 1.0's then (`git show d9544922:docs/app-store/review-notes.txt`);
-  now it is the coming release's.
+  now it is 1.1's.
 
 ## Resubmission of 1.0 (build 7)
 
@@ -203,6 +228,13 @@ search shows the first three):
 The first three, which a search shows, need no smart cube: many people have
 none. The plain screenshots `01-result` and `06-practice` are in no promotional
 image; they stay among those in Git.
+
+Image `01` in Japanese was made again on December 30, 2026 with タイム計測 in
+place of ソルブの計測, from the screen pictures of 1.1; the store has the old one
+until the next version. On the iPad the picture itself still shows the top
+page's old introduction (ソルブの時間), so before the next version take the
+Japanese iPad screens again (`store-screenshots.mts`) and make it once more. The
+old three are beside `final/` in `ja-01-before-2026-12-30/`.
 
 No smart cube can be connected in the simulator, so the cubes 1.1 adds are
 not shown by name: image `05` is of a solve one timed.
@@ -298,6 +330,23 @@ questions.
   smart cube.
 - Approved on December 28, 2026 at 12:54 JST (Ready for Distribution), and
   released automatically. At 13:03 JST its pages for Japan and the US opened.
+
+## Version 1.1 (build 8)
+
+| Step | JST |
+| --- | --- |
+| Uploaded | December 29, 2026, 09:51 |
+| Submitted for review | December 29, 2026, 11:14 |
+| Approved | December 30, 2026, 03:11 |
+| Live | December 30, 2026, 03:17 |
+
+The website follows the release since the same day: `latestVersion` 1.1 in
+`app-config.json` ([updates](updates.md)), Safari's banner, the App Store badge
+and the smart cube texts ([website](website.md)).
+
+To see which version the store has, add a parameter that changes to the lookup
+(`https://itunes.apple.com/lookup?id=6814041928&country=jp&t=<now>`): Apple's
+cache still answered 1.0 to the plain address an hour after 1.1 was live.
 
 ## App Privacy answers
 

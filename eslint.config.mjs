@@ -11,7 +11,7 @@ const eslintConfig = defineConfig([
     files: ["src/components/**", "src/hooks/**", "src/data/**"],
     rules: {
       "@typescript-eslint/no-restricted-imports": ["error", {
-        paths: ["@/i18n/messages", "@/i18n/messages.en", "@/i18n/messages.ja", "@/i18n/word-files", "@/i18n/case-captions"].map((name) => ({
+        paths: ["@/i18n/messages", "@/i18n/messages.en", "@/i18n/messages.ja", "@/i18n/word-files", "@/i18n/word-contents", "@/i18n/case-captions"].map((name) => ({
           name, allowTypeImports: true, message: "It has every language's words: use useT(), or i18n/words.ts.",
         })),
       }],

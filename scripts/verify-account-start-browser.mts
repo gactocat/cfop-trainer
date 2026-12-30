@@ -12,6 +12,7 @@
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
 import { live } from './browser-state.mts';
+import { SPACE, timeAttempt, timeSolve } from './timer-keys.mts';
 
 const BASE = (process.argv[2] ?? 'http://localhost:3100').replace(/\/$/, '');
 const ONLY = process.argv[3];
@@ -138,31 +139,17 @@ const choose = async (page: Page, answer: string) => {
   await page.locator(DIALOG).waitFor({ state: 'detached' });
   await page.locator(LINE).waitFor({ state: 'hidden' });
 };
-/** Space held and let go starts the timer, a press stops it; the first press may start an inspection. */
-async function time(page: Page, done: () => Promise<boolean>, during = async () => {}) {
-  for (let tries = 0; tries < 4; tries++) {
-    await page.keyboard.down('Space');
-    await page.waitForTimeout(700);
-    await page.keyboard.up('Space');
-    await page.waitForTimeout(300);
-    if (await page.locator('html[data-timer-focus]').count()) await during();
-    await page.keyboard.press('Space');
-    for (let i = 0; i < 10; i++) { if (await done()) return; await page.waitForTimeout(50); }
-  }
-  assert.fail('nothing was timed');
-}
 const solve = async (d: Device, page: Page, during?: () => Promise<void>) => {
   await d.open('/solve/cfop', page);
-  await page.locator('[data-ui="ScrambleMoves"]').waitFor();
-  await page.waitForFunction(() => /[RUFLDB]['2]? [RUFLDB]['2]? [RUFLDB]/.test(document.querySelector('main')?.textContent ?? ''));
-  await time(page, async () => await page.locator('[data-ui="ResultHead"]').count() > 0, during);
+  await timeSolve(page, SPACE, during);
 };
 const timesOf = (text: string | null | undefined) => (JSON.parse(text ?? '[]') as { times: unknown[] }[]).reduce((sum, { times }) => sum + times.length, 0);
 const practise = async (d: Device, page: Page) => {
   await d.open('/pll/T/practice?alg=own', page);
   await page.locator('[data-ui="PracticeToolbar"]').first().waitFor();
   const before = timesOf(await d.stored(page, PLL));
-  await time(page, async () => timesOf(await d.stored(page, PLL)) > before);
+  await timeAttempt(page);
+  await until('the time is on the device', async () => timesOf(await d.stored(page, PLL)) === before + 1);
 };
 const records = async (d: Device, page: Page) => {
   await d.open('/solve/cfop/records', page);
@@ -271,7 +258,8 @@ const cases: Record<string, () => Promise<void>> = {
     await page.locator('[data-ui="AlgorithmRow"]').first().waitFor();
     await page.locator('a[data-ui="CaseDetail.practice"]').filter({ visible: true }).first().click();
     await page.waitForURL('**/practice?alg=own');
-    await time(page, async () => timesOf(await d.stored(page, PLL)) === 2);
+    await timeAttempt(page);
+    await until('the time is on the device', async () => timesOf(await d.stored(page, PLL)) === 2);
     d.server.saving = true;
     await until('the time made meanwhile is in the account too', () => timesOf(d.server.rows.get(NEW.id)?.data[PLL]) === 2, 20_000);
     await d.close();

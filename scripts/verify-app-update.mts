@@ -29,11 +29,12 @@ assert.equal(parseAppConfig({ ios: other }, 'android'), null, 'no part of its ow
 for (const broken of [null, 'x', [], {}, { ios: null }, { ios: { minimumVersion: '1.0' } }, { ios: { minimumVersion: 1, latestVersion: '1.0' } }, { ios: { minimumVersion: '1.0', latestVersion: 'latest' } }]) {
   assert.equal(parseAppConfig(broken, 'ios'), null, JSON.stringify(broken));
 }
-// The file on cfop.app asks for nothing of 1.0.
+// The file on cfop.app closes no version off, and tells the latest one nothing.
 for (const platform of ['ios', 'android'] as const) {
   const shipped = parseAppConfig(JSON.parse(readFileSync('public/app-config.json', 'utf8')), platform);
   assert.ok(shipped, platform);
-  assert.equal(updateNotice('1.0', shipped, null), null, `the shipped config shows ${platform}'s 1.0 nothing`);
+  assert.notEqual(updateNotice('1.0', shipped, null)?.kind, 'required', `the shipped config closes ${platform}'s 1.0 off`);
+  assert.equal(updateNotice(shipped.latestVersion, shipped, null), null, `the shipped config tells ${platform}'s latest version of an update`);
 }
 
 // What shows.

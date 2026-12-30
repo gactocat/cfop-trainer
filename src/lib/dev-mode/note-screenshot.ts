@@ -15,13 +15,19 @@ import { loadImage, oneColour, REDRAW_MS, release, standardProperties, svgUrl, w
 // area of it is drawn, at most 1200 px a side), and Safari drawing such an
 // SVG before it has laid it out (a draw that comes out one colour is drawn
 // again after a pause).
+// WebKit also draws what has a layer of its own (`relative`, `sticky`,
+// `opacity`, `transform`: every button) where it is without the SVG's
+// `viewBox`, so a cut made with one showed those elsewhere or not at all. The
+// copy is moved to the area by a margin inside the SVG instead.
 // A copy that stays one colour is left out, and the note is saved without
 // a screenshot. How it went is kept in the note (`target.shot`).
 //
 // cubing.js's players draw inside closed shadow roots, which the DOM copy
 // cannot see; they are drawn separately and put in their places: a 2D view
 // from its SVG (cubing.js keeps each shadow root on `.shadow`), a 3D one
-// through the player's own screenshot, from its current camera.
+// from its canvas, drawn once more to be read. The player's own screenshot
+// makes a cube of its own without the app's look, whose stickers come out
+// black in the look's shaders (cube-look.ts).
 
 /** The longest side, in image pixels. */
 const MAX_SIDE = 1200;
@@ -44,7 +50,8 @@ function backgroundOf(element: Element): string {
 }
 
 type Shadowed = Element & { shadow?: unknown };
-type Player = Element & { experimentalScreenshot?: (size: { width: number; height: number }) => Promise<string> };
+interface Vantage { render(): Promise<void>; canvasInfo(): Promise<{ canvas: HTMLCanvasElement }> }
+type Player = Element & { contentWrapper?: HTMLElement };
 const PLAYER = 'twisty-player';
 
 /** The first drawn SVG in a player's shadow roots (its 2D view). */
@@ -58,23 +65,41 @@ function svgIn(root: ParentNode): SVGSVGElement | null {
   return null;
 }
 
-/** A player as an image, with where it goes; null when it cannot be drawn. */
-async function drawPlayer(player: Player, scale: number): Promise<{ image: HTMLImageElement; rect: DOMRect } | null> {
+/** What a player's 3D cube shows now. Its canvas has pixels to read only until the browser shows the frame just drawn, so it is copied at once. */
+async function copyCube(player: Player): Promise<{ image: HTMLCanvasElement; rect: DOMRect } | null> {
+  const scene = player.contentWrapper?.querySelector('.visualization-wrapper')?.firstElementChild as (Element & { experimentalVantages?: () => Iterable<Vantage> }) | null | undefined;
+  const [vantage] = scene?.experimentalVantages?.() ?? [];
+  if (!vantage) return null;
+  const { canvas } = await vantage.canvasInfo();
+  if (canvas.width < 1 || canvas.height < 1) return null;
+  const image = document.createElement('canvas');
+  image.width = canvas.width;
+  image.height = canvas.height;
+  await vantage.render();
+  image.getContext('2d')?.drawImage(canvas, 0, 0);
+  return { image, rect: canvas.getBoundingClientRect() };
+}
+
+/** A player as an image, with where it goes in `holder` (the page may have been scrolled meanwhile); null when it cannot be drawn. */
+async function drawPlayer(player: Player, holder: Element): Promise<{ image: HTMLImageElement | HTMLCanvasElement; rect: Rect } | null> {
+  const inHolder = ({ x, y, width, height }: DOMRect): Rect => {
+    const box = holder.getBoundingClientRect();
+    return { x: x - box.x, y: y - box.y, width, height };
+  };
   try {
     const shadow = (player as Shadowed).shadow;
     const svg = shadow instanceof ShadowRoot ? svgIn(shadow) : null;
     if (svg) {
       const rect = svg.getBoundingClientRect();
+      const place = inHolder(rect);
       const copy = svg.cloneNode(true) as SVGSVGElement;
       copy.setAttribute('width', String(rect.width));
       copy.setAttribute('height', String(rect.height));
       const source = new XMLSerializer().serializeToString(copy);
-      return { image: await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`), rect };
+      return { image: await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`), rect: place };
     }
-    const rect = player.getBoundingClientRect();
-    if (typeof player.experimentalScreenshot !== 'function' || rect.width < 1 || rect.height < 1) return null;
-    const url = await player.experimentalScreenshot({ width: Math.round(rect.width * scale), height: Math.round(rect.height * scale) });
-    return { image: await loadImage(url), rect };
+    const cube = await copyCube(player);
+    return cube && { image: cube.image, rect: inHolder(cube.rect) };
   } catch {
     return null;
   }
@@ -87,6 +112,9 @@ function clampToWindow(area: Rect): Rect | null {
   const height = Math.min(window.innerHeight, area.y + area.height) - y;
   return width >= 2 && height >= 2 ? { x, y, width, height } : null;
 }
+
+/** Once the next frame is drawn. */
+const nextFrameDrawn = () => new Promise<void>((resolve) => { requestAnimationFrame(() => setTimeout(resolve)); });
 
 function encode(canvas: HTMLCanvasElement): string | null {
   let source = canvas;
@@ -129,6 +157,10 @@ async function draw(area: Rect, mark: Rect | null, info: ShotInfo): Promise<stri
   const overlaps = (rect: DOMRect) => rect.right > region.x && rect.left < region.x + region.width
     && rect.bottom > region.y && rect.top < region.y + region.height;
   const players = Array.from(holder.querySelectorAll<Player>(PLAYER)).filter((player) => overlaps(player.getBoundingClientRect()));
+  // All that says where things are is measured by now, as the part was chosen.
+  // The copy is one long piece of work (up to half a second on a phone), so
+  // the comment's box is drawn first.
+  await nextFrameDrawn();
   const [svg, ...playerImages] = await Promise.all([
     domToForeignObjectSvg(holder, {
       backgroundColor: background,
@@ -139,15 +171,20 @@ async function draw(area: Rect, mark: Rect | null, info: ShotInfo): Promise<stri
       // A scrolled box (a dialog's content) is copied scrolled as it is.
       features: { restoreScrollPosition: true },
     }),
-    ...players.map((player) => drawPlayer(player, scale)),
+    ...players.map((player) => drawPlayer(player, holder)),
   ]);
-  // The copy keeps the element's size; the SVG shows only the area of it.
+  // The copy keeps the element's size; the SVG shows only the area of it, by
+  // the margins of a box around the copy (never a viewBox, see the top). The
+  // box contains what is positioned in the copy, so that moves with it.
   const foreign = svg.querySelector('foreignObject');
-  foreign?.setAttribute('x', '0');
-  foreign?.setAttribute('y', '0');
-  foreign?.setAttribute('width', String(box.width));
-  foreign?.setAttribute('height', String(box.height));
-  svg.setAttribute('viewBox', `${region.x - box.left} ${region.y - box.top} ${region.width} ${region.height}`);
+  const mover = document.createElement('div');
+  mover.style.cssText = `contain:layout;width:${box.width}px;height:${box.height}px;margin:${box.top - region.y}px 0 0 ${box.left - region.x}px`;
+  if (foreign) {
+    mover.append(...foreign.childNodes);
+    foreign.append(mover);
+    for (const [name, value] of Object.entries({ x: 0, y: 0, width: region.width, height: region.height })) foreign.setAttribute(name, String(value));
+  }
+  svg.setAttribute('viewBox', `0 0 ${region.width} ${region.height}`);
   svg.setAttribute('width', String(region.width));
   svg.setAttribute('height', String(region.height));
   const url = svgUrl(svg);
@@ -176,7 +213,8 @@ async function draw(area: Rect, mark: Rect | null, info: ShotInfo): Promise<stri
     for (const player of playerImages) {
       if (!player) continue;
       const { image: drawing, rect } = player;
-      context.drawImage(drawing, (rect.left - region.x) * scale, (rect.top - region.y) * scale, rect.width * scale, rect.height * scale);
+      context.drawImage(drawing, (box.x + rect.x - region.x) * scale, (box.y + rect.y - region.y) * scale, rect.width * scale, rect.height * scale);
+      if (drawing instanceof HTMLCanvasElement) release(drawing);
     }
     if (mark) {
       context.strokeStyle = MARK;

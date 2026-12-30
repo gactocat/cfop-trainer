@@ -181,7 +181,7 @@ Supabase を通る前の方法に戻すときは、次の順に行います。�
 
 安全のための決まりです。変えるときは `scripts/verify-google-sign-in.mts` を通してください。
 
-- ID トークンは戻った URL の `#` の後ろに入ります。`<head>` の最初のスクリプト (`src/lib/google-return.ts`) が、ほかのどのスクリプトよりも先に URL から取り除きます。送る先は Supabase だけです。
+- ID トークンは戻った URL の `#` の後ろに入ります。`<head>` のスクリプト (`src/lib/google-return.ts`) が、URL を読むどのスクリプトよりも先に URL から取り除きます。送る先は Supabase だけです。
 - `state` と nonce は毎回作る乱数で、そのタブの sessionStorage に置き、10 分で切れ、一度しか使えません。`state` が合わないと、Supabase には何も送りません。Google には nonce の SHA-256 を、Supabase には元の値を渡します。
 - sessionStorage に書けないブラウザーでは確かめようがないので、Google へは移らず、アカウントの画面に「ログインできませんでした」と出します。ボタンはもう一度押せます。
 - 戻ってから失敗したときは、どの場合も `/account` で「ログインできませんでした」と出ます。ダイアログを閉じると、アドレスはトップページのものに変わります。接続がなくてページが開けないときは、Service Worker がトップページを開いて同じことを伝えます。

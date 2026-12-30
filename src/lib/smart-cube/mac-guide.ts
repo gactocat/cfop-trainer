@@ -33,11 +33,10 @@ function osOf(userAgent: string): MacGuideOs {
 
 /**
  * Whether the released iOS app shows the MAC, so the guide offers copying it
- * from there. 1.0 (build 7), on the App Store since 2026-12-28, does not: its
- * dialog shows the MAC with a copy button from 1.1 on. Set this to true once
- * 1.1 is out (docs/app-store/updates.md); the tab and its words are kept.
+ * from there: its dialog shows it with a copy button from 1.1 on
+ * (docs/app-store/updates.md).
  */
-export const IOS_APP_RELEASED = false;
+export const IOS_APP_RELEASED = true;
 
 export function macGuideEnvironment(userAgent: string): MacGuideEnvironment {
   const edge = /Edg(A|iOS)?\//.test(userAgent);

@@ -1,1 +1,1 @@
-CFOP Trainer: 魔方速拧练习
+CFOP Trainer App

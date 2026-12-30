@@ -76,6 +76,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-cross-drills.mts',
           'verify-drills-weakness.mts',
           'verify-visitor-type.mts',
+          'verify-sign-up-count.mts',
           'verify-personal-best.mts',
           'verify-solve-analysis.mts',
           'verify-solve-evaluation.mts',
@@ -102,6 +103,8 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-dev-reset.mts',
           'verify-oll.mts',
           'verify-last-layer-setup.mts',
+          // Last, as the development server writes types of its own that `typecheck` would read.
+          'verify-next-dev.mts',
         ],
       },
     ],
@@ -162,6 +165,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
         checks: [
           'verify-card-images.mts <site>',
           'verify-header-logo.mts <site>',
+          'verify-header-labels.mts <site>',
           'verify-solve-header.mts <site>',
           'verify-stats-cases-browser.mts <site>',
           'verify-sw-rsc.mts <site>',
@@ -201,6 +205,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-replay-seek.mts <site>',
           'verify-case-playback.mts <site>',
           'verify-hold-area-browser.mts <site>',
+          'verify-app-store-ways.mts <site>',
         ],
       },
       { build: 'app, accounts', checks: ['verify-offline-account.mts out'] },
@@ -240,7 +245,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-offline-account.mts <site>',
         ],
       },
-      { build: 'accounts', checks: ['verify-catalog-browser.mts <site>', 'verify-press-wins.mts <site>'] },
+      { build: 'accounts', checks: ['verify-catalog-browser.mts <site>', 'verify-dev-note-picture.mts <site>', 'verify-press-wins.mts <site>'] },
     ],
   },
 
@@ -249,8 +254,8 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
   offline: {
     browsers: true,
     parts: [
-      { build: 'deployed', checks: ['verify-account-start-browser.mts <site>', 'verify-offline-pages.mts <site>', 'verify-share-link-browser.mts <site>'] },
-      { build: 'app', checks: ['verify-native-intros.mts out', 'verify-no-cube-trial.mts out'] },
+      { build: 'deployed', checks: ['verify-account-start-browser.mts <site>', 'verify-offline-pages.mts <site>', 'verify-returning-worker.mts <site>', 'verify-share-link-browser.mts <site>'] },
+      { build: 'app', checks: ['verify-native-intros.mts out', 'verify-no-cube-trial.mts out', 'verify-app-store-ways.mts --app out'] },
     ],
   },
 };
@@ -259,6 +264,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
 export const TWICE: Record<string, string> = {
   'verify-google-sign-in.mts': 'without the client ID (--off) and with it',
   'verify-offline-account.mts': "on the website and on the iOS app's web files",
+  'verify-app-store-ways.mts': "on the website and on the iOS app's web files",
 };
 
 /** The checks CI does not run, and why. A new check belongs in a job; it comes here only with a reason. */

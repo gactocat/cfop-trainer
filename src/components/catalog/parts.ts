@@ -330,13 +330,21 @@ export const PARTS = {
     where: ['solve', 'random', 'auf'],
     variants: { now: '今の状態' },
   },
+  'app-store-badge': {
+    group: 'controls', name: ['App Store のバッジ', 'App Store badge'],
+    code: ['AppStoreBadge'], ui: ['AppStoreBadge'], file: 'src/components/AppStoreBadge.tsx',
+    use: ['App Store のアプリのページへ。Web 版だけ。', 'To the app’s App Store page. On the website only.'],
+    rule: ['Apple の画像をそのまま、高さ 40 px、まわりを 10 px 以上あける。', 'Apple’s own picture unchanged, 40 px high, 10 px clear all round.'],
+    where: ['home'],
+    variants: { normal: '標準', words: '画像が届かないとき' },
+  },
 
   // --- Surfaces
   header: {
     group: 'surfaces', name: ['ヘッダー', 'Header'],
-    code: ['AppHeader', 'HeaderPageLink'], ui: ['AppHeader', 'HeaderTitle'], file: 'src/components/AppHeader.tsx',
+    code: ['AppHeader', 'HeaderPageLink'], ui: ['AppHeader', 'HeaderTitle', 'HeaderPageLink'], file: 'src/components/AppHeader.tsx',
     use: ['戻る、画面名、ロゴ、ほかの画面へのリンク。', 'Back, the screen’s name, the logo and links to other screens.'],
-    rule: ['今いる所と行ける所だけを置く。画面の中身を変える操作は、変わる物のすぐ上に置く。', 'Only where you are and where you can go; what changes the content sits right above it.'],
+    rule: ['今いる所と行ける所だけを置く。画面の中身を変える操作は、変わる物のすぐ上に置く。ほかの画面へのリンクは、ロゴが今のまま出るだけの空きがあれば、アイコンの横に名前を出す。', 'Only where you are and where you can go; what changes the content sits right above it. A link to another screen has its name beside its icon where that leaves the logo as it is.'],
     where: ['pll', 'case', 'solve'],
     variants: { list: '一覧', case: 'ケースのページ', timer: 'タイマー' },
     wide: true,
@@ -673,6 +681,16 @@ export const PARTS = {
     pairs: true,
     wide: true,
   },
+  'cross-chart': {
+    group: 'records', name: ['Cross のグラフ', 'Cross chart'],
+    code: ['CrossChart'], ui: ['CrossChart', 'CrossChart.few'], file: 'src/components/StatsCharts.tsx',
+    use: ['Cross 1 回ごとの手数とタイム。緑の線は、枠の Moves と Time の平均。', 'Each cross by its moves and time; the green lines are the card’s own Moves and Time.'],
+    rule: ['点は押せない。点が入りきらない数では、1 つの点が何回分かを下に書く。', 'No dot is pressed. Where there are too many for a dot each, the key says how many a dot stands for.'],
+    where: ['stats'],
+    variants: { normal: '標準', many: '回数が多い', few: '5 回未満' },
+    pairs: true,
+    wide: true,
+  },
   activity: {
     group: 'records', name: ['練習の記録表', 'Activity grid'],
     code: ['ActivityGrid'], ui: ['ActivityGrid'], file: 'src/components/StatsCharts.tsx',
@@ -728,6 +746,7 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   TOUCH_BEFORE_END: 'as TOUCH_TARGET, for a row’s last control',
   // Classes a part shown elsewhere is made with.
   FLOATING: 'the surface of what opens over the page: info’s open bubble has it',
+  HEADER_LINK: 'a link of the header’s to another screen; seen in header’s case and timer',
   PLAY_BUTTON: 'the round play button of steps',
   RECORD_ROW: 'the row of record-row and of a session’s attempts',
   NEIGHBOUR_LINK: 'the links of neighbours',

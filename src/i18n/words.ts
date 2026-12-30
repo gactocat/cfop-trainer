@@ -70,7 +70,7 @@ async function read(name: string | undefined): Promise<unknown> {
 
 async function fetchWords(locale: Locale): Promise<LanguageWords> {
   // `next dev` writes no files.
-  if (process.env.NODE_ENV === 'development') return (await import('./word-files')).wordsIn(locale);
+  if (process.env.NODE_ENV === 'development') return (await import('./word-contents')).wordsIn(locale);
   const begun = head.coming[locale];
   delete head.coming[locale];
   return begun ?? await read(head.files[locale]?.words) as LanguageWords;
@@ -183,7 +183,7 @@ export const getServerDevTextVersion = () => 0;
 export function devText(locale: Locale, key: MessageKey): string {
   if (browser && !dev[locale] && !devAsked.has(locale)) {
     devAsked.add(locale);
-    const text = process.env.NODE_ENV === 'development' ? import('./word-files').then(({ devTextIn }) => devTextIn(locale)) : read(head.files[locale]?.dev) as Promise<Partial<Messages>>;
+    const text = process.env.NODE_ENV === 'development' ? import('./word-contents').then(({ devTextIn }) => devTextIn(locale)) : read(head.files[locale]?.dev) as Promise<Partial<Messages>>;
     text.then((messages) => {
       dev[locale] = messages;
       devVersion += 1;

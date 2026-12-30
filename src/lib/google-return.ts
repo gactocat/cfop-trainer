@@ -1,7 +1,7 @@
 // Google's sign-in on the web returns to /auth/google on this site, so
 // Google's page says it goes on to cfop.app (docs/auth/google-apple-setup.md).
 // The ID token comes after the address's '#'. A script in the head takes it
-// out of the address before any other script runs, so nothing that reads the
+// out of the address before any other script reads it, so nothing that reads the
 // address (analytics, recordings, error reports) ever finds it there.
 
 import { pageRenamed } from '@/lib/page-motion';
@@ -18,7 +18,7 @@ const native = process.env.NEXT_PUBLIC_NATIVE_APP === '1';
 
 export const isGoogleReturn = (pathname: string) => pathname === GOOGLE_RETURN_PATH || pathname === `${GOOGLE_RETURN_PATH}/`;
 
-/** First in <head> (app/layout.tsx); does nothing on any other page. */
+/** Before all in <head> that reads the address (app/layout.tsx); does nothing on any other page. */
 export const GOOGLE_RETURN_SCRIPT = `(function () {
   if (!/^${GOOGLE_RETURN_PATH.replaceAll('/', '\\/')}\\/?$/.test(location.pathname)) return;
   window[${JSON.stringify(ANSWER)}] = location.hash.slice(1) || location.search.slice(1);

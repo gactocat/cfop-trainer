@@ -20,6 +20,10 @@
 // - The ID token is in no request but the one to Supabase, nor in anything
 //   the page keeps: seen on https://cfop.app, where analytics and session
 //   replay are on (stand-ins too).
+// - PostHog is told once of an account made (`account_signed_up`) and how: by
+//   email, by Google or by Apple; not of one from before, one Google is linked
+//   to, a load again or an email's link, and nothing at all of a developer.
+//   What counts as made is in verify-sign-up-count.mts.
 // - A browser that cannot write sessionStorage gets the message, and neither
 //   Google nor Supabase is asked: Google refuses the way through Supabase.
 // - Otherwise (no client ID, another origin; Apple) the sign-in goes through
@@ -91,10 +95,13 @@ const person = (name: string, digit: number, providers: string[]): Person => {
   const id = `00000000-0000-4000-8000-00000000000${digit}`;
   return { id, user: { id, aud: 'authenticated', role: 'authenticated', email: `${name}@example.test`, app_metadata: { provider: providers[0], providers }, user_metadata: {}, created_at: '2026-12-28T00:00:00Z' } };
 };
-const NEW = person('new', 1, ['google']);
-const OLD = person('old', 2, ['email', 'google']);
-const ALONE = person('alone', 3, ['google']);
-const PEOPLE = [NEW, OLD, ALONE];
+// Names long enough that no random id has one by chance: PostHog's had "old" once, and the events are searched for them.
+const NEW = person('newcomer', 1, ['google']);
+const OLD = person('from-before', 2, ['email', 'google']);
+const ALONE = person('alone-here', 3, ['google']);
+const NEW_APPLE = person('new-apple', 4, ['apple']);
+const BY_EMAIL = person('by-email', 5, ['email']);
+const PEOPLE = [NEW, OLD, ALONE, NEW_APPLE, BY_EMAIL];
 /** A session as Auth gives one; `signedIn`, in seconds, is when (its amr claim, the method "oauth" for both ways: docs/auth/google-apple-setup.md). */
 const session = ({ id, user }: Person, signedIn = now()) => ({
   access_token: `${base64url({ alg: 'HS256', typ: 'JWT' })}.${base64url({ sub: id, exp: now() + 3600, amr: [{ method: 'oauth', timestamp: signedIn }] })}.sig`,
@@ -115,12 +122,22 @@ async function device(browser: Browser, { locale = 'en-US', dark = false, worker
   const said: string[] = [];
   const errors: string[] = [];
   const elsewhere: string[] = [];
-  const supabase = { refuse: false, down: false, delay: 0, holds: null as Hold | null, holdsUser: null as Hold | null, idTokens: [] as Record<string, unknown>[], deleted: [] as string[], deletions: [] as number[], rows: new Map<string, { data: Record<string, string>; revision: number }>([[OLD.id, { data: {}, revision: 3 }], [ALONE.id, { data: {}, revision: 2 }]]) };
+  const supabase = { developer: false, askedDeveloper: 0, refuse: false, down: false, delay: 0, holds: null as Hold | null, holdsUser: null as Hold | null, idTokens: [] as Record<string, unknown>[], deleted: [] as string[], deletions: [] as number[], rows: new Map<string, { data: Record<string, string>; revision: number }>([[OLD.id, { data: {}, revision: 3 }], [ALONE.id, { data: {}, revision: 2 }]]) };
+  // When each account was made and last signed in to, as Auth writes it (Go's nanoseconds). One not made yet is made by its first sign-in, milliseconds before it.
+  const times = new Map<string, { created_at: string; last_sign_in_at?: string }>([OLD, ALONE].map(({ id }) => [id, { created_at: '2026-12-20T00:00:00.123456Z' }]));
+  const stamp = (at: number) => new Date(at).toISOString().replace('Z', '456789Z');
+  const asAuthHas = (who: Person): Person => ({ ...who, user: { ...who.user, ...times.get(who.id) } });
+  const signIn = (who: Person): Person => {
+    const at = Date.now();
+    times.set(who.id, { created_at: times.get(who.id)?.created_at ?? stamp(at - 40), last_sign_in_at: stamp(at) });
+    return asAuthHas(who);
+  };
   const json = (route: Route, value: unknown, status = 200) => route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(value) });
   const whoOf = (authorization: string | undefined) => {
     const claims = authorization?.split('.')[1];
     const id = claims && (JSON.parse(Buffer.from(claims, 'base64url').toString()) as { sub?: string }).sub;
-    return PEOPLE.find((one) => one.id === id);
+    const who = PEOPLE.find((one) => one.id === id);
+    return who && asAuthHas(who);
   };
   // The function that deletes an account, as deployed, with Auth's answers from here.
   const deleteAccount = createDeleteAccountHandler({
@@ -142,9 +159,15 @@ async function device(browser: Browser, { locale = 'en-US', dark = false, worker
       await supabase.holds?.told;
       const claims = JSON.parse(Buffer.from(body.id_token.split('.')[1], 'base64url').toString()) as { sub: string; nonce: string };
       if (supabase.refuse || claims.nonce !== sha256(body.nonce)) return json({ error: 'invalid nonce', error_description: 'Nonces mismatch' }, 400);
-      return json(session(PEOPLE.find(({ id }) => id === claims.sub)!));
+      return json(session(signIn(PEOPLE.find(({ id }) => id === claims.sub)!)));
     }
-    if (pathname === '/auth/v1/token' && searchParams.get('grant_type') === 'password') return json(session(PEOPLE.find(({ user }) => user.email === (JSON.parse(sentBody) as { email: string }).email)!));
+    if (pathname === '/auth/v1/token' && searchParams.get('grant_type') === 'password') return json(session(signIn(PEOPLE.find(({ user }) => user.email === (JSON.parse(sentBody) as { email: string }).email)!)));
+    if (pathname === '/auth/v1/signup') {
+      // The address is to be confirmed first: the account is made, and nobody is signed in.
+      const who = PEOPLE.find(({ user }) => user.email === (JSON.parse(sentBody) as { email: string }).email)!;
+      times.set(who.id, { created_at: stamp(Date.now()) });
+      return json({ ...asAuthHas(who).user, identities: [{ id: who.id, provider: 'email' }] });
+    }
     const who = whoOf(headers.authorization);
     if (pathname === '/functions/v1/delete-account') {
       const answer = await deleteAccount(new Request(address, { method: 'POST', headers: { authorization: headers.authorization, 'content-type': 'application/json', origin: BASE }, body: sentBody }));
@@ -154,7 +177,7 @@ async function device(browser: Browser, { locale = 'en-US', dark = false, worker
     if (pathname.endsWith('/auth/v1/user')) await supabase.holdsUser?.told;
     if (pathname.startsWith('/auth/')) return json(pathname.endsWith('/user') ? who?.user : {});
     if (!who) return json({ code: '42501', message: 'permission denied' }, 401);
-    if (pathname.endsWith('/is_developer')) return json(false);
+    if (pathname.endsWith('/is_developer')) { supabase.askedDeveloper++; return json(supabase.developer); }
     if (pathname.endsWith('/save_account_data')) {
       const body = JSON.parse(sentBody) as { p_data: Record<string, string>; p_revision: number };
       supabase.rows.set(who.id, { data: body.p_data, revision: body.p_revision + 1 });
@@ -195,7 +218,7 @@ async function device(browser: Browser, { locale = 'en-US', dark = false, worker
         // Web Analytics' stand-in tells of every view as the real one does (beforeSend first), and of the address as it is when it loads.
         return route.fulfill({ contentType: url.pathname.endsWith('.js') ? 'text/javascript' : 'text/plain', body: url.pathname.endsWith('.js') ? `(function () {
           var look = null;
-          var send = function (what) { fetch('/_vercel/insights/view', { method: 'POST', body: JSON.stringify(what) }); };
+          var send = function (what) { fetch('/_vercel/insights/view', { method: 'POST', body: JSON.stringify(what) }).catch(function () { /* The page is left. */ }); };
           var take = function (call) {
             if (call[0] === 'beforeSend') { look = call[1]; return; }
             var seen = look({ type: call[0], url: location.origin + (call[1] && call[1].path || location.pathname) + location.search + location.hash });
@@ -235,7 +258,7 @@ async function device(browser: Browser, { locale = 'en-US', dark = false, worker
     page.on('console', (message) => said.push(message.text()));
   });
   const page = await context.newPage();
-  return { context, page, sent, said, errors, elsewhere, supabase };
+  return { context, page, sent, said, errors, elsewhere, supabase, signIn };
 }
 type Device = Awaited<ReturnType<typeof device>>;
 
@@ -262,9 +285,9 @@ function hold(): Hold {
   return { told, tell };
 }
 /** Goes on once something is seen to have happened, however long that takes here; `never` says what has not, after 15 s. */
-async function until(page: Page, seen: () => boolean | Promise<boolean>, never: string) {
+async function until(page: Page, seen: () => boolean | Promise<boolean>, never: string | (() => string)) {
   for (const end = Date.now() + 15_000; !await seen();) {
-    assert.ok(Date.now() < end, never);
+    if (Date.now() >= end) assert.fail(typeof never === 'string' ? never : never());
     await page.waitForTimeout(20);
   }
 }
@@ -392,19 +415,24 @@ const sessionAddress = (who: Person, type = '') => {
 /** What Supabase adds to the address for a link that is too old or was used. */
 const EXPIRED = '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired&sb=';
 
+/** `load`: the name of the page's load that sent it (loadOf). */
+interface SentBody { url: string; body: string; load: string }
 /** A device analytics counts, and what its pages send, as they send it. */
 async function withAnalytics(d: Device) {
   await d.context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined }); });
   // What the page sends, as it sends it: a beacon's body is not in the browser's word of a request.
-  const bodies: { url: string; body: string }[] = [];
-  await d.context.exposeFunction('sentBody', (url: string, body: string) => { bodies.push({ url, body }); });
+  const bodies: SentBody[] = [];
+  await d.context.exposeFunction('sentBody', (url: string, body: string, load: string) => { bodies.push({ url, body, load }); });
   await d.context.addInitScript(() => {
+    // Not performance.timeOrigin: one load in WebKit was seen with two.
+    const load = String(Math.random());
+    Object.assign(window, { load });
     const tell = async (url: unknown, body: unknown) => {
       if (body === undefined || body === null) return;
       const bytes = new Uint8Array(await new Response(body as BodyInit).arrayBuffer());
       let text = '';
       for (const byte of bytes) text += String.fromCharCode(byte);
-      void (window as unknown as { sentBody: (url: string, body: string) => void }).sentBody(String(url), btoa(text));
+      void (window as unknown as { sentBody: (url: string, body: string, load: string) => void }).sentBody(String(url), btoa(text), load);
     };
     const { fetch: ask } = window;
     window.fetch = (input, init) => { void tell(input instanceof Request ? input.url : input, init?.body); return ask(input, init); };
@@ -430,6 +458,8 @@ const addressCases: Record<string, Case> = {
       await shown(d.page).locator(who ? `text=${who.user.email}` : '#account-email').waitFor();
       await d.page.waitForLoadState('networkidle');
       const before = await d.page.evaluate(() => { Object.assign(document.querySelector('[data-ui="LandingPage"]')!, { same: true }); scrollTo(0, 120); return [history.length, scrollY]; });
+      // The scroll, not the closing, brings the App Store badge near the window: its picture is here before anything is counted.
+      await d.page.waitForFunction(() => document.querySelector<HTMLImageElement>('[data-ui="AppStoreBadge"] img')?.naturalWidth);
       const asked = d.sent.length;
       await d.page.keyboard.press('Escape');
       await d.page.waitForURL(`${BASE}${home}`);
@@ -524,7 +554,7 @@ const addressCases: Record<string, Case> = {
     // Web Analytics' stand-in also says where it was loaded, which the real one does not.
     const analytics = () => all().filter(({ url, body }) => (url.includes('posthog.com') || url.includes('/_vercel/')) && !body.toString().startsWith('{"loaded"'));
     const says = (words: string) => analytics().some(({ body }) => readings(body).some((text) => text.includes(words)));
-    await until(d.page, () => says('$pageview') && says('"view"'), 'not both told of the pages');
+    await until(d.page, () => says('$pageview') && says('"view"'), () => `told of the pages: PostHog ${says('$pageview')}, Web Analytics ${says('"view"')}`);
     // And whatever else leaving sends.
     await d.page.waitForTimeout(500);
     assert.deepEqual(analytics().filter((one) => carries(one, token) || carries(one, 'access_token')).map(({ url }) => url), []);
@@ -614,8 +644,144 @@ const addressCases: Record<string, Case> = {
   },
 };
 
+// --- What PostHog is told of accounts ---------------------------------------
+
+type Told = { event: string; uuid?: string; properties: Record<string, unknown> };
+/** Every event in what the pages sent PostHog, once each, in the order they happened. */
+function toldPostHog(d: Pick<Device, 'sent'>, bodies: SentBody[]): Told[] {
+  const all = new Map<string, Told>();
+  const look = (value: unknown) => {
+    if (Array.isArray(value)) value.forEach(look);
+    else if (value && typeof value === 'object') {
+      const one = value as Partial<Told> & { batch?: unknown };
+      if (one.batch) look(one.batch);
+      else if (one.event && one.properties) all.set(one.uuid ?? JSON.stringify(one), one as Told);
+    }
+  };
+  for (const { url, body } of [...d.sent, ...bodies.map(({ url, body }) => ({ url, body: Buffer.from(body, 'base64') }))]) {
+    if (url.includes('posthog.com')) for (const text of readings(body)) try { look(JSON.parse(text)); } catch { /* another reading of it */ }
+  }
+  // As they happened, which their ids (UUID v7) count up by: PostHog packs each request by itself, and a later one can leave first.
+  return [...all.values()].sort((a, b) => (a.uuid ?? '').localeCompare(b.uuid ?? ''));
+}
+const accountEvents = (told: Told[]) => told.filter(({ event }) => event.startsWith('account_'));
+/** What an event of the app's says beyond what PostHog adds to every one. */
+const own = ({ event, properties }: Told) => [event, Object.fromEntries(Object.entries(properties).filter(([name]) => !/^\$|^(token|distinct_id|visitor_type|days_since_first_visit|title)$/.test(name)))];
+/** The load a page is of now: another once it is loaded again, the same after a move of the app's. */
+const loadOf = (page: Page) => page.evaluate(() => (window as unknown as { load: string }).load);
+/** The pages PostHog was told of by one load, in order. */
+const viewsOf = (bodies: SentBody[], load: string) => toldPostHog({ sent: [] }, bodies.filter((one) => one.load === load)).filter(({ event }) => event === '$pageview').map(({ properties }) => String(properties.$pathname));
+/**
+ * PostHog was told of `path` (any page without one) by the page as loaded now.
+ * It starts on each load once the app knows whether a developer is signed in,
+ * and tells of the page it is on by then: one left before is never told of.
+ */
+async function toldOf(d: Device, bodies: SentBody[], what: string, page: Page, path?: string) {
+  const load = await loadOf(page);
+  const views = () => viewsOf(bodies, load);
+  const byAll = () => [...new Set(bodies.map((one) => one.load))].map((one) => viewsOf(bodies, one));
+  await until(page, () => (path ? views().includes(path) : views().length > 0), () => `${what}: PostHog's stand-in was not told of ${path ?? 'any page'}, so this proves nothing.
+Told by this load: ${JSON.stringify(views())}; by each load so far: ${JSON.stringify(byAll())}.
+The page is at ${page.url().split('#')[0]}; whether a developer is signed in was asked ${d.supabase.askedDeveloper} times.`);
+}
+/** Exactly these were told, now and once the page is left; and nothing of who it is. */
+async function told(d: Device, bodies: SentBody[], who: Person, expected: [string, string][]) {
+  const seen = () => accountEvents(toldPostHog(d, bodies));
+  await until(d.page, () => seen().length >= expected.length, () => `PostHog's stand-in was told ${JSON.stringify(seen().map(own))} only`);
+  // Loaded again, back and forward, and in another tab: no more of them.
+  await d.page.reload();
+  await toldOf(d, bodies, 'loaded again', d.page, '/');
+  await d.page.locator('main a[href="/pll"]').first().click();
+  await d.page.waitForURL(`${LIVE}/pll`);
+  await moved(d.page);
+  await d.page.goBack();
+  await d.page.waitForURL(`${LIVE}/`);
+  const other = await d.context.newPage();
+  await other.goto(`${LIVE}/pll`);
+  await toldOf(d, bodies, 'loaded again, then on and back', d.page, '/pll');
+  await toldOf(d, bodies, 'in another tab', other, '/pll');
+  for (const page of [other, d.page]) await page.goto('about:blank');
+  // And whatever else leaving sends.
+  await d.page.waitForTimeout(500);
+  assert.deepEqual(seen().map(own), expected.map(([event, method]) => [event, { method }]));
+  // Times are looked for by their day and minute: the events have their own, the accounts' are to the nanosecond.
+  for (const event of seen()) for (const secret of [who.id, who.user.email, who.user.email.split('@')[0], '456789Z', 'created_at', 'last_sign_in_at']) assert.ok(!JSON.stringify(event).includes(secret), `${event.event} says ${secret}: ${JSON.stringify(event)}`);
+  assert.deepEqual([d.errors, d.elsewhere], [[], []]);
+}
+/** Signs in through Supabase's own redirect on cfop.app, as Apple does (and Google without a client ID). */
+async function throughSupabaseTo(d: Device, provider: 'google' | 'apple', who: Person) {
+  await d.page.goto(`${LIVE}/account`);
+  await d.page.locator(`button[data-provider="${provider}"]`).click();
+  await d.page.waitForURL((url) => url.origin === SUPABASE);
+  await d.page.evaluate((to) => { location.assign(to); }, sessionAddress(d.signIn(who)).replace(BASE, LIVE)).catch(() => { /* The page is gone. */ });
+  await signedIn(d, who);
+}
+const counted = (run: (d: Device) => Promise<void>, who: Person, expected: [string, string][]): Case => async (browser) => {
+  const d = await device(browser, { seen: true });
+  const bodies = await withAnalytics(d);
+  await run(d);
+  await d.page.waitForURL(`${LIVE}/`);
+  await told(d, bodies, who, expected);
+  await d.context.close();
+};
+const byGoogle = (who: Person) => async (d: Device) => { await back(d.page, answerTo(await leave(d.page, LIVE), who), LIVE); await signedIn(d, who); };
+
+const countCases: Record<string, Case> = {
+  'counted: a new account by Google': counted(byGoogle(NEW), NEW, [['account_signed_in', 'google'], ['account_signed_up', 'google']]),
+  'counted: a new account by Apple': counted((d) => throughSupabaseTo(d, 'apple', NEW_APPLE), NEW_APPLE, [['account_signed_in', 'apple'], ['account_signed_up', 'apple']]),
+  'not counted: an account from before, by Google': counted(byGoogle(ALONE), ALONE, [['account_signed_in', 'google']]),
+  'not counted: an account made by email, linked to Google': counted(byGoogle(OLD), OLD, [['account_signed_in', 'google']]),
+  'not counted: an account made by email, linked to Apple': counted((d) => throughSupabaseTo(d, 'apple', OLD), OLD, [['account_signed_in', 'apple']]),
+  async 'counted: a new account by email, once, also back from its email'(browser) {
+    const d = await device(browser, { seen: true });
+    const bodies = await withAnalytics(d);
+    await d.page.goto(`${LIVE}/account`);
+    await shown(d.page).getByRole('button', { name: MESSAGES.en['account.signUp'], exact: true }).click();
+    await d.page.locator('#account-email').fill(BY_EMAIL.user.email);
+    await d.page.locator('#account-password').fill('password-1');
+    await d.page.locator('#account-confirm-password').fill('password-1');
+    await d.page.locator('#account-signUp button').click();
+    await shown(d.page).locator('[data-ui="AccountPanel.checkEmail"]').waitFor();
+    await until(d.page, () => accountEvents(toldPostHog(d, bodies)).length > 0, 'PostHog\'s stand-in was never told of the sign-up');
+    await d.page.goto('about:blank');
+    await d.page.goto(sessionAddress(d.signIn(BY_EMAIL), 'signup').replace(BASE, LIVE));
+    await signedIn(d, BY_EMAIL);
+    await d.page.waitForURL(`${LIVE}/`);
+    // PostHog is told of a page once the app knows who is signed in, and with it of what waited for that.
+    await toldOf(d, bodies, 'back from the email', d.page);
+    await told(d, bodies, BY_EMAIL, [['account_signed_up', 'password']]);
+    await d.context.close();
+  },
+  async 'not counted: a developer, by Google and by Apple'(browser) {
+    for (const [who, arrive] of [[NEW, byGoogle(NEW)], [NEW_APPLE, (d: Device) => throughSupabaseTo(d, 'apple', NEW_APPLE)]] as const) {
+      const d = await device(browser, { seen: true });
+      const bodies = await withAnalytics(d);
+      const asked = () => [...d.sent, ...bodies].filter(({ url }) => url.includes('posthog.com')).length;
+      d.supabase.developer = true;
+      // Before anyone signs in the page is a visitor's: what it sends is over before the return.
+      await arrive(d);
+      await d.page.waitForFunction(() => localStorage.getItem('cfop:analytics-developer-device:v1') === '1');
+      assert.ok(d.supabase.askedDeveloper > 0);
+      const before = asked();
+      // Loaded again, and left only once the page knows who is signed in and has had its time to tell: before that it tells nothing of anyone.
+      await Promise.all([d.page.waitForResponse((answer) => answer.url().endsWith('/is_developer') && answer.request().method() === 'POST'), d.page.reload()]);
+      await d.page.locator('[data-ui="LandingPage"]').waitFor();
+      await d.page.waitForTimeout(1000);
+      await d.page.goto('about:blank');
+      await d.page.waitForTimeout(500);
+      assert.equal(asked(), before, 'nothing goes once they are known');
+      const events = toldPostHog(d, bodies);
+      assert.deepEqual(accountEvents(events), []);
+      assert.ok(!JSON.stringify(events).includes(who.id));
+      assert.deepEqual([d.errors, d.elsewhere], [[], []]);
+      await d.context.close();
+    }
+  },
+};
+
 const cases: Record<string, Case> = {
   ...addressCases,
+  ...countCases,
   async 'an existing account'(browser) {
     const d = await device(browser);
     const asked = await leave(d.page);
@@ -973,6 +1139,7 @@ const offCases: Record<string, Case> = {
     await e.context.close();
   },
   async 'a return through Supabase signs in'(browser) { await supabaseReturn(browser); },
+  'counted: a new account by Google, through Supabase': counted((d) => throughSupabaseTo(d, 'google', NEW), NEW, [['account_signed_in', 'google'], ['account_signed_up', 'google']]),
   // A tab that left before the value was taken away.
   async '/auth/google still answers'(browser) {
     const d = await device(browser);

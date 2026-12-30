@@ -145,6 +145,12 @@ export function CubeStatusText({ cube, dialog = false }: {
   return waiting ? <Loader className="size-4 align-middle text-[#43bd89]" label={t(key)} /> : <>{t(key)}</>;
 }
 
+/**
+ * Whether CubeStatusText is a sentence to be read (why not, what went wrong,
+ * what to do), which a setting-row shows whole (`wrapDetail`), and not the name of a state.
+ */
+export const cubeStatusTells = (cube: Pick<SmartCubeSnapshot, 'status' | 'problem'>) => cube.status !== 'connected'
+  && (cube.problem !== null || unsupportedReason() !== null || ['choosing', 'scanning', 'needs-mac'].includes(cube.status));
 
 const CHECK = <Icon className="size-3.5"><path d="M20 6 9 17l-5-5" /></Icon>;
 
@@ -517,8 +523,7 @@ function SettingsView() {
                 )}
               </span>
             )}
-            // What went wrong says what to do next: in full.
-            wrapDetail={cube.problem !== null && !connected}
+            wrapDetail={cubeStatusTells(cube)}
           >
             <div className="flex flex-wrap gap-item">
               {connected && <button type="button" className={buttonClass('secondary')} onClick={disconnect}>{t('smartCube.disconnect')}</button>}

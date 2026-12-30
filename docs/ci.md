@@ -44,8 +44,10 @@ for example, has `verify-<name>.mts <site>` in a job with the build `site` and
   (React has it; before that a button does nothing and a link loads its page
   whole) and `learnsBuild` in `scripts/browser-state.mts`, and
   `scripts/timer-keys.mts`, which times a solve or a practice attempt with the
-  space bar. What must not have happened yet is looked at while the check itself
-  holds the answer back; it lets it go then, by a promise and not after a delay.
+  space bar or the mouse. No press is made again because nothing showed in time:
+  on a slow page the first one still counts, and one solve becomes two. What must
+  not have happened yet is looked at while the check itself holds the answer
+  back; it lets it go then, by a promise and not after a delay.
   A fixed time is for what must not come at all.
 - No check needs what another left behind; one that does has to stand after it
   in the same job, with a comment. Even a browser another check has used is

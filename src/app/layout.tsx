@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
+import { Suspense } from 'react';
 import { AppDialogs } from '@/components/AppDialogs';
 import { DevMode } from '@/components/DevMode';
 import { TestCubePanel } from '@/components/TestCubePanel';
+import { HeadTaken } from '@/components/HeadTaken';
 import { HtmlLang } from '@/components/HtmlLang';
 import { LocaleUrl } from '@/components/LocaleUrl';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
@@ -26,6 +28,7 @@ import { DISPLAY_INIT_SCRIPT } from '@/lib/display-init-script';
 import { TRANSLATION_GUARD_SCRIPT } from '@/lib/translation-guard';
 import { EARLY_INPUT_SCRIPT } from '@/lib/early-input';
 import { GOOGLE_RETURN_SCRIPT } from '@/lib/google-return';
+import { OLD_CACHES_SCRIPT } from '@/lib/old-caches';
 import { OPEN_GRAPH, SHARE_DESCRIPTION, SHARE_TITLE, SITE_URL } from '@/lib/site-metadata';
 import './globals.css';
 
@@ -84,7 +87,9 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        {/* Before anything else: a sign-in's ID token leaves the address (see google-return.ts). The iOS app has no such page. */}
+        {/* First, to be before the router's requests: what an early service worker kept goes (see old-caches.ts). The iOS app has no service worker. */}
+        {process.env.NEXT_PUBLIC_NATIVE_APP !== '1' && <script dangerouslySetInnerHTML={{ __html: OLD_CACHES_SCRIPT }} />}
+        {/* Before anything that reads the address: a sign-in's ID token leaves the address (see google-return.ts). The iOS app has no such page. */}
         {process.env.NEXT_PUBLIC_NATIVE_APP !== '1' && <script dangerouslySetInnerHTML={{ __html: GOOGLE_RETURN_SCRIPT }} />}
         {/* Before the first paint: theme and language from this device (see display-init-script.ts). */}
         <script dangerouslySetInnerHTML={{ __html: DISPLAY_INIT_SCRIPT }} />
@@ -102,6 +107,7 @@ export default function RootLayout({
           <WebAnalytics />
           <HtmlLang />
           <LocaleUrl />
+          <Suspense><HeadTaken /></Suspense>
           <ColorTheme />
           <EarlyInput />
           <PressFeedback />

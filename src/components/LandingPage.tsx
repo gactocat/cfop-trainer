@@ -5,6 +5,7 @@ import Link from '@/components/LocaleLink';
 import { DRILL_STAGES, HOME_GROUPS, type HomeEntry, type HomeEntryArt, type HomeGroup } from '@/data/home-entries';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useT } from '@/hooks/useT';
+import { AppStoreBadge } from './AppStoreBadge';
 import { BrandStack } from './BrandName';
 import { DrillAdvice } from './drills/DrillAdvice';
 import { HomeSettings, SECTION_ICON } from './HomeSettings';
@@ -124,7 +125,8 @@ function Group({ group }: { group: HomeGroup }) {
 }
 
 // The top page: the app's name, then the algorithms, the solves and the
-// settings, each in its section's panel, and a line on what CFOP is, one spacing between them, narrower
+// settings, each in its section's panel, and a line on what CFOP is with the
+// App Store's badge (the website only), one spacing between them, narrower
 // than the other pages so the tiles stay near square on a wide screen.
 export function LandingPage() {
   const { t } = useT();
@@ -141,7 +143,9 @@ export function LandingPage() {
       </div>
       {HOME_GROUPS.filter((group) => !group.dev || devMode).map((group) => <Group key={group.id} group={group} />)}
       <HomeSettings />
-      <PageIntro title="CFOP" text="landing.intro" />
+      <PageIntro title="CFOP" text="landing.intro">
+        {process.env.NEXT_PUBLIC_NATIVE_APP !== '1' && <AppStoreBadge />}
+      </PageIntro>
     </div>
   );
 }

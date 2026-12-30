@@ -11,11 +11,10 @@ import { isCubeFlavor, trainerFlavor } from '@/lib/practice-mode';
 import { AUTO_NEXT_SECONDS, DEFAULT_AUTO_NEXT_SECONDS, setAutoNext, setAutoNextSeconds, setMeasureRecognition } from '@/lib/practice-settings-store';
 import { fitsTop, frontFor, holdingColours, oppositeColour } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
-import { unsupportedReason } from '@/lib/smart-cube-store';
 import { AppModal } from './AppModal';
 import { AufStartToggle } from './AufStartToggle';
 import { F2LSlotColours, F2LSlotPlaces } from './F2LSlotSetting';
-import { CubeStatusText } from './SmartCubePanel';
+import { CubeStatusText, cubeStatusTells } from './SmartCubePanel';
 import { Swatches } from './SolveSettings';
 import { CubeConnection } from './SolveToolbar';
 import { TrainerModeToggle } from './TrainerModeToggle';
@@ -86,8 +85,7 @@ function PracticeSettingsForm({ practice, scope }: { practice: TrainerPractice; 
       <SettingRow
         label={t('smartCube.title')}
         detail={mounted ? (connected && cubeName ? cubeName : <CubeStatusText cube={cube} />) : ' '}
-        // Why this browser cannot connect one, and what can: in full.
-        wrapDetail={mounted && !connected && unsupportedReason() !== null}
+        wrapDetail={mounted && cubeStatusTells(cube)}
       >
         {mounted && <CubeConnection />}
       </SettingRow>

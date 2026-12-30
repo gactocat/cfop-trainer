@@ -34,6 +34,34 @@ modules stay until a full load). `public/sw.js` now leaves RSC requests to
 the network and never caches them (`scripts/verify-sw-rsc.mts`), and its
 new cache name drops what the earlier one kept.
 
+### An earlier worker outlives its fix
+
+That fix is in the new worker, and a device has the new worker only once it
+has been back. On its first load after the fix the page is of the build out
+now, but the worker in charge is still the earlier one, however long ago that
+was, and it goes on until the page has been quiet (below). So on 2026-12-29,
+16 days after the fix, `/f2l` threw `createCaseSelectionHook is not a function`:
+most likely a device last here before 2026-12-13, whose worker answered the
+prefetches with an earlier build's payloads. Turbopack gives several modules
+one factory, and a new module took the one an earlier build's module had
+registered, which did not have it. More often nothing throws, and an earlier
+list is shown until the next full load.
+
+A script in `<head>` (`lib/old-caches.ts`), before the others, deletes the
+caches of those workers, `pll-manager-v1` to `v11`, when the device is online;
+the worker then finds nothing and asks the network.
+`scripts/verify-returning-worker.mts` opens the site with the worker of then
+and checks that nothing of the earlier build comes into the page.
+
+What it costs: the copy of the page that worker has just kept goes too. Without
+a connection in the first seconds of that visit, before the new worker has taken
+over, a reload fails; from then on the pages open offline as ever.
+
+The same holds for every fix in `public/sw.js`: until each device has been back
+once, the page has to be right with every earlier worker, not only the last.
+
+### Pages kept ahead
+
 The pages kept ahead for offline use may be an earlier build's, up to a day
 or until the next visit. Each has all its own files, and offline a link is a
 full page load, so they do not mix with the current ones either

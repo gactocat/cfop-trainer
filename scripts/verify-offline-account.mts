@@ -21,6 +21,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
 import { chromium, webkit, type Browser, type Locator, type Page } from 'playwright';
+import { MOUSE, SPACE, startAttempt, stopAttempt, timeAttempt } from './timer-keys.mts';
 
 const target = (process.argv[2] ?? 'http://localhost:3100').replace(/\/$/, '');
 const APP = !/^https?:/.test(target);
@@ -261,23 +262,11 @@ async function looks(page: Page, whose: 'hers' | 'theirs', ms = 10_000) {
   return Date.now() - from;
 }
 const said = (page: Page) => page.locator('[data-ui="StorageStatus"]').count();
-const RESULT = '[data-ui="PracticeResult"], [data-ui="ResultHead"]';
 /** Playwright's WebKit can put the mouse elsewhere than asked (seen on macOS 26): there the keyboard and the element's own click. */
 const press = (at: Locator) => (WEBKIT ? at.evaluate((element: HTMLElement) => { element.click(); }) : at.click());
-const begin = async (page: Page) => {
-  await page.waitForTimeout(400);
-  if (WEBKIT) { await page.keyboard.down('Space'); await page.waitForTimeout(800); await page.keyboard.up('Space'); }
-  else { await page.mouse.move(210, 520); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up(); }
-  await page.waitForTimeout(600);
-};
-const end = async (page: Page) => { if (WEBKIT) await page.keyboard.press('Space'); else await page.mouse.click(210, 520); await page.locator(RESULT).first().waitFor({ timeout: 2500 }); };
-/** One time in random practice, made with the finger. */
-async function practise(page: Page) {
-  for (let tries = 0; ; tries++) {
-    await begin(page);
-    try { await end(page); return; } catch (error) { if (tries === 3) throw error; }
-  }
-}
+const hand = () => (WEBKIT ? SPACE : MOUSE);
+/** One time in random practice. */
+const practise = (page: Page) => timeAttempt(page, hand());
 /** With a connection the website moves her page to its URL in Spanish and mounts it again: a press as that happens finds a row that is gone. Pressed once it is there. */
 const moved = async (page: Page) => { if (!APP) await page.waitForURL((url) => url.pathname.startsWith('/es/')); };
 /** Star the first algorithm that is not. */
@@ -408,7 +397,7 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     await d.network(false);
     await d.visit(PAGES.practice);
     await looks(d.page, 'hers', 8000);
-    await begin(d.page);
+    await startAttempt(d.page, hand());
     const seen = () => d.page.evaluate(() => document.querySelector('[data-ui="TimerDigits"], main')!.textContent);
     await d.page.evaluate(() => { (document.querySelector('main fieldset') as unknown as { mark: boolean }).mark = true; });
     const row = d.rows.get(ANN.id)!;
@@ -423,7 +412,7 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     assert.notEqual(await seen(), first, 'the time still runs');
     assert.equal(await d.page.evaluate(() => document.documentElement.lang), 'es', 'and nothing else changed');
     assert.equal(await d.page.evaluate(() => (document.querySelector('main fieldset') as unknown as { mark?: boolean }).mark), true);
-    await end(d.page);
+    await stopAttempt(d.page, hand());
     await until('sent', () => secondsOf(d.data()).length === 4);
     const mine = secondsOf(d.data()).filter((s) => ![1.11, 1.22, 1.33].includes(s))[0];
     assert.ok(Math.abs(mine - (Date.now() - from) / 1000) < 4, `the whole time is kept (${mine} s)`);

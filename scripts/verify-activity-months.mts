@@ -10,7 +10,9 @@
 // start, whose name stands over the last week. And as the window's width changes
 // with the page open, as when an iPhone Duo is folded and opened: the grid
 // stays at the latest weeks, or at the week scrolled back to, also after a
-// width that shows more weeks than are left after it. `--shots` keeps a picture of the
+// width that shows more weeks than are left after it. A day pressed says its
+// counts under the grid and pressed again nothing, and neither moves the
+// shades' key or changes the grid's height. `--shots` keeps a picture of the
 // grid at its start and end for each.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -51,7 +53,7 @@ type Scrolling = typeof globalThis & { scrollGrid: (scroller: Element, left: num
 function walk(selector: string) {
   const grid = document.querySelector(selector)!;
   const scroller = grid.querySelector<HTMLElement>('.overflow-x-auto')!;
-  const names = [...grid.querySelectorAll<HTMLElement>('span.whitespace-nowrap')].filter((name) => name.textContent)
+  const names = [...scroller.querySelectorAll<HTMLElement>('span.whitespace-nowrap')].filter((name) => name.textContent)
     .map((name) => (name.firstElementChild as HTMLElement | null) ?? name);
   const squares = [...grid.querySelectorAll('button')];
   const text = (name: HTMLElement) => { const range = document.createRange(); range.selectNodeContents(name); return range.getBoundingClientRect(); };
@@ -152,6 +154,31 @@ async function fold(page: Page, what: string) {
   }
 }
 
+/** Days pressed, then let go: what is said of each, and every place the shades' key and the grid's foot were at. */
+async function pressDays(selector: string) {
+  const grid = document.querySelector(selector)!;
+  const said = grid.querySelector('[aria-live]')!;
+  const key = said.parentElement!.nextElementSibling!;
+  const top = () => grid.getBoundingClientRect().top;
+  const at = () => { const k = key.getBoundingClientRect(); return [k.left, k.top - top(), grid.getBoundingClientRect().height].map((n) => n.toFixed(1)).join(); };
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  const places = new Set([at()]);
+  const before = said.textContent;
+  const wrong: string[] = [];
+  const days = [...grid.querySelectorAll('button')].slice(-9);
+  for (const day of days) {
+    day.click();
+    await frame();
+    places.add(at());
+    if (said.textContent!.replace(/\s*·\s*/g, ' ') !== day.title.replace(': ', ' ').replace(/\s*·\s*/g, ' ')) wrong.push(`${day.title} / ${said.textContent}`);
+    if (said.scrollWidth > said.clientWidth) wrong.push(`${day.title}: does not fit`);
+  }
+  days.at(-1)!.click();
+  await frame();
+  places.add(at());
+  return { before, after: said.textContent, wrong, places: [...places] };
+}
+
 let checks = 0;
 async function verify(name: string, browser: Browser) {
   for (const day of DAYS) {
@@ -188,6 +215,8 @@ async function verify(name: string, browser: Browser) {
           assert.ok(!moved, `${what}: no square moves`);
           assert.ok(first >= far - 1, `${what}: opens at the latest weeks (${first} of ${far})`);
           assert.ok(least >= 3, `${what}: names stay (${least})`);
+          assert.deepEqual(await page.evaluate(pressDays, GRID).then(({ places, ...said }) => ({ ...said, places: places.length })),
+            { before: '', after: '', wrong: [], places: 1 }, `${what}: a day pressed`);
           checks++;
           if (SHOTS) for (const [end, at] of [['start', 0], ['end', 9999]] as const) {
             await page.locator(`${GRID} .overflow-x-auto`).evaluate((el, at) => (window as unknown as Scrolling).scrollGrid(el, at), at);

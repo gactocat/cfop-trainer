@@ -7,6 +7,7 @@ import type { PracticeMove } from '@/lib/practice-replay';
 import { runScale } from '@/lib/practice-runs';
 import { useCubeSteps } from '../CubeSteps';
 import type { ReplaySpeed } from '@/lib/replay-speed-store';
+import type { StageFacts } from '@/lib/solve/record-facts';
 import type { SolveStage } from '@/lib/solve/cfop-split';
 import { recogExec } from '@/lib/solve/recog-exec';
 import { dayKey, type DayCount, type PeriodPoint } from '@/lib/solve/solve-analysis';
@@ -27,7 +28,7 @@ import { AverageLine, JudgedTime, StageEvaluationContext } from '../SolveEvaluat
 import { RecordLead, SolveRow } from '../SolveRecords';
 import { SolveFigures, TimerHead } from '../SolveScreens';
 import { HintMark, RecogShare, SlipMark, SolveStages, StageBar } from '../SolveStages';
-import { ActivityGrid, ProgressChart } from '../StatsCharts';
+import { ActivityGrid, CrossChart, ProgressChart } from '../StatsCharts';
 import { TimeRow } from '../TimeHistoryPanel';
 import { TimerDigits } from '../TimerDigits';
 import { CARD } from '../ui';
@@ -95,6 +96,17 @@ const POINTS: PeriodPoint[] = [21.9, 21.2, 21.6, 20.4, 20.1, 20.6, 19.4, 19.7, 1
 function Chart({ points }: { points: readonly PeriodPoint[] }) {
   return <div className="w-full max-w-2xl"><ProgressChart points={points} better="low" format={(ms) => formatSolveTime(ms, { average: true })} axis={(ms) => String(ms / 1000)} period="week" label="ao5" /></div>;
 }
+/** Crosses of 5 to 11 moves, slower with more of them, and a stop in one of nine. */
+function Crosses({ count }: { count: number }) {
+  const made = Array.from({ length: count }, (_, i): StageFacts => {
+    const moves = 5 + ((i * 5) % 4) + (i % 7 === 3 ? 3 : 0);
+    const ms = moves * 620 + ((i * 7919) % 1801) + (i % 9 === 4 ? 3400 : 0);
+    return { stage: 'cross', ms, recognitionMs: 0, executionMs: ms, moves, tps: null, skipped: false, skip: false };
+  });
+  const mean = (of: (s: StageFacts) => number) => made.reduce((sum, s) => sum + of(s), 0) / count;
+  const [ms, moves] = [mean((s) => s.ms), mean((s) => s.moves)];
+  return <div className="w-full max-w-2xl"><CrossChart made={made} means={{ ms, moves }} /></div>;
+}
 const TODAY = new Date(2026, 0, 15);
 const DAYS: ReadonlyMap<string, DayCount> = new Map(Array.from({ length: 120 }, (_, i) => {
   const count = [0, 3, 12, 0, 26, 7, 41][(i * 5 + (i % 4)) % 7];
@@ -153,6 +165,7 @@ export const RECORDS: Specimens<'records', ReactNode> = {
   },
   'slip-mark': { normal: <SlipMark /> },
   timeline: { solve: <SolveLine />, practice: <PracticeLine /> },
+  'cross-chart': { normal: <Crosses count={90} />, many: <Crosses count={3000} />, few: <Crosses count={3} /> },
   'progress-chart': { normal: <Chart points={POINTS} />, few: <Chart points={POINTS.slice(0, 2)} /> },
   activity: { normal: <div className="w-full"><ActivityGrid days={DAYS} today={TODAY} /></div>, empty: <div className="w-full"><ActivityGrid days={NO_DAYS} today={TODAY} /></div> },
   session: { normal: <div className="w-full max-w-xl"><SessionStats results={ATTEMPTS} /></div>, 'wide-values': <div className="w-full max-w-xl"><SessionStats results={WIDE_ATTEMPTS} /></div>, empty: <div className="w-full max-w-xl"><SessionStats results={[]} /></div> },
