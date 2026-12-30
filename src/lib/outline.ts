@@ -1,6 +1,6 @@
 // The timer's outline as one closed path, whatever its shape: read once into
-// points, and from them how a meter runs along it, how much room is inside
-// it, and where it begins. SAMPLE, this branch only so far.
+// points, and from them how a meter runs along it and where it begins.
+// SAMPLE, this branch only so far.
 //
 // A meter is drawn by turning edges round the shape's middle (TimerOutline),
 // which transforms alone can do. So that it goes along the path at one pace
@@ -14,34 +14,6 @@ export interface OutlineShape {
   d: string;
   width: number;
   height: number;
-  /** The meter is not the path but a level line in it, from its left: at `y`, from `x` to as far from the right. */
-  bar?: { x: number; y: number };
-}
-
-/**
- * A polygon with its corners rounded by `radius`, as a path begun at its
- * top's middle, clockwise. `corners` go clockwise, the first the top one or,
- * with a level top, the top's left one.
- */
-export function roundedPath(corners: readonly (readonly [number, number])[], radius: number): string {
-  const at = (x: number, y: number) => `${+x.toFixed(3)} ${+y.toFixed(3)}`;
-  const n = corners.length;
-  const cut = corners.map(([x, y], i) => {
-    const to = ([u, v]: readonly [number, number]) => { const l = Math.hypot(u - x, v - y); return [(u - x) / l, (v - y) / l]; };
-    const [a, b] = [to(corners[(i + n - 1) % n]), to(corners[(i + 1) % n])];
-    const half = Math.acos(a[0] * b[0] + a[1] * b[1]) / 2;
-    const off = radius / Math.tan(half);
-    const middle = Math.hypot(a[0] + b[0], a[1] + b[1]);
-    const deep = radius / Math.sin(half) - radius;
-    return { from: [x + a[0] * off, y + a[1] * off], to: [x + b[0] * off, y + b[1] * off], tip: [x + ((a[0] + b[0]) / middle) * deep, y + ((a[1] + b[1]) / middle) * deep] };
-  });
-  const arc = (end: number[]) => `A${radius} ${radius} 0 0 1 ${at(end[0], end[1])}`;
-  const corner = ({ from, to }: (typeof cut)[number]) => `L${at(from[0], from[1])}${arc(to)}`;
-  if (corners[0][1] === corners[1][1]) {
-    const start = at((corners[0][0] + corners[1][0]) / 2, corners[0][1]);
-    return `M${start}${[...cut.slice(1), cut[0]].map(corner).join('')}L${start}Z`;
-  }
-  return `M${at(cut[0].tip[0], cut[0].tip[1])}${arc(cut[0].to)}${cut.slice(1).map(corner).join('')}L${at(cut[0].from[0], cut[0].from[1])}${arc(cut[0].tip)}Z`;
 }
 
 export type Point = readonly [x: number, y: number];
@@ -115,31 +87,4 @@ function straightened(steps: OutlineTrace['steps'], off: number): { length: numb
     kept.push(steps[from]);
   }
   return [...kept, steps[steps.length - 1]];
-}
-
-/** How wide the shape is at height `y`, on both sides of `cx` alike: twice the nearer side. */
-export function widthAt(points: readonly Point[], y: number, cx: number): number {
-  let left = -Infinity;
-  let right = Infinity;
-  points.forEach(([ax, ay], i) => {
-    const [bx, by] = points[(i + 1) % points.length];
-    if ((ay <= y) === (by <= y)) return;
-    const x = ax + ((bx - ax) * (y - ay)) / (by - ay);
-    if (x <= cx) left = Math.max(left, x);
-    if (x >= cx) right = Math.min(right, x);
-  });
-  return Number.isFinite(left) && Number.isFinite(right) ? 2 * Math.min(cx - left, right - cx) : 0;
-}
-
-/** The largest text of one line, `em` wide, that fits round the middle: its size, as a share of the shape's width. */
-export function textSize(points: readonly Point[], { width, height }: OutlineShape, em: number, most = 0.36): number {
-  const [cx, cy] = [width / 2, height / 2];
-  const fits = (size: number) => [-0.5, 0, 0.5].every((row) => widthAt(points, cy + row * size, cx) >= em * size);
-  let [low, high] = [0, most * height];
-  for (let i = 0; i < 20; i++) {
-    const size = (low + high) / 2;
-    if (fits(size)) low = size;
-    else high = size;
-  }
-  return low / width;
 }

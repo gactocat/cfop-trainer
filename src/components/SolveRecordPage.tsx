@@ -93,8 +93,6 @@ function RecordView({ mode, record, history, from, onDelete }: { mode: SolveMode
       history={history}
       label={t('solve.detail.name')}
       scrambleAction={<TryAgain mode={mode} record={record} />}
-      share={<ShareButton record={record} from="record" />}
-      remove={<DeleteSolve mode={mode} record={record} onDelete={onDelete} />}
       penalty={sample !== 'today' && record.timer === 'hand' && <PenaltyButtons record={record} />}
       corner={(
         <div className="flex items-center gap-pair">

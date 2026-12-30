@@ -84,6 +84,15 @@ export function CubeConnection() {
   );
 }
 
+export function NewScrambleButton({ onPress, disabled, className = '' }: { onPress: () => void; disabled: boolean; className?: string }) {
+  const { t } = useT();
+  return (
+    <button type="button" onClick={onPress} disabled={disabled} aria-label={t('solve.scramble.new')} title={t('solve.scramble.new')} className={`${iconButtonClass()} ${className}`}>
+      <Icon><path d="M20 11a8 8 0 0 0-14.7-4.4L4 8m0-4v4h4M4 13a8 8 0 0 0 14.7 4.4L20 16m0 4v-4h-4" /></Icon>
+    </button>
+  );
+}
+
 // The scramble screen's controls, for any kind of solve: the smart cube
 // (connect, or its battery), a new scramble and the solve's settings.
 export function SolveToolbar({ settings, onNewScramble, newDisabled }: {
@@ -91,14 +100,10 @@ export function SolveToolbar({ settings, onNewScramble, newDisabled }: {
   onNewScramble: () => void;
   newDisabled: boolean;
 }) {
-  const { t } = useT();
   return (
     <div data-ui="SolveToolbar" className="flex shrink-0 flex-wrap items-center justify-end gap-pair">
       <span className="mr-pair"><CubeConnection /></span>
-      <button type="button" onClick={onNewScramble} disabled={newDisabled} aria-label={t('solve.scramble.new')} title={t('solve.scramble.new')}
-        className={`${iconButtonClass()} ${TOUCH_AFTER_GAP}`}>
-        <Icon><path d="M20 11a8 8 0 0 0-14.7-4.4L4 8m0-4v4h4M4 13a8 8 0 0 0 14.7 4.4L20 16m0 4v-4h-4" /></Icon>
-      </button>
+      <NewScrambleButton onPress={onNewScramble} disabled={newDisabled} className={TOUCH_AFTER_GAP} />
       {/* 4 px apart, so on a touch screen the new scramble takes the gap and the settings reach out (TOUCH_AFTER_GAP). */}
       <SolveSettingsButton settings={settings} disabled={false} className={`${iconButtonClass()} ${TOUCH_BEFORE_END}`} />
     </div>

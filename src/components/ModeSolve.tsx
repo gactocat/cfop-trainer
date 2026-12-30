@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { useCubeSolve, useStagesSoFar } from '@/hooks/useCubeSolve';
+import { useCubeSolve } from '@/hooks/useCubeSolve';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { handTime, pressMoment } from '@/lib/hold-timer';
@@ -38,13 +38,14 @@ import { setTimerFocus } from '@/lib/timer-focus';
 import { useScreenHidden } from './KeptScreen';
 import { RecordLead, SolveNeighbours } from './SolveRecords';
 import { SolveRecordsButton } from './SolveRecordsButton';
-import { cubeSolveStatus, DnfButton, ScrambleHead, ScrambleSection, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
+import { cubeSolveStatus, DnfButton, ScrambleHead, ScrambleMoves, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
 import { PenaltyButtons } from './SolvePenalty';
 import { ShareButton } from './SolveShare';
 import { SolveScale } from './SolveScale';
-import { SolveToolbar } from './SolveToolbar';
+import { SolveSettingsButton } from './SolveSettings';
+import { CubeConnection, NewScrambleButton, SolveToolbar } from './SolveToolbar';
 import { InfoTip } from './InfoTip';
-import { buttonClass, KeyHint, Loader, NextIcon, primaryIconButtonClass } from './ui';
+import { buttonClass, iconButtonClass, KeyHint, Loader, LoaderArea, NextIcon, primaryIconButtonClass } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
 import { TimerSample, TimerSampleSwitch } from './TimerSamples';
 import { VirtualCube } from './VirtualCube';
@@ -213,7 +214,6 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     onStop: (solve) => record({ ...solve, ...(timer?.penalty ? { penalty: timer.penalty } : {}), ...(timer?.inspectionMs !== undefined ? { inspectionMs: Math.round(timer.inspectionMs) } : {}) }),
   });
   const screen = cubeSolve.screen;
-  const stages = useStagesSoFar(cubeSolve.soFar, screen, goesOn && timer?.by === 'cube');
   const cubeReady = byCube && screen?.phase === 'ready';
   const cubeInspectionSince = cubeReady && inspectionOn ? screen!.readySince : null;
   // A solve the cube is timing stops only when the cube is done (or on DNF):
@@ -357,7 +357,6 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           corner={<ShareButton record={result} from="result" pb={pb} />}
           history={solves.status === 'loading' ? undefined : solves.solves}
           arrive
-          lapMs={lapMs}
           penalty={result.timer === 'hand' && <PenaltyButtons record={result} />}
           scrambleAction={(
             <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary')}>{t('solve.tryAgain')}</button>
@@ -380,14 +379,12 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     const label = timer !== null && (!withCube || pressStopsCube) ? t('trainer.tapToStopAria')
       : withCube ? t(on === 'timer' ? 'solve.cube.timerAria' : rerouted ? 'solve.cube.routeTitle' : 'solve.scramble')
         : since !== null ? t('solve.inspection.aria') : on === 'timer' ? t('trainer.hold.aria') : t('solve.scramble');
-    const title = rerouted && scramble ? <>{t('solve.scramble.section')}<InfoTip help="solve.reroute" params={{ scramble }} /></> : t('solve.scramble.section');
     return (
       <>
         {records}
         <TimerSample
-          outline={sample}
+          look={sample}
           by={withCube ? 'cube' : 'hand'}
-          stages={stages}
           status={status === 'solve.cube.syncing' || status === 'solve.cube.routing' ? <Loader label={t(status)} /> : status && t(status)}
           onStop={pressStopsCube ? (event) => { onlyStops(event.nativeEvent); stopByHand(pressMoment(event.nativeEvent)); } : undefined}
           shownMs={timer?.by === 'cube' ? cubeSolve.shownElapsed : undefined}
@@ -402,8 +399,14 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           onPress={withCube || !scramble || timer !== null ? undefined
             : tapToInspect ? (event) => { if (!event.isPrimary) return; event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); }
               : hold.pressProps.onPointerDown}
-          scramble={<ScrambleSection action={<SolveToolbar settings={settings} onNewScramble={next} newDisabled={!scramble} />}
-            scramble={scramble} failed={failed} tokens={tokens} done={done} undo={byCube && screen?.phase === 'scramble' ? screen.undo : ''} lines={3} title={title} />}
+          scramble={scramble ? <ScrambleMoves tokens={tokens} done={done} undo={byCube && screen?.phase === 'scramble' ? screen.undo : ''} />
+            : failed ? <p className="text-center text-read text-secondary">{t('solve.scramble.failed')}</p>
+              : <LoaderArea loader="size-6 text-[#43bd89]" label={t('solve.scramble.making')} />}
+          tools={[
+            // With a cube elsewhere the moves are the turns to its scramble: the (i) says so.
+            <><NewScrambleButton onPress={next} disabled={!scramble} />{rerouted && scramble && <InfoTip help="solve.reroute" params={{ scramble }} />}</>,
+            <><CubeConnection /><SolveSettingsButton settings={settings} disabled={false} className={iconButtonClass()} /></>,
+          ]}
           cube={cubeView}
           last={last}
           lapMs={lapMs}

@@ -3,12 +3,13 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { countedMs, solveStats } from '@/lib/solve/solve-stats';
-import { getLap, getServerLap, getServerTimerSample, getTimerSample, subscribeTimerSample } from '@/lib/timer-sample';
+import { getLap, getRing, getServerLap, getServerRing, getServerTimerSample, getTimerSample, subscribeTimerSample } from '@/lib/timer-sample';
 
-// SAMPLE, this branch only: the outline chosen in the header's switch, and how long one lap of it takes.
+// SAMPLE, this branch only: the button chosen in the header's switch, its ring while it waits, and how long one lap of the ring takes.
 
 export const useTimerSample = () => useSyncExternalStore(subscribeTimerSample, getTimerSample, getServerTimerSample);
 export const useLap = () => useSyncExternalStore(subscribeTimerSample, getLap, getServerLap);
+export const useRing = () => useSyncExternalStore(subscribeTimerSample, getRing, getServerRing);
 
 const MINUTE = 60_000;
 

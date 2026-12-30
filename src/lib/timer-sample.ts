@@ -1,24 +1,20 @@
-// SAMPLES, this branch only: which timer a solve has without a smart cube.
-// `today` is the app's own; the others are the new flow (TimerSamples.tsx)
-// with an outline of that shape. Chosen in the header's switch, or by
-// ?timer=hexagon in the address, and kept on this device.
-import { roundedPath, type OutlineShape } from '@/lib/outline';
+// SAMPLES, this branch only: how the timer looks. `today` is the app's own;
+// the others are the new flow (TimerSamples.tsx), its round button drawn in
+// one of four ways. Chosen in the header's switch, or by ?timer=c2 in the
+// address (&ring=grey: a ring round it while it waits), and kept on this device.
+import type { OutlineShape } from '@/lib/outline';
 
-export const OUTLINES = {
-  /** The cube's outline as the app's own cube icons have it (CubeIcon, SmartCubeIcon: 18 wide, 20 high, a corner on top), its corners rounded as a sticker's. */
-  hexagon: { d: roundedPath([[50, -1.3], [100, 26.7], [100, 82.3], [50, 110.3], [0, 82.3], [0, 26.7]], 9), width: 100, height: 109 },
-  circle: { d: 'M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0Z', width: 100, height: 100 },
-  /** One sticker of the cube. */
-  sticker: { d: roundedPath([[0, 0], [100, 0], [100, 100], [0, 100]], 20), width: 100, height: 100 },
-  /** A panel that is pressed, and one line under its digits, as the records' stage bar. */
-  line: { d: roundedPath([[0, 0], [100, 0], [100, 64], [0, 64]], 3.5), width: 100, height: 64, bar: { x: 12, y: 44 } },
-} satisfies Record<string, OutlineShape>;
-export type OutlineId = keyof typeof OUTLINES;
+/** The timer's ring: every solve's time stands in it, the timer's meter. */
+export const RING: OutlineShape = { d: 'M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0Z', width: 100, height: 100 };
 
-export type TimerSampleId = 'today' | OutlineId;
-export const TIMER_SAMPLES: readonly TimerSampleId[] = ['today', ...(Object.keys(OUTLINES) as OutlineId[])];
+/** The button's edge, its face one flat colour in all: `a` none, `c1` a thin rim of light, `c2` a side under it, `c3` both. */
+export type TimerLook = 'a' | 'c1' | 'c2' | 'c3';
+export type TimerSampleId = 'today' | TimerLook;
+export const TIMER_SAMPLES: readonly TimerSampleId[] = ['c1', 'c2', 'c3', 'a', 'today'];
+/** Without a choice; a build for the checks of today's screens sets it. */
+const FIRST: TimerSampleId = process.env.NEXT_PUBLIC_TIMER_SAMPLE === 'today' ? 'today' : 'c1';
 
-const STORAGE_KEY = 'cfop:timer-sample:v2';
+const STORAGE_KEY = 'cfop:timer-sample:v3';
 const known = (value: unknown): TimerSampleId | null => TIMER_SAMPLES.find((id) => id === value) ?? null;
 
 /** How long one lap of the line takes while timing: the solver's own average, or a minute for everybody. */
@@ -42,9 +38,9 @@ export function getTimerSample(): TimerSampleId {
     const asked = known(new URLSearchParams(window.location.search).get('timer')?.toLowerCase());
     if (asked) keep(asked);
     try {
-      cached = asked ?? known(window.localStorage.getItem(STORAGE_KEY)) ?? 'today';
+      cached = asked ?? known(window.localStorage.getItem(STORAGE_KEY)) ?? FIRST;
     } catch {
-      cached = asked ?? 'today';
+      cached = asked ?? FIRST;
     }
   }
   return cached;
@@ -76,6 +72,31 @@ export function getLap(): LapId {
   return lap;
 }
 export const getServerLap = (): LapId => 'own';
+
+/** Whether a ring stands round the disc while it waits; as something is measured it is there in both. */
+export type TimerRingId = 'none' | 'grey';
+const RING_KEY = 'cfop:timer-sample-ring:v1';
+let ring: TimerRingId | null = null;
+
+export function getRing(): TimerRingId {
+  if (ring === null) {
+    const asked = new URLSearchParams(window.location.search).get('ring');
+    if (asked) keep(asked, RING_KEY);
+    try {
+      ring = (asked ?? window.localStorage.getItem(RING_KEY)) === 'grey' ? 'grey' : 'none';
+    } catch {
+      ring = asked === 'grey' ? 'grey' : 'none';
+    }
+  }
+  return ring;
+}
+export const getServerRing = (): TimerRingId => 'none';
+
+export function setRing(next: TimerRingId) {
+  ring = next;
+  keep(next, RING_KEY);
+  listeners.forEach((listener) => listener());
+}
 
 export function setLap(next: LapId) {
   lap = next;

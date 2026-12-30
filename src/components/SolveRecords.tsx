@@ -5,9 +5,6 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useSolveRecordsView } from '@/hooks/useSolveRecordsView';
 import { usePastSolves } from '@/hooks/usePastSolves';
 import { useT } from '@/hooks/useT';
-import { useTimerSample } from '@/hooks/useTimerSample';
-import { OUTLINES } from '@/lib/timer-sample';
-import { SolveBadge } from './SolveMark';
 import type { SolveRecordsOrder } from '@/lib/solve-records-view-store';
 import { declineSolveImport, importDeviceSolves, retrySolveSync } from '@/lib/solve-store';
 import { solveTps } from '@/lib/solve/cfop-split';
@@ -133,16 +130,8 @@ export function SolveRow({ record, href, part }: { record: SolveRecord; href: st
   const when = useRecordedAt(record);
   const { stages, recog, cross } = useRowStages(record);
   const inspection = record.inspectionMs;
-  // SAMPLE, this branch only: the solve's mark (SolveMark) at the row's start in place of the bar and the ring, the share a figure among the others.
-  const sample = useTimerSample();
-  const outline = sample === 'today' || sample === 'line' ? null : OUTLINES[sample];
-  const figures = (inspection !== undefined || cross || (outline && recog)) && (
+  const figures = (inspection !== undefined || cross) && (
     <span className="ml-auto flex shrink-0 items-center gap-item">
-      {outline && recog && (
-        <RowFigure label={t('solve.stage.recognition')}>
-          <span className="font-mono text-note font-semibold tabular-nums text-body">{recog.recognitionPct}%</span>
-        </RowFigure>
-      )}
       {inspection !== undefined && (
         <RowFigure label={t('solve.inspection')}>
           <span className="font-mono text-note font-semibold tabular-nums text-body">{formatInspection(inspection)}</span>
@@ -154,7 +143,6 @@ export function SolveRow({ record, href, part }: { record: SolveRecord; href: st
   return (
     <li data-ui="SolveRow">
       <Link href={href} className={`${RECORD_ROW} -mx-item py-item`}>
-        {outline && <SolveBadge record={record} shape={outline} />}
         <span className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-part">
             <span className="flex items-baseline font-mono tabular-nums">
@@ -181,7 +169,7 @@ export function SolveRow({ record, href, part }: { record: SolveRecord; href: st
               {figures}
             </span>
           )}
-          {stages && !outline && (
+          {stages && (
             <span className="mt-pair flex h-5 items-center gap-part">
               <StageBar stages={stages} of={record.penalty === 'dnf' ? record.ms : 0} className="flex-1" />
               <span className="flex w-[5.25rem] shrink-0 justify-end">{recog && <RecogShare split={recog} ring="size-4" className="" />}</span>
