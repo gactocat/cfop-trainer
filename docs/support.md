@@ -7,6 +7,10 @@ and read by the developers on **Inquiries** (`/inquiries`); the email
 address `gactocat@gmail.com` stays on the support page and the form as a
 fallback (it is the App Store's support contact).
 
+At the page's foot is a link to the [Licenses page](licenses.md): the open source
+code and fonts we ship. A new package, ported file, font or plugin needs an
+entry there, which CI asks for.
+
 ## The switch
 
 The form is shown only when `NEXT_PUBLIC_INQUIRY_FORM` is `1` at build time.

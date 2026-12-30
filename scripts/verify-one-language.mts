@@ -30,7 +30,7 @@ const onlyIn = (locale: Locale) => (Object.keys(MESSAGES.en) as (keyof typeof ME
   .map((key) => MESSAGES[locale][key].slice(0, 40)).filter((text) => text.length > 15 && LOCALES.every((other) => other === locale || !Object.values(MESSAGES[other]).some((words) => words.startsWith(text))));
 
 async function scripts() {
-  const pages = ['/', '/pll', '/pll/T', '/solve/cfop', '/stats', '/pll/random', '/support', '/privacy', '/contact', '/help-texts', '/components', '/drills/auf', '/ja', '/ja/pll/T'];
+  const pages = ['/', '/pll', '/pll/T', '/solve/cfop', '/stats', '/pll/random', '/support', '/privacy', '/contact', '/licenses', '/help-texts', '/components', '/drills/auf', '/ja', '/ja/pll/T'];
   const names = new Set<string>();
   for (const path of pages) {
     const html = await (await fetch(`${BASE}${path}`)).text();
