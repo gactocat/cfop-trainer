@@ -2,7 +2,6 @@
 
 import { useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
-import type { OutlineShape } from '@/lib/outline';
 import { modeRecordStages } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import type { Average, SolveEvaluation } from '@/lib/solve/solve-evaluation';
@@ -42,19 +41,19 @@ const noPlace = () => null;
 const noChange = () => () => {};
 
 /** A finished solve's ring. While its replay is used it fills again, as the solve did, the rest of it faint. */
-export function SolveMeter({ record, shape }: { record: SolveRecord; shape: OutlineShape }) {
+export function SolveMeter({ record }: { record: SolveRecord }) {
   const solve = useMemo(() => solveParts(record), [record]);
   const mode = useContext(ReplayClockContext) ?? { kind: 'final' as const };
   const place = mode.kind === 'final' ? null : mode.held;
   const held = useSyncExternalStore(place?.subscribe ?? noChange, place?.get ?? noPlace, noPlace);
-  if (!solve) return record.penalty === 'dnf' ? null : <OutlineWhole shape={shape} className="to-solved" />;
-  if (mode.kind === 'final') return <OutlineWhole key="whole" shape={shape} parts={solve.parts} className="to-solved" />;
+  if (!solve) return record.penalty === 'dnf' ? null : <OutlineWhole className="to-solved" />;
+  if (mode.kind === 'final') return <OutlineWhole key="whole" parts={solve.parts} className="to-solved" />;
   const speed = mode.kind === 'run' ? mode.speed : 1;
   return (
     <>
-      <OutlineWhole shape={shape} parts={solve.parts} className="to-behind" />
-      <OutlineFill shape={shape} ms={solve.whole / speed} since={mode.kind === 'run' ? mode.origin : undefined} at={mode.kind === 'at' ? held ?? mode.ms : undefined} steps={60} className="to-solved"
-        drawing={<OutlineParts shape={shape} parts={solve.parts} />} />
+      <OutlineWhole parts={solve.parts} className="to-behind" />
+      <OutlineFill ms={solve.whole / speed} since={mode.kind === 'run' ? mode.origin : undefined} at={mode.kind === 'at' ? held ?? mode.ms : undefined} steps={60} className="to-solved"
+        drawing={<OutlineParts parts={solve.parts} />} />
     </>
   );
 }

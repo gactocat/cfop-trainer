@@ -2,10 +2,6 @@
 // the others are the new flow (TimerSamples.tsx), its round button drawn in
 // one of four ways. Chosen in the header's switch, or by ?timer=c2 in the
 // address (&ring=grey: a ring round it while it waits), and kept on this device.
-import type { OutlineShape } from '@/lib/outline';
-
-/** The timer's ring: every solve's time stands in it, the timer's meter. */
-export const RING: OutlineShape = { d: 'M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0Z', width: 100, height: 100 };
 
 /** The button's edge, its face one flat colour in all: `a` none, `c1` a thin rim of light, `c2` a side under it, `c3` both. */
 export type TimerLook = 'a' | 'c1' | 'c2' | 'c3';

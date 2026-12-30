@@ -9,7 +9,7 @@ import { inspectionCall, inspectionCalls, inspectionShown, type InspectionSecond
 import { modeHandSolve } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { NO_EVALUATION } from '@/lib/solve/solve-evaluation';
-import { RING, setLap, setRing, setTimerSample, TIMER_SAMPLES, type LapId, type TimerLook, type TimerRingId, type TimerSampleId } from '@/lib/timer-sample';
+import { setLap, setRing, setTimerSample, TIMER_SAMPLES, type LapId, type TimerLook, type TimerRingId, type TimerSampleId } from '@/lib/timer-sample';
 import { EvaluationFreshContext, StageEvaluationContext, useSolveEvaluation } from './SolveEvaluation';
 import { SolveInside, SolveMeter, TimeFigures } from './SolveMark';
 import { StatusLine, useNow } from './SolveScreens';
@@ -153,7 +153,6 @@ export function TimerSample({ look, by, status, onStop, shownMs, label, ready, i
 }) {
   const { locale } = useT();
   const words = WORDS[locale === 'ja' ? 'ja' : 'en'];
-  const shape = RING;
   const lastShown = useShownSolve(last ?? NO_SOLVE);
   const evaluation = useSolveEvaluation(lastShown, last ? history : undefined, 'then');
   const tone = toneOf(hold);
@@ -175,13 +174,13 @@ export function TimerSample({ look, by, status, onStop, shownMs, label, ready, i
   const away = { className: rest ? '' : 'tc-gone', 'aria-hidden': !rest || undefined };
   const meter = useMemo(() => (
     <>
-      {inspecting && <OutlineFill shape={shape} ms={inspectionSeconds * 1000} since={inspectionSince ?? undefined} lateMs={inspectionCalls(inspectionSeconds)[1]} steps={inspectionSeconds} className={stage === 'inspection' ? '' : 'invisible'} />}
-      {solved && <SolveMeter record={last} shape={shape} />}
-      {stage === 'held' && <OutlineFill shape={shape} ms={HOLD_MS} className="to-held" />}
-      {stage === 'ready' && <OutlineWhole shape={shape} className="to-ready" />}
-      {stage === 'timing' && <OutlineFill shape={shape} ms={lapMs} since={timingSince ?? undefined} steps={60} className="to-running" />}
+      {inspecting && <OutlineFill ms={inspectionSeconds * 1000} since={inspectionSince ?? undefined} lateMs={inspectionCalls(inspectionSeconds)[1]} steps={inspectionSeconds} className={stage === 'inspection' ? '' : 'invisible'} />}
+      {solved && <SolveMeter record={last} />}
+      {stage === 'held' && <OutlineFill ms={HOLD_MS} className="to-held" />}
+      {stage === 'ready' && <OutlineWhole className="to-ready" />}
+      {stage === 'timing' && <OutlineFill ms={lapMs} since={timingSince ?? undefined} steps={60} className="to-running" />}
     </>
-  ), [shape, inspecting, inspectionSeconds, inspectionSince, stage, timingSince, lapMs, last, solved]);
+  ), [inspecting, inspectionSeconds, inspectionSince, stage, timingSince, lapMs, last, solved]);
   return (
     <section data-ui="TimerSample" data-by={by} data-look={look} data-stage={stage} onPointerDown={onStop} data-solve-scaled aria-label={label}
       onContextMenu={(event) => event.preventDefault()} className="tc select-none touch-none [-webkit-touch-callout:none]">
@@ -193,7 +192,7 @@ export function TimerSample({ look, by, status, onStop, shownMs, label, ready, i
           <div className={`tc-side tc-side-end @container ${away.className}`} aria-hidden={away['aria-hidden']}><div>{tools[1]}</div></div>
         </div>
         <div className="tc-timer">
-          <TimerRing shape={shape} look={look} label={next ? next[1].replace('|', '') : label} meter={meter} track={track} down={stage === 'held' || stage === 'ready'}
+          <TimerRing look={look} label={next ? next[1].replace('|', '') : label} meter={meter} track={track} down={stage === 'held' || stage === 'ready'}
             onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}>
             {rest && last ? (
               <StageEvaluationContext.Provider key={last.id} value={evaluation ?? NO_EVALUATION}>

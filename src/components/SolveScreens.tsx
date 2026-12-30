@@ -9,7 +9,6 @@ import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useShownSolve } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
 import { useTimerSample } from '@/hooks/useTimerSample';
-import { RING } from '@/lib/timer-sample';
 import type { MessageKey } from '@/i18n/messages';
 import { pressMoment } from '@/lib/hold-timer';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
@@ -1168,7 +1167,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
               <ResultBody record={record} fallback={frame} flat={false} apart>
                 <div data-ui="ResultTime" className="contents">
                   <div className="tc-timer">
-                    <TimerRing shape={RING} look={sample} label={label} track={record.penalty === 'dnf'} meter={<SolveMeter record={record} shape={RING} />}>
+                    <TimerRing look={sample} label={label} track={record.penalty === 'dnf'} meter={<SolveMeter record={record} />}>
                       <SolveInside record={record} evaluation={evaluation} fresh={fresh} />
                     </TimerRing>
                   </div>
