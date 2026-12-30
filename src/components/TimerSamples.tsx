@@ -34,7 +34,11 @@ import './timer-samples.css';
 
 export const useTimerSample = () => useSyncExternalStore(subscribeTimerSample, getTimerSample, getServerTimerSample);
 
-const LAPS: Record<LapId, string> = { own: 'Lap: own average', minute: 'Lap: 60 s' };
+const LAPS: readonly LapId[] = ['own', 'minute'];
+const SWITCH = {
+  en: { timer: 'Shape', lap: 'One lap of the line', today: 'Today', hexagon: 'Hexagon', circle: 'Circle', sticker: 'Sticker', line: 'Line', own: 'Own average', minute: '60 s' },
+  ja: { timer: '形', lap: '線が 1 周する時間', today: '今のまま', hexagon: '六角形', circle: '円', sticker: 'ステッカー', line: 'ライン', own: '自分の平均', minute: '60 秒' },
+};
 const MINUTE = 60_000;
 
 /** How long the line takes for one lap: the latest ao12, else ao5, else a minute. */
@@ -60,14 +64,16 @@ const WORDS = {
 export function TimerSampleSwitch() {
   const sample = useTimerSample();
   const lap = useSyncExternalStore(subscribeTimerSample, getLap, getServerLap);
-  const name = (id: TimerSampleId) => id[0].toUpperCase() + id.slice(1);
+  const { locale } = useT();
+  const words = SWITCH[locale === 'ja' ? 'ja' : 'en'];
+  const option = (id: TimerSampleId | LapId, on: boolean) => <option key={id} value={id}>{on ? `✓ ${words[id]}` : words[id]}</option>;
   return (
     <span data-ui="TimerSampleSwitch" className="relative inline-flex h-control items-center justify-center rounded-control border border-dashed border-zinc-400 px-item text-note font-medium text-body dark:border-zinc-500">
-      {name(sample)}
-      <select aria-label="Timer sample" value={sample} className="absolute inset-0 w-full cursor-pointer text-lead opacity-0"
-        onChange={({ target: { value } }) => { if (value in LAPS) setLap(value as LapId); else setTimerSample(value as TimerSampleId); }}>
-        <optgroup label="Timer">{TIMER_SAMPLES.map((id) => <option key={id} value={id}>{name(id)}</option>)}</optgroup>
-        <optgroup label="One lap of the line">{Object.entries(LAPS).map(([id, words]) => <option key={id} value={id}>{id === lap ? `✓ ${words}` : words}</option>)}</optgroup>
+      {words[sample]}
+      <select aria-label={words.timer} value={sample} className="absolute -inset-y-1.5 inset-x-0 w-full cursor-pointer text-lead opacity-0"
+        onChange={({ target: { value } }) => { const picked = LAPS.find((id) => id === value); if (picked) setLap(picked); else setTimerSample(value as TimerSampleId); }}>
+        <optgroup label={words.timer}>{TIMER_SAMPLES.map((id) => option(id, false))}</optgroup>
+        <optgroup label={words.lap}>{LAPS.map((id) => option(id, id === lap))}</optgroup>
       </select>
     </span>
   );
@@ -80,17 +86,16 @@ function LastTime({ record: measured, history, fresh, children }: { children: Re
   return (
     <StageEvaluationContext.Provider value={evaluation ?? NO_EVALUATION}>
       <EvaluationFreshContext.Provider value={fresh}>
-        <div className="ts-over" />
+        <div className="ts-over">
+          {evaluation && (evaluation.ao5 || evaluation.ao12) && <div data-ui="TimerSample.averages" className="ts-averages"><AverageLine ao5={evaluation.ao5} ao12={evaluation.ao12} /></div>}
+        </div>
         <div className="ts-digits" data-ui="TimerSample.last">
           <JudgedTime judgement={evaluation?.time ?? null} fresh={fresh}>
             {record.penalty === 'dnf' ? <TimerDigits size="inherit" text="DNF" />
               : <TimerDigits size="inherit" ms={record.ms + (record.penalty === 'plus2' ? 2000 : 0)} suffix={record.penalty === 'plus2' ? '+' : undefined} />}
           </JudgedTime>
         </div>
-        <div className="ts-line">
-          {evaluation && (evaluation.ao5 || evaluation.ao12) && <div data-ui="TimerSample.averages" className="ts-averages"><AverageLine ao5={evaluation.ao5} ao12={evaluation.ao12} /></div>}
-          {children}
-        </div>
+        <div className="ts-line">{children}</div>
       </EvaluationFreshContext.Provider>
     </StageEvaluationContext.Provider>
   );

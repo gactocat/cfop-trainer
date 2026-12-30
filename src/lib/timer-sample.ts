@@ -11,7 +11,7 @@ export const OUTLINES = {
   /** One sticker of the cube. */
   sticker: { d: roundedPath([[0, 0], [100, 0], [100, 100], [0, 100]], 20), width: 100, height: 100 },
   /** A panel that is pressed, and one line under its digits, as the records' stage bar. */
-  line: { d: roundedPath([[0, 0], [100, 0], [100, 56], [0, 56]], 3.5), width: 100, height: 56, bar: { x: 12, y: 41.5 } },
+  line: { d: roundedPath([[0, 0], [100, 0], [100, 64], [0, 64]], 3.5), width: 100, height: 64, bar: { x: 12, y: 44 } },
 } satisfies Record<string, OutlineShape>;
 export type OutlineId = keyof typeof OUTLINES;
 

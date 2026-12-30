@@ -110,7 +110,8 @@
 .ts-over { align-self: end; display: flex; zoom: var(--ts-z); }
 .ts-digits { font-size: calc(var(--to-digits) * var(--to-width)); line-height: 1; }
 .ts-line { width: calc(var(--to-line) * var(--to-width)); display: flex; flex-direction: column; align-items: center; gap: calc(var(--spacing-pair) * var(--ts-z)); padding-top: calc(var(--to-under) * var(--to-width) - var(--to-digits) * var(--to-width) / 2); }
-.ts-averages { zoom: var(--ts-z); }
+/* The time's Best tag reaches up from the digits' corner: the averages stand clear of it. */
+.ts-averages { padding-bottom: var(--spacing-item); }
 .ts-next { zoom: var(--ts-z); text-align: center; text-wrap: balance; word-break: keep-all; animation: ts-come 160ms ease-out; }
 @keyframes ts-come { from { opacity: 0; } }
 
