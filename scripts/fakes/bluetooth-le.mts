@@ -40,6 +40,10 @@ export interface FakeBleState {
     /** Other apps' devices, which the plugin lists as linked too. */
     others: string[];
   } | null;
+  /** Whether iOS lets the app use Bluetooth (its answer to the permission prompt, or the switch in Settings). */
+  allowed: boolean;
+  /** Bluetooth itself is on. */
+  on: boolean;
 }
 
 export const FAKE_DEVICE_ID = 'FAKE-CUBE-1';
@@ -47,7 +51,7 @@ export const FAKE_DEVICE_NAME = 'GAN12 ui fake';
 
 export const fakeBle: FakeBleState = {
   log: [], connected: false, managerAlive: false, stopFails: false, cube: new TestCube(),
-  name: FAKE_DEVICE_NAME, gen2Service: false, advertisedMac: null, android: null,
+  name: FAKE_DEVICE_NAME, gen2Service: false, advertisedMac: null, android: null, allowed: true, on: true,
 };
 /** The cube's ID as the system in use gives it. */
 const cubeId = () => fakeBle.android?.deviceId ?? FAKE_DEVICE_ID;
@@ -92,6 +96,8 @@ export function resetFakeBle({ leftover = false } = {}) {
   fakeBle.gen2Service = false;
   fakeBle.advertisedMac = null;
   fakeBle.android = null;
+  fakeBle.allowed = true;
+  fakeBle.on = true;
 }
 
 let scanTimer: ReturnType<typeof setTimeout> | null = null;
@@ -116,8 +122,10 @@ export const BleClient = {
     fakeBle.android?.initializedWith.push(options);
     if (fakeBle.android?.refuse) throw new Error(fakeBle.android.refuse);
     fakeBle.managerAlive = true;
+    // The plugin's own words (DeviceManager.swift, `.unauthorized`).
+    if (!fakeBle.allowed) throw new Error('BLE permission denied');
   }),
-  isEnabled: () => queue(async () => fakeBle.android?.enabled ?? true),
+  isEnabled: () => queue(async () => fakeBle.android?.enabled ?? (fakeBle.allowed && fakeBle.on)),
   openAppSettings: async () => { fakeBle.log.push('openAppSettings'); },
   openLocationSettings: async () => { fakeBle.log.push('openLocationSettings'); },
   openBluetoothSettings: async () => { fakeBle.log.push('openBluetoothSettings'); },

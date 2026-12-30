@@ -5,7 +5,7 @@ import { noteAppOpened } from '@/lib/review-store';
 import { awaitSignIn, openAccountDialog } from '@/lib/app-dialog';
 import { reportAccountLinkError } from '@/lib/account-session';
 import { flushAccount, getPersistenceSnapshot, setStorageOnline } from '@/lib/persistence';
-import { releaseLeftoverCubes } from '@/lib/smart-cube-store';
+import { recheckBluetoothAllowed, releaseLeftoverCubes } from '@/lib/smart-cube-store';
 import { getSupabase } from '@/lib/supabase';
 import { isAndroidApp, NATIVE_AUTH_REDIRECT } from '@/lib/native';
 
@@ -55,6 +55,8 @@ export async function startNativeRuntime() {
     if (isActive) {
       client?.auth.startAutoRefresh();
       checkForUpdate();
+      // Bluetooth may have been allowed in Settings meanwhile.
+      void recheckBluetoothAllowed();
       void Network.getStatus().then(({ connected }) => setStorageOnline(connected));
     } else {
       client?.auth.stopAutoRefresh();

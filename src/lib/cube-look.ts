@@ -29,7 +29,7 @@ import { cubeAsked, cubeRenderEnd, cubeRenderStart, gpuClassOf, setRendererReade
 import { patchShader, SHADER_MARKER } from './cube-shader-patch';
 import { watchDarkTheme } from './theme-scheme';
 import { getTimerFocus } from './timer-focus';
-import { isRefusal, noteRefusal, webglRefused } from './webgl-fallback';
+import { isRefusal, noteRefusal, webglGone } from './webgl-fallback';
 
 /** A sticker's size in its piece, as `experimental-facelet-scale`. */
 export const FACELET_SCALE = 0.9;
@@ -425,7 +425,7 @@ function keepUnlit(unlit: Unlit | null) {
  * never asked for ahead of a cube (webgl-fallback.ts).
  */
 export function cubesLit(): boolean {
-  if (webglRefused()) return false;
+  if (webglGone()) return false;
   if (look) return lit();
   const kept = keptUnlit();
   return kept === 'powervr' ? powerVrLook() === 'e' : kept !== 'flat';
@@ -727,7 +727,7 @@ function hookRefusal(vantage: Obj) {
     const make = scene?.[name];
     if (typeof make !== 'function') continue;
     scene[name] = function (this: Obj, ...args: unknown[]) {
-      return webglRefused() ? undefined : make.apply(this, args);
+      return webglGone() ? undefined : make.apply(this, args);
     };
   }
 }

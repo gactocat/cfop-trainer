@@ -17,7 +17,7 @@ export type PlayerHealth =
   | { drawn: null; reason: string }
   | { drawn: false; reason: string };
 
-interface Vantage { canvasInfo(): Promise<{ canvas: HTMLCanvasElement }> }
+interface Vantage { canvasInfo(): Promise<{ canvas: HTMLCanvasElement }>; render(): Promise<void> }
 interface SceneWrapper extends HTMLElement {
   experimentalVantages?: () => Iterable<Vantage>;
   currentTwisty2DPuzzleWrapper?: () => { twisty2DPuzzle(): Promise<{ svgWrapper?: { wrapperElement?: Element } }> } | undefined;
@@ -101,6 +101,30 @@ export async function playerHealth(player: HTMLElement): Promise<PlayerHealth> {
   return { drawn: null, reason: 'unknown' };
 }
 
+/**
+ * Whether WebGL draws nothing of `player`'s cube even when asked to there and
+ * then, with all it needs at hand. Asked of a cube already found empty, to
+ * tell WebGL gone for good from an empty moment with another cause: false
+ * while the page is hidden or the player off it, while the 3D code or the
+ * cube is still to come (offline, a slow network), and where only the
+ * browser's frames were missing (a covered window), as this waits for none.
+ */
+export async function drawsNothing(player: HTMLElement): Promise<boolean> {
+  if (!player.isConnected || document.hidden) return false;
+  const twisty = player as HTMLElement & { contentWrapper?: HTMLElement; experimentalCurrentThreeJSPuzzleObject?: () => Promise<unknown> };
+  const scene = twisty.contentWrapper?.querySelector('.visualization-wrapper')?.firstElementChild as SceneWrapper | null | undefined;
+  const [vantage] = [...scene?.experimentalVantages?.() ?? []];
+  const cube = twisty.experimentalCurrentThreeJSPuzzleObject?.();
+  if (!vantage || !cube || !await settled(cube)) return false;
+  const canvas = (await settled(vantage.canvasInfo()))?.canvas;
+  // Sized by cubing.js only once its code is here.
+  if (!canvas?.isConnected || canvas.width === 0 || canvas.height === 0 || !canvas.style.width) return false;
+  await vantage.render();
+  if (canvas.getContext('2d')) return hasInk(canvas) === false;
+  const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGLRenderingContext | null;
+  return gl?.isContextLost() === true;
+}
+
 /** How often a player is looked at. */
 const CHECK_MS = 500;
 /** Empty this long on screen, a player is made again; one not started yet (its code loading) is given longer. */
@@ -110,9 +134,10 @@ const NOT_STARTED_MS = 4000;
 /**
  * Watch `player` while it is on the page: once it has stayed empty on screen
  * for BLANK_MS (NOT_STARTED_MS before it has started drawing), `onBlank` is
- * told why, once, and the watch ends. Returns the way to stop watching.
+ * told why, once, and the watch ends. `onSeen` is told each time it is found
+ * drawn. Returns the way to stop watching.
  */
-export function watchPlayer(player: HTMLElement, onBlank: (reason: string) => void): () => void {
+export function watchPlayer(player: HTMLElement, onBlank: (reason: string) => void, onSeen?: () => void): () => void {
   let stopped = false;
   let checking = false;
   let since: number | null = null;
@@ -124,6 +149,7 @@ export function watchPlayer(player: HTMLElement, onBlank: (reason: string) => vo
       if (stopped) return;
       if (health.drawn !== false) {
         since = null;
+        if (health.drawn) onSeen?.();
         return;
       }
       const now = performance.now();

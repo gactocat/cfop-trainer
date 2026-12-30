@@ -55,7 +55,7 @@ let ready: Promise<void> | null = null;
 let leftovers: Promise<number> = Promise.resolve(0);
 
 /** Ask for Bluetooth (the first call shows the system's permission prompt) and check it is on. */
-async function ensureBluetooth(toScan = false): Promise<void> {
+export async function ensureBluetooth(toScan = false): Promise<void> {
   if (isAndroidApp()) return ensureAndroidBluetooth(toScan);
   // Setting up anew replaces the plugin's manager that holds any leftover link.
   await leftovers;

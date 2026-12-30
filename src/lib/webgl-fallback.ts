@@ -11,7 +11,14 @@
 // start, without three.js.
 //
 // A cube whose drawing is lost and still empty after being made again
-// (usePlayerWatch) turns flat too, alone.
+// (usePlayerWatch) turns flat too. Where none of the cubes made for it ever
+// showed and WebGL, asked once more, still draws nothing (drawsNothing in
+// player-watch.ts), it is gone for the page: later cubes all share one
+// renderer, and once its context is lost for good each of them would be
+// empty for seconds, with no error. From then on it is as if refused, until
+// the page is loaded again; a cube drawn already is left as it is. Anything
+// less (the page hidden, code still loading, a loss that mends) turns that
+// one cube flat and no other.
 
 interface FollowedCube {
   /** Whether WebGL has drawn it: a refusal then leaves it as it is. */
@@ -23,10 +30,10 @@ interface FollowedCube {
 }
 
 const cubes = new Map<HTMLElement, FollowedCube>();
-let refused = false;
+let gone = false;
 
-/** Whether this page was refused WebGL. */
-export const webglRefused = () => refused;
+/** Whether this page has no WebGL (refused, or lost for good): cubes made now are flat from the start. */
+export const webglGone = () => gone;
 
 /** Whether `player` is drawn flat in place of its 3D drawing. */
 export const isFlatPlayer = (player: HTMLElement) => cubes.get(player)?.flat === 'shown';
@@ -38,8 +45,8 @@ export const isFlatPlayer = (player: HTMLElement) => cubes.get(player)?.flat ===
  */
 export const isRefusal = (error: unknown) => error instanceof Error && /creating WebGL context|\bprecision\b/i.test(error.message);
 
-/** Draws `player` flat from now on (drawOnPage's players only). */
-export function showFlat(player: HTMLElement) {
+/** Draws `player` flat from now on (drawOnPage's players only), `onShown` told once it is. */
+export function showFlat(player: HTMLElement, onShown?: () => void) {
   const cube = cubes.get(player);
   if (!cube || cube.flat !== 'no') return;
   cube.flat = 'loading';
@@ -48,6 +55,7 @@ export function showFlat(player: HTMLElement) {
     cube.stop = drawFlat(player, () => {
       cube.flat = 'shown';
       cube.onFlat();
+      onShown?.();
     });
   }).catch(() => {
     // Its code did not load (offline): asked again when the player is next made (usePlayerWatch).
@@ -55,23 +63,29 @@ export function showFlat(player: HTMLElement) {
   });
 }
 
+/** No more WebGL on this page: the cubes not drawn yet turn flat, and those made from now on are. */
+export function giveUpWebGL() {
+  if (gone) return;
+  gone = true;
+  for (const [player, cube] of cubes) if (!cube.drawn()) showFlat(player);
+}
+
 /**
- * WebGL was refused with `error`: the cubes not drawn yet turn flat. The
- * error goes on, once a page load, as the uncaught one it is, so error
- * tracking still tells why.
+ * WebGL was refused with `error`: the page gives it up. The error goes on,
+ * once a page load, as the uncaught one it is, so error tracking still tells
+ * why.
  */
 export function noteRefusal(error: unknown) {
-  if (refused) return;
-  refused = true;
+  if (gone) return;
   void Promise.reject(error);
-  for (const [player, cube] of cubes) if (!cube.drawn()) showFlat(player);
+  giveUpWebGL();
 }
 
 /** Follows a 3D cube made by drawOnPage; returns the way to stop. */
 export function followCube(player: HTMLElement, drawn: () => boolean, onFlat: () => void): () => void {
   const cube: FollowedCube = { drawn, onFlat, stop: null, flat: 'no' };
   cubes.set(player, cube);
-  if (refused) showFlat(player);
+  if (gone) showFlat(player);
   return () => {
     cube.stop?.();
     cubes.delete(player);
