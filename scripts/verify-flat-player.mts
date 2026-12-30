@@ -14,12 +14,20 @@
 //   error is thrown once, through more cubes and moves in the app;
 // - dragging turns it;
 // - contexts lost for good (each new one lost too, or refused) end flat, not empty;
+// - once that has happened to WebGL that was drawing, or that goes on
+//   drawing nothing with no error, every cube made after is flat from the
+//   start: on the case's page, its practice and the next attempts, where it
+//   plays and steps as before. A cube drawn already stays in 3D;
+// - an empty moment with another cause turns no later cube flat: frames that
+//   do not come, 3D code slow to load, no network, the page hidden, a context
+//   lost and given back;
 // - with WebGL nothing of it is loaded or shown.
 // In Chromium and in WebKit where it has WebGL.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type BrowserType, type Locator, type Page } from 'playwright';
 import { faceAxes, FLAT_HALF, playerProjector, type Vec } from '@/lib/flat-cube';
 import { expectWorkingBrowser } from './browser-state.mts';
+import { startAttempt, stopAttempt } from './timer-keys.mts';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 type Gl = 'on' | 'refused' | 'dead' | 'lost' | 'lost-then-refused';
@@ -184,9 +192,9 @@ async function sameAsThe3D(browser: Browser, name: string): Promise<number> {
   return counts.reduce((sum, count) => sum + count, 0);
 }
 
-/** The flat cube's paths. */
+/** The flat cube's paths (the newest's: an F2L case's page keeps its figure's under it). */
 const drawing = (page: Page) => page.evaluate((selector) =>
-  [...(document.querySelector(selector) as HTMLElement & { contentWrapper: HTMLElement }).contentWrapper.querySelectorAll(':scope > svg path')].map((path) => path.getAttribute('d')).join(), PLAYER);
+  [...([...document.querySelectorAll(selector)].pop() as HTMLElement & { contentWrapper: HTMLElement }).contentWrapper.querySelectorAll(':scope > svg path')].map((path) => path.getAttribute('d')).join(), PLAYER);
 
 /**
  * Which of `steps` places of the cube's own time, 60 ms or more apart, are
@@ -194,7 +202,7 @@ const drawing = (page: Page) => page.evaluate((selector) =>
  * draws: a busy one draws few, and what the cube shows can only change with one.
  */
 const stoodStill = (page: Page, steps: number) => page.evaluate(([selector, steps]) => new Promise<string>((done) => {
-  const player = document.querySelector(selector as string) as HTMLElement & { contentWrapper: HTMLElement; experimentalModel: { detailedTimelineInfo: { get(): Promise<{ timestamp: number }> } } };
+  const player = [...document.querySelectorAll(selector as string)].pop() as HTMLElement & { contentWrapper: HTMLElement; experimentalModel: { detailedTimelineInfo: { get(): Promise<{ timestamp: number }> } } };
   const seen: { at: number; drawing: string }[] = [];
   const from = performance.now();
   const look = async () => {
@@ -306,6 +314,224 @@ async function deadOnArrival(browser: Browser, name: string) {
   await context.close();
 }
 
+// --- WebGL that stops drawing in the middle of a visit
+
+/** What is done to the WebGL later cubes share: its context lost, or its draws doing nothing. */
+type Fault = 'lost' | 'empty';
+interface Faulty { __made: WebGLRenderingContext[]; __fault: Fault | null; __players: Element[]; __frames: boolean; __hidden: boolean }
+
+/**
+ * In the page before anything, after `standIn`: a fault that can be begun and
+ * ended, in the contexts later cubes share (the page's first two cubes have
+ * one each), the players put on the page counted, and the frames and the
+ * page's being in view under the check's hand.
+ */
+function faults() {
+  const w = window as unknown as Faulty;
+  w.__fault = null;
+  w.__players = [];
+  w.__frames = true;
+  w.__hidden = false;
+  const own = 2;
+  const losing = new Map<WebGLRenderingContext, WEBGL_lose_context>();
+  setInterval(() => {
+    for (const context of w.__made.slice(own)) {
+      if (w.__fault === 'lost' && !context.isContextLost()) {
+        const extension = losing.get(context) ?? context.getExtension('WEBGL_lose_context');
+        if (extension) losing.set(context, extension);
+        extension?.loseContext();
+      } else if (w.__fault === null && context.isContextLost()) losing.get(context)?.restoreContext();
+    }
+  }, 20);
+  for (const name of ['drawElements', 'drawArrays'] as const) {
+    const draw = WebGL2RenderingContext.prototype[name] as (...args: unknown[]) => void;
+    WebGL2RenderingContext.prototype[name] = function (this: WebGL2RenderingContext, ...args: unknown[]) {
+      if (w.__fault !== 'empty' || w.__made.indexOf(this) < own) draw.apply(this, args);
+    } as never;
+  }
+  const append = Node.prototype.appendChild;
+  Node.prototype.appendChild = function <T extends Node>(this: Node, child: T): T {
+    if (child.nodeName === 'TWISTY-PLAYER') w.__players.push(child as unknown as Element);
+    return append.call(this, child) as T;
+  };
+  const frame = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (callback) => frame(function again(time) {
+    if (w.__frames) callback(time);
+    else setTimeout(() => frame(again), 100);
+  });
+  const hidden = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden')!.get!;
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => w.__hidden || hidden.call(document) });
+}
+const set = (page: Page, change: Partial<Pick<Faulty, '__fault' | '__frames' | '__hidden'>>) => page.evaluate((to) => { Object.assign(window, to); }, change);
+const playersMade = (page: Page) => page.evaluate(() => (window as unknown as Faulty).__players.length);
+
+async function openFaulty(browser: Browser, path: string, before = async (page: Page) => { void page; }) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light', serviceWorkers: 'block', locale: 'en-US' });
+  await context.addInitScript(standIn, 'on' as Gl);
+  await context.addInitScript(faults);
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => { if (!/Transition was/.test(error.message)) errors.push(error.message); });
+  await before(page);
+  await page.goto(`${BASE}${path}`, { waitUntil: 'load' });
+  await listed(page, path.slice(0, path.lastIndexOf('/')));
+  return { context, page, errors };
+}
+
+/** How the newest cube is shown (the one on show till it is drawn may stand after it in the page). */
+const shownAs = (page: Page) => page.evaluate(async () => {
+  const player = (window as unknown as Faulty).__players.filter((made) => made.isConnected).pop() as (HTMLElement & { contentWrapper: HTMLElement }) | undefined;
+  if (!player) return 'none';
+  if (player.contentWrapper.querySelectorAll(':scope > svg path').length > 20) return 'flat';
+  const scene = player.contentWrapper.querySelector('.visualization-wrapper')?.firstElementChild as { experimentalVantages?(): Iterable<{ canvasInfo(): Promise<{ canvas: HTMLCanvasElement }> }> } | null | undefined;
+  const [vantage] = [...scene?.experimentalVantages?.() ?? []];
+  if (!vantage) return 'empty';
+  const canvas = await Promise.race([vantage.canvasInfo().then((info) => info.canvas), new Promise<null>((done) => setTimeout(() => done(null)))]);
+  if (!canvas?.width) return 'empty';
+  // One with a context of its own (the first two) is never at fault here, and its pixels cannot be read.
+  if (!canvas.getContext('2d')) return '3D';
+  const small = document.createElement('canvas');
+  small.width = small.height = 24;
+  const context = small.getContext('2d')!;
+  context.drawImage(canvas, 0, 0, 24, 24);
+  return context.getImageData(0, 0, 24, 24).data.some((value, i) => i % 4 === 3 && value > 0) ? '3D' : 'empty';
+});
+async function comesTo(page: Page, how: '3D' | 'flat' | 'empty', where: string, timeout = 30_000) {
+  let now = '';
+  for (const until = Date.now() + timeout; Date.now() < until; await page.waitForTimeout(50)) if ((now = await shownAs(page)) === how) return;
+  assert.fail(`${where}: the cube is ${now}, not ${how}`);
+}
+
+const played = new WeakMap<Page, number>();
+/** Plays the case's first algorithm or its second, whichever is not on show (that one's button pauses it): a new cube. */
+async function playOther(page: Page) {
+  const row = played.get(page) === 0 ? 1 : 0;
+  played.set(page, row);
+  const before = await playersMade(page);
+  await press(page.locator('[data-ui="AlgorithmRow.play"]').nth(row));
+  await page.waitForFunction((n) => (window as unknown as Faulty).__players.length > n, before);
+}
+/** Cubes drawn in 3D until they share a renderer: the third on the page and after. */
+async function sharing(page: Page, where: string) {
+  for (let i = 1; await playersMade(page) < 3; i++) {
+    await playOther(page);
+    await comesTo(page, '3D', `${where}, cube ${i}`);
+  }
+}
+
+/** WebGL gone in the middle of a visit: the first cube is made again and then flat, each later one flat as it is made. */
+async function goneForThePage(browser: Browser, name: string, fault: Fault) {
+  const where = `${name} ${fault} in the middle`;
+  const { context, page, errors } = await openFaulty(browser, '/f2l/F2L-1');
+  await sharing(page, where);
+  await set(page, { __fault: fault });
+  const before = await playersMade(page);
+  await playOther(page);
+  await comesTo(page, 'flat', `${where}, the first cube`);
+  // The cube on show till then, its context lost too, may have been made again as well.
+  assert.ok(await playersMade(page) - before >= 4, `${where}: the first cube made again three times`);
+  // The page gives WebGL up once that cube, flat, has been asked to draw again.
+  await page.waitForTimeout(500);
+
+  /** The cubes made since `made` are flat, WebGL never tried for them: they were given no 3D view. */
+  const flatAtOnce = async (made: number, what: string) => {
+    await page.waitForFunction((n) => (window as unknown as Faulty).__players.length > n, made);
+    await comesTo(page, 'flat', `${where}, ${what}`);
+    const tried = await page.evaluate((n) => (window as unknown as Faulty).__players.slice(n).filter((player) => {
+      const scene = (player as HTMLElement & { contentWrapper: HTMLElement }).contentWrapper.querySelector('.visualization-wrapper')?.firstElementChild as { experimentalVantages?(): Iterable<unknown> } | null | undefined;
+      return [...scene?.experimentalVantages?.() ?? []].length > 0;
+    }).length, made);
+    assert.equal(tried, 0, `${where}, ${what}: flat from the start`);
+  };
+  let made = await playersMade(page);
+  await playOther(page);
+  await flatAtOnce(made, 'the next cube');
+  // It plays and steps.
+  const still = await stoodStill(page, 6);
+  assert.equal(still, '', `${where}: played, the flat cube turns with every step of its time (${still})`);
+  await page.keyboard.press('Home');
+  const start = await restingDrawing(page);
+  await press(next(page));
+  await drawnAnew(page, start, `${where}: a step turns the flat cube`);
+
+  // The figure of the case, drawn before: 3D still, on its own context.
+  const figure = await page.evaluate((selector) => {
+    const first = document.querySelector(selector) as HTMLElement & { contentWrapper: HTMLElement };
+    return first.contentWrapper.querySelectorAll(':scope > svg').length;
+  }, PLAYER);
+  assert.equal(figure, 0, `${where}: the cube drawn before stays in 3D`);
+
+  // Practice, in the app (the page stays): the case, the result and the next case.
+  made = await playersMade(page);
+  await press(page.locator('a[data-ui="CaseDetail.practice"]').first());
+  await page.waitForURL(/practice/);
+  await flatAtOnce(made, 'practice');
+  await startAttempt(page);
+  made = await playersMade(page);
+  await stopAttempt(page);
+  await flatAtOnce(made, "a result's cube");
+  made = await playersMade(page);
+  await page.keyboard.press('Space');
+  await flatAtOnce(made, 'the next attempt');
+  assert.deepEqual(errors, [], `${where}: errors`);
+  await context.close();
+}
+
+/** Something else that leaves a cube empty for a while: once it is over, the next cube is 3D. */
+async function notGone(browser: Browser, name: string, cause: 'frames' | 'code' | 'offline' | 'hidden' | 'given-back') {
+  const where = `${name}, ${cause}`;
+  let load = () => {};
+  const held = new Promise<void>((done) => { load = done; });
+  const { context, page } = await openFaulty(browser, '/pll/Aa', async (page) => {
+    if (cause !== 'code' && cause !== 'offline') return;
+    // three.js, which every 3D cube waits for.
+    await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      if (!body.includes('webglcontextrestored')) return route.fulfill({ response, body });
+      await held;
+      return route.fulfill({ response, body }).catch(() => {});
+    });
+  });
+  if (cause === 'code' || cause === 'offline') {
+    // Two cubes that wait, the third on the renderer later ones share: its canvas is there, empty, before the code.
+    await playOther(page);
+    await page.waitForTimeout(500);
+    if (cause === 'offline') await context.setOffline(true);
+    for (const until = Date.now() + 25_000; Date.now() < until && await playersMade(page) < 4; await page.waitForTimeout(100));
+    assert.equal(await playersMade(page), 4, `${where}: made again while its code was on its way`);
+    // The last one's turn to be found empty.
+    await page.waitForTimeout(3000);
+    await context.setOffline(false);
+    load();
+  } else {
+    await sharing(page, where);
+    if (cause === 'frames') await set(page, { __frames: false });
+    else await set(page, { __fault: 'lost' });
+    if (cause === 'hidden') await set(page, { __hidden: true });
+    const before = await playersMade(page);
+    await playOther(page);
+    if (cause === 'given-back') {
+      // Lost through two of its cubes, back for the third.
+      await page.waitForFunction((n) => (window as unknown as Faulty).__players.length >= n, before + 3, { timeout: 15_000 });
+    } else if (cause === 'hidden') {
+      await page.waitForTimeout(8000);
+      assert.equal(await playersMade(page), before + 1, `${where}: not made again`);
+    } else {
+      await comesTo(page, 'flat', `${where}, its cube`);
+      await page.waitForTimeout(500);
+    }
+    await set(page, { __fault: null, __frames: true, __hidden: false });
+    if (cause !== 'frames') await comesTo(page, '3D', `${where}, its cube`);
+  }
+  // The next cube, and the one after.
+  for (let i = 0; i < 2; i++) {
+    await playOther(page);
+    await comesTo(page, '3D', `${where}, a later cube`);
+  }
+  await context.close();
+}
+
 let checked = 0;
 for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]] as [string, BrowserType][]) {
   const browser = await type.launch();
@@ -318,8 +544,12 @@ for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]] as [stri
       continue;
     }
     const [states] = await Promise.all([sameAsThe3D(browser, name), askedOnce(browser, name), lostForGood(browser, name, 'lost'), lostForGood(browser, name, 'lost-then-refused'), deadOnArrival(browser, name)]);
+    await Promise.all([
+      ...(['lost', 'empty'] as const).map((fault) => goneForThePage(browser, name, fault)),
+      ...(['frames', 'code', 'offline', 'hidden', 'given-back'] as const).map((cause) => notGone(browser, name, cause)),
+    ]);
     checked += states;
-    console.log(`${name}: ${states} states as the 3D cube's, asked for once, flat when lost for good`);
+    console.log(`${name}: ${states} states as the 3D cube's, asked for once, flat when lost for good, and from then on`);
   } finally {
     await browser.close();
   }

@@ -97,7 +97,8 @@ lit on a GPU, flat and unlit on a software renderer, each shader compiled
 once, and the picture shown before it in its colours, in Chromium and
 WebKit), `verify-flat-player.mts` (without WebGL a
 3D cube is drawn flat, sticker for sticker the same as the 3D one after each
-move, and WebGL asked for once), `verify-case-playback.mts` (a case's 3D cube
+move, and WebGL asked for once; WebGL gone in the middle of a visit makes every
+later cube flat at once, a passing blank none), `verify-case-playback.mts` (a case's 3D cube
 stays, drawing nothing, where its algorithm ends or is stopped, and no frame
 is empty as one takes the figure's or another's place),
 `verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
@@ -649,7 +650,9 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   device-only key (`cfop:cube-shaders:v1`, never sent, synced or exported)
   holds cubing's version and a hash of the shader patch
   (`lib/cube-shader-patch.ts`, `scripts/verify-shader-marker.mts`).
-- Without WebGL (refused, or a cube's context lost for good) every 3D player is
+- Without WebGL (refused, or lost for good: a cube made again three times, never
+  seen, and asked once more draws nothing, `drawsNothing` in
+  `lib/player-watch.ts`; until the page is loaded again) every 3D player is
   drawn flat from its own model, in the same place and view
   (`lib/webgl-fallback.ts`; `lib/flat-player.ts`, loaded only then), so it still
   plays, steps, guides and turns by dragging. Never probe for WebGL: the first
