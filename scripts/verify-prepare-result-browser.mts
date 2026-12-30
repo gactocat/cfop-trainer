@@ -9,7 +9,7 @@
 // - Left alone on the scramble screen, it is made by itself, told by its first
 //   step: the date's words and patterns loaded with no result on the page.
 // - With the page's idle moments handed out by this script, one step for each:
-//   a turn of the cube in the middle, and no step is asked for until the solve
+//   a turn of the cube in the middle, and no step is taken until the solve
 //   and its result are over; the next scramble goes on with the rest.
 // - That result, made half ahead, names the cases the same solve's page names
 //   after a load, with nothing made ahead.
@@ -50,23 +50,36 @@ async function open(page: Page) {
   await page.goto(`${BASE}/solve/cfop`);
   await page.locator('main [data-ui="ScrambleMoves"]:not(:empty)').first().waitFor();
 }
-/** Hand out one idle moment, too short for a second step; how many wait for the next. */
-const idle = (page: Page) => page.evaluate(() => {
+/**
+ * Hand out one idle moment, too short for a second step; how many of those who
+ * waited for it were the preparing, which alone asks how long the moment is
+ * (the offline pages wait for one too).
+ */
+const steps = (page: Page) => page.evaluate(() => {
   const { __idle } = window as unknown as Hooks;
   const works = [...__idle.values()];
   __idle.clear();
-  for (const work of works) work({ didTimeout: false, timeRemaining: () => 0 });
-  return __idle.size;
+  let asked = 0;
+  for (const work of works) {
+    let own = false;
+    work({ didTimeout: false, timeRemaining: () => { own = true; return 0; } });
+    if (own) asked++;
+  }
+  return asked;
 });
-const waiting = (page: Page) => page.evaluate(() => (window as unknown as Hooks).__idle.size);
+/** Hand out idle moments for `ms`; how many steps the preparing took. */
+async function stepsFor(page: Page, ms: number) {
+  let taken = 0;
+  for (const until = Date.now() + ms; Date.now() < until; await page.waitForTimeout(50)) taken += await steps(page);
+  return taken;
+}
 const ahead = (page: Page) => page.evaluate(() => (window as unknown as Hooks).__ahead);
-/** Hand out idle moments until the preparing asks for one after the other. */
+/** Hand out idle moments until the preparing has taken some steps. */
 async function underWay(page: Page, what: string) {
   const until = Date.now() + 20_000;
-  for (let asked = 0; asked < 5;) {
+  for (let taken = 0; taken < 5; taken += await steps(page)) {
     assert.ok(Date.now() < until, what);
-    if (await waiting(page) === 0) { asked = 0; await page.waitForTimeout(100); continue; }
-    asked = await idle(page) > 0 ? asked + 1 : 0;
+    await page.waitForTimeout(20);
   }
 }
 /** The cases the stages name, by their pages. */
@@ -86,7 +99,9 @@ for (const type of [chromium, webkit]) {
     await page.close();
   }
 
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  // Wide enough for the developer cube's panel to stand beside the result.
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+  page.setDefaultTimeout(20_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(hooks, true);
@@ -99,8 +114,7 @@ for (const type of [chromium, webkit]) {
   assert.equal(await ahead(page), 1, `${name}: the date once`);
 
   await page.evaluate(() => (window as unknown as Hooks).__devCube.turn('R'));
-  await page.waitForTimeout(QUIET);
-  assert.equal(await waiting(page), 0, `${name}: a turn in the middle, and no further step is asked for`);
+  assert.equal(await stepsFor(page, QUIET), 0, `${name}: a turn in the middle, and no further step`);
 
   // The scramble and the solve, as fast as the developer cube turns.
   const paces = panel.locator('[data-ui="TestCubePanel.pace"] input');
@@ -110,9 +124,10 @@ for (const type of [chromium, webkit]) {
   }
   await panel.getByRole('button', { name: 'Run the scramble', exact: true }).click();
   await page.locator('[data-ui="DnfButton"], button:has-text("DNF")').first().waitFor({ timeout: 40_000 });
-  assert.equal(await waiting(page), 0, `${name}: nor on the way to the scrambled cube`);
+  assert.equal(await stepsFor(page, QUIET), 0, `${name}: nor once the cube is scrambled`);
   await panel.getByRole('button', { name: 'Solve with CFOP' }).click();
   await page.locator('[data-ui="ResultTime"]').waitFor({ timeout: 60_000 });
+  assert.equal(await stepsFor(page, QUIET), 0, `${name}: nor on the result`);
   const named = await cases(page);
   assert.ok(named.some((path) => path.includes('/oll/') || path.includes('/pll/')) || named.length > 0, `${name}: the result names its cases`);
 
