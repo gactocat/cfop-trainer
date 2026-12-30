@@ -1,1 +1,1 @@
-CFOP Trainer: ฝึกสปีดคิวบ์
+CFOP Trainer App

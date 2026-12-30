@@ -1,1 +1,1 @@
-CFOP Trainer: Speedcubing
+CFOP Trainer App

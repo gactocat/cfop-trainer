@@ -1,1 +1,1 @@
-CFOP Trainer: Cube Practice
+CFOP Trainer App

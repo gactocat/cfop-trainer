@@ -117,9 +117,8 @@ is lost.
 - A run that stopped is run again. One half-sent image is started over. An
   answer that never came is not guessed: the next run reads what is there.
 - A language that Apple refuses (a name another app has) does not stop the
-  others. The table then says `DIFFERS`; German, say, can keep the English
-  name in its `name.txt`. The refusal's code is in
-  [README.md](README.md#registration), where `CFOP Trainer` alone was tried.
+  others. The table then says `DIFFERS`. Which names were tried, the refusal's
+  code and the name to fall back on are in [README.md](README.md#registration).
 - App Store Connect takes one unreleased version at a time. The draft of 1.2 is
   there since December 30, 2026, so a release of another number stops until the
   draft is renumbered by hand.

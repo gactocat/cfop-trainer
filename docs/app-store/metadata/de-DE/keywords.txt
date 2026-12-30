@@ -1,1 +1,1 @@
-würfel,cube,3x3,timer,algorithmus,scramble,smart cube,bluetooth,F2L,OLL,PLL,ao5,WCA,puzzle
+speedcubing,würfel,cube,3x3,timer,algorithmus,scramble,smart,bluetooth,F2L,OLL,PLL,ao5,WCA,puzzle

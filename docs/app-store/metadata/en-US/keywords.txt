@@ -1,1 +1,1 @@
-speedcubing,speedcube,smart cube,GAN,bluetooth,timer,algorithm,scramble,inspection,ao5,3x3,puzzle
+practice,speedcube,smart cube,GAN,bluetooth,timer,algorithm,scramble,inspection,ao5,3x3,puzzle
