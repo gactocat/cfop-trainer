@@ -18,7 +18,7 @@ import { OutlineFill, OutlineParts, OutlineWhole, type OutlinePart } from './Tim
 // stage ended, all of it in one colour: the stages' own colours are for
 // straight bars and tables alone, as in a circle they read as somebody's logo.
 
-/** A solve's stages over its whole time (a DNF stopped on the way: the rest stays the bare track); null for one timed by hand. */
+/** A solve's stages over its whole time (a DNF stopped on the way: the rest stays the bare track); null for one timed by hand, whose ring is whole. */
 function solveParts(record: SolveRecord): { whole: number; parts: OutlinePart[] } | null {
   const stages = modeRecordStages(record);
   if (!stages?.length) return null;
@@ -47,7 +47,7 @@ export function SolveMeter({ record, shape }: { record: SolveRecord; shape: Outl
   const mode = useContext(ReplayClockContext) ?? { kind: 'final' as const };
   const place = mode.kind === 'final' ? null : mode.held;
   const held = useSyncExternalStore(place?.subscribe ?? noChange, place?.get ?? noPlace, noPlace);
-  if (!solve) return null;
+  if (!solve) return record.penalty === 'dnf' ? null : <OutlineWhole shape={shape} className="to-solved" />;
   if (mode.kind === 'final') return <OutlineWhole key="whole" shape={shape} parts={solve.parts} className="to-solved" />;
   const speed = mode.kind === 'run' ? mode.speed : 1;
   return (

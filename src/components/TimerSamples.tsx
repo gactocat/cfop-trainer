@@ -36,7 +36,9 @@ import './timer-samples.css';
 //
 // With a smart cube nothing is pressed: the ring has no disc. The cube leads
 // the scramble, larger, and stays as it is turned. The solve's result follows
-// (SolveResult), as today for now.
+// (SolveResult), the timer and all over it in the same places, as a solve
+// opened from the records has them too; its replay's buttons stand under the
+// ring, and its figures and stages come with the page's scroll.
 //
 // What starts, stops and counts is ModeSolve's and its hooks', as today.
 

@@ -8,6 +8,8 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useShownSolve } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
+import { useTimerSample } from '@/hooks/useTimerSample';
+import { RING } from '@/lib/timer-sample';
 import type { MessageKey } from '@/i18n/messages';
 import { pressMoment } from '@/lib/hold-timer';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
@@ -32,6 +34,9 @@ import { PROBLEM } from './SmartCubePanel';
 import { OptimalCrossPanel, useCrossPlay, useOptimalCrosses, type CrossPlay } from './OptimalCross';
 import { SolveStages, STAGE_LABEL } from './SolveStages';
 import { StageOptimalDialog } from './StageOptimal';
+import { SolveInside, SolveMeter, TimeFigures } from './SolveMark';
+import { TimerRing } from './TimerOutline';
+import './timer-samples.css';
 import { TimerDigits, timerDigitsEm } from './TimerDigits';
 import { buttonClass, CARD, GUIDE, Icon, LoaderArea, Panel, NOTICE_TEXT } from './ui';
 import { SolveScale, useSolveScale } from './SolveScale';
@@ -716,14 +721,14 @@ function useHeaderHeight(): number {
  * the page is scrolled past where it would be, so what scrolls on passes
  * under it.
  */
-function useHeld(box: RefObject<HTMLElement | null>, top: number): boolean {
+function useHeld(box: RefObject<HTMLElement | null>, top?: number): boolean {
   const [held, setHeld] = useState(false);
   useEffect(() => {
     const read = () => {
       const element = box.current;
       // Not while its screen is kept out of sight behind a page of its own.
       setHeld(!!element && element.getClientRects().length > 0 && window.scrollY > 0
-        && getComputedStyle(element).position === 'sticky' && element.getBoundingClientRect().top <= top + 0.5);
+        && getComputedStyle(element).position === 'sticky' && element.getBoundingClientRect().top <= (top ?? parseFloat(getComputedStyle(element).top)) + 0.5);
     };
     const frame = requestAnimationFrame(read);
     window.addEventListener('scroll', read, { passive: true });
@@ -782,7 +787,9 @@ const rotationMs = (move: string, gap: number) => Math.min(/2'?$/.test(move) ? 3
  * view where it is not kept there; that stage is then the one the cube is
  * in until it is stepped, and the stage of the last move made after.
  */
-function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
+function ReplaySteps({ record, replay, scramble, crossPlay, after, apart = false, children }: {
+  /** SAMPLE, this branch only: the buttons under the timer's ring, a box of their own (timer-samples.css). */
+  apart?: boolean;
   record: SolveRecord;
   replay: SolveReplay;
   scramble: ReactNode;
@@ -802,6 +809,8 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const stage = picked ?? (step > 0 ? replay.moves[step - 1].stage : null);
   const box = useRef<HTMLDivElement | null>(null);
   const held = useHeld(box, top);
+  const buttons = useRef<HTMLDivElement | null>(null);
+  const buttonsHeld = useHeld(buttons);
   // The stage being played on the cube, a move at a time, to where it ended.
   const [playing, setPlaying] = useState<SolveStage | null>(null);
   // A shortest cross on the cube: the buttons step it, and the solve's stage plays no further.
@@ -997,6 +1006,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   // Until the solve is first played, the scrambled cube hints at its first turn, calmly.
   const cubeGuide = crossOn ? crossPlay!.guide!
     : state.invite && firstTurn ? { ...guide, move: { ...guide.move, alg: firstTurn }, calm: true } : guide;
+  const controls = <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} />;
   return (
     <>
       {/*
@@ -1006,14 +1016,15 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
       */}
       <ScrambleCube scramble={scramble}>
         {/* Its top in the window's pixels, inside a frame zoomed on a large window. */}
-        <div data-ui="ReplayCube" ref={box} style={{ top: `calc(${top}px / var(--solve-zoom, 1))` }}
-          className={`${KEPT_IN_VIEW} -my-item flex w-full flex-col items-center gap-part py-item ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
+        <div data-ui="ReplayCube" ref={box} data-held={held || undefined} style={{ top: `calc(${top}px / var(--solve-zoom, 1))` }}
+          className={`${KEPT_IN_VIEW} -my-item flex w-full flex-col items-center gap-part py-item ${WIDE.cube} ${held && !apart ? HAIRLINE : ''}`}>
           <ResultCube guide={cubeGuide} onTap={playLive} />
-          <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} />
+          {!apart && controls}
         </div>
       </ScrambleCube>
+      {apart && <div data-ui="ReplayButtons" ref={buttons} data-held={buttonsHeld || undefined} className="tr-controls">{controls}</div>}
       <ReplayClockContext.Provider value={clock}>{children}</ReplayClockContext.Provider>
-      <StagesArea after={after}>
+      <StagesArea after={after} apart={apart}>
         <SolveStages record={record} current={crossOn ? null : stage} onPick={pick} playing={crossOn ? null : playing} onPlay={play} made={made}
           optimal={optimalStages} onOptimal={openOptimal} optimalWaiting={optimalWaiting} optimalFewest={optimalFewest} className={after ? '' : WIDE.stages} />
       </StagesArea>
@@ -1027,7 +1038,8 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
 }
 
 /** The stages' place in the result, with what goes under them (`after`) when there is anything. */
-function StagesArea({ after, children }: { after?: ReactNode; children: ReactNode }) {
+function StagesArea({ after, apart = false, children }: { after?: ReactNode; apart?: boolean; children: ReactNode }) {
+  if (apart) return <div className="tr-stages">{children}{after}</div>;
   if (!after) return children;
   return (
     <div className={`flex w-full flex-col items-center gap-area ${WIDE.stages}`}>
@@ -1049,7 +1061,7 @@ function StagesArea({ after, children }: { after?: ReactNode; children: ReactNod
  * timed by hand does not keep its own, so it is held in `fallback` (the
  * scramble orientation set).
  */
-function ResultBody({ record, fallback, scrambleAction, flat, children }: { record: SolveRecord; fallback: Frame; scrambleAction?: ReactNode; flat: boolean; children: ReactNode }) {
+function ResultBody({ record, fallback, scrambleAction, flat, apart = false, children }: { record: SolveRecord; fallback: Frame; scrambleAction?: ReactNode; flat: boolean; apart?: boolean; children: ReactNode }) {
   const replay = useMemo(() => recordReplay(record), [record]);
   const scrambled = useMemo(() => (replay ? null : recordScrambled(record, fallback)), [replay, record, fallback]);
   // A cross solve's shortest crosses, under its stages, played on its cube.
@@ -1064,14 +1076,15 @@ function ResultBody({ record, fallback, scrambleAction, flat, children }: { reco
     if (cube.current) bringIntoView(cube.current);
   };
   const optimal = start && <OptimalCrossPanel key={record.id} crosses={crosses} play={crossPlay} onPlay={playCross} />;
-  const scramble = <ScramblePanel scramble={record.scramble} action={scrambleAction} />;
-  return replay ? <ReplaySteps key={record.id} record={record} replay={replay} scramble={scramble} crossPlay={crossPlay} after={optimal}>{children}</ReplaySteps> : (
+  const scramble = apart ? <div data-ui="ScramblePanel" className="tc-moves"><ScrambleMoves tokens={record.scramble.split(' ')} /></div>
+    : <ScramblePanel scramble={record.scramble} action={scrambleAction} />;
+  return replay ? <ReplaySteps key={record.id} apart={apart} record={record} replay={replay} scramble={scramble} crossPlay={crossPlay} after={optimal}>{children}</ReplaySteps> : (
     <>
       <ScrambleCube scramble={scramble} column={!flat}>
         {scrambled && <ResultCube ref={cube} guide={crossPlay.guide ?? { state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} className={WIDE.cube} />}
       </ScrambleCube>
       {children}
-      <StagesArea after={optimal}>
+      <StagesArea after={optimal} apart={apart}>
         <SolveStages record={record} className={optimal ? '' : WIDE.stages} />
       </StagesArea>
     </>
@@ -1090,8 +1103,11 @@ function ResultBody({ record, fallback, scrambleAction, flat, children }: { reco
  * the scramble's name (Try again: the same scramble once more, on both).
  * `cube` is the player kept mounted behind the result.
  */
-export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, arrive = false, nav, history }: {
+export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, arrive = false, nav, history, share = corner, remove }: {
   record: SolveRecord;
+  /** SAMPLE, this branch only: Share alone, for the row under the timer, and Delete. */
+  share?: ReactNode;
+  remove?: ReactNode;
   /**
    * Its kind's solves as shown, newest first, to judge it against
    * (SolveEvaluation): its time's marks, its stages' and its averages.
@@ -1138,6 +1154,36 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
     if (arriving.current && digits && frame) arriveResult(frame, digits);
     arriving.current = false;
   }, []);
+  const sample = useTimerSample();
+  if (sample !== 'today') {
+    // The samples of this branch: a finished solve in the places it was timed in (TimerSamples), what else there is to it under them.
+    const byCube = record.timer === 'cube';
+    return (
+      <section data-ui="SolveResult" data-by={byCube ? 'cube' : 'hand'} data-look={sample} data-arrive={arrive || undefined} data-solve-scaled aria-label={label} className="tc tr">
+        {cube && <div className="hidden">{cube}</div>}
+        <StageEvaluationContext.Provider value={evaluation ?? NO_EVALUATION}>
+          <EvaluationFreshContext.Provider value={fresh}>
+            <div className="tc-set tr-set">
+              {nav}
+              <ResultBody record={record} fallback={frame} flat={false} apart>
+                <div data-ui="ResultTime" className="contents">
+                  <div className="tc-timer">
+                    <TimerRing shape={RING} look={sample} label={label} track={record.penalty === 'dnf'} meter={<SolveMeter record={record} shape={RING} />}>
+                      <SolveInside record={record} evaluation={evaluation} fresh={fresh} />
+                    </TimerRing>
+                  </div>
+                  {history && <div className="tr-averages"><TimeFigures solves={history} evaluation={evaluation} /></div>}
+                  <div data-ui="TimerSample.row" className="tc-row">{penalty}{scrambleAction}{share}{actions}</div>
+                  {(lead || remove) && <div data-ui="ResultHead" className="tr-about">{lead ?? <span />}{remove}</div>}
+                  <div className="tr-figures"><SolveFigures record={record} /></div>
+                </div>
+              </ResultBody>
+            </div>
+          </EvaluationFreshContext.Provider>
+        </StageEvaluationContext.Provider>
+      </section>
+    );
+  }
   return (
     <SolveScale value>
     <SolveFrame
