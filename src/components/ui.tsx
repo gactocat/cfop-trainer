@@ -165,6 +165,14 @@ export function iconButtonClass(kind: keyof typeof ICON_KIND = 'plain', on = fal
   return `relative ${TOUCH} inline-flex size-control shrink-0 items-center justify-center rounded-control transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-40 ${on ? ON : ICON_KIND[kind]}`;
 }
 
+/**
+ * A link to another screen in the app header (HeaderPageLink): an icon
+ * button, and a secondary button with its words where the header has room for
+ * them, which the row says for all of its links at once
+ * (data-header-labels, HeaderLogo).
+ */
+export const HEADER_LINK = `${iconButtonClass('secondary')} gap-pair whitespace-nowrap text-read font-medium in-data-header-labels:w-auto in-data-header-labels:px-part`;
+
 /** The round button that plays a result: as tall as what takes a line of its own. */
 export const PLAY_BUTTON = `relative inline-flex size-row shrink-0 items-center justify-center rounded-full shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${BUTTON_KIND.primary}`;
 

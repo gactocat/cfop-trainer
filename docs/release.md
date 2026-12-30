@@ -18,6 +18,11 @@
   using. Older versions drop the per-list choices when saving practice
   settings; the lists then follow the shared AUF display again.
 
+## Licenses of others' code
+
+Every copy we ship carries them on the [Licenses page](licenses.md), the app from
+1.2 on. CI fails on something new without an entry.
+
 ## Email delivery: configured and verified
 
 Production configuration verified on September 20, 2026:

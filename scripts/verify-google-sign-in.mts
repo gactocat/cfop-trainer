@@ -95,9 +95,10 @@ const person = (name: string, digit: number, providers: string[]): Person => {
   const id = `00000000-0000-4000-8000-00000000000${digit}`;
   return { id, user: { id, aud: 'authenticated', role: 'authenticated', email: `${name}@example.test`, app_metadata: { provider: providers[0], providers }, user_metadata: {}, created_at: '2026-12-28T00:00:00Z' } };
 };
+// Names long enough that no random id has one by chance: PostHog's had "old" once, and the events are searched for them.
 const NEW = person('newcomer', 1, ['google']);
-const OLD = person('old', 2, ['email', 'google']);
-const ALONE = person('alone', 3, ['google']);
+const OLD = person('from-before', 2, ['email', 'google']);
+const ALONE = person('alone-here', 3, ['google']);
 const NEW_APPLE = person('new-apple', 4, ['apple']);
 const BY_EMAIL = person('by-email', 5, ['email']);
 const PEOPLE = [NEW, OLD, ALONE, NEW_APPLE, BY_EMAIL];
@@ -284,9 +285,9 @@ function hold(): Hold {
   return { told, tell };
 }
 /** Goes on once something is seen to have happened, however long that takes here; `never` says what has not, after 15 s. */
-async function until(page: Page, seen: () => boolean | Promise<boolean>, never: string) {
+async function until(page: Page, seen: () => boolean | Promise<boolean>, never: string | (() => string)) {
   for (const end = Date.now() + 15_000; !await seen();) {
-    assert.ok(Date.now() < end, never);
+    if (Date.now() >= end) assert.fail(typeof never === 'string' ? never : never());
     await page.waitForTimeout(20);
   }
 }
@@ -414,19 +415,24 @@ const sessionAddress = (who: Person, type = '') => {
 /** What Supabase adds to the address for a link that is too old or was used. */
 const EXPIRED = '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired&sb=';
 
+/** `load`: the name of the page's load that sent it (loadOf). */
+interface SentBody { url: string; body: string; load: string }
 /** A device analytics counts, and what its pages send, as they send it. */
 async function withAnalytics(d: Device) {
   await d.context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined }); });
   // What the page sends, as it sends it: a beacon's body is not in the browser's word of a request.
-  const bodies: { url: string; body: string }[] = [];
-  await d.context.exposeFunction('sentBody', (url: string, body: string) => { bodies.push({ url, body }); });
+  const bodies: SentBody[] = [];
+  await d.context.exposeFunction('sentBody', (url: string, body: string, load: string) => { bodies.push({ url, body, load }); });
   await d.context.addInitScript(() => {
+    // Not performance.timeOrigin: one load in WebKit was seen with two.
+    const load = String(Math.random());
+    Object.assign(window, { load });
     const tell = async (url: unknown, body: unknown) => {
       if (body === undefined || body === null) return;
       const bytes = new Uint8Array(await new Response(body as BodyInit).arrayBuffer());
       let text = '';
       for (const byte of bytes) text += String.fromCharCode(byte);
-      void (window as unknown as { sentBody: (url: string, body: string) => void }).sentBody(String(url), btoa(text));
+      void (window as unknown as { sentBody: (url: string, body: string, load: string) => void }).sentBody(String(url), btoa(text), load);
     };
     const { fetch: ask } = window;
     window.fetch = (input, init) => { void tell(input instanceof Request ? input.url : input, init?.body); return ask(input, init); };
@@ -548,7 +554,7 @@ const addressCases: Record<string, Case> = {
     // Web Analytics' stand-in also says where it was loaded, which the real one does not.
     const analytics = () => all().filter(({ url, body }) => (url.includes('posthog.com') || url.includes('/_vercel/')) && !body.toString().startsWith('{"loaded"'));
     const says = (words: string) => analytics().some(({ body }) => readings(body).some((text) => text.includes(words)));
-    await until(d.page, () => says('$pageview') && says('"view"'), 'not both told of the pages');
+    await until(d.page, () => says('$pageview') && says('"view"'), () => `told of the pages: PostHog ${says('$pageview')}, Web Analytics ${says('"view"')}`);
     // And whatever else leaving sends.
     await d.page.waitForTimeout(500);
     assert.deepEqual(analytics().filter((one) => carries(one, token) || carries(one, 'access_token')).map(({ url }) => url), []);
@@ -641,8 +647,8 @@ const addressCases: Record<string, Case> = {
 // --- What PostHog is told of accounts ---------------------------------------
 
 type Told = { event: string; uuid?: string; properties: Record<string, unknown> };
-/** Every event in what the pages sent PostHog, once each. */
-function toldPostHog(d: Device, bodies: { url: string; body: string }[]): Told[] {
+/** Every event in what the pages sent PostHog, once each, in the order they happened. */
+function toldPostHog(d: Pick<Device, 'sent'>, bodies: SentBody[]): Told[] {
   const all = new Map<string, Told>();
   const look = (value: unknown) => {
     if (Array.isArray(value)) value.forEach(look);
@@ -655,17 +661,36 @@ function toldPostHog(d: Device, bodies: { url: string; body: string }[]): Told[]
   for (const { url, body } of [...d.sent, ...bodies.map(({ url, body }) => ({ url, body: Buffer.from(body, 'base64') }))]) {
     if (url.includes('posthog.com')) for (const text of readings(body)) try { look(JSON.parse(text)); } catch { /* another reading of it */ }
   }
-  return [...all.values()];
+  // As they happened, which their ids (UUID v7) count up by: PostHog packs each request by itself, and a later one can leave first.
+  return [...all.values()].sort((a, b) => (a.uuid ?? '').localeCompare(b.uuid ?? ''));
 }
 const accountEvents = (told: Told[]) => told.filter(({ event }) => event.startsWith('account_'));
 /** What an event of the app's says beyond what PostHog adds to every one. */
 const own = ({ event, properties }: Told) => [event, Object.fromEntries(Object.entries(properties).filter(([name]) => !/^\$|^(token|distinct_id|visitor_type|days_since_first_visit|title)$/.test(name)))];
+/** The load a page is of now: another once it is loaded again, the same after a move of the app's. */
+const loadOf = (page: Page) => page.evaluate(() => (window as unknown as { load: string }).load);
+/** The pages PostHog was told of by one load, in order. */
+const viewsOf = (bodies: SentBody[], load: string) => toldPostHog({ sent: [] }, bodies.filter((one) => one.load === load)).filter(({ event }) => event === '$pageview').map(({ properties }) => String(properties.$pathname));
+/**
+ * PostHog was told of `path` (any page without one) by the page as loaded now.
+ * It starts on each load once the app knows whether a developer is signed in,
+ * and tells of the page it is on by then: one left before is never told of.
+ */
+async function toldOf(d: Device, bodies: SentBody[], what: string, page: Page, path?: string) {
+  const load = await loadOf(page);
+  const views = () => viewsOf(bodies, load);
+  const byAll = () => [...new Set(bodies.map((one) => one.load))].map((one) => viewsOf(bodies, one));
+  await until(page, () => (path ? views().includes(path) : views().length > 0), () => `${what}: PostHog's stand-in was not told of ${path ?? 'any page'}, so this proves nothing.
+Told by this load: ${JSON.stringify(views())}; by each load so far: ${JSON.stringify(byAll())}.
+The page is at ${page.url().split('#')[0]}; whether a developer is signed in was asked ${d.supabase.askedDeveloper} times.`);
+}
 /** Exactly these were told, now and once the page is left; and nothing of who it is. */
-async function told(d: Device, bodies: { url: string; body: string }[], who: Person, expected: [string, string][]) {
+async function told(d: Device, bodies: SentBody[], who: Person, expected: [string, string][]) {
   const seen = () => accountEvents(toldPostHog(d, bodies));
-  await until(d.page, () => seen().length >= expected.length, `PostHog's stand-in was told ${JSON.stringify(seen().map(own))} only`);
+  await until(d.page, () => seen().length >= expected.length, () => `PostHog's stand-in was told ${JSON.stringify(seen().map(own))} only`);
   // Loaded again, back and forward, and in another tab: no more of them.
   await d.page.reload();
+  await toldOf(d, bodies, 'loaded again', d.page, '/');
   await d.page.locator('main a[href="/pll"]').first().click();
   await d.page.waitForURL(`${LIVE}/pll`);
   await moved(d.page);
@@ -673,14 +698,14 @@ async function told(d: Device, bodies: { url: string; body: string }[], who: Per
   await d.page.waitForURL(`${LIVE}/`);
   const other = await d.context.newPage();
   await other.goto(`${LIVE}/pll`);
-  const views = () => toldPostHog(d, bodies).filter(({ event, properties }) => event === '$pageview' && properties.$pathname === '/pll').length;
-  await until(d.page, () => views() >= 2, 'not told of the pages after it, so this proves nothing');
+  await toldOf(d, bodies, 'loaded again, then on and back', d.page, '/pll');
+  await toldOf(d, bodies, 'in another tab', other, '/pll');
   for (const page of [other, d.page]) await page.goto('about:blank');
   // And whatever else leaving sends.
   await d.page.waitForTimeout(500);
   assert.deepEqual(seen().map(own), expected.map(([event, method]) => [event, { method }]));
   // Times are looked for by their day and minute: the events have their own, the accounts' are to the nanosecond.
-  for (const event of seen()) for (const secret of [who.id, who.user.email, who.user.email.split('@')[0], '456789Z', 'created_at', 'last_sign_in_at']) assert.ok(!JSON.stringify(event).includes(secret), `${event.event} says ${secret}`);
+  for (const event of seen()) for (const secret of [who.id, who.user.email, who.user.email.split('@')[0], '456789Z', 'created_at', 'last_sign_in_at']) assert.ok(!JSON.stringify(event).includes(secret), `${event.event} says ${secret}: ${JSON.stringify(event)}`);
   assert.deepEqual([d.errors, d.elsewhere], [[], []]);
 }
 /** Signs in through Supabase's own redirect on cfop.app, as Apple does (and Google without a client ID). */
@@ -719,13 +744,11 @@ const countCases: Record<string, Case> = {
     await shown(d.page).locator('[data-ui="AccountPanel.checkEmail"]').waitFor();
     await until(d.page, () => accountEvents(toldPostHog(d, bodies)).length > 0, 'PostHog\'s stand-in was never told of the sign-up');
     await d.page.goto('about:blank');
-    const views = () => toldPostHog(d, bodies).filter(({ event }) => event === '$pageview').length;
-    const before = views();
     await d.page.goto(sessionAddress(d.signIn(BY_EMAIL), 'signup').replace(BASE, LIVE));
     await signedIn(d, BY_EMAIL);
     await d.page.waitForURL(`${LIVE}/`);
     // PostHog is told of a page once the app knows who is signed in, and with it of what waited for that.
-    await until(d.page, () => views() > before, 'not told of the page come back to, so this proves nothing');
+    await toldOf(d, bodies, 'back from the email', d.page);
     await told(d, bodies, BY_EMAIL, [['account_signed_up', 'password']]);
     await d.context.close();
   },
@@ -740,8 +763,10 @@ const countCases: Record<string, Case> = {
       await d.page.waitForFunction(() => localStorage.getItem('cfop:analytics-developer-device:v1') === '1');
       assert.ok(d.supabase.askedDeveloper > 0);
       const before = asked();
-      await d.page.reload();
+      // Loaded again, and left only once the page knows who is signed in and has had its time to tell: before that it tells nothing of anyone.
+      await Promise.all([d.page.waitForResponse((answer) => answer.url().endsWith('/is_developer') && answer.request().method() === 'POST'), d.page.reload()]);
       await d.page.locator('[data-ui="LandingPage"]').waitFor();
+      await d.page.waitForTimeout(1000);
       await d.page.goto('about:blank');
       await d.page.waitForTimeout(500);
       assert.equal(asked(), before, 'nothing goes once they are known');

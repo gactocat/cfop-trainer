@@ -19,6 +19,9 @@ const SIGN_IN = {
   NEXT_PUBLIC_AUTH_GOOGLE: '1', NEXT_PUBLIC_AUTH_APPLE: '1', NEXT_PUBLIC_POSTHOG_KEY: 'phc_stand_in', NEXT_PUBLIC_INQUIRY_FORM: '1',
 };
 
+/** Says what the files are made of, for verify-licenses-bundles.mts. The files themselves stay the same but for a comment. */
+const SOURCE_MAPS = { SOURCE_MAPS: '1' };
+
 export const BUILDS = {
   /** The website without accounts. */
   site: { script: 'build', port: 3000 },
@@ -29,9 +32,9 @@ export const BUILDS = {
   /** Every sign-in on, but no client ID: Google's goes through Supabase. Its check needs port 3000 for itself. */
   'google off': { script: 'build', port: 3001, env: SIGN_IN },
   /** With the client ID: Google's sign-in returns to the site. */
-  'google on': { script: 'build', port: 3002, env: { ...SIGN_IN, NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'stand-in.apps.googleusercontent.com' } },
+  'google on': { script: 'build', port: 3002, env: { ...SIGN_IN, ...SOURCE_MAPS, NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'stand-in.apps.googleusercontent.com' } },
   /** The iOS app's web files, in `out`. */
-  app: { script: 'build:ios:web' },
+  app: { script: 'build:ios:web', env: SOURCE_MAPS },
   'app, accounts': { script: 'build:ios:web', env: STAND_IN },
 } satisfies Record<string, Build>;
 
@@ -93,6 +96,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-sample-data.mts',
           'verify-shader-marker.mts',
           'verify-catalog.mts',
+          'verify-licenses.mts',
           'verify-text-colours.mts',
           'verify-text-sizes.mts',
           'verify-shapes.mts',
@@ -163,6 +167,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
         checks: [
           'verify-card-images.mts <site>',
           'verify-header-logo.mts <site>',
+          'verify-header-labels.mts <site>',
           'verify-solve-header.mts <site>',
           'verify-stats-cases-browser.mts <site>',
           'verify-sw-rsc.mts <site>',
@@ -216,7 +221,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
     browsers: true,
     parts: [
       { build: 'google off', checks: ['verify-google-sign-in.mts <site> --off'] },
-      { build: 'google on', checks: ['verify-google-sign-in.mts <site>', 'verify-early-typing.mts <site>'] },
+      { build: 'google on', checks: ['verify-google-sign-in.mts <site>', 'verify-early-typing.mts <site>', 'verify-licenses-bundles.mts <site> .next/static'] },
       {
         build: 'site',
         checks: [
@@ -252,7 +257,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
     browsers: true,
     parts: [
       { build: 'deployed', checks: ['verify-account-start-browser.mts <site>', 'verify-offline-pages.mts <site>', 'verify-returning-worker.mts <site>', 'verify-share-link-browser.mts <site>'] },
-      { build: 'app', checks: ['verify-native-intros.mts out', 'verify-app-store-ways.mts --app out'] },
+      { build: 'app', checks: ['verify-native-intros.mts out', 'verify-app-store-ways.mts --app out', 'verify-licenses-bundles.mts --app out'] },
     ],
   },
 };
@@ -262,6 +267,7 @@ export const TWICE: Record<string, string> = {
   'verify-google-sign-in.mts': 'without the client ID (--off) and with it',
   'verify-offline-account.mts': "on the website and on the iOS app's web files",
   'verify-app-store-ways.mts': "on the website and on the iOS app's web files",
+  'verify-licenses-bundles.mts': "on the website and on the iOS app's web files",
 };
 
 /** The checks CI does not run, and why. A new check belongs in a job; it comes here only with a reason. */

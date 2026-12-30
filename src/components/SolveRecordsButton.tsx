@@ -12,9 +12,9 @@ export function RecordsIcon() {
   return <Icon><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" /></Icon>;
 }
 
-// A solve page's records (its kind's), behind an icon in the app header:
+// A solve page's records (its kind's), behind a link in the app header:
 // a page of their own (SolveRecordsPage), the solve kept as it was behind it.
-// No icon until there is a solve to list; its place kept while that is not
+// No link until there is a solve to list; its place kept while that is not
 // known (hasSolves). The page's (i) goes after its title.
 export function SolveRecordsButton({ mode, show, action }: { mode: SolveMode; show: boolean | null; action?: ReactNode }) {
   const { t } = useT();

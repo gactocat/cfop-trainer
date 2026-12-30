@@ -7,7 +7,7 @@ import { flushSync } from 'react-dom';
 import { afterTransitionStart } from '@/lib/page-motion';
 import { useMounted } from '@/hooks/useMounted';
 import { useT } from '@/hooks/useT';
-import { HEADER_ACTIONS_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
+import { HEADER_ACTIONS_ID, HEADER_LABELS_ATTR, HEADER_LINK_ATTR, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
 import { BrandStack } from './BrandName';
 
 /** Room kept between the icon's tap area and the title or the page's icons. */
@@ -79,11 +79,49 @@ function placeAt(width: number, gap: number, shift: number, middle: number, { dr
   return Math.abs(offset) <= shift ? offset : null;
 }
 
+type Place = { shown: Shown; offset: number };
+
+/** Where the logo goes in the row as it is drawn now, `full` being the width of the cube and the name. */
+function placeIn(row: HTMLElement, full: number): Place & { room: Room; middle: number } {
+  const box = row.getBoundingClientRect();
+  const middle = box.left + box.width / 2;
+  const room = roomAround(row, middle);
+  const fullAt = placeAt(full, FULL_GAP, 0, middle, room);
+  const iconAt = placeAt(TAP, ICON_GAP, ICON_SHIFT, middle, room);
+  const place: Place = fullAt !== null ? { shown: 'full', offset: 0 } : iconAt !== null ? { shown: 'icon', offset: iconAt } : { shown: 'none', offset: 0 };
+  return { ...place, room: room.drawn, middle };
+}
+
+/**
+ * Shows the words of the row's links to other screens (HeaderPageLink) where
+ * there is room for them, else their icons alone; true when that changed. The
+ * back button and the title come first, then the logo, then the words: they
+ * show only beside a logo that stays what and where it is without them. Beside
+ * the cube alone they are also no wider than the title's side. That side then
+ * says when the name joins the cube, so words shown on a narrow row are never
+ * lost on a wider one. Worked out from the row without the words each time, so
+ * the answer hangs on the row alone, not on what was shown before.
+ */
+function fitLabels(row: HTMLElement, full: number): boolean {
+  const had = row.hasAttribute(HEADER_LABELS_ATTR);
+  row.removeAttribute(HEADER_LABELS_ATTR);
+  if (!row.querySelector(`[${HEADER_LINK_ATTR}]`)) return had;
+  const without = placeIn(row, full);
+  row.setAttribute(HEADER_LABELS_ATTR, '');
+  const { shown, offset, room, middle } = placeIn(row, full);
+  const fits = shown !== 'none' && shown === without.shown && offset === without.offset
+    && (shown === 'full' || middle - room.left <= room.right - middle);
+  if (!fits) row.removeAttribute(HEADER_LABELS_ATTR);
+  return fits !== had;
+}
+
 /**
  * The app's logo in the middle of the header, a way to the top page. It
  * shows only where the row leaves room for it, measured on this header, not
  * by the screen's size: the cube and the name, or the cube alone, or
  * nothing. It sits over the row, so the title and icons never move for it.
+ * What is measured for it also says whether the row's links show their words
+ * (fitLabels).
  * Rendered as the row's last child: the row is found from the logo's own
  * element, since coming from the top page (no header) the row and the logo
  * mount in one commit, and a ref on the row is not set yet when the logo's
@@ -97,21 +135,15 @@ export function HeaderLogo() {
 function Logo() {
   const { t } = useT();
   const fullRef = useRef<HTMLSpanElement>(null);
-  const [{ shown, offset }, setPlace] = useState<{ shown: Shown; offset: number }>({ shown: 'none', offset: 0 });
+  const [{ shown, offset }, setPlace] = useState<Place>({ shown: 'none', offset: 0 });
 
   useLayoutEffect(() => {
     const row = fullRef.current?.parentElement;
     if (!row) return;
-    const placed = (): { shown: Shown; offset: number } => {
-      const box = row.getBoundingClientRect();
-      const middle = box.left + box.width / 2;
-      const room = roomAround(row, middle);
-      const full = fullRef.current?.offsetWidth ?? Infinity;
-      const fullAt = placeAt(full, FULL_GAP, 0, middle, room);
-      const iconAt = placeAt(TAP, ICON_GAP, ICON_SHIFT, middle, room);
-      return fullAt !== null ? { shown: 'full', offset: 0 } : iconAt !== null ? { shown: 'icon', offset: iconAt } : { shown: 'none', offset: 0 };
-    };
+    const width = () => fullRef.current?.offsetWidth ?? Infinity;
+    const placed = (): Place => placeIn(row, width());
     // Placed before the first paint, as on a reload.
+    fitLabels(row, width());
     let last = placed();
     setPlace(last);
     const watch = () => {
@@ -138,13 +170,18 @@ function Logo() {
     // during a move between pages, once its view transition is drawn, which
     // a render before that would drop (lib/page-motion.ts). Nothing is drawn
     // where the logo stays as it is: React would draw with it whatever waits.
-    const remeasure = () => afterTransitionStart(() => {
-      const place = placed();
-      if (place.shown === last.shown && place.offset === last.offset) return;
-      last = place;
-      pause();
-      flushSync(() => setPlace(place));
-    });
+    // The links' words are no render: set at once, they are in the new page's
+    // first frame, and the logo is placed the same with them as without.
+    const remeasure = () => {
+      if (fitLabels(row, width())) pause();
+      afterTransitionStart(() => {
+        const { shown, offset } = placed();
+        if (shown === last.shown && offset === last.offset) return;
+        last = { shown, offset };
+        pause();
+        flushSync(() => setPlace(last));
+      });
+    };
     const sizes = new ResizeObserver(remeasure);
     // The page's icons come and go through a portal; the title changes with the page.
     const changes = new MutationObserver(() => { pause(); remeasure(); });

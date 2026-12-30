@@ -368,7 +368,9 @@ nothing is kept.
   (`lib/player-watch.ts`, `hooks/usePlayerWatch.ts`: `VirtualCube`,
   `LastLayerPlayer`, `F2L3DPlayer` but the F2L grid's cards). The `detail`
   says which component, why, which attempt it was and what it showed. After
-  three, `cube-still-blank` is kept instead and the cube is left.
+  three, `cube-still-blank` is kept instead and the cube is left, or drawn
+  flat where WebGL lost its drawing; later cubes on that page are then flat
+  from the start (`lib/webgl-fallback.ts`).
 - `scramble-worker-restarted`: the scramble worker did not answer in time
   and a new one was started (see `solve.md`, Scrambles).
 

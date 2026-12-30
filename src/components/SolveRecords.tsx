@@ -290,7 +290,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
   const average = (ms: number | null) => formatSolveTime(ms, { average: true });
   return (
     <section data-ui="SolveRecords" aria-labelledby="solve-records" className={`${CARD} p-surface ${className}`}>
-      {/* Full Solve's stats, behind an icon at the right of the header, once there is a solve (the other kinds have none). */}
+      {/* Full Solve's stats, behind a link at the right of the header, once there is a solve (the other kinds have none). */}
       <HeaderPageLink label={t('stats.title')} icon={<StatsIcon />} href={statsPath('records')} show={mode === 'cfop' && hasSolves(snapshot)}
         lead={mode === 'cfop' && <SampleSwitch />} />
       {/* For screen readers: the header keeps the solve's title (CFOP). */}

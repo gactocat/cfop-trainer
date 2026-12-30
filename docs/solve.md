@@ -27,8 +27,9 @@ screen is on and what the timer shows are worked out in
   inspection). Nothing else. Without a smart cube the 3D cube is the
   scrambled cube, held in the scramble orientation; with one, it is the cube
   as it is, turning the next move part of the way (see the guide below). The
-  records are a page under the solve, from an icon in the app header (as the
-  list pages keep their controls there; `SolveRecordsButton`):
+  records are a page under the solve, from a link in the app header (as the
+  list pages keep their controls there; `SolveRecordsButton`), an icon with
+  its name beside it where the header has room (`HeaderPageLink`):
   /solve/cfop/records, and each solve of them a page of its own,
   /solve/cfop/records/detail?id=<record id> (the id in the query, so the iOS
   export has the page; `lib/solve/solve-pages.ts`). The stages had pages
@@ -827,9 +828,8 @@ Progress and Top 5, Stages across):
   every kind's solves and every practice attempt (the algorithm lists'
   times) together. A day's shade is 0 for none,
   else 1 to 4 by the quartiles of the active days' counts. Days are the
-  device's (its time zone). Under it the year's counts (or a pressed day's)
-  and the current and longest streak; the current one runs to today, or to
-  yesterday while today has nothing yet.
+  device's (its time zone). Under it a pressed day's counts, in a place kept
+  for them so the shades' key beside it stays put; empty until a day is pressed.
 - **Records**: Single, then ao5, 12, 25, 50, 100, 200, 500, 1000, 2000,
   5000 and 10000 (`AVERAGES`), best and latest. An average drops ceil(5 %)
   at each end (1, 1, 2, 3, 5, 10, 25, 50, 100, 250, 500) and is a DNF with

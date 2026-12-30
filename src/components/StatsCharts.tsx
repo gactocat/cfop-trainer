@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { DayCount, Metric, Period, PeriodPoint, StageMeans, StageStats } from '@/lib/solve/solve-analysis';
 import { along, alongMoves, CROSS_CHART_FROM, movesScale, placeDots, timeScale } from '@/lib/solve/cross-chart';
@@ -339,14 +339,25 @@ const SHADE = [
   'bg-[#23845b] dark:bg-[#62d9a4]',
 ] as const;
 
+/** A day and its counts, in lines that break between them only. */
+function DayWords({ words }: { words: readonly string[] }) {
+  return words.map((word, i) => (
+    <Fragment key={i}>
+      {i > 0 && ' '}
+      <span className={`whitespace-nowrap ${i === 0 ? 'font-medium text-body' : ''}`}>{word}</span>
+      {i < words.length - 1 && '\u00a0·'}
+    </Fragment>
+  ));
+}
+
 /**
  * Practice day by day over the last year, as GitHub shows contributions: a
  * square a day, a week a column (Sunday at the top), the months over them,
  * each day shaded by how much was practised. On a narrow screen it starts
  * scrolled to the latest weeks, and keeps to them, or to the week scrolled
  * back to, as its width changes (an iPhone Duo folded); a month's name half
- * out of its window is not shown. A press on a day gives its count in the line
- * under it (kept for it); until then, the year's.
+ * out of its window is not shown. A press on a day gives its count under it, in
+ * a place kept for it: empty until then, and as tall as the longest day needs.
  */
 export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCount>; today: Date }) {
   const { t, tn, intl } = useT();
@@ -408,19 +419,13 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
     showWholeNames();
   };
 
-  const year = useMemo(() => {
-    let solves = 0;
-    let practice = 0;
-    for (const week of weeks) for (const day of week) {
-      const c = day && days.get(dayKey(day));
-      if (c) { solves += c.solves; practice += c.practice; }
-    }
-    return { solves, practice };
-  }, [weeks, days]);
-
   const pickedDay = picked && weeks.flat().find((d) => d && dayKey(d) === picked);
-  const pickedCount = picked ? days.get(picked) : undefined;
-  const counts = (c: DayCount) => [tn('common.solves', c.solves), tn('stats.practiceCount', c.practice)].join(' · ');
+  const counts = (c: DayCount | undefined) => (c ? [tn('common.solves', c.solves), tn('stats.practiceCount', c.practice)] : [t('stats.activity.none')]);
+  // The longest date with the longest counts: takes the lines any day's may (with a little to
+  // spare where it is drawn, as one of as many letters may be wider: Wed, Sun).
+  const longest = (words: string[]) => words.reduce((a, b) => (b.length > a.length ? b : a), '');
+  const active = days.size ? [...days.values()].map(counts) : [counts(undefined)];
+  const room = [longest(weeks.flat().map((d) => (d ? dayName.format(d) : ''))), ...active[0].map((_, i) => longest(active.map((words) => words[i])))];
 
   return (
     <div ref={box} data-ui="ActivityGrid">
@@ -447,7 +452,7 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
                   if (!day) return <span key={d} style={{ width: cell, height: cell }} />;
                   const key = dayKey(day);
                   const c = days.get(key);
-                  const label = `${dayName.format(day)}: ${c ? counts(c) : t('stats.activity.none')}`;
+                  const label = `${dayName.format(day)}: ${counts(c).join(' · ')}`;
                   return (
                     <button key={d} type="button" aria-label={label} title={label} aria-pressed={picked === key}
                       onClick={() => { selectionHaptic(); setPicked(picked === key ? null : key); }}
@@ -460,13 +465,13 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
           })}
         </div>
       </div>
-      {/* The day picked, or the year's; and the shades' key. */}
-      <div className="mt-item flex flex-wrap items-center justify-between gap-x-area gap-y-item text-note text-faint">
-        <span aria-live="polite" className="min-h-4 tabular-nums">
-          {pickedDay ? <><span className="font-medium text-body">{dayName.format(pickedDay)}</span> · {pickedCount ? counts(pickedCount) : t('stats.activity.none')}</>
-            : t('stats.activity.year', { counts: counts(year) })}
-        </span>
-        <span className="flex items-center gap-pair">
+      {/* The day picked, and the shades' key, which stays where it is whatever is picked. */}
+      <div className="mt-item flex items-center justify-between gap-item text-note text-faint">
+        <div className="grid min-w-0 flex-1 items-center tabular-nums *:[grid-area:1/1]">
+          <span aria-hidden className="invisible pr-item"><DayWords words={room} /></span>
+          <span aria-live="polite">{pickedDay && <DayWords words={[dayName.format(pickedDay), ...counts(days.get(dayKey(pickedDay)))]} />}</span>
+        </div>
+        <span className="flex shrink-0 items-center gap-pair">
           {t('stats.activity.less')}
           {SHADE.map((shade, i) => <span key={i} aria-hidden className={`rounded-mark ${shade}`} style={{ width: CELL - 1, height: CELL - 1 }} />)}
           {t('stats.activity.more')}

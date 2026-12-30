@@ -369,8 +369,13 @@ identifier, or no MAC is remembered for it, it falls back to a scan.
 
 The first scan shows iOS's Bluetooth permission prompt
 (`NSBluetoothAlwaysUsageDescription`, English in `Info.plist`, both languages in
-`en.lproj` / `ja.lproj/InfoPlist.strings`). When it is declined the panel
-offers a link to the app's page in Settings; when Bluetooth is off it says so.
+`en.lproj` / `ja.lproj/InfoPlist.strings`). When it is declined the panel says
+so, and its one green button, in place of the buttons to connect, which cannot
+work then, is Open Settings (the app's page there). As the app comes back in
+front, or the dialog opens, Bluetooth is asked for again
+(`recheckBluetoothAllowed`): once allowed the buttons to connect are back. iOS
+may end the app as the permission changes; the refusal is kept in memory only,
+so the next launch starts without it. When Bluetooth is off it says so.
 The simulator has no Bluetooth, so only builds can be checked there.
 
 ## Disconnecting
@@ -452,8 +457,8 @@ cube large on the case screen, with the recognition counting under it (the
 case is only on the screen, so it stays large until the first turn); as
 large under the timer once it runs, with "Back to the case"; kept mounted (one
 WebGL context) on the result. This session's figures are a page under the
-practice (/pll/random/session, /pll/T/practice/session?alg=<id>), from an
-icon in the header; the practice is the route's layout (`KeptScreen`), which
+practice (/pll/random/session, /pll/T/practice/session?alg=<id>), from a
+link in the header; the practice is the route's layout (`KeptScreen`), which
 also keeps the session's log, so going there and back keeps the case and the
 session. The log is in memory only: leaving the practice ends it. A solve is recorded as soon as the goal stops it;
 the result has no Undo, and a time is deleted from its page in the case's

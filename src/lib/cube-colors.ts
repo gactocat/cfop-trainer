@@ -11,7 +11,7 @@ import type { TwistyPlayer } from 'cubing/twisty';
 import { drawAtOnce, FACELET_SCALE, forgetCube, hasDrawn, HOLD_LIMIT_MS, hookCubeScenes, measureCube, styleCube, whenDrawn } from '@/lib/cube-look';
 import { cubeShownFlat, endCubePerf, startCubePerf, type CubeKind } from '@/lib/cube-perf';
 import { watchDarkTheme } from '@/lib/theme-scheme';
-import { followCube, webglRefused } from '@/lib/webgl-fallback';
+import { followCube, webglGone } from '@/lib/webgl-fallback';
 
 const YELLOW = '#f5d83b';
 const BLUE = '#4779e8';
@@ -75,7 +75,7 @@ let warming: Promise<unknown> | null = null;
  * so it happens once. Never where no 3D cube is shown: it is about 130 KB.
  */
 export function warmCube3D(): void {
-  if (typeof window === 'undefined' || webglRefused()) return;
+  if (typeof window === 'undefined' || webglGone()) return;
   warming ??= loadRecolouredTwisty().then(() => {
     const wrapper = document.createElement('twisty-3d-scene-wrapper') as HTMLElement & { scene?: () => Promise<unknown> };
     return wrapper.scene?.();
@@ -142,7 +142,7 @@ function recolour(root: NodeLike) {
 // mask has put it on a sticker, so it is looked for again before each frame
 // the player draws, until every kind has been found.
 export async function recolour3DPlayer(player: TwistyPlayer): Promise<void> {
-  if (webglRefused()) return;
+  if (webglGone()) return;
   let root: NodeLike | null = null;
   root = (await player.experimentalCurrentThreeJSPuzzleObject(() => {
     if (root && hintsSet.size < HINT_KINDS) recolour(root);
@@ -205,7 +205,7 @@ export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn, kind = '
   // player's cube once it is there).
   let fallback: ReturnType<typeof setTimeout> | undefined;
   queueMicrotask(() => {
-    if (!player.isConnected || webglRefused()) return;
+    if (!player.isConnected || webglGone()) return;
     const styled = Promise.all([styleCube(player as Styled), supersample(player)]);
     // Told once a frame in the look has been drawn (the render it asks for,
     // then one more frame), with cubing.js's own fade-ins at their end: the

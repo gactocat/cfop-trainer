@@ -75,7 +75,7 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   // A shared link's page waits by itself (SharedSolvePage), so the server
   // reaches the page and can answer 404 for a link that is not there. Google's
   // return makes the session itself.
-  if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/'].includes(pathname) || pathname.startsWith('/solve/') || isSharedPage(pathname) || isGoogleReturn(pathname)) return children;
+  if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/', '/licenses', '/licenses/'].includes(pathname) || pathname.startsWith('/solve/') || isSharedPage(pathname) || isGoogleReturn(pathname)) return children;
   return <AccountGate>{children}</AccountGate>;
 }
 

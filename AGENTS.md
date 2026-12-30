@@ -72,7 +72,10 @@ deleted, a label's cases chosen there, and undone, in Chromium and WebKit),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
 frame by frame, the same after a link, back and forward as on a load, and on
 the random practices with a label chosen, in every language, and no error of the
-page as its place or the title changes, in Chromium and WebKit), and
+page as its place or the title changes, in Chromium and WebKit),
+`verify-header-labels.mts` (the words beside the icons of the header's links:
+where they show at each width in every language, the logo and the title as
+without them, and no frame of a load or a move in which they change), and
 `verify-translated-page.mts` (the main screens used while the browser's
 translation swaps the text for `<font>`, as Chrome's does),
 `verify-sw-rsc.mts` (the service worker leaves RSC requests to the network),
@@ -94,7 +97,8 @@ lit on a GPU, flat and unlit on a software renderer, each shader compiled
 once, and the picture shown before it in its colours, in Chromium and
 WebKit), `verify-flat-player.mts` (without WebGL a
 3D cube is drawn flat, sticker for sticker the same as the 3D one after each
-move, and WebGL asked for once), `verify-case-playback.mts` (a case's 3D cube
+move, and WebGL asked for once; WebGL gone in the middle of a visit makes every
+later cube flat at once, a passing blank none), `verify-case-playback.mts` (a case's 3D cube
 stays, drawing nothing, where its algorithm ends or is stopped, and no frame
 is empty as one takes the figure's or another's place),
 `verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
@@ -107,7 +111,7 @@ background, and stops anywhere, in Chromium and WebKit), `verify-stats-records.m
 enough for, and no other row, in Chromium and WebKit), `verify-activity-months.mts`
 (the months over Stats' activity grid: one cut by the grid's edge is not shown,
 wherever it is scrolled, in every language, and the latest weeks, or the week scrolled
-back to, kept as the window's width changes, in Chromium and WebKit), `verify-stats-cases-browser.mts`
+back to, kept as the window's width changes, and a day pressed moving nothing, in Chromium and WebKit), `verify-stats-cases-browser.mts`
 (Stats' F2L, OLL and PLL cases, every one of them, the solves one came up in and the way back, and the Cross card's chart, in Chromium and WebKit), `verify-locale-pages.mts` (the pages under /de, /es,
 /fr, /vi, /th, /ja, /zh-hans and /zh-hant: their language in their HTML, hreflang and the sitemap, and the URL
 following the language shown; Japanese filling its lines),
@@ -138,7 +142,9 @@ Supabase with analytics on, and what PostHog is told of accounts made, in
 Chromium and WebKit) on a build with the client
 ID and, with `--off`, on one without.
 On the first it also runs `verify-early-typing.mts` (what is typed into the
-contact form before its scripts are here is kept and sent, in Chromium and WebKit).
+contact form before its scripts are here is kept and sent, in Chromium and WebKit)
+and `verify-licenses-bundles.mts` (every package in the browser's files has an entry
+on `/licenses`; also on the iOS web files, in `offline`).
 A new check that presses in WebKit first calls `expectWorkingBrowser`
 (`scripts/browser-state.mts`), which tells a browser that draws or presses
 nothing on this machine from a fault of the app.
@@ -166,7 +172,10 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   best and the stages, the crosses also on a chart by moves and time, `lib/solve/cross-chart.ts`; `lib/solve/solve-analysis.ts`, each solve read in a
   worker by `record-facts.ts` / `stats-client.ts`) with every F2L, OLL or PLL case met
   (`/stats/oll`) and the solves one came up in (`/stats/oll/solves?case=OLL-27`; `StatsCases`, `lib/stats-pages.ts`), `/cube-monitor` (developer mode), `/contact` (the contact form,
-  `lib/inquiry/`) and `/inquiries` (what it brings, developers only), one solve of them
+  `lib/inquiry/`), `/licenses` (the licences of the open source code and fonts we
+  ship, from the support page's foot: anything new of others' needs an entry in
+  `src/data/licenses/`, which also makes `THIRD_PARTY_NOTICES.md`,
+  `docs/licenses.md`) and `/inquiries` (what it brings, developers only), one solve of them
   (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`;
   the old stage pages `…/stage` redirect to it in `next.config.ts`), a
   solve shared as a link (`/s?d=<the solve>`, `lib/solve/solve-link.ts`,
@@ -551,7 +560,10 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   (`buttonClass('secondary')` for a quiet one).
 - The header says where you are and where you can go: back, the screen's name
   and its (i), the logo, and links to other screens (times, session, stats,
-  Random, Timer). What changes the screen's own content, such as a filter, a
+  Random, Timer). Such a link is an icon with its words beside it
+  (`HeaderPageLink`) where the header has room: back and the name come first,
+  then the logo, then the words, all of a header's links with them or none; a
+  phone may show icons alone, as iPhone Duo's strip does. What changes the screen's own content, such as a filter, a
   selection or display settings, sits directly above what it changes (a
   list's `ListTools`), so it scrolls away with it. While a label's cases are
   chosen, a bar in the label menu's place (`LabelPickingBar`: name, count,
@@ -643,7 +655,9 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   device-only key (`cfop:cube-shaders:v1`, never sent, synced or exported)
   holds cubing's version and a hash of the shader patch
   (`lib/cube-shader-patch.ts`, `scripts/verify-shader-marker.mts`).
-- Without WebGL (refused, or a cube's context lost for good) every 3D player is
+- Without WebGL (refused, or lost for good: a cube made again three times, never
+  seen, and asked once more draws nothing, `drawsNothing` in
+  `lib/player-watch.ts`; until the page is loaded again) every 3D player is
   drawn flat from its own model, in the same place and view
   (`lib/webgl-fallback.ts`; `lib/flat-player.ts`, loaded only then), so it still
   plays, steps, guides and turns by dragging. Never probe for WebGL: the first

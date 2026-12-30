@@ -41,3 +41,8 @@ export function getHeaderSlot(id: HeaderSlotId): HTMLElement | null {
 
 /** Marks a control that a running timer's press anywhere leaves alone (useHoldTimer): the header's back button. */
 export const TIMER_LEAVE_ATTR = 'data-timer-leave';
+
+/** On the header's row while its links to other screens show their words beside their icons: all of them or none (HeaderLogo sets it, HEADER_LINK in ui.tsx is drawn by it). */
+export const HEADER_LABELS_ATTR = 'data-header-labels';
+/** Marks such a link, and the place kept for one. */
+export const HEADER_LINK_ATTR = 'data-header-link';

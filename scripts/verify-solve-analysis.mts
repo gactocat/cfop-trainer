@@ -3,8 +3,8 @@
 //
 // The Stats page's figures (solve-analysis.ts) and what is read of each
 // solve for them (record-facts.ts): averages of 5 to 10,000 with +2 and DNF,
-// the summary, days in the device's time zone, the activity's shades and
-// streaks, the figures by period, the five best, and the stages of cube
+// the summary, days in the device's time zone, the activity's shades,
+// the figures by period, the five best, and the stages of cube
 // solves made by the developer cube's solver; and the chart of the crosses
 // (cross-chart.ts): of the same crosses as the card's means, 5 to 10,000 of
 // them each in a dot that lies on no other and leaves no column.
@@ -19,7 +19,7 @@ import { recordFacts, type RecordFacts } from '@/lib/solve/record-facts';
 import { generateScramble, scrambleState } from '@/lib/solve/scramble';
 import {
   activityByDay, activityLevels, activityWeeks, AVERAGES, dayKey, firstPeriod, inRange, metricOf, periodSeries, periodStart, progressOf, recordRows,
-  stagedSolves, stageStatsOf, streaks, summaryOf, topSolves, type Solve,
+  stagedSolves, stageStatsOf, summaryOf, topSolves, type Solve,
 } from '@/lib/solve/solve-analysis';
 import { along, alongMoves, CROSS_CHART_FROM, movesScale, placeDots, timeScale } from '@/lib/solve/cross-chart';
 import { modeGoal } from '@/lib/solve/solve-goal';
@@ -161,11 +161,6 @@ eq(weeks.length, 53, 'a year of weeks');
 eq(weeks[52][0]!.getDay(), 0, 'each week from Sunday');
 eq(dayKey(weeks[52].filter(Boolean).at(-1)!), '2026-12-06', 'up to today');
 ok(weeks[52].slice(1).every((d) => d === null), 'nothing after today (a Sunday)');
-
-eq(streaks(new Set(['2026-12-04', '2026-12-05', '2026-12-06', '2026-11-01', '2026-11-02']), today), { current: 3, longest: 3 }, 'the run up to today');
-eq(streaks(new Set(['2026-12-04', '2026-12-05']), today), { current: 2, longest: 2 }, 'today not practised yet: the run to yesterday');
-eq(streaks(new Set(['2026-12-01', '2026-11-28', '2026-11-29', '2026-11-30']), today), { current: 0, longest: 4 }, 'a run across months, ended');
-eq(streaks(new Set(), today), { current: 0, longest: 0 }, 'none');
 
 // --- By period, and the five best
 

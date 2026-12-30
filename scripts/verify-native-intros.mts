@@ -9,8 +9,11 @@
 //
 // And what the app says while it looks for a cube, when it finds none and
 // when it needs the cube's MAC is there to its last word, in every language
-// on narrow phones: the end of each is what the person has to do. A stand-in
-// answers for the app's native side; there is no Bluetooth.
+// on narrow phones: the end of each is what the person has to do. While the app
+// is not allowed to use Bluetooth, Open Settings is there in place of the
+// buttons to connect, whole also in letters 4 % wider, and they are back once
+// it is allowed. A stand-in answers for the app's native side; there is no
+// Bluetooth.
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -55,10 +58,13 @@ for (const locale of LOCALES) {
   await context.close();
 }
 
-/** The app's native side: Bluetooth on, and nothing nearby until `advertise` is called. */
+/** The app's native side: Bluetooth on (not allowed with #denied, until `allow` is called), and nothing nearby until `advertise` is called. */
 function native() {
   type Result = { device: { deviceId: string; name: string }; localName: string };
-  const w = window as unknown as Record<string, unknown> & { advertise: (name: string) => void };
+  const w = window as unknown as Record<string, unknown> & { advertise: (name: string) => void; allow: () => void; asked: string[] };
+  let allowed = location.hash !== '#denied';
+  let active = (state: { isActive: boolean }) => { void state; };
+  w.asked = [];
   let found = (result: Result) => { void result; };
   const answers: Record<string, unknown> = {
     'BluetoothLe.isEnabled': { value: true }, 'BluetoothLe.getDevices': { devices: [] }, 'BluetoothLe.getConnectedDevices': { devices: [] }, 'NativeBridge.get': { value: null }, 'NativeBridge.sideStrip': { strip: null },
@@ -69,11 +75,21 @@ function native() {
   w.Capacitor = {
     PluginHeaders: [
       plugin('NativeBridge', ['get', 'set', 'remove', 'keepAwake', 'setAppearance', 'ready', 'sideStrip', 'debugLog', 'appInfo']), plugin('Preferences', ['get', 'set', 'remove', 'keys', 'clear']),
-      plugin('Network', ['getStatus']), plugin('App', ['getLaunchUrl', 'getState', 'getInfo']), plugin('BluetoothLe', ['initialize', 'isEnabled', 'getDevices', 'getConnectedDevices', 'requestLEScan', 'stopLEScan', 'disconnect']),
+      plugin('Network', ['getStatus']), plugin('App', ['getLaunchUrl', 'getState', 'getInfo']), plugin('BluetoothLe', ['initialize', 'isEnabled', 'getDevices', 'getConnectedDevices', 'requestLEScan', 'stopLEScan', 'disconnect', 'openAppSettings']),
     ],
-    nativePromise: async (name: string, method: string) => answers[`${name}.${method}`] ?? (name === 'App' ? undefined : {}),
-    nativeCallback: (_: string, __: string, options: { eventName?: string }, call: (result: Result) => void) => { if (options?.eventName === 'onScanResult') found = call; return '0'; },
+    nativePromise: async (name: string, method: string) => {
+      if (name === 'BluetoothLe') w.asked.push(method);
+      if (method === 'initialize' && !allowed) throw new Error('BLE permission denied');
+      return answers[`${name}.${method}`] ?? (name === 'App' ? undefined : {});
+    },
+    nativeCallback: (_: string, __: string, options: { eventName?: string }, call: (result: unknown) => void) => {
+      if (options?.eventName === 'onScanResult') found = call;
+      if (options?.eventName === 'appStateChange') active = call;
+      return '0';
+    },
   };
+  // Back from Settings, where Bluetooth was allowed.
+  w.allow = () => { allowed = true; active({ isActive: true }); };
   w.advertise = (name) => found({ device: { deviceId: 'stand-in', name }, localName: name });
 }
 const WIDTHS = [320, 390, 411];
@@ -101,6 +117,42 @@ async function whole(page: Page, row: string, sentence: string, where: string) {
     if (lost || size !== '14px') cut.push(`${where}, ${width} px: ${lost ? 'cut off' : `${size}, not 14px`}: ${sentence}`);
   }
 }
+/** Not allowed to use Bluetooth: one green button, Open Settings, and once allowed Find cubes in its place. */
+async function denied(page: Page, says: (typeof MESSAGES)[keyof typeof MESSAGES], locale: string) {
+  // A page of its own: the hash alone would not load it anew.
+  await page.goto('about:blank');
+  await page.goto(`${base}/solve/cross/#denied`);
+  await page.waitForFunction((lang) => document.documentElement.lang === lang, locale);
+  const chip = '[data-ui="CubeConnection"]';
+  await live(page, chip);
+  await page.locator(chip).click();
+  await whole(page, PANEL, says['smartCube.problem.bluetoothDenied'], `${locale}, Bluetooth not allowed`);
+  const settings = page.locator('[data-ui="SmartCubePanel.openSettings"]');
+  const buttons = () => page.locator(`${PANEL} [data-ui="SettingRow"]`).first().getByRole('button').allInnerTexts();
+  assert.deepEqual(await buttons(), [says['smartCube.openSettings']], `${locale}: Open Settings alone while Bluetooth is not allowed`);
+  for (const wider of [0, 0.04]) {
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      const fits = await settings.evaluate((button, more) => {
+        button.style.letterSpacing = '';
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        if (more) button.style.letterSpacing = `${(range.getBoundingClientRect().width * more) / button.textContent!.length}px`;
+        const words = range.getBoundingClientRect(), box = button.getBoundingClientRect(), row = button.closest('[data-ui="SettingRow"]')!.getBoundingClientRect();
+        return range.getClientRects().length === 1 && words.left >= box.left && words.right <= box.right && box.left >= row.left && box.right <= row.right;
+      }, wider);
+      if (!fits) cut.push(`${locale}, ${width} px${wider ? ', letters 4 % wider' : ''}: Open Settings does not fit`);
+    }
+  }
+  await settings.click();
+  await page.waitForFunction(() => (window as unknown as { asked: string[] }).asked.includes('openAppSettings'));
+  await page.evaluate(() => { (window as unknown as { allow: () => void }).allow(); });
+  await settings.waitFor({ state: 'detached' });
+  assert.deepEqual(await buttons(), [says['smartCube.scan']], `${locale}: Find cubes is back once Bluetooth is allowed`);
+  await page.locator(PANEL).getByRole('button', { name: says['smartCube.scan'], exact: true }).click();
+  await page.locator(PANEL).getByText(says['smartCube.status.scanning'], { exact: true }).waitFor();
+}
+
 await Promise.all([0, 1, 2].map(async (lane) => {
   for (const locale of LOCALES.filter((_, i) => i % 3 === lane)) {
     const context = await browser.newContext({ locale, viewport: { width: 390, height: 800 } });
@@ -129,6 +181,7 @@ await Promise.all([0, 1, 2].map(async (lane) => {
     await page.evaluate(() => { (window as unknown as { advertise: (name: string) => void }).advertise('GAN12uiFP_7E57'); });
     await press(says['smartCube.connectFound']);
     await whole(page, PANEL, says['smartCube.status.needsMac'], `${locale}, the MAC to type`);
+    await denied(page, says, locale);
     await context.close();
   }
 }));

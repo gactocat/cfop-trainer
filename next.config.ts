@@ -52,6 +52,8 @@ function solveCardVersion(): string {
 export default function nextConfig(phase: string): NextConfig {
   const nativeApp = process.env.CAPACITOR_BUILD === '1';
   return {
+    // For CI's look at what the files are made of (scripts/verify-licenses-bundles.mts), never for a release.
+    productionBrowserSourceMaps: process.env.SOURCE_MAPS === '1',
     // Files with an extra extension exist only in some builds; the others
     // ignore them. `page.dev.tsx` (development tools such as /dev/gan-i4) is
     // only under `next dev`. `route.web.ts` (server routes such as
