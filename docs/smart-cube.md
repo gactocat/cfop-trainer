@@ -474,6 +474,10 @@ clocks, what the cube is asked, a lost link and its return, and every error.
 For each solve it has the milliseconds from the last turn to the record made,
 the result on the page and painted, the solve saved and the result's cube
 drawn, and the cube's slowest frames while solving (`lib/solve-trial.ts`).
+Each time the scramble screen comes, it has how the first result was prepared
+(`docs/solve.md`, The first result): when it began and ended or was stopped, by
+what, the pieces, the longest, and what was left; and for each solve whether all
+was ready.
 The first 200 lines and the latest 600 are kept, also over a new connection;
 Clear, closing the app or a page loaded anew empties it. **Copy log** puts
 it on the clipboard as text. It is in memory only and nothing sends it, as it

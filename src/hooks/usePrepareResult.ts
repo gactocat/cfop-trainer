@@ -5,6 +5,7 @@ import { useT } from '@/hooks/useT';
 import { hasDrawn } from '@/lib/cube-look';
 import { ResultPreparer, type PrepareEnv } from '@/lib/prepare-result';
 import { subscribeTurns } from '@/lib/smart-cube-store';
+import { trialNeeds, trialPrepare } from '@/lib/solve-trial';
 import { resultWork } from '@/lib/solve/result-work';
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import type { SolveRecord } from '@/lib/solve/solve-record';
@@ -38,8 +39,9 @@ const page: PrepareEnv = {
  */
 export function usePrepareResult({ mode, ready, history }: { mode: SolveMode; ready: boolean; history: readonly SolveRecord[] | undefined }) {
   const { intl } = useT();
-  const [preparer] = useState(() => new ResultPreparer(page));
+  const [preparer] = useState(() => new ResultPreparer(page, process.env.NEXT_PUBLIC_CUBE_TRIAL === '1' ? trialPrepare : undefined));
   useEffect(() => {
+    if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1') trialNeeds(history ? { mode, history, intl } : null);
     preparer.setWork(history ? () => resultWork({ mode, history, intl }) : null);
   }, [preparer, mode, history, intl]);
   useEffect(() => { preparer.setOpen(ready); }, [preparer, ready]);

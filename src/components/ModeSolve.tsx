@@ -24,7 +24,7 @@ import { useReviewRequest } from '@/hooks/useReviewRequest';
 import { invertAlg } from '@/lib/invert-alg';
 import { FACE_COLOUR } from '@/lib/smart-cube/holding';
 import { saveSolve } from '@/lib/solve-store';
-import { trialSolveBegan, trialSolveEnded, trialStep } from '@/lib/solve-trial';
+import { trialReady, trialSolveBegan, trialSolveEnded, trialStep } from '@/lib/solve-trial';
 import { inspectionPenalty } from '@/lib/solve/inspection';
 import { track } from '@/lib/analytics';
 import { cubeKind } from '@/lib/smart-cube-store';
@@ -160,6 +160,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const stoppedAt = useRef(-Infinity);
   const record = useCallback((solve: SolveRecord) => {
     stoppedAt.current = performance.now();
+    if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1') trialReady(solve);
     // Shown at once; kept for this visit only when it cannot be stored.
     const saving = saveSolve(solve);
     saving.catch(() => {});
