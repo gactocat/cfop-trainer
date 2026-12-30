@@ -3,13 +3,21 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { countedMs, solveStats } from '@/lib/solve/solve-stats';
-import { getLap, getRing, getServerLap, getServerRing, getServerTimerSample, getTimerSample, subscribeTimerSample } from '@/lib/timer-sample';
+import { getLap, getServerLap, getServerTimerSample, getTimerSample, subscribeTimerSample } from '@/lib/timer-sample';
 
-// SAMPLE, this branch only: the button chosen in the header's switch, its ring while it waits, and how long one lap of the ring takes.
+// SAMPLE, this branch only: the order chosen in the header's switch, and how long one lap of the ring takes.
 
 export const useTimerSample = () => useSyncExternalStore(subscribeTimerSample, getTimerSample, getServerTimerSample);
 export const useLap = () => useSyncExternalStore(subscribeTimerSample, getLap, getServerLap);
-export const useRing = () => useSyncExternalStore(subscribeTimerSample, getRing, getServerRing);
+
+/** Where a finished solve is in one column, its parts one under the other (the `wide` variant's opposite). */
+const ONE_COLUMN = '(orientation: portrait), (max-width: 51.24rem)';
+const subscribeColumn = (listener: () => void) => {
+  const query = window.matchMedia(ONE_COLUMN);
+  query.addEventListener('change', listener);
+  return () => query.removeEventListener('change', listener);
+};
+export const useOneColumn = () => useSyncExternalStore(subscribeColumn, () => window.matchMedia(ONE_COLUMN).matches, () => true);
 
 const MINUTE = 60_000;
 

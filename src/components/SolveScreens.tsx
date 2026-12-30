@@ -8,7 +8,7 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useShownSolve } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
-import { useTimerSample } from '@/hooks/useTimerSample';
+import { useOneColumn, useTimerSample } from '@/hooks/useTimerSample';
 import type { MessageKey } from '@/i18n/messages';
 import { pressMoment } from '@/lib/hold-timer';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
@@ -33,7 +33,7 @@ import { PROBLEM } from './SmartCubePanel';
 import { OptimalCrossPanel, useCrossPlay, useOptimalCrosses, type CrossPlay } from './OptimalCross';
 import { SolveStages, STAGE_LABEL } from './SolveStages';
 import { StageOptimalDialog } from './StageOptimal';
-import { SolveInside, SolveMeter, TimeFigures } from './SolveMark';
+import { SolveInside, SolveMeter } from './SolveMark';
 import { TimerRing } from './TimerOutline';
 import './timer-samples.css';
 import { TimerDigits, timerDigitsEm } from './TimerDigits';
@@ -787,7 +787,7 @@ const rotationMs = (move: string, gap: number) => Math.min(/2'?$/.test(move) ? 3
  * in until it is stepped, and the stage of the last move made after.
  */
 function ReplaySteps({ record, replay, scramble, crossPlay, after, apart = false, children }: {
-  /** SAMPLE, this branch only: the buttons under the timer's ring, a box of their own (timer-samples.css). */
+  /** SAMPLE, this branch only: the buttons in a box of their own, for the ring between the cube and them (timer-samples.css). */
   apart?: boolean;
   record: SolveRecord;
   replay: SolveReplay;
@@ -1021,9 +1021,9 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, apart = false
           {!apart && controls}
         </div>
       </ScrambleCube>
-      {apart && <div data-ui="ReplayButtons" ref={buttons} data-held={buttonsHeld || undefined} className="tr-controls">{controls}</div>}
+      {apart && <div data-ui="ReplayButtons" ref={buttons} data-held={buttonsHeld || undefined} className="tr-buttons">{controls}</div>}
       <ReplayClockContext.Provider value={clock}>{children}</ReplayClockContext.Provider>
-      <StagesArea after={after} apart={apart}>
+      <StagesArea after={after}>
         <SolveStages record={record} current={crossOn ? null : stage} onPick={pick} playing={crossOn ? null : playing} onPlay={play} made={made}
           optimal={optimalStages} onOptimal={openOptimal} optimalWaiting={optimalWaiting} optimalFewest={optimalFewest} className={after ? '' : WIDE.stages} />
       </StagesArea>
@@ -1037,8 +1037,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, apart = false
 }
 
 /** The stages' place in the result, with what goes under them (`after`) when there is anything. */
-function StagesArea({ after, apart = false, children }: { after?: ReactNode; apart?: boolean; children: ReactNode }) {
-  if (apart) return <div className="tr-stages">{children}{after}</div>;
+function StagesArea({ after, children }: { after?: ReactNode; children: ReactNode }) {
   if (!after) return children;
   return (
     <div className={`flex w-full flex-col items-center gap-area ${WIDE.stages}`}>
@@ -1075,15 +1074,14 @@ function ResultBody({ record, fallback, scrambleAction, flat, apart = false, chi
     if (cube.current) bringIntoView(cube.current);
   };
   const optimal = start && <OptimalCrossPanel key={record.id} crosses={crosses} play={crossPlay} onPlay={playCross} />;
-  const scramble = apart ? <div data-ui="ScramblePanel" className="tc-moves"><ScrambleMoves tokens={record.scramble.split(' ')} /></div>
-    : <ScramblePanel scramble={record.scramble} action={scrambleAction} />;
+  const scramble = <ScramblePanel scramble={record.scramble} action={scrambleAction} />;
   return replay ? <ReplaySteps key={record.id} apart={apart} record={record} replay={replay} scramble={scramble} crossPlay={crossPlay} after={optimal}>{children}</ReplaySteps> : (
     <>
       <ScrambleCube scramble={scramble} column={!flat}>
         {scrambled && <ResultCube ref={cube} guide={crossPlay.guide ?? { state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} className={WIDE.cube} />}
       </ScrambleCube>
       {children}
-      <StagesArea after={optimal} apart={apart}>
+      <StagesArea after={optimal}>
         <SolveStages record={record} className={optimal ? '' : WIDE.stages} />
       </StagesArea>
     </>
@@ -1102,11 +1100,8 @@ function ResultBody({ record, fallback, scrambleAction, flat, apart = false, chi
  * the scramble's name (Try again: the same scramble once more, on both).
  * `cube` is the player kept mounted behind the result.
  */
-export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, arrive = false, nav, history, share = corner, remove }: {
+export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, arrive = false, nav, history }: {
   record: SolveRecord;
-  /** SAMPLE, this branch only: Share alone, for the row under the timer, and Delete. */
-  share?: ReactNode;
-  remove?: ReactNode;
   /**
    * Its kind's solves as shown, newest first, to judge it against
    * (SolveEvaluation): its time's marks, its stages' and its averages.
@@ -1153,36 +1148,10 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
     if (arriving.current && digits && frame) arriveResult(frame, digits);
     arriving.current = false;
   }, []);
+  // The samples of this branch: the time in the timer's ring, where its order has it (timer-samples.css); the rest is today's.
   const sample = useTimerSample();
-  if (sample !== 'today') {
-    // The samples of this branch: a finished solve in the places it was timed in (TimerSamples), what else there is to it under them.
-    const byCube = record.timer === 'cube';
-    return (
-      <section data-ui="SolveResult" data-by={byCube ? 'cube' : 'hand'} data-look={sample} data-arrive={arrive || undefined} data-solve-scaled aria-label={label} className="tc tr">
-        {cube && <div className="hidden">{cube}</div>}
-        <StageEvaluationContext.Provider value={evaluation ?? NO_EVALUATION}>
-          <EvaluationFreshContext.Provider value={fresh}>
-            <div className="tc-set tr-set">
-              {nav}
-              <ResultBody record={record} fallback={frame} flat={false} apart>
-                <div data-ui="ResultTime" className="contents">
-                  <div className="tc-timer">
-                    <TimerRing look={sample} label={label} track={record.penalty === 'dnf'} meter={<SolveMeter record={record} />}>
-                      <SolveInside record={record} evaluation={evaluation} fresh={fresh} />
-                    </TimerRing>
-                  </div>
-                  {history && <div className="tr-averages"><TimeFigures solves={history} evaluation={evaluation} /></div>}
-                  <div data-ui="TimerSample.row" className="tc-row">{penalty}{scrambleAction}{share}{actions}</div>
-                  {(lead || remove) && <div data-ui="ResultHead" className="tr-about">{lead ?? <span />}{remove}</div>}
-                  <div className="tr-figures"><SolveFigures record={record} /></div>
-                </div>
-              </ResultBody>
-            </div>
-          </EvaluationFreshContext.Provider>
-        </StageEvaluationContext.Provider>
-      </section>
-    );
-  }
+  const order = sample === 'today' ? undefined : sample;
+  const oneColumn = useOneColumn();
   return (
     <SolveScale value>
     <SolveFrame
@@ -1192,7 +1161,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
       cubeSize="hidden"
       head={(
         <div className={WIDE.container}>
-        <div className={`flex w-full flex-col items-center gap-area ${WIDE.grid} ${areas}`}>
+        <div data-order={order} data-by={order && record.timer} className={`flex w-full flex-col items-center gap-area ${WIDE.grid} ${areas} ${order ? 'tr' : ''}`}>
           {/* The lead and the corner at the top, in a row of their own over the scramble; none when there is neither. */}
           {head && (
             <div className={`-mx-pair -mt-pair -mb-pair flex flex-col gap-part self-stretch ${WIDE.head}`}>
@@ -1205,7 +1174,24 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
           )}
           <StageEvaluationContext.Provider value={evaluation ?? NO_EVALUATION}>
           <EvaluationFreshContext.Provider value={fresh}>
-          <ResultBody record={record} fallback={frame} scrambleAction={scrambleAction} flat={flat}>
+          <ResultBody record={record} fallback={frame} scrambleAction={scrambleAction} flat={flat} apart={order === 'a' && oneColumn}>
+            {order ? (
+              <div data-ui="ResultTime" className={`tr-time flex w-full flex-col items-center gap-area ${WIDE.time} ${flat ? WIDE.timeFlat : ''}`}>
+                <div ref={time} className="tr-ring">
+                  <TimerRing label={label} track={record.penalty === 'dnf'} meter={<SolveMeter record={record} />}>
+                    <SolveInside record={record} evaluation={evaluation} fresh={fresh} />
+                  </TimerRing>
+                </div>
+                <div className="tr-under">
+                  {evaluation && <AverageLine ao5={evaluation.ao5} ao12={evaluation.ao12} />}
+                  {penalty && <div className="flex items-center gap-item">{penalty}</div>}
+                </div>
+                <div className="tr-figures">
+                  <SolveFigures record={record} />
+                  {actions && <div className="flex items-center gap-item">{actions}</div>}
+                </div>
+              </div>
+            ) : (
             <div data-ui="ResultTime" className={`flex w-full flex-col items-center gap-area ${WIDE.time} ${flat ? WIDE.timeFlat : ''}`}>
               <DigitsArea room={false} under={(
                 <>
@@ -1230,6 +1216,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
               <SolveFigures record={record} />
               {actions && <div className="flex items-center gap-item">{actions}</div>}
             </div>
+            )}
           </ResultBody>
           </EvaluationFreshContext.Provider>
           </StageEvaluationContext.Provider>

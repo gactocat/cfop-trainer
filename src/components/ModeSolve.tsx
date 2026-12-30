@@ -38,14 +38,12 @@ import { setTimerFocus } from '@/lib/timer-focus';
 import { useScreenHidden } from './KeptScreen';
 import { RecordLead, SolveNeighbours } from './SolveRecords';
 import { SolveRecordsButton } from './SolveRecordsButton';
-import { cubeSolveStatus, DnfButton, ScrambleHead, ScrambleMoves, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
+import { cubeSolveStatus, DnfButton, ScrambleHead, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
 import { PenaltyButtons } from './SolvePenalty';
 import { ShareButton } from './SolveShare';
 import { SolveScale } from './SolveScale';
-import { SolveSettingsButton } from './SolveSettings';
-import { CubeConnection, NewScrambleButton, SolveToolbar } from './SolveToolbar';
-import { InfoTip } from './InfoTip';
-import { buttonClass, iconButtonClass, KeyHint, Loader, LoaderArea, NextIcon, primaryIconButtonClass } from './ui';
+import { SolveToolbar } from './SolveToolbar';
+import { buttonClass, KeyHint, Loader, NextIcon, primaryIconButtonClass } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
 import { TimerSample, TimerSampleSwitch } from './TimerSamples';
 import { VirtualCube } from './VirtualCube';
@@ -336,6 +334,23 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const records = !hidden && <SolveRecordsButton mode={mode} show={sampled || solves.offer > 0 || hasSolves(solves)} action={<TimerSampleSwitch />} />;
   const strip = useSideStrip();
 
+  // What the smart cube is waited for, and today's scramble panel, the same in the samples and today.
+  const said = status === 'solve.cube.syncing' || status === 'solve.cube.routing' ? <Loader label={t(status)} /> : status && t(status);
+  const scrambleHead = (
+    <ScrambleHead
+      action={mounted && <SolveToolbar settings={settings} onNewScramble={next} newDisabled={!scramble} />}
+      scramble={scramble}
+      failed={failed}
+      tokens={tokens}
+      done={done}
+      undo={byCube && screen?.phase === 'scramble' ? screen.undo : ''}
+      rerouted={rerouted}
+      status={said}
+      lines={3}
+      title={t('solve.scramble.section')}
+    />
+  );
+
   if (on === 'result' && result) {
     const nextLabel = t('trainer.noScramble.next');
     return (
@@ -383,9 +398,10 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
       <>
         {records}
         <TimerSample
-          look={sample}
+          order={sample}
+          className={SOLVE_ROOM}
           by={withCube ? 'cube' : 'hand'}
-          status={status === 'solve.cube.syncing' || status === 'solve.cube.routing' ? <Loader label={t(status)} /> : status && t(status)}
+          status={said}
           onStop={pressStopsCube ? (event) => { onlyStops(event.nativeEvent); stopByHand(pressMoment(event.nativeEvent)); } : undefined}
           shownMs={timer?.by === 'cube' ? cubeSolve.shownElapsed : undefined}
           label={label}
@@ -399,14 +415,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           onPress={withCube || !scramble || timer !== null ? undefined
             : tapToInspect ? (event) => { if (!event.isPrimary) return; event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); }
               : hold.pressProps.onPointerDown}
-          scramble={scramble ? <ScrambleMoves tokens={tokens} done={done} undo={byCube && screen?.phase === 'scramble' ? screen.undo : ''} />
-            : failed ? <p className="text-center text-read text-secondary">{t('solve.scramble.failed')}</p>
-              : <LoaderArea loader="size-6 text-[#43bd89]" label={t('solve.scramble.making')} />}
-          tools={[
-            // With a cube elsewhere the moves are the turns to its scramble: the (i) says so.
-            <><NewScrambleButton onPress={next} disabled={!scramble} />{rerouted && scramble && <InfoTip help="solve.reroute" params={{ scramble }} />}</>,
-            <><CubeConnection /><SolveSettingsButton settings={settings} disabled={false} className={iconButtonClass()} /></>,
-          ]}
+          head={scrambleHead}
           cube={cubeView}
           last={last}
           lapMs={lapMs}
@@ -469,20 +478,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
         cube={cubeView}
         cubeSize="large"
         className={SOLVE_ROOM}
-        head={(
-          <ScrambleHead
-            action={mounted && <SolveToolbar settings={settings} onNewScramble={next} newDisabled={!scramble} />}
-            scramble={scramble}
-            failed={failed}
-            tokens={tokens}
-            done={done}
-            undo={byCube && screen?.phase === 'scramble' ? screen.undo : ''}
-            rerouted={rerouted}
-            status={status === 'solve.cube.syncing' || status === 'solve.cube.routing' ? <Loader label={t(status)} /> : status && t(status)}
-            lines={3}
-            title={t('solve.scramble.section')}
-          />
-        )}
+        head={scrambleHead}
       />
     </>
   );

@@ -1,52 +1,48 @@
 'use client';
 
-import { useMemo, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useCallback, useMemo, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useShownSolve } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
-import { useLap, useRing, useTimerSample } from '@/hooks/useTimerSample';
+import { useTimerSample } from '@/hooks/useTimerSample';
 import { HOLD_MS, toneOf, type HoldPhase } from '@/lib/hold-timer';
 import { inspectionCall, inspectionCalls, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
 import { modeHandSolve } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { NO_EVALUATION } from '@/lib/solve/solve-evaluation';
-import { setLap, setRing, setTimerSample, TIMER_SAMPLES, type LapId, type TimerLook, type TimerRingId, type TimerSampleId } from '@/lib/timer-sample';
+import { noteTimerLeft } from '@/lib/result-arrival';
+import { setTimerSample, TIMER_SAMPLES, type TimerOrder, type TimerSampleId } from '@/lib/timer-sample';
 import { EvaluationFreshContext, StageEvaluationContext, useSolveEvaluation } from './SolveEvaluation';
 import { SolveInside, SolveMeter, TimeFigures } from './SolveMark';
 import { StatusLine, useNow } from './SolveScreens';
 import { TimerDigits } from './TimerDigits';
 import { OutlineFill, OutlineWhole, TimerRing } from './TimerOutline';
-import { GUIDE, NOTICE_TEXT } from './ui';
+import { CARD, GUIDE, NOTICE_TEXT } from './ui';
 import './timer-samples.css';
 
-// SAMPLE, this branch only: a solve on one screen, from its scramble to its
-// stop. The scramble and its cube, the timer in the middle of the window (the
-// window's, not what is left under the header), the solver's averages and one
-// row under it. The timer stands in one place from the scramble to the stop
-// and after it, by hand and with a smart cube alike.
+// SAMPLE, this branch only: today's scramble screen with the timer as a round
+// button on it. The card, the scramble's panel with its buttons (ScrambleHead,
+// SolveToolbar) and the 3D cube are today's; new are the button in its ring
+// and what goes with its time right under it: the solver's averages, where
+// there is room, and one row. `order`: the cube over the button (`a`) or under
+// it (`b`). Every part keeps its place from the scramble to the stop.
 //
 // By hand the timer is a button (TimerRing): its disc is the area that starts
 // (nothing outside it does; a running timer stops anywhere). The ring round it
-// comes as something is measured, or stands there quietly (useRing), and is
-// the only meter: the inspection used up, the hold filling, then the solve, one lap as
+// is the only meter: the inspection used up, the hold filling, then the solve, one lap as
 // long as the solver's own average (useLapMs); past it the ring stays whole and
 // quiet. One line on the disc says the next action. As it stops, the next
 // scramble and its cube are there at once, and it keeps the last time, the row
 // under it that time's +2, DNF, Try again and Share: no result. From the first
-// press all but the timer leaves, places kept.
+// press the scramble leaves, as today, and the cube stays.
 //
-// With a smart cube nothing is pressed: the ring has no disc. The cube leads
-// the scramble, larger, and stays as it is turned. The solve's result follows
-// (SolveResult), the timer and all over it in the same places, as a solve
-// opened from the records has them too; its replay's buttons stand under the
-// ring, and its figures and stages come with the page's scroll.
+// With a smart cube nothing is pressed: the ring has no disc, and is smaller,
+// the cube larger. The solve's result follows (SolveResult, today's, its time in the ring).
 //
 // What starts, stops and counts is ModeSolve's and its hooks', as today.
 
-const LAPS: readonly LapId[] = ['own', 'minute'];
-const RINGS: readonly TimerRingId[] = ['none', 'grey'];
 const SWITCH = {
-  en: { ring: 'Ring while waiting', edge: "Button's edge", lap: 'One lap of the ring', today: "Today's timer", none: 'None', grey: 'Grey', c1: 'Rim of light', c2: 'Thickness', c3: 'Both', a: 'None', own: 'Own average', minute: '60 s', name: 'Look' },
-  ja: { ring: '待っている間の輪', edge: 'ボタンの縁', lap: '輪が 1 周する時間', today: '今のタイマー', none: 'なし', grey: '灰色', c1: '光る', c2: '厚み', c3: '両方', a: 'なし', own: '自分の平均', minute: '60 秒', name: '見た目' },
+  en: { name: 'Order', a: 'Cube on top', b: 'Button on top', today: "Today's screen" },
+  ja: { name: '並び', a: 'キューブが上', b: 'ボタンが上', today: 'いまの画面' },
 };
 
 /** Stands in for the last solve before there is one. */
@@ -61,37 +57,25 @@ const WORDS = {
   ja: { inspect: 'タップで|インスペクション', hold: '長押しで|スタート', inspectKey: 'Space で|インスペクション', holdKey: 'Space 長押しで|スタート', release: '離すと|スタート', scramble: 'スクランブル|どおりに回す', turn: '最初の\u00a01\u00a0手で|スタート' },
 };
 
-/** The branch's switch in the header: the ring while it waits, the button's edge, or today's timer; away while timing, as the header's icons are. */
+/** The branch's switch in the header: the order of the screen, or today's; away while timing, as the header's icons are. */
 export function TimerSampleSwitch() {
   const sample = useTimerSample();
-  const ring = useRing();
-  const lap = useLap();
   const { locale } = useT();
   const words = SWITCH[locale === 'ja' ? 'ja' : 'en'];
-  const option = (id: Exclude<keyof typeof words, 'name'>, on: boolean) => <option key={id} value={id}>{on ? `✓ ${words[id]}` : words[id]}</option>;
-  const pick = (value: string) => {
-    const [newLap, newRing] = [LAPS.find((id) => id === value), RINGS.find((id) => id === value)];
-    if (newLap) setLap(newLap);
-    else if (newRing) setRing(newRing);
-    else setTimerSample(value as TimerSampleId);
-  };
   return (
     <span data-ui="TimerSampleSwitch" className="relative inline-flex h-control items-center justify-center rounded-control border border-dashed border-zinc-400 px-item text-note font-medium text-body dark:border-zinc-500">
       {words.name}
-      {/* Each group keeps its own choice, so the list itself has none: any of them can be picked again. */}
-      <select aria-label={words.name} value="" className="absolute -inset-y-1.5 inset-x-0 w-full cursor-pointer text-lead opacity-0" onChange={({ target }) => pick(target.value)}>
-        <option value="" hidden />
-        <optgroup label={words.ring}>{RINGS.map((id) => option(id, sample !== 'today' && id === ring))}</optgroup>
-        <optgroup label={words.edge}>{TIMER_SAMPLES.filter((id) => id !== 'today').map((id) => option(id, id === sample))}</optgroup>
-        <optgroup label={words.lap}>{LAPS.map((id) => option(id, id === lap))}</optgroup>
-        <optgroup label="-">{option('today', sample === 'today')}</optgroup>
+      <select aria-label={words.name} value={sample} className="absolute -inset-y-1.5 inset-x-0 w-full cursor-pointer text-lead opacity-0" onChange={({ target }) => setTimerSample(target.value as TimerSampleId)}>
+        {TIMER_SAMPLES.map((id) => <option key={id} value={id}>{words[id]}</option>)}
       </select>
     </span>
   );
 }
 
 /** The digits of an attempt, the inspection's name over them: the one part drawn again for each frame. */
-function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, shownMs = (ms) => ms }: {
+function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, shownMs = (ms) => ms, toResult }: {
+  /** A result follows, whose ring comes from this one's place (result-arrival.ts). */
+  toResult: boolean;
   /** The running time as shown (a cube's solve as developer mode scales it). */
   shownMs?: (elapsed: number) => number;
   timingSince: number | null;
@@ -105,9 +89,17 @@ function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, sh
   const shown = inspected === null ? null : inspectionShown(inspected, inspectionSeconds);
   const call = inspected === null ? null : inspectionCall(inspected, inspectionSeconds);
   const late = inspected !== null && inspected >= inspectionCalls(inspectionSeconds)[1];
+  const running = timingSince !== null;
+  const keepPlace = useCallback((label: HTMLDivElement | null) => {
+    if (!label || !toResult || !running) return;
+    return () => {
+      const ring = label.closest('[data-ui="TimerRing"]');
+      if (ring) noteTimerLeft(ring);
+    };
+  }, [toResult, running]);
   return (
     <>
-      <div data-ui="TimerHead.label" data-running={timingSince !== null || undefined} className="tc-over">
+      <div ref={keepPlace} data-ui="TimerHead.label" data-running={running || undefined} className="tc-over">
         {shown && <span className={`text-note font-medium ${late ? NOTICE_TEXT : 'text-faint'}`}>{t('solve.inspection')}</span>}
         <span className="sr-only" aria-live="polite">{call !== null && t('solve.inspection.call', { seconds: call })}</span>
       </div>
@@ -120,11 +112,13 @@ function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, sh
   );
 }
 
-export function TimerSample({ look, by, status, onStop, shownMs, label, ready, inspectionOn, inspectionSince, inspectionSeconds, timingSince, hold, onPress, scramble, tools, cube, last, history, lapMs, actions }: {
-  look: TimerLook;
+export function TimerSample({ order, className, by, status, onStop, shownMs, label, ready, inspectionOn, inspectionSince, inspectionSeconds, timingSince, hold, onPress, head, cube, last, history, lapMs, actions }: {
+  order: TimerOrder;
+  /** The room its parts take on a large window, as today's frame has it. */
+  className: string;
   /** What starts and stops it. */
   by: 'hand' | 'cube';
-  /** What the cube is waited for, in the figures' place. */
+  /** What the cube is waited for: under the scramble as today, or on a low window in the row's place. */
   status?: ReactNode;
   /** A press anywhere, where it stops what the cube cannot (its link gone). */
   onStop?: (event: ReactPointerEvent) => void;
@@ -138,10 +132,8 @@ export function TimerSample({ look, by, status, onStop, shownMs, label, ready, i
   timingSince: number | null;
   hold: HoldPhase;
   onPress?: (event: ReactPointerEvent) => void;
-  /** The scramble's moves. */
-  scramble: ReactNode;
-  /** At the cube's two sides: a new scramble, and the smart cube and the settings. */
-  tools: readonly [ReactNode, ReactNode];
+  /** The scramble in its panel (ScrambleHead). */
+  head: ReactNode;
   cube: ReactNode;
   /** The solve last timed here, until the next one runs. */
   last: SolveRecord | null;
@@ -168,9 +160,8 @@ export function TimerSample({ look, by, status, onStop, shownMs, label, ready, i
     </p>
   );
   const solved = rest && last?.timer === 'cube';
-  // The quiet ring under the meter: while something is measured or a smart cube is to start it, else as chosen; a solve's own ring is cut to the page.
-  const ring = useRing();
-  const track = solved ? last.penalty === 'dnf' : ring === 'grey' || cubed || !rest;
+  // The quiet ring under the meter; a solve's own ring is cut to the page.
+  const track = !solved || last.penalty === 'dnf';
   const away = { className: rest ? '' : 'tc-gone', 'aria-hidden': !rest || undefined };
   const meter = useMemo(() => (
     <>
@@ -182,38 +173,34 @@ export function TimerSample({ look, by, status, onStop, shownMs, label, ready, i
     </>
   ), [inspecting, inspectionSeconds, inspectionSince, stage, timingSince, lapMs, last, solved]);
   return (
-    <section data-ui="TimerSample" data-by={by} data-look={look} data-stage={stage} onPointerDown={onStop} data-solve-scaled aria-label={label}
-      onContextMenu={(event) => event.preventDefault()} className="tc select-none touch-none [-webkit-touch-callout:none]">
-      <div className="tc-set">
-        <div className={`tc-moves ${away.className}`} aria-hidden={away['aria-hidden']}>{scramble}</div>
-        <div className="tc-stand">
-          <div className={`tc-side @container ${away.className}`} aria-hidden={away['aria-hidden']}><div>{tools[0]}</div></div>
-          <div className={`tc-cube ${cubed ? '' : away.className}`} aria-hidden={cubed ? undefined : away['aria-hidden']}><div className="tc-cube-box [--cube-fill:1]">{cube}</div></div>
-          <div className={`tc-side tc-side-end @container ${away.className}`} aria-hidden={away['aria-hidden']}><div>{tools[1]}</div></div>
-        </div>
-        <div className="tc-timer">
-          <TimerRing look={look} label={next ? next[1].replace('|', '') : label} meter={meter} track={track} down={stage === 'held' || stage === 'ready'}
-            onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}>
-            {rest && last ? (
-              <StageEvaluationContext.Provider key={last.id} value={evaluation ?? NO_EVALUATION}>
-                <EvaluationFreshContext.Provider value>
-                  <SolveInside record={lastShown} evaluation={evaluation} fresh>{line}</SolveInside>
-                </EvaluationFreshContext.Provider>
-              </StageEvaluationContext.Provider>
-            ) : (
-              <>
-                <AttemptTime timingSince={timingSince} inspectionSince={inspectionSince} inspectionSeconds={inspectionSeconds} hold={hold} shownMs={shownMs} />
-                <div className="tc-line">{line}</div>
-              </>
-            )}
-          </TimerRing>
-        </div>
+    <section data-ui="SolveFrame" data-sample={order} data-by={by} data-stage={stage} data-solve-scaled data-solve-fit="set" onPointerDown={onStop} aria-label={label}
+      onContextMenu={(event) => event.preventDefault()}
+      className={`${CARD} tc relative mx-auto w-full max-w-3xl p-surface max-[375px]:p-part max-[360px]:p-item landscape:max-w-6xl large:max-w-none large:border-transparent large:bg-transparent large:px-0 large:[zoom:var(--solve-zoom)] select-none touch-none [-webkit-touch-callout:none] ${className}`}>
+      <div className={`tc-head ${away.className}`} aria-hidden={away['aria-hidden']}>{head}</div>
+      <div className="tc-cube"><div className="tc-cube-box [--cube-fill:1]">{cube}</div></div>
+      <div className="tc-timer">
+        <TimerRing label={next ? next[1].replace('|', '') : label} meter={meter} track={track} down={stage === 'held' || stage === 'ready'}
+          onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}>
+          {rest && last ? (
+            <StageEvaluationContext.Provider key={last.id} value={evaluation ?? NO_EVALUATION}>
+              <EvaluationFreshContext.Provider value>
+                <SolveInside record={lastShown} evaluation={evaluation} fresh>{line}</SolveInside>
+              </EvaluationFreshContext.Provider>
+            </StageEvaluationContext.Provider>
+          ) : (
+            <>
+              <AttemptTime toResult={cubed} timingSince={timingSince} inspectionSince={inspectionSince} inspectionSeconds={inspectionSeconds} hold={hold} shownMs={shownMs} />
+              <div className="tc-line">{line}</div>
+            </>
+          )}
+        </TimerRing>
         <div className={`tc-figures ${away.className}`} aria-hidden={away['aria-hidden']}>
           <EvaluationFreshContext.Provider value><TimeFigures key={last?.id} solves={history} evaluation={last && evaluation} /></EvaluationFreshContext.Provider>
-          {/* What the smart cube is waited for, or why it is not connected: in the figures' place while it is there, so nothing moves for it. */}
-          <div className="tc-status"><StatusLine>{status}</StatusLine></div>
         </div>
-        <div data-ui="TimerSample.row" className={`tc-row ${cubed ? '' : away.className}`} aria-hidden={cubed ? undefined : away['aria-hidden']}>{actions}</div>
+        <div data-ui="TimerSample.row" className={`tc-row ${cubed ? '' : away.className}`} aria-hidden={cubed ? undefined : away['aria-hidden']}>
+          <div className="tc-status"><StatusLine>{status}</StatusLine></div>
+          {actions}
+        </div>
       </div>
     </section>
   );

@@ -90,7 +90,7 @@ export function OutlineWhole({ className = '', parts }: { className?: string; pa
  * The area that is pressed is the whole of the ring and never moves; the
  * disc's parts are drawing. `track`: the ring stands there, whatever the meter.
  */
-export function TimerRing({ look, label, onPress, down = false, track, meter, children }: { look: string; label: string; onPress?: (event: ReactPointerEvent) => void; down?: boolean; track: boolean; meter?: ReactNode; children: ReactNode }) {
+export function TimerRing({ label, onPress, down = false, track, meter, children }: { label: string; onPress?: (event: ReactPointerEvent) => void; down?: boolean; track: boolean; meter?: ReactNode; children: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
   const press = (event: ReactPointerEvent) => {
     onPress?.(event);
@@ -106,10 +106,9 @@ export function TimerRing({ look, label, onPress, down = false, track, meter, ch
     window.addEventListener('pointercancel', up, true);
   };
   return (
-    <div ref={host} data-ui="TimerRing" data-look={look} data-key-down={down || undefined} className="to">
+    <div ref={host} data-ui="TimerRing" data-key-down={down || undefined} className="to">
       <span aria-hidden data-ui="TimerRing.disc" className={`to-disc ${onPress ? '' : 'to-gone'}`}>
-        <span className="to-side" />
-        <span className="to-face"><span className="to-rim" /><span className="to-rim to-rim-down" /><span className="to-flat" /><span className="to-flat to-flat-down" /></span>
+        <span className="to-face" /><span className="to-face to-face-down" />
       </span>
       <Path className={`to-track ${track ? '' : 'to-gone'}`} />
       {meter}

@@ -1,197 +1,112 @@
 /*
- * SAMPLE, this branch only: the one screen of TimerSamples.tsx (`tc`), a
- * finished solve in the same places (`tr`, SolveResult) and the timer's round button (`to`, TimerOutline.tsx). The screen is as tall as the
- * room under the header; the ring's middle (--tc-mid, from the screen's top)
- * is a little under the middle of the window as it is seen, whatever is over
- * and under it. Low windows take from the cube first, down to --tc-least, then
- * from the ring, never under 220 px; only then does the ring go down.
+ * SAMPLE, this branch only: today's scramble screen with the timer's round
+ * button on it (`tc`, TimerSamples.tsx), a finished solve with its time in the
+ * ring (`tr`, SolveResult) and the ring and the button themselves (`to`,
+ * TimerOutline.tsx). The card is as tall as the room under the header. The
+ * scramble's panel and the button have their sizes from the window; the cube
+ * takes what they leave, so it is the one that gives way.
+ *
+ * In a card grown by --solve-zoom (a large window) the window's sizes are
+ * divided by it.
  */
-@property --tc-z {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 1;
-}
-
-.tc {
-  height: var(--solve-page-room);
-  container-type: size;
-  /* On a large window the same parts grow as one: text and figures by this. */
-  --tc-z: clamp(1, min(tan(atan2(100dvw, 38.75rem)), tan(atan2(100dvh, 55rem))), 1.6);
-  --tc-gap: var(--spacing-area);
-  /* The moves: three lines on the narrowest phones. */
-  --tc-moves: 4.5rem;
-  --tc-row: calc(var(--spacing-control) * var(--tc-z));
-  /* The window's middle, from the screen's top. */
-  --tc-half: calc(52dvh - var(--app-header) - env(safe-area-inset-top) - var(--spacing-area));
-  --tc-least: 4rem;
-  --tc-most: calc(7.5rem * var(--tc-z));
+.tc, .tr {
   --to-track: var(--color-zinc-300);
   --to-used: var(--color-zinc-500);
   --to-warn: var(--color-amber-500);
-  --to-red: var(--color-rose-600);
   --to-green: var(--color-emerald-600);
+  --to-width: calc(var(--to-seen) / var(--solve-zoom, 1));
 }
-[data-theme="dark"] .tc {
+[data-theme="dark"] :is(.tc, .tr) {
   --to-track: var(--color-zinc-700);
   --to-used: var(--color-zinc-400);
   --to-warn: var(--color-amber-400);
-  --to-red: var(--color-rose-400);
   --to-green: var(--color-emerald-400);
 }
-/* Two lines hold any scramble from here on. */
-@media (min-width: 24rem) { .tc { --tc-moves: 3rem; } }
-@media (max-height: 40rem) { .tc { --tc-gap: var(--spacing-item); } }
+/* The ring as wide as it is seen: by hand, and smaller with a smart cube, whose own 3D cube leads. */
+:root { --to-hand: clamp(9.25rem, min(57vw, 26.5dvh), 22rem); --to-cube: clamp(8.5rem, min(47vw, 22dvh), 18rem); }
+.tc, .tr { --to-seen: var(--to-hand); }
+[data-by="cube"]:is(.tc, .tr) { --to-seen: var(--to-cube); }
 
-.tc-set {
-  --to-width: clamp(13.75rem, min(72cqw, 33.5dvh), 30rem);
-  --tc-mid: max(var(--tc-half), calc(var(--tc-moves) * var(--tc-z) + 2 * var(--tc-gap) + var(--tc-least) + var(--to-width) / 2));
-  /* What is left for the cube over the ring. */
-  --tc-high: calc(var(--tc-mid) - var(--to-width) / 2 - var(--tc-moves) * var(--tc-z) - 2 * var(--tc-gap));
-  --tc-cube: min(var(--tc-high), var(--tc-most));
-  height: 100%;
-  display: grid;
-  row-gap: var(--tc-gap);
-  grid-template:
-    calc(var(--tc-moves) * var(--tc-z))
-    var(--tc-high)
-    var(--to-width)
-    minmax(0, 1fr)
-    var(--tc-row) / minmax(0, 1fr);
-  justify-items: center;
+.tc {
+  height: calc(var(--solve-page-room) / var(--solve-zoom, 1));
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  gap: var(--tc-gap);
+  --tc-gap: var(--spacing-area);
 }
-/* With a smart cube the cube leads, so the ring is smaller and the cube takes what it leaves. */
-[data-by="cube"] > .tc-set { --to-width: clamp(11.5rem, min(60cqw, 25dvh), 22rem); --tc-least: 18dvh; --tc-most: calc(16rem * var(--tc-z)); }
-.tc-moves { width: 100%; max-width: 34rem; zoom: var(--tc-z); }
-.tc-stand {
-  width: min(100%, 26rem * var(--tc-z));
-  height: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: var(--spacing-item);
+.tc-head { position: relative; z-index: 1; flex: none; width: 100%; min-height: var(--tc-top); display: flex; flex-direction: column; --tc-top: 12rem; }
+@media (orientation: portrait) and (min-width: 620px) and (min-height: 880px) { .tc-head { --tc-top: var(--solve-room); } }
+/* As today the cube reaches half a gap into the gaps round it, which its own margin keeps clear. */
+.tc-cube { flex: 1 1 0; min-height: 0; width: 100%; margin-block: calc(-1 * var(--spacing-item)); container-type: size; display: grid; place-items: center; }
+.tc-cube-box { width: min(100cqh, 100cqw / 1.16, 24rem); height: min(100cqh, 100cqw / 1.16, 24rem); }
+.tc-timer { position: relative; z-index: 1; flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-part); pointer-events: none; }
+.tc-timer > * { pointer-events: auto; }
+[data-sample="b"] > .tc-cube { order: 1; }
+.tc-figures { width: 100%; max-width: 24rem; }
+.tc-row { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--spacing-item); width: 100%; min-height: var(--spacing-control); }
+/* On a low window the line under the scramble takes no room of its own: what it says stands in the row's place while there is something to say. */
+.tc-status { display: none; position: absolute; inset: 0; align-items: center; }
+@media (max-height: 44.99rem) {
+  .tc { --tc-gap: var(--spacing-part); }
+  .tc-head { --tc-top: 0; }
+  .tc-head [data-ui="StatusLine"], .tc-figures { display: none; }
+  .tc-status { display: flex; }
+  .tc-status:not(:has(p, [role="status"])) { display: none; }
+  .tc-status:has(p, [role="status"]) ~ * { visibility: hidden; }
 }
-.tc-side { min-width: 0; zoom: var(--tc-z); }
-.tc-side > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-item); }
-.tc-side-end > div { justify-content: flex-end; }
-/* The player reaches past its box (VirtualCube's FILL): into the gaps. */
-.tc-cube-box { height: var(--tc-cube); aspect-ratio: 1; }
-.tc-figures { position: relative; width: 100%; max-width: 24rem; zoom: var(--tc-z); }
-.tc-status { position: absolute; inset: 0; display: flex; align-items: center; pointer-events: none; }
-.tc-figures:has(.tc-status p) > [data-ui="Figures"], .tc-figures:has(.tc-status [role="status"]) > [data-ui="Figures"] { visibility: hidden; }
-.tc-row { display: flex; align-items: center; justify-content: center; gap: var(--spacing-item); height: var(--spacing-control); zoom: var(--tc-z); }
-.tc-moves, .tc-side, .tc-cube, .tc-figures, .tc-row { transition: opacity 140ms ease-out, visibility 0s; }
+.tc-head, .tc-figures, .tc-row { transition: opacity 140ms ease-out, visibility 0s; }
 .tc-gone {
   opacity: 0;
   visibility: hidden;
-  pointer-events: none;
+  pointer-events: none !important;
   transition: opacity 140ms ease-out, visibility 0s 140ms;
 }
-/* A window on its side: the ring in the middle with the row under it, the scramble and the figures on its left, the cube and its buttons on its right. */
+/*
+ * A window on its side, in two columns. The cube over the button (`a`): the
+ * scramble over its cube on the left, as a result has them, the button on the
+ * right. The button over the cube (`b`): the cube on the left and the scramble
+ * over the button on the right, today's two columns; a phone is too low for
+ * those two, and has `a`'s.
+ */
 @media (orientation: landscape) {
-  .tc { --tc-z: clamp(1, min(tan(atan2(100dvw, 68rem)), tan(atan2(100dvh, 46rem))), 1.6); }
-  .tc-set, [data-by="cube"] > .tc-set {
-    --tc-mid: var(--tc-half);
-    --to-width: min(36cqw, 2 * var(--tc-half), 2 * (var(--solve-page-room) - var(--tc-half) - var(--tc-gap) - var(--tc-row)), 26rem * var(--tc-z));
-    --tc-cube: min(31cqw - var(--spacing-area), var(--solve-page-room) - 2 * var(--tc-gap) - var(--tc-row), 20rem * var(--tc-z));
-    grid-template:
-      "moves ring stand" minmax(0, 1fr)
-      "moves ring stand" minmax(0, 1fr)
-      "figures ring stand" auto / minmax(0, 1fr) var(--to-width) minmax(0, 1fr);
-    column-gap: var(--spacing-area);
-    row-gap: 0;
+  :root {
+    --to-room: calc(var(--solve-page-room) - (2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part)) * var(--to-grown, 1));
+    --to-hand: clamp(8.5rem, min(36vw, var(--to-room)), 22rem);
+    --to-cube: clamp(8.5rem, min(32vw, var(--to-room)), 18rem);
   }
-  .tc-set { position: relative; }
-  .tc-moves { grid-area: 1 / 1 / 3; }
-  /* The row under the ring is wider than the ring on a phone. */
-  .tc-figures { grid-area: 3 / 1; padding: 0 var(--spacing-area) var(--spacing-item) 0; }
-  .tc-timer { position: absolute; left: calc(50% - var(--to-width) / 2); top: calc(var(--tc-mid) - var(--to-width) / 2); }
-  .tc-row { position: absolute; left: 50%; translate: -50%; top: calc((var(--tc-mid) + var(--to-width) / 2 + var(--tc-gap)) / var(--tc-z)); }
-  .tc-stand { grid-area: 1 / 3 / -1; width: 100%; grid-template: minmax(0, 1fr) auto / 1fr 1fr; row-gap: var(--tc-gap); }
-  .tc-cube { grid-area: 1 / 1 / auto / -1; justify-self: center; }
-  .tc-side:not(.tc-side-end) { padding-left: var(--spacing-area); }
+  .tc { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--spacing-area); }
+  .tc-head { grid-area: 1 / 1; }
+  .tc-cube { grid-area: 2 / 1; height: auto; }
+  .tc-timer { grid-area: 1 / 2 / 3; align-self: center; }
+}
+@media (orientation: landscape) and (min-height: 36rem) {
+  [data-sample="b"].tc { --to-seen: clamp(8.5rem, 32dvh, 22rem); }
+  [data-sample="b"][data-by="cube"].tc { --to-seen: clamp(8.5rem, 28dvh, 18rem); }
+  [data-sample="b"] > .tc-cube { grid-area: 1 / 1 / 3; }
+  [data-sample="b"] > .tc-head { grid-area: 1 / 2; }
+  [data-sample="b"] > .tc-timer { grid-area: 2 / 2; }
 }
 
 /*
- * A finished solve. Its first window is the timer's own: the scramble, the
- * cube with the records beside it at its sides, the ring, and the row, with
- * the replay's buttons (by hand, the averages) between them. The rest follows.
- * The cube and its buttons stay in view over the rest, one under the other,
- * as the ring between them scrolls away.
+ * A finished solve: today's result, the ring in the time's place. In one
+ * column its parts are put in the order's: the cube and then the ring, the
+ * replay's buttons under it (`a`); or the ring and then the cube with its
+ * buttons (`b`). In two columns it is as today.
  */
-.tr { height: auto; min-height: var(--solve-page-room); container-type: inline-size; overflow-x: clip; }
-.tr > .tc-set {
-  --tr-buttons: calc(6.25rem * var(--tc-z));
-  --tr-low: calc(var(--solve-page-room) - var(--tc-mid) - var(--to-width) / 2 - 2 * var(--tc-gap) - var(--tc-row));
-  --tr-zoom: var(--tc-z);
-  --tr-header: calc(var(--app-header) + env(safe-area-inset-top));
-  height: auto;
-  column-gap: var(--spacing-item);
-  grid-template:
-    minmax(calc(var(--tc-moves) * var(--tc-z)), auto)
-    var(--tc-high)
-    var(--to-width)
-    max(var(--tr-buttons), var(--tr-low))
-    var(--tc-row)
-    auto auto auto auto / minmax(0, 1fr) auto minmax(0, 1fr);
-}
-.tr-set > *, .tr-set .contents > * { grid-column: 1 / -1; }
-.tr-set .tc-moves { grid-row: 1; }
-.tr-set .tc-timer { grid-row: 3; }
-.tr-set .tc-row { grid-row: 5; }
-.tr-set [data-ui="ScrambleCube"] { display: contents; }
-[data-by="hand"].tr > .tc-set { --tr-buttons: calc(3rem * var(--tc-z)); }
-.tr-set :is(.tr-averages, .tr-figures, .tr-about, .tr-stages, .tr-controls) { width: 100%; max-width: 34rem; zoom: var(--tr-zoom); }
-.tr-set .tr-averages { grid-row: 6; }
-[data-by="hand"] .tr-set .tr-averages { grid-row: 4; max-width: 24rem; }
-.tr-set .tr-figures { grid-row: 7; }
-.tr-figures:empty { display: none; }
-.tr-set .tr-about { grid-row: 8; display: flex; align-items: center; justify-content: space-between; min-height: var(--spacing-control); }
-.tr-set .tr-stages { grid-row: 9; display: flex; flex-direction: column; gap: var(--spacing-area); }
-.tr-stages:empty { display: none; }
-/* The records beside it, where the timer has its new scramble and settings: each a column, so its date fits beside the cube. */
-.tr-set > [data-ui="RecordNeighbours"] { display: contents; }
-.tr-set > [data-ui="RecordNeighbours"] > * { grid-row: 2; grid-column: 1; justify-self: start; min-width: 0; max-width: 100%; }
-.tr-set > [data-ui="RecordNeighbours"] > :last-child { grid-column: 3; justify-self: end; }
-.tr-set > [data-ui="RecordNeighbours"] > a { flex-direction: column; align-items: flex-start; gap: var(--spacing-pair); }
-.tr-set > [data-ui="RecordNeighbours"] > a:last-child { align-items: flex-end; }
-.tr-set [data-ui="ScrambleCube"] > :is([data-ui="ReplayCube"], [data-ui="ResultCube"]) { grid-row: 2; grid-column: 2; }
-.tr-set [data-ui="ResultCube"] { width: var(--tc-cube); height: var(--tc-cube); overflow: visible; --cube-fill: 1; }
-.tr-set [data-ui="ReplayCube"], .tr-controls { position: sticky; z-index: 3; align-self: start; }
-/* Its own top is for the frame drawn larger as a whole (SolveScale), which this is not. */
-.tr-set [data-ui="ScrambleCube"] > [data-ui="ReplayCube"] { grid-row: 2 / 10; width: auto; top: var(--tr-header) !important; margin: 0; padding: calc((var(--tc-high) - var(--tc-cube)) / 2) 0; background: none; }
-.tr-set .tr-controls { grid-row: 4 / 10; top: calc((var(--tr-header) + var(--tc-high)) / var(--tr-zoom)); padding-block: var(--spacing-item); }
-/* Held there, the page's own colour behind them, from side to side. */
-:is([data-ui="ReplayCube"], .tr-controls)[data-held]::before { content: ''; position: absolute; z-index: -1; inset: 0 -100vw; background: var(--color-zinc-50); }
-[data-theme="dark"] :is([data-ui="ReplayCube"], .tr-controls)[data-held]::before { background: var(--color-zinc-950); }
-.tr-controls[data-held]::before { border-bottom: 1px solid var(--to-track); }
-[data-arrive] :is(.tr-controls, .tr-averages, .tr-figures, .tr-about, .tr-stages, .tc-row) { animation: tc-come 160ms ease-out; }
-@media (orientation: landscape) {
-  .tr > .tc-set, [data-by="cube"].tr > .tc-set {
-    --tc-cube: min(31cqw - var(--spacing-area), var(--solve-page-room) - var(--tr-buttons) - 2 * var(--tc-gap), 20rem * var(--tc-z));
-    --tr-over: calc((var(--solve-page-room) - var(--tc-cube) - var(--tr-buttons) - var(--tc-gap)) / 2);
-    grid-template: var(--solve-page-room) auto auto auto auto / minmax(0, 1fr) var(--to-width) minmax(0, 1fr);
-    column-gap: var(--spacing-area);
-    row-gap: var(--tc-gap);
-  }
-  .tr-set .tc-timer { position: static; grid-area: 1 / 2; align-self: start; margin-top: calc(var(--tc-mid) - var(--to-width) / 2); }
-  .tr-set .tc-row { position: static; translate: none; grid-area: 1 / 2; align-self: start; margin-top: calc((var(--tc-mid) + var(--to-width) / 2 + var(--tc-gap)) / var(--tc-z)); }
-  .tr-set .tc-moves { grid-area: 1 / 1; }
-  .tr-set > [data-ui="RecordNeighbours"] > :is(a, :last-child) { grid-area: 1 / 1; align-self: start; }
-  .tr-set .tr-averages, [data-by="hand"] .tr-set .tr-averages { grid-area: 1 / 1; align-self: end; padding: 0 var(--spacing-area) var(--spacing-item) 0; }
-  .tr-set [data-ui="ScrambleCube"] > :is([data-ui="ReplayCube"], [data-ui="ResultCube"]) { grid-area: 1 / 3 / -1; padding: 0; }
-  .tr-set [data-ui="ScrambleCube"] > [data-ui="ResultCube"] { grid-row: 1; }
-  .tr-set [data-ui="ReplayCube"] { margin-top: var(--tr-over); }
-  .tr-set .tr-controls { grid-area: 1 / 3 / -1; margin-top: calc((var(--tr-over) + var(--tc-cube) + var(--tc-gap)) / var(--tr-zoom)); top: calc((var(--tr-header) + var(--tc-cube) + var(--tc-gap)) / var(--tr-zoom)); }
-  :is([data-ui="ReplayCube"], .tr-controls)[data-held]::before { content: none; }
-  .tr-set .tr-figures { grid-area: 3 / 1 / auto / 3; max-width: 40rem; }
-  .tr-set .tr-about { grid-area: 2 / 1 / auto / 3; max-width: 40rem; }
-  .tr-set .tr-stages { grid-area: 4 / 1 / auto / 3; max-width: 40rem; }
-}
-
-/* A phone on its side: the replay's buttons need 18rem, and its column has less. */
-@media (orientation: landscape) and (max-width: 60rem) {
-  .tr-set .tr-controls { --tr-zoom: 0.85; }
+.tr-under, .tr-figures { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-part); }
+.tr-figures { gap: var(--spacing-area); }
+.tr-under:empty { display: none; }
+@media (orientation: portrait), (max-width: 51.24rem) {
+  .tr-time { display: contents; }
+  .tr > [data-ui="ScrambleCube"] > * { order: 1; }
+  .tr > [data-ui="ScrambleCube"] > :is([data-ui="ReplayCube"], [data-ui="ResultCube"]), .tr-under { order: 3; }
+  .tr-ring { order: 2; }
+  .tr-figures { order: 4; }
+  .tr > [data-ui="SolveStages"], .tr > div:last-child { order: 5; }
+  [data-order="a"] > [data-ui="ScrambleCube"] > :is([data-ui="ReplayCube"], [data-ui="ResultCube"]) { order: 2; }
+  [data-order="a"] > .tr-buttons, [data-order="a"] .tr-under { order: 3; }
+  .tr-buttons { position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + 11rem); width: 100%; display: flex; justify-content: center; background: var(--surface); }
 }
 
 /* In the ring: the digits in its middle at every moment, a line over them and the next action under. */
@@ -201,13 +116,13 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
   justify-items: center;
-  row-gap: calc(var(--spacing-part) * var(--tc-z));
+  row-gap: calc(var(--spacing-part));
   pointer-events: none;
 }
-.tc-over { align-self: end; display: flex; zoom: var(--tc-z); }
+.tc-over { align-self: end; display: flex; }
 .tc-digits { font-size: calc(0.21 * var(--to-width)); line-height: 1; }
 .tc-line { width: calc(0.74 * var(--to-width)); }
-.tc-next { zoom: var(--tc-z); text-align: center; text-wrap: balance; word-break: keep-all; animation: tc-come 160ms ease-out; }
+.tc-next { text-align: center; text-wrap: balance; word-break: keep-all; animation: tc-come 160ms ease-out; }
 @keyframes tc-come { from { opacity: 0; } }
 
 /* The ring. */
@@ -218,52 +133,22 @@
 .to-area { position: absolute; inset: calc(var(--to-line) / -2); border-radius: 9999px; cursor: pointer; touch-action: none; outline: none; }
 
 /*
- * The disc, in the middle of the ring with a gap round it. Its face is one
- * flat colour; only its edge says it is raised: a rim lit from above (c1), a
- * side under the face (c2), or both (c3). Under a finger the face goes down
- * and darker, with what is on it; those are transforms and opacities, and the
- * ring and the area pressed stay where they are.
+ * The disc, in the middle of the ring with a gap round it: one flat colour,
+ * no edge. Under a finger it is darker and a little smaller, with what is on
+ * it; those are a transform and an opacity, and the ring and the area pressed
+ * stay where they are.
  */
-.to {
-  --to-face: #fff;
-  --to-face-down: #e9e9ec;
-  --to-under: #bdbdc5;
-  --to-rim: linear-gradient(#d4d4d8, #cbcbd1 45%, #c1c1c8 60%, #a1a1aa);
-  --to-rim-down: linear-gradient(#a1a1aa, #d4d4d8);
-  --to-deep: 0px;
-  --to-thin: 0px;
-  --to-up: translateY(calc(var(--to-deep) / -2));
-  --to-low: scale(0.955);
-}
-[data-theme="dark"] .to {
-  --to-face: #34343a;
-  --to-face-down: #26262b;
-  --to-under: #232329;
-  --to-rim: linear-gradient(#7c7c87, #44444c 45%, #2e2e34 60%, #1c1c20);
-  --to-rim-down: linear-gradient(#141416, #3f3f46);
-}
-.to[data-look="a"] { --to-face: var(--color-zinc-200); --to-face-down: #dadadf; }
-[data-theme="dark"] .to[data-look="a"] { --to-face: #34343a; --to-face-down: #26262b; }
-.to:is([data-look="c1"], [data-look="c3"]) { --to-thin: 2.5px; }
-.to:is([data-look="c2"], [data-look="c3"]) { --to-deep: 7px; --to-low: translateY(calc(var(--to-deep) / 2)); }
-.to-disc { position: absolute; inset: calc(var(--to-line) / 2 + 11px + var(--to-deep) / 4); transition: opacity 120ms ease-out; }
-.to-disc span { position: absolute; inset: 0; border-radius: 9999px; }
-.to-side { background: var(--to-under); transform: translateY(calc(var(--to-deep) / 2)); }
-.to:not([data-look="c2"], [data-look="c3"]) .to-side { display: none; }
-.to-face, .to-inside { transform: var(--to-up); transition: transform 160ms ease-out; }
-.to-rim { background: var(--to-rim); }
-.to-disc .to-flat { inset: var(--to-thin); background: var(--to-face); }
-/* A white face on a light page needs a line of its own where it has no rim. */
-[data-theme="light"] .to[data-look="c2"] .to-flat { box-shadow: inset 0 0 0 1px #d4d4d8; }
-.to-disc .to-rim-down { background: var(--to-rim-down); }
-.to-disc .to-flat-down { background: var(--to-face-down); }
-.to-disc .to-rim-down, .to-disc .to-flat-down { opacity: 0; transition: opacity 160ms ease-out; }
-.to:is([data-down], [data-key-down]) :is(.to-face, .to-inside) { transform: var(--to-low); transition-duration: 60ms; }
-.to:is([data-down], [data-key-down]) :is(.to-rim-down, .to-flat-down) { opacity: 1; transition-duration: 60ms; }
-/* No disc (it runs, or a smart cube starts it): the digits in the ring's very middle. */
+.to { --to-flat: var(--color-zinc-200); --to-flat-down: #cfcfd5; }
+[data-theme="dark"] .to { --to-flat: #34343a; --to-flat-down: #242429; }
+.to-disc { position: absolute; inset: calc(var(--to-line) / 2 + 9px); transition: opacity 120ms ease-out, transform 160ms ease-out; }
+.to-face { position: absolute; inset: 0; border-radius: 9999px; background: var(--to-flat); }
+.to-face-down { background: var(--to-flat-down); opacity: 0; transition: opacity 160ms ease-out; }
+.to-inside { transition: transform 160ms ease-out; }
+.to:is([data-down], [data-key-down]) .to-disc, .to:is([data-down], [data-key-down]) .to-disc:not(.to-gone) ~ .to-inside { transform: scale(0.965); transition-duration: 60ms; }
+.to:is([data-down], [data-key-down]) .to-face-down { opacity: 1; transition-duration: 60ms; }
+/* No disc: it runs, or a smart cube starts it. */
 .to-gone { opacity: 0; }
-.to-disc.to-gone ~ .to-inside { transform: none; }
-@media (hover: hover) { .to:has(.to-area:hover):not([data-down], [data-key-down]) .to-flat-down { opacity: 0.35; } }
+@media (hover: hover) { .to:has(.to-area:hover):not([data-down], [data-key-down]) .to-face-down { opacity: 0.35; } }
 .to:has(.to-area:focus-visible) .to-disc { outline: 2px solid var(--color-emerald-500); outline-offset: 2px; border-radius: 9999px; }
 
 /*
@@ -308,7 +193,7 @@
 @keyframes to-late { to { color: var(--to-warn); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .tc-moves, .tc-side, .tc-cube, .tc-figures, .tc-row { transition: none; }
+  .tc-head, .tc-figures, .tc-row { transition: none; }
   .tc-next { animation: none; }
-  .to:is([data-down], [data-key-down]) :is(.to-face, .to-inside) { transform: var(--to-up); }
+  .to:is([data-down], [data-key-down]) :is(.to-disc, .to-inside) { transform: none !important; }
 }
