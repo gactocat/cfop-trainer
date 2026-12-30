@@ -272,6 +272,23 @@ if (webViewVersion < 116) {
   finish();
 }
 
+// Android 17 puts a tip of its own over the first app opened on a tablet, and at
+// times the whole screen is black for up to 3 s with it: over the system's own
+// settings as over this app (4 of 9 times and 1 of 9). So the settings have it here.
+const widthDp = Number(shell('wm size').match(/\d+/)?.[0]) / (Number(shell('wm density').match(/\d+/g)?.at(-1)) / 160);
+if (api >= 36 && widthDp >= 600) {
+  shell('am start -W -n com.android.settings/.Settings');
+  const from = Date.now();
+  let black = 0;
+  for (let calm = Date.now(); Date.now() - calm < 12_000 && Date.now() - from < 60_000;) {
+    if (lightness(0, 1600, 16).some((light) => light > 8)) continue;
+    black += 1; calm = Date.now();
+  }
+  note('the system\'s first tip, over its settings', `${Date.now() - from} ms, black in ${black} pictures`);
+  shot('system-tip');
+  shell('am force-stop com.android.settings; input keyevent KEYCODE_HOME'); await sleep(1500);
+}
+
 await part('the start', async () => {
   await open('first start');
   check('the top page is drawn', await until(TOP, 25_000));

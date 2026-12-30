@@ -39,9 +39,10 @@ function screen(): Part[] {
   shell('rm -f /sdcard/view.xml; uiautomator dump /sdcard/view.xml');
   return (shell('cat /sdcard/view.xml').match(/<node [^>]*>/g) ?? []).flatMap((node) => {
     const of = (name: string) => (node.match(new RegExp(` ${name}="([^"]*)"`))?.[1] ?? '').replace(/&#10;/g, '\n').replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, '&');
-    const words = of('text') || of('content-desc');
     const [left, top, right, bottom] = (of('bounds').match(/\d+/g) ?? []).map(Number);
-    return words ? [{ words, at: [Math.round((left + right) / 2), Math.round((top + bottom) / 2)] as [number, number], height: bottom - top }] : [];
+    const at: [number, number] = [Math.round((left + right) / 2), Math.round((top + bottom) / 2)];
+    // Some WebViews give a link its address's last word as its text, and its name beside it.
+    return [...new Set([of('text'), of('content-desc')])].filter(Boolean).map((words) => ({ words, at, height: bottom - top }));
   });
 }
 async function find(words: RegExp, ms = 30_000): Promise<Part | null> {
@@ -80,9 +81,9 @@ try {
   check('it cannot be debugged', !/flags=\[[^\]]*DEBUGGABLE/.test(is), is.match(/ flags=\[[^\]]*\]/)?.[0]);
 
   open();
-  check('the top page is there', await find(/^Full solve$/i));
+  check('the top page is there', await find(/^Full( solve)?$/i));
   shot('top');
-  await tap(/^Full solve$/i);
+  await tap(/^Full( solve)?$/i);
   const move = await find(/^[RLUDFB]['’2]?( |$)/);
   if (!move) throw new Error('no scramble');
   await sleep(1500);
@@ -96,8 +97,8 @@ try {
   shot('result');
   check('one solve is timed', await find(/\d*\.\d{3}/));
   shell('input keyevent KEYCODE_BACK'); await sleep(1500);
-  await tap(/^Full solve$/i);
-  await tap(/^Records$/);
+  await tap(/^Full( solve)?$/i);
+  await tap(/^Records$/i);
   /** A row of the records begins with its time; there is no other on a fresh install. */
   const TIME = /(?:^|\s)(\d{1,2}\.\d{3})(?=\s|$)/;
   const time = (await find(TIME))?.words.match(TIME)?.[1];

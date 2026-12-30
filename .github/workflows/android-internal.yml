@@ -6,6 +6,10 @@ name: Android internal test
 
 on:
   workflow_dispatch:
+    inputs:
+      again:
+        description: A run whose bundle is tried again, without building one
+        default: ''
 
 permissions:
   contents: read
@@ -16,6 +20,7 @@ concurrency:
 jobs:
   # Everything npm runs is in this job, away from the key.
   web:
+    if: ${{ !inputs.again }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -94,6 +99,8 @@ jobs:
 
   try:
     needs: bundle
+    if: ${{ !cancelled() && (needs.bundle.result == 'success' || inputs.again) }}
+    permissions: { actions: read, contents: read }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -113,7 +120,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: actions/download-artifact@v4
-        with: { name: apks, path: apks }
+        with: { name: apks, path: apks, run-id: '${{ inputs.again || github.run_id }}', github-token: '${{ github.token }}' }
       - uses: ./.github/actions/android-emulator
         with:
           image: ${{ matrix.image }}
