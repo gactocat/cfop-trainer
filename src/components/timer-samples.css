@@ -45,6 +45,11 @@
 [data-sample="b"] > .tc-cube { order: 1; }
 .tc-figures { width: 100%; max-width: 24rem; }
 .tc-row { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--spacing-item); width: 100%; min-height: var(--spacing-control); }
+/* The narrowest phones: four buttons in any language, a step closer and narrower. */
+@media (max-width: 22.49rem) {
+  .tc-row, .tc-row [data-ui="PenaltyButtons"] { gap: var(--spacing-pair); }
+  .tc-row button { padding-inline: var(--spacing-item); }
+}
 /* On a low window the line under the scramble takes no room of its own: what it says stands in the row's place while there is something to say. */
 .tc-status { display: none; position: absolute; inset: 0; align-items: center; }
 @media (max-height: 44.99rem) {
@@ -91,16 +96,21 @@
 /*
  * A finished solve: today's result, the ring in the time's place. In one
  * column its parts are put in the order's: the cube, then the ring (`a`), or
- * the ring, then the cube with its replay's buttons (`b`); the averages and
- * Next right under the ring in both, as the timer has its averages and its
- * row. In two columns it is as today.
+ * the ring, then the cube with its replay's buttons (`b`); the averages,
+ * Next and the figures right under the ring in both, so all of them are in the
+ * first view, and the replay's buttons after them. In two columns it is as today.
  */
 .tr-under, .tr-figures { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-area); }
 .tr-under:empty, .tr-figures:empty { display: none; }
 @media (orientation: portrait), (max-width: 51.24rem) {
   .tr { --tr-cube: clamp(10rem, min(40vw, 32dvh), 22rem); }
-  /* The cube over the ring as large as leaves the ring where the timer had it, from the window's foot up; small on a low window. */
-  .tr[data-order="a"] { --tr-cube: clamp(5.5rem, calc(var(--solve-page-room) - var(--to-seen) - var(--tr-rest) * var(--solve-zoom, 1)), 22rem); --tr-rest: 23.875rem; }
+  /*
+   * The cube over the ring as large as leaves the ring where the timer had it,
+   * from the window's foot up (--tr-rest: all but the two), and Next and the
+   * figures under it in the first view.
+   */
+  .tr[data-order="a"] { --tr-cube: clamp(4rem, calc(var(--solve-page-room) - var(--to-seen) - var(--tr-rest) * var(--solve-zoom, 1)), 22rem); --tr-rest: 22.625rem; }
+  .tr[data-order="a"][data-nav] { --tr-rest: 23.875rem; }
   .tr > * { order: 5; }
   .tr > :has(> [data-ui="ResultHead"]) { order: 0; }
   .tr-time { display: contents; }
@@ -109,14 +119,22 @@
   .tr-under { order: 3; flex-flow: row wrap; justify-content: center; }
   .tr > [data-ui="ScrambleCube"] > :is([data-ui="ReplayCube"], [data-ui="ResultCube"]) { order: 4; }
   [data-order="a"].tr > [data-ui="ScrambleCube"] > :is([data-ui="ReplayCube"], [data-ui="ResultCube"]) { order: 1; }
+  .tr-figures { order: 3; }
   .tr > .tr-buttons { order: 4; }
-  .tr-figures { order: 4; }
   .tr [data-ui="ResultCube"] { width: calc(var(--tr-cube) / var(--solve-zoom, 1)); height: calc(var(--tr-cube) / var(--solve-zoom, 1)); }
   .tr-buttons { position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top) + var(--tr-cube)) / var(--solve-zoom, 1) + 2 * var(--spacing-item)); width: 100%; margin-block: calc(-1 * var(--spacing-item)); padding-block: var(--spacing-item); display: flex; justify-content: center; }
 }
 @media (max-height: 44.99rem) and (orientation: portrait) {
   .tr { --tr-cube: clamp(7.5rem, 19dvh, 10rem); }
-  .tr[data-order="a"] { --tr-rest: 20.125rem; }
+  .tr[data-order="a"] { --tr-rest: 20.75rem; }
+  .tr[data-order="a"][data-nav] { --tr-rest: 20.125rem; }
+}
+@media (max-height: 37.99rem) and (orientation: portrait) {
+  .tr[data-order="a"] { --to-seen: 8.5rem; }
+}
+/* Just solved, on a tall phone: the scramble keeps the timer's three lines, so the ring is where it was. */
+@media (min-height: 45rem) and (max-width: 39.99rem) and (orientation: portrait) {
+  .tr:not([data-nav]) [data-ui="ScramblePanel"] { min-height: 4.5rem; display: grid; align-items: center; }
 }
 
 /* In the ring: the digits in its middle at every moment, a line over them and the next action under. */

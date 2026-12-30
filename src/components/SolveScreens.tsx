@@ -1161,7 +1161,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
       cubeSize="hidden"
       head={(
         <div className={WIDE.container}>
-        <div data-order={order} data-by={order && record.timer} className={`flex w-full flex-col items-center gap-area ${WIDE.grid} ${areas} ${order ? 'tr' : ''}`}>
+        <div data-order={order} data-by={order && record.timer} data-nav={order && nav ? '' : undefined} className={`flex w-full flex-col items-center gap-area ${WIDE.grid} ${areas} ${order ? 'tr' : ''}`}>
           {/* The lead and the corner at the top, in a row of their own over the scramble; none when there is neither. */}
           {head && (
             <div className={`-mx-pair -mt-pair -mb-pair flex flex-col gap-part self-stretch ${WIDE.head}`}>
