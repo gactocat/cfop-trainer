@@ -106,7 +106,9 @@ swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
 under the pointer), `verify-guide-text.mts` (guiding text has one look on
 the screens a guest comes to), `verify-hold-area-browser.mts` (a solve timed by hand
 starts from a hold on the cube as drawn or on the scramble, never on the
-background, and stops anywhere, in Chromium and WebKit), `verify-stats-records.mts`
+background, and stops anywhere, in Chromium and WebKit), `verify-prepare-result-browser.mts`
+(what the first result works out is made ahead on the scramble screen, and stops for a turn of the cube until
+that solve's result is over, in Chromium and WebKit), `verify-stats-records.mts`
 (the Stats page's Records with 0 to 10,000 solves: the averages there are solves
 enough for, and no other row, in Chromium and WebKit), `verify-activity-months.mts`
 (the months over Stats' activity grid: one cut by the grid's edge is not shown,
@@ -275,7 +277,9 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   table, outside the account document), wired in `solve-store.ts`, which
   keeps case practice's cube-timed attempts the same way (`pll-practice`, ...);
   `smart-cube/solve-session.ts` guides a scramble on the cube. See
-  `docs/solve.md`. A cross solve's result lists the shortest crosses
+  `docs/solve.md`. What a page's first result works out once is made ahead on the scramble
+  screen, in short pieces that give way to a turn or a press (`lib/prepare-result.ts`,
+  `usePrepareResult`). A cross solve's result lists the shortest crosses
   (`lib/solver/optimal-cross.ts`, in the scramble worker); a solve's Cross
   row, pair rows, OLL and PLL rows open their fewest moves in a dialog from a
   hint mark at the end of the row's moves (a check, or an amber bulb and how many fewer) (`lib/solver/optimal-f2l.ts`,

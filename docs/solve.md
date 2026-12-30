@@ -735,6 +735,35 @@ moment as it opens.
 (`scripts/evaluation-solves.mjs`);
 `verify-solve-evaluation-browser.mts` checks the screens.
 
+## The first result
+
+The first result after a page load works out what later ones find made: what
+each OLL and PLL algorithm does to the cube, which the cases are named by, each
+older solve's figures, which it is judged against, and the language's dates.
+On a slow phone that was about 0.2 s between the last turn and the result, and
+twice that with 300 older solves. So the scramble screen makes it ahead
+(`usePrepareResult`, `lib/prepare-result.ts` says when,
+`lib/solve/result-work.ts` what).
+
+- It begins once the screen has been quiet for half a second with its 3D cube
+  drawn, in the page's idle moments, in pieces of about 6 ms however slow the
+  device. One step cannot be cut: the first date of a language (about 5 ms on a
+  Mac).
+- A turn of the cube stops it until the solve and its result are over: the
+  scramble is being made. The inspection and the timer stop it too. A press or
+  a key that begins neither (the smart cube's button) only holds it off until
+  the screen is quiet again.
+- What is likeliest comes first: the date, the cases with the cross most of the
+  latest 20 solves had (white without any), the older solves, newest first, then
+  the other crosses' cases.
+- It fills what the result itself reads and fills, so a result that comes early
+  makes the rest and says the same. The older solves' figures are kept by the
+  record itself: one changed since (+2, another device's change, another
+  account) is another record and is read anew.
+
+`scripts/verify-prepare-result.mts` checks the rules and the answers,
+`verify-prepare-result-browser.mts` the timer's page.
+
 ## Scrambles
 
 `lib/solver/two-phase.ts` is Kociemba's two-phase algorithm, written for this

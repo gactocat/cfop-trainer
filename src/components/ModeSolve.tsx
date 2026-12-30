@@ -19,6 +19,7 @@ import { useSpacebar } from '@/hooks/useSpacebar';
 import { useT } from '@/hooks/useT';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import { usePbHaptic, useSolvePersonalBest } from '@/hooks/usePersonalBest';
+import { usePrepareResult } from '@/hooks/usePrepareResult';
 import { useReviewRequest } from '@/hooks/useReviewRequest';
 import { invertAlg } from '@/lib/invert-alg';
 import { FACE_COLOUR } from '@/lib/smart-cube/holding';
@@ -254,6 +255,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     cubeReady,
   };
   const on = solveScreenOf(flow);
+  // While the scramble waits, what the first result works out is made ahead.
+  usePrepareResult({ mode, ready: on === 'scramble' && scramble !== null && !hidden, history: solves.status === 'loading' ? undefined : solves.solves });
 
   // The timer screen has the page to itself but the header's back and
   // title: the rest steps aside (after the hold timer's own effect, so this one has the last word).
