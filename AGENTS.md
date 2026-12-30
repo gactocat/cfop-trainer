@@ -142,7 +142,9 @@ Supabase with analytics on, and what PostHog is told of accounts made, in
 Chromium and WebKit) on a build with the client
 ID and, with `--off`, on one without.
 On the first it also runs `verify-early-typing.mts` (what is typed into the
-contact form before its scripts are here is kept and sent, in Chromium and WebKit).
+contact form before its scripts are here is kept and sent, in Chromium and WebKit)
+and `verify-licenses-bundles.mts` (every package in the browser's files has an entry
+on `/licenses`; also on the iOS web files, in `offline`).
 A new check that presses in WebKit first calls `expectWorkingBrowser`
 (`scripts/browser-state.mts`), which tells a browser that draws or presses
 nothing on this machine from a fault of the app.
@@ -170,7 +172,10 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   best and the stages, the crosses also on a chart by moves and time, `lib/solve/cross-chart.ts`; `lib/solve/solve-analysis.ts`, each solve read in a
   worker by `record-facts.ts` / `stats-client.ts`) with every F2L, OLL or PLL case met
   (`/stats/oll`) and the solves one came up in (`/stats/oll/solves?case=OLL-27`; `StatsCases`, `lib/stats-pages.ts`), `/cube-monitor` (developer mode), `/contact` (the contact form,
-  `lib/inquiry/`) and `/inquiries` (what it brings, developers only), one solve of them
+  `lib/inquiry/`), `/licenses` (the licences of the open source code and fonts we
+  ship, from the support page's foot: anything new of others' needs an entry in
+  `src/data/licenses/`, which also makes `THIRD_PARTY_NOTICES.md`,
+  `docs/licenses.md`) and `/inquiries` (what it brings, developers only), one solve of them
   (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`;
   the old stage pages `…/stage` redirect to it in `next.config.ts`), a
   solve shared as a link (`/s?d=<the solve>`, `lib/solve/solve-link.ts`,

@@ -5,7 +5,7 @@ import Link from '@/components/LocaleLink';
 import { openAccountDialog } from '@/lib/app-dialog';
 import { INQUIRY_FORM_ON } from '@/lib/inquiry/send-inquiry';
 import { WithSupportEmail } from './SupportEmail';
-import { buttonClass, LINK } from './ui';
+import { buttonClass, LINK, TOUCH_TARGET } from './ui';
 
 // The contact section's short Japanese sentences break only at their
 // punctuation and spaces, never inside a word or before a lone ます。
@@ -38,6 +38,8 @@ export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
       </>}
     </section>)}
     {!form && <p><a href="mailto:gactocat@gmail.com" className={`${LINK} break-all underline`}>gactocat@gmail.com</a></p>}
+    {/* Not fetched ahead: the page has the licences' texts in it. */}
+    {kind === 'support' && <p><Link href="/licenses" prefetch={false} data-ui="PublicPage.licenses" className={`${LINK} ${TOUCH_TARGET} inline-block`}>{t('licenses.title')}</Link></p>}
     {/* Apple's credit line for the badge on the top page, once on the website (docs/app-store/website.md). */}
     {kind === 'support' && process.env.NEXT_PUBLIC_NATIVE_APP !== '1' && <p data-ui="PublicPage.trademarks" className="text-note text-faint">{t('support.trademarks')}</p>}
   </article>;
