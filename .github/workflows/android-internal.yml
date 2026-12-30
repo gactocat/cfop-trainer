@@ -6,10 +6,6 @@ name: Android internal test
 
 on:
   workflow_dispatch:
-  # For a first run alone: GitHub starts by hand only what it has seen run, or what is on main.
-  push:
-    branches: [gactocat/android]
-    paths: ['.github/workflows/android-internal.yml']
 
 permissions:
   contents: read

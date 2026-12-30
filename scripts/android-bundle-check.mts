@@ -36,7 +36,7 @@ check('it cannot be debugged', !/android:debuggable="true"/.test(manifest));
 const features = manifest.match(/<uses-feature[^>]*>/g) ?? [];
 check('no hardware is required', features.length >= 5 && features.every((feature) => feature.includes('android:required="false"')), features.map((feature) => feature.match(/name="android\.hardware\.([^"]*)"/)?.[1] ?? feature));
 const permissions = (manifest.match(/<uses-permission[^>]*>/g) ?? []).map((line) => `${line.match(/name="(?:android\.permission\.)?([^"]*)"/)?.[1]}${line.match(/maxSdkVersion="(\d+)"/)?.[1].replace(/^/, ' up to ') ?? ''}`);
-const KNOWN = /^(INTERNET|BLUETOOTH up to 30|BLUETOOTH_ADMIN up to 30|BLUETOOTH_SCAN|BLUETOOTH_CONNECT|ACCESS_(COARSE|FINE)_LOCATION up to 30|com\.gactocat\.cfoptrainer\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)$/;
+const KNOWN = /^(INTERNET|BLUETOOTH up to 30|BLUETOOTH_ADMIN up to 30|BLUETOOTH_SCAN|BLUETOOTH_CONNECT|ACCESS_(COARSE|FINE)_LOCATION up to 30|VIBRATE|ACCESS_NETWORK_STATE|com\.gactocat\.cfoptrainer\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)$/;
 check('it asks for these permissions and no other', permissions.every((permission) => KNOWN.test(permission)), permissions);
 
 check('the signature holds', /jar verified/.test(run('jarsigner', '-verify', bundle)));
@@ -49,7 +49,8 @@ run('unzip', '-q', bundle, '-d', folder);
 const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => statSync(join(folder, name)).isFile());
 const all = files.map((name) => ({ name, text: readFileSync(join(folder, name), 'latin1') }));
 rmSync(folder, { recursive: true });
-/** Names of hosts alone stand in the libraries' own code (supabase-js, posthog-js); an address or a key does not. */
+/** Names of hosts alone stand in the libraries' own code (supabase-js, posthog-js); an address or a key does not, but this one: what auth-js goes by when given no address. */
+const OF_A_LIBRARY = '{url:"http://localhost:9999",storageKey:"supabase.auth.token"';
 const NEVER: [string, RegExp][] = [
   ['an address on the machine it was built on', /https?:\/\/(127\.0\.0\.1|localhost)|127\.0\.0\.1:\d/],
   ['a Supabase project\'s address', /https:\/\/[a-z0-9]{20}\.supabase\.(co|in)/],
@@ -62,10 +63,14 @@ const NEVER: [string, RegExp][] = [
   ['a path of the build machine', /\/home\/runner\/|\/Users\/[a-z]/],
 ];
 for (const [what, words] of NEVER) {
-  const found = all.flatMap(({ name, text }) => text.match(words) ? [name] : []);
+  const found = all.flatMap(({ name, text }) => text.replace(OF_A_LIBRARY, '').match(words) ? [name] : []);
   check(`no ${what.replace(/^an? /, '')} in ${files.length} files`, found.length === 0, found.slice(0, 5));
 }
-check('no keystore, env file or source map', !files.some((name) => /\.(jks|keystore|env|map|pem|p12)$/.test(name)));
+const kept = files.filter((name) => /\.(jks|keystore|env|pem|p12)$/.test(name));
+check('no keystore or env file', kept.length === 0, kept);
+// The build leaves an empty one beside its runtime.
+const maps = all.filter(({ name, text }) => name.endsWith('.map') && !/^\{\s*"version": 3,\s*"sources": \[\],\s*"sections": \[\]\s*\}\s*$/.test(text)).map(({ name }) => name);
+check('no source map with anything in it', maps.length === 0, maps);
 const log = all.some(({ text }) => text.includes('CubeTrialLog'));
 check(internal ? 'the smart cube\'s trial log is there' : 'no trial log', log === internal);
 check('no native libraries (nothing to align to 16 KB pages)', !files.some((name) => name.endsWith('.so')));

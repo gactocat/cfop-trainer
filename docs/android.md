@@ -2,7 +2,7 @@
 
 A trial on the branch `gactocat/android`: Capacitor 8 packages the same static
 export as the iOS app (`docs/ios.md`) for Android 10 (API 29) and later. It is
-in no store. Shared code asks `isAndroidApp()` (`src/lib/native.ts`); the
+in no store but for Google Play's internal test (below). Shared code asks `isAndroidApp()` (`src/lib/native.ts`); the
 website and the iOS app never take those ways. There is no Android SDK on the
 developers' Mac: the workflow `.github/workflows/android.yml` builds the app and
 checks it in emulators.
@@ -30,15 +30,15 @@ checks it in emulators.
 - Google Play is opened by `StorePage.java`: its app, else the browser.
 - Smart cubes: `docs/smart-cube.md`, Android app.
 
-Still missing: signing in with Google and Apple, the review request, a signed
-release.
+Still missing: signing in with Google and Apple, the review request, a release
+for everyone.
 
 ## The trial build
 
 `NEXT_PUBLIC_CUBE_TRIAL=1 npm run build:ios:web && npx cap sync android` adds
 the smart cube's trial log (`docs/smart-cube.md`). `scripts/verify-no-cube-trial.mts`
 fails when it is in another build, and Gradle's `noTrialLog` stops a release made
-from such files.
+from such files, but one for the internal test.
 
 A debug build can be told things about itself, a release build never:
 
@@ -50,6 +50,45 @@ adb shell am start -n com.gactocat.cfoptrainer/.MainActivity --es CFOPVersion 0.
 - `CFOPConfigURL`: where it reads the update config; a `data:` URL works.
 - `CFOPBluetooth there`: takes the device for one with Bluetooth, to see the
   questions about location in an emulator of Android 10, which has none.
+
+## A build for Google Play
+
+```sh
+gh workflow run android-internal.yml --ref gactocat/android
+```
+
+`.github/workflows/android-internal.yml` makes the signed app bundle for the
+internal test, looks through it (`scripts/android-bundle-check.mts`) and tries it
+as Google Play hands it out (`scripts/android-play-check.mts`): bundletool's APKs
+on Android 12 and 17, a solve timed, the app closed, updated to a later build,
+the record still there. The bundle is the run's artifact `bundle`, kept for one
+day. Nothing is uploaded to Google Play: that is done by hand. It has
+no sign-in, no Supabase values and no error reports.
+
+- The number (`versionCode`) is the run's number times 100 plus its attempt: run
+  12 gives 1201, repeated 1202. GitHub never gives a run's number twice and
+  repeats a run 50 times at most, so no number comes twice and each new run's is
+  higher. It counts the runs of that file: under another name they start at 1
+  again, so keep the name, and make later releases there too. N99 is the later
+  build of the check, never uploaded.
+- An internal test's name is `1.0-internal.<versionCode>`, and it alone has the smart cube's
+  trial log (`-PcfopInternalTest`). Never promote one to the closed test or to
+  production: make a release without it. Its name is no version, so the app never
+  asks it to update; Google Play does that.
+- Signing: Gradle reads `ANDROID_UPLOAD_KEYSTORE` (a file), `ANDROID_UPLOAD_PASSWORD`
+  and `ANDROID_UPLOAD_KEY_ALIAS` (`upload` when unset) from the environment. Without
+  them, or without `-PcfopVersionCode`, a release stops and says so.
+- The upload key is on the owner's Mac and in the Actions environment
+  `google-play-upload`, which gives it to `main` and `gactocat/android` alone. Never add a
+  workflow on `pull_request_target`: a fork's code must not run where the key
+  can be had. The certificate's SHA-256 is in `scripts/android-bundle-check.mts`. Google
+  holds the key the phones see (Play App Signing); a lost upload key can be
+  replaced in Play Console.
+- An app from Google Play has another signature than a trial build: remove the
+  trial first (its records go with it).
+
+GitHub starts a workflow by hand only when it is on `main` or has run before, as
+this one has.
 
 ## The checks
 
