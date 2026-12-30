@@ -29,7 +29,7 @@
 // vertical it starts with is left out (an AUF does the same). Slices stay slices
 // (both faces of each quarter together, as a cube reports them).
 
-import { applyTurn, FACES, SOLVED, stateEquals, type Amount, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
+import { applyTurn, FACES, multiply, SOLVED, stateEquals, type Amount, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { userNotation, type Frame } from '@/lib/smart-cube/holding';
 import { planSetup } from '@/lib/smart-cube/setup-guide';
 import { stepTurns, type TestCubeTurn } from '@/lib/smart-cube/test-cube';
@@ -631,10 +631,11 @@ function byAlgorithm(
  * name their OLL and PLL cases with it (stage-case.ts).
  */
 export function caseByAlgorithm(state: CubeState, cases: readonly (readonly string[])[], frame: Frame, done: (s: CubeState) => boolean): number | null {
-  const fits = (alg: string) => AUFS.some((auf) => {
-    const planned = plannedWithAuf(auf, alg, frame);
-    return planned !== null && done(applyPiece(state, planned));
-  });
+  const starts = AUFS.map((_, turns) => applyTurn(state, frame.U, turns));
+  const fits = (alg: string) => {
+    const effect = effectOf(alg, frame);
+    return effect !== null && starts.some((start) => done(multiply(start, effect)));
+  };
   let best: number | null = null;
   let most = 0;
   cases.forEach((algs, i) => {
@@ -647,13 +648,19 @@ export function caseByAlgorithm(state: CubeState, cases: readonly (readonly stri
   return best;
 }
 
-// Algorithms planned for caseByAlgorithm, by AUF, algorithm and frame: the
-// same few hundred are tried for every solve named.
-const planned = new Map<string, Piece | null>();
-function plannedWithAuf(auf: string, alg: string, frame: Frame): Piece | null {
-  const key = `${frame.U}${frame.F}|${auf}|${alg}`;
-  if (!planned.has(key)) planned.set(key, planWithAuf('oll', auf, withoutLeadingY(alg), frame, frame.U));
-  return planned.get(key)!;
+// What the algorithms caseByAlgorithm tries do to the cube, by frame and
+// algorithm: the same few hundred are tried for every solve named. All of an
+// algorithm's turns as one state, which `multiply` puts after an AUF at once.
+const effects = new Map<string, CubeState | null>();
+function effectOf(alg: string, frame: Frame): CubeState | null {
+  const key = `${frame.U}${frame.F}|${alg}`;
+  let effect = effects.get(key);
+  if (effect === undefined) {
+    const piece = planAlg('oll', withoutLeadingY(alg), frame);
+    effect = piece && applyPiece(SOLVED, piece);
+    effects.set(key, effect);
+  }
+  return effect;
 }
 
 /** The cube is solved but for a turn of `face` (or not even that). */
