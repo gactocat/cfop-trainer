@@ -23,6 +23,7 @@ import { useReviewRequest } from '@/hooks/useReviewRequest';
 import { invertAlg } from '@/lib/invert-alg';
 import { FACE_COLOUR } from '@/lib/smart-cube/holding';
 import { saveSolve } from '@/lib/solve-store';
+import { trialSolveBegan, trialSolveEnded, trialStep } from '@/lib/solve-trial';
 import { inspectionPenalty } from '@/lib/solve/inspection';
 import { track } from '@/lib/analytics';
 import { cubeKind } from '@/lib/smart-cube-store';
@@ -159,7 +160,12 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const record = useCallback((solve: SolveRecord) => {
     stoppedAt.current = performance.now();
     // Shown at once; kept for this visit only when it cannot be stored.
-    saveSolve(solve).catch(() => {});
+    const saving = saveSolve(solve);
+    saving.catch(() => {});
+    if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1') {
+      trialStep('record made');
+      saving.then(() => trialStep('saved'), () => {});
+    }
     // Solved: the screen opened again later shows a new scramble.
     spend(solve.scramble);
     track('solve_completed', {
@@ -180,10 +186,12 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     if (!scramble) return;
     setInspecting(null);
     setTimer({ by, since, scramble, ...fromInspection(inspectionMs) });
+    if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1') trialSolveBegan();
     track('solve_started', { mode, smart_cube: by === 'cube', ...cubeKind(by === 'cube') });
   };
   // Stopped on screen, by the press made at `at`: a cube solve stopped this way is timed on screen too.
   const stopByHand = (at: number, penalty?: Penalty) => {
+    if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1' && timer) trialSolveEnded('the press', at);
     if (timer) record(modeHandSolve(mode, timer.scramble, handTime(timer.since, at, performance.now()), { penalty: penalty ?? timer.penalty, inspectionMs: timer.inspectionMs }));
   };
 

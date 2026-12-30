@@ -40,6 +40,7 @@ import { AverageLine, BestValue, EvaluationFreshContext, JudgedTime, StageEvalua
 import { NO_EVALUATION } from '@/lib/solve/solve-evaluation';
 import { formatTps, shownPace } from '@/lib/shown-time';
 import { arriveResult, noteTimerLeft } from '@/lib/result-arrival';
+import { trialResult } from '@/lib/solve-trial';
 import { onDrawnCube, START_REACH } from '@/lib/start-area';
 
 // The three screens of a solve from a scramble (scramble, timer, result),
@@ -1136,6 +1137,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
     const digits = time.current;
     const frame = digits?.closest<HTMLElement>('[data-ui="SolveFrame"]');
     if (arriving.current && digits && frame) arriveResult(frame, digits);
+    if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1' && arriving.current && frame) trialResult(frame);
     arriving.current = false;
   }, []);
   return (

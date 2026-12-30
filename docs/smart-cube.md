@@ -463,11 +463,24 @@ has **not met a real cube yet**.
 A build made with `NEXT_PUBLIC_CUBE_TRIAL=1` (only the workflow
 `android.yml` makes one) shows a log under the smart cube settings: devices
 found with name, services and maker data, the MACs tried, each step of
-connecting with its time, the first packets and every error. **Copy log** puts
+connecting with its time, the first packets, why each of the first invalid ones
+was (its length and first byte, never what is in it), every turn with both
+clocks, what the cube is asked, a lost link and its return, and every error.
+For each solve it has the milliseconds from the last turn to the record made,
+the result on the page and painted, the solve saved and the result's cube
+drawn, and the cube's slowest frames while solving (`lib/solve-trial.ts`).
+The first 200 lines and the latest 600 are kept, also over a new connection;
+Clear, closing the app or a page loaded anew empties it. **Copy log** puts
 it on the clipboard as text. It is in memory only and nothing sends it, as it
 names devices nearby and MACs. `scripts/verify-no-cube-trial.mts` checks no
 other build has any of it, and the Android project's release build stops when
-it finds it.
+it finds it. `scripts/verify-cube-trial-log.mts` checks what it tells.
+
+A GAN i4 answers the question for its hardware with three packets the reader
+does not use (first bytes 0xFF, 0xF6 and 0xF5; the first holds its address), so
+a connection always counts three invalid ones. They carry no turn and no state.
+The fixture `scripts/fixtures/smart-cube/gan-gen4-GANi4.json`, taken over Web
+Bluetooth, has the same three.
 
 ## No scramble
 

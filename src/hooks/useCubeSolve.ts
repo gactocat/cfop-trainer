@@ -18,6 +18,7 @@ import {
   type CubeSolveView,
 } from '@/lib/smart-cube/solve-session';
 import { getSnapshot as getCubeSnapshot, subscribe as subscribeCube, subscribeTurns } from '@/lib/smart-cube-store';
+import { trialSolveEnded } from '@/lib/solve-trial';
 import { findRoute } from '@/lib/solve/scramble-client';
 import { movesInHolding } from '@/lib/solve/scramble';
 import { modeCubeSolve } from '@/lib/solve/mode-record';
@@ -158,6 +159,7 @@ export function useCubeSolve({ mode, cross, active, scramble, holding, onStart, 
         holder.set(restartCubeSolve(session, turn.state));
         return;
       }
+      if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1' && result.event === 'stop') trialSolveEnded('the last turn', turn.hostTime);
       const readySince = holder.readySince;
       holder.set(result.session);
       if (result.event === 'start' || result.event === 'stop') timerHaptic(result.event);

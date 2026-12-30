@@ -76,7 +76,13 @@ export interface CubePerf {
   sent: boolean;
 }
 
-const BUILT = process.env.NEXT_PUBLIC_NATIVE_APP !== '1';
+// The Android trial build counts too, for its log alone (solve-trial.ts): nothing is sent from an app.
+const BUILT = process.env.NEXT_PUBLIC_NATIVE_APP !== '1' || process.env.NEXT_PUBLIC_CUBE_TRIAL === '1';
+let onFrame: ((ms: number) => void) | null = null;
+/** The Android trial build: told each frame's time of any cube, until called with null. */
+export function watchCubeFrames(told: ((ms: number) => void) | null) {
+  onFrame = told;
+}
 const alive = new Set<CubePerf>();
 const waiting: CubePerf[] = [];
 const lostRenderers = new WeakSet<object>();
@@ -117,6 +123,8 @@ export function gpuClassOf(name: string): GpuClass {
 
 /** A smart cube connected or gone (smart-cube-store.ts): cubes on screen while one is connected are its live cube. */
 export function noteSmartCube(connected: boolean) {
+  // In the trial build a cube's first frame waits as in the app itself (cube-look.ts's mayHold asks for `live`).
+  if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1') return;
   smartCubeConnected = connected;
   if (connected) for (const perf of alive) if (perf.kind === 'virtual') perf.live = true;
 }
@@ -202,6 +210,7 @@ export function cubeRenderStart(perf: CubePerf, now: number) {
   } else if (perf.asked >= 0) {
     const ms = frame - perf.asked;
     perf.frames++;
+    if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1') onFrame?.(ms);
     if (ms > LONG_MS) perf.over++;
     if (ms > STALL_MS) perf.stalls++;
     if (ms > perf.longest) {
