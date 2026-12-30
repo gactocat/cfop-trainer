@@ -92,8 +92,19 @@ export function traceOf(points: readonly Point[], [cx, cy]: Point): OutlineTrace
   return { steps: steps.map((s) => ({ length: s.length / length, angle: s.angle })), points: ordered };
 }
 
-/** Fewer steps along the same way: those between which a straight line stays within `off` degrees. */
-export function keySteps({ steps }: OutlineTrace, off = 0.4): { length: number; angle: number }[] {
+/**
+ * Fewer steps along the same way: those between which a straight line stays
+ * within `off` degrees, and always the one straight under the middle, where
+ * a meter's first half ends and its second begins (a circle has no other).
+ */
+export function keySteps({ steps: read }: OutlineTrace, off = 0.4): { length: number; angle: number }[] {
+  const under = read.findIndex((s) => s.angle >= 180);
+  const [a, b] = [read[under - 1], read[under]];
+  const half = { angle: 180, length: a.length + ((b.length - a.length) * (180 - a.angle)) / (b.angle - a.angle) };
+  return [...straightened([...read.slice(0, under), half], off), ...straightened([half, ...read.slice(under)], off).slice(1)];
+}
+
+function straightened(steps: OutlineTrace['steps'], off: number): { length: number; angle: number }[] {
   const kept = [steps[0]];
   let from = 0;
   for (let to = 2; to < steps.length; to++) {
