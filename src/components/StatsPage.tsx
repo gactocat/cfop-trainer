@@ -24,7 +24,7 @@ import { ActivityGrid, axisMetric, ProgressChart, usePeriodOptions, windowed } f
 import { SampleSwitch } from './SampleSwitch';
 import { StatsIcon } from './StatsIcon';
 import { StatsStages } from './StatsStages';
-import { CARD, GUIDE, Icon, LABEL, LoaderArea, Panel, Segmented } from './ui';
+import { CARD, GUIDE, Icon, LoaderArea, Panel, Segmented } from './ui';
 import { TimerDigits } from './TimerDigits';
 import { formatTps, shownMs, shownTps } from '@/lib/shown-time';
 
@@ -110,7 +110,6 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
       <div data-ui="StatsSummary" className="flex flex-1 flex-col justify-evenly gap-area py-pair">
         {best.time && (
           <div data-ui="StatsSummary.best" className={`${CARD} px-surface pb-surface pt-surface`}>
-            <h3 className={`mb-part text-center ${LABEL}`}>{t('stats.personalBest')}</h3>
             <div data-ui="StatsSummary.bestTime" className="flex flex-col items-center">
               <span className={`w-44 max-w-full ${FIGURE_LABEL}`}>{t('stats.bestTime')}</span>
               <span className="pt-item">

@@ -793,7 +793,6 @@ export const vi: TranslatedMessages = {
   "stats.records": "Kỷ lục",
   "stats.progress": "Tiến bộ",
   "stats.top": "Tốt nhất",
-  "stats.personalBest": "Kỷ lục cá nhân",
   "stats.bestTime": "Best Time",
   "stats.bestMoves": "Best Moves",
   "stats.bestTps": "Best TPS",

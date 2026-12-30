@@ -798,7 +798,6 @@ export const th: TranslatedMessages = {
   "stats.records": "ผลงาน",
   "stats.progress": "ความก้าวหน้า",
   "stats.top": "5 อันดับแรก",
-  "stats.personalBest": "สถิติที่ดีที่สุด",
   "stats.bestTime": "Best Time",
   "stats.bestMoves": "Best Moves",
   "stats.bestTps": "Best TPS",

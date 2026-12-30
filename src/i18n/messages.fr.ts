@@ -797,7 +797,6 @@ export const fr: TranslatedMessages = {
   "stats.records": "Records",
   "stats.progress": "Progression",
   "stats.top": "Palmarès",
-  "stats.personalBest": "Record personnel",
   "stats.bestTime": "Best Time",
   "stats.bestMoves": "Best Moves",
   "stats.bestTps": "Best TPS",

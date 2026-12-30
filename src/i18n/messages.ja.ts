@@ -922,7 +922,6 @@ export const ja: Messages = {
   "stats.records": "記録",
   "stats.progress": "推移",
   "stats.top": "ベスト 5",
-  "stats.personalBest": "自己ベスト",
   "stats.bestTime": "Best Time",
   "stats.bestMoves": "Best Moves",
   "stats.bestTps": "Best TPS",

@@ -1016,7 +1016,6 @@ export const en = {
   "stats.records": "Records",
   "stats.progress": "Progress",
   "stats.top": "Top 5",
-  "stats.personalBest": "Personal Best",
   "stats.bestTime": "Best Time",
   "stats.bestMoves": "Best Moves",
   "stats.bestTps": "Best TPS",

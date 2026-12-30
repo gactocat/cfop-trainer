@@ -793,7 +793,6 @@ export const zhHant: TranslatedMessages = {
   "stats.records": "成績",
   "stats.progress": "進步趨勢",
   "stats.top": "前 5 名",
-  "stats.personalBest": "個人最佳",
   "stats.bestTime": "Best Time",
   "stats.bestMoves": "Best Moves",
   "stats.bestTps": "Best TPS",
