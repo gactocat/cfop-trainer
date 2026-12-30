@@ -827,9 +827,8 @@ Progress and Top 5, Stages across):
   every kind's solves and every practice attempt (the algorithm lists'
   times) together. A day's shade is 0 for none,
   else 1 to 4 by the quartiles of the active days' counts. Days are the
-  device's (its time zone). Under it the year's counts (or a pressed day's)
-  and the current and longest streak; the current one runs to today, or to
-  yesterday while today has nothing yet.
+  device's (its time zone). Under it a pressed day's counts, in a place kept
+  for them so the shades' key beside it stays put; empty until a day is pressed.
 - **Records**: Single, then ao5, 12, 25, 50, 100, 200, 500, 1000, 2000,
   5000 and 10000 (`AVERAGES`), best and latest. An average drops ceil(5 %)
   at each end (1, 1, 2, 3, 5, 10, 25, 50, 100, 250, 500) and is a DNF with

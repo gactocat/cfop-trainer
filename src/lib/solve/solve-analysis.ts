@@ -242,33 +242,6 @@ export function activityWeeks(today: Date, weeks = 53): (Date | null)[][] {
   }));
 }
 
-/**
- * Days in a row with practice: the current run (up to today, or up to
- * yesterday while today has none yet) and the longest.
- */
-export function streaks(days: ReadonlySet<string>, today: Date): { current: number; longest: number } {
-  const sorted = [...days].sort();
-  let longest = 0;
-  let run = 0;
-  let previous: Date | null = null;
-  for (const key of sorted) {
-    const [y, m, d] = key.split('-').map(Number);
-    const day = new Date(y, m - 1, d);
-    const next = previous && new Date(previous.getFullYear(), previous.getMonth(), previous.getDate() + 1);
-    run = next && dayKey(next) === key ? run + 1 : 1;
-    longest = Math.max(longest, run);
-    previous = day;
-  }
-  let current = 0;
-  const day = periodStart(today, 'day');
-  if (!days.has(dayKey(day))) day.setDate(day.getDate() - 1);
-  while (days.has(dayKey(day))) {
-    current++;
-    day.setDate(day.getDate() - 1);
-  }
-  return { current, longest };
-}
-
 // --- Stages of the solves timed by a smart cube
 
 /** A stage's five figures as means, in the stages table's order. Null when there was none to take them of. */

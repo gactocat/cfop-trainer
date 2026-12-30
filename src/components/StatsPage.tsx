@@ -10,7 +10,7 @@ import * as f2lStore from '@/lib/f2l-storage';
 import * as ollStore from '@/lib/oll-storage';
 import * as pllStore from '@/lib/storage';
 import {
-  activityByDay, BETTER, firstPeriod, progressOf, recordRows, streaks, summaryOf, topSolves,
+  activityByDay, BETTER, firstPeriod, progressOf, recordRows, summaryOf, topSolves,
   type Metric, type Period, type Solve,
 } from '@/lib/solve/solve-analysis';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
@@ -133,7 +133,7 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
 const NO_TIMES: readonly string[] = [];
 
 function Activity() {
-  const { t, tn } = useT();
+  const { t } = useT();
   const ownSolveTimes = useAllSolveTimes();
   const ownPracticeTimes = usePracticeTimes();
   // Developer mode's sample, in place of both (usePastSolves).
@@ -144,17 +144,10 @@ function Activity() {
   const practiceTimes = sample ? set?.practiceTimes ?? NO_TIMES : ownPracticeTimes;
   const [today] = useState(() => new Date());
   const days = useMemo(() => (solveTimes ? activityByDay(solveTimes, practiceTimes) : null), [solveTimes, practiceTimes]);
-  const streak = useMemo(() => days && streaks(new Set(days.keys()), today), [days, today]);
   return (
     <Section area="lg:[grid-area:activity]" title={t('stats.activity')} info="stats.activity" icon={ACTIVITY_ICON}>
-      {days && streak ? (
-        <>
-          <ActivityGrid days={days} today={today} />
-          <p data-ui="StatsActivity.streak" className="mt-item text-note text-faint">
-            {t('stats.activity.streak', { current: tn('stats.days', streak.current), longest: tn('stats.days', streak.longest) })}
-          </p>
-        </>
-      ) : <LoaderArea className="h-[10.5rem]" loader="size-6 text-[#43bd89]" delayed />}
+      {days ? <ActivityGrid days={days} today={today} />
+        : <LoaderArea className="h-[10.5rem]" loader="size-6 text-[#43bd89]" delayed />}
     </Section>
   );
 }
