@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+// Google Play's upload key, from the environment alone (docs/android.md, A build for Google Play).
+def uploadKey = System.getenv('ANDROID_UPLOAD_KEYSTORE')
+// -PcfopInternalTest: a release for the internal test, the only one with the smart cube's trial log.
+def internalTest = hasProperty('cfopInternalTest')
+def buildNumber = findProperty('cfopVersionCode')
+
 android {
     namespace = "com.gactocat.cfoptrainer"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -8,16 +14,28 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // -PcfopVersionCode: the same app as a later version, to try an update with.
-        versionCode((findProperty('cfopVersionCode') ?: 1) as Integer)
-        versionName "1.0"
+        versionCode((buildNumber ?: 1) as Integer)
+        // An internal test's name is no version ("1.0-internal.1201"), so it is told apart in Play Console and never asked to update.
+        versionName internalTest ? "1.0-internal.${buildNumber ?: 1}" : "1.0"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (uploadKey) {
+            upload {
+                storeFile file(uploadKey)
+                storePassword System.getenv('ANDROID_UPLOAD_PASSWORD')
+                keyAlias System.getenv('ANDROID_UPLOAD_KEY_ALIAS') ?: 'upload'
+                keyPassword System.getenv('ANDROID_UPLOAD_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.findByName('upload')
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -40,15 +58,23 @@ dependencies {
 }
 
 // The smart cube's trial log names devices nearby (docs/smart-cube.md): it is
-// for a debug build only. A release made from a trial's web files stops here.
+// in no release but an internal test's. One made from a trial's web files stops here,
+// and so does an internal test without the log.
 def noTrialLog = tasks.register('noTrialLog') {
     def scripts = fileTree('src/main/assets/public/_next') { include '**/*.js' }
     doLast {
         def found = scripts.files.find { it.getText('UTF-8').contains('CubeTrialLog') }
-        if (found) throw new GradleException("$found has the smart cube's trial log: build the web files without NEXT_PUBLIC_CUBE_TRIAL")
+        if (found && !internalTest) throw new GradleException("$found has the smart cube's trial log: build the web files without NEXT_PUBLIC_CUBE_TRIAL")
+        if (!found && internalTest) throw new GradleException("An internal test has the smart cube's trial log: build the web files with NEXT_PUBLIC_CUBE_TRIAL=1")
     }
 }
-tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn noTrialLog }
+def signedAndNumbered = tasks.register('signedAndNumbered') {
+    doLast {
+        if (!uploadKey) throw new GradleException('A release is signed: ANDROID_UPLOAD_KEYSTORE names no upload key (docs/android.md)')
+        if (!buildNumber) throw new GradleException('A release has a number of its own: -PcfopVersionCode (docs/android.md)')
+    }
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn noTrialLog, signedAndNumbered }
 
 apply from: 'capacitor.build.gradle'
 

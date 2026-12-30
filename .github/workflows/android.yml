@@ -1,6 +1,6 @@
 # A trial on the branch gactocat/android only, never on main: the Android
 # project built as a debug app (no signing key, no Supabase settings) and
-# checked in emulators (docs/android.md).
+# checked in emulators (docs/android.md). For Google Play: android-internal.yml.
 name: Android trial
 
 on:
@@ -75,10 +75,19 @@ jobs:
           java-version: 21
           cache: gradle
       - run: npm ci --prefer-offline --no-audit --no-fund
-      - name: A release, without the trial log (unsigned, never kept)
+      # Signed with a key of this run's own: the upload key is for android-internal.yml alone.
+      - name: A release, without the trial log (never kept)
         run: |
           npm run build:ios:web && node scripts/verify-no-cube-trial.mts out && npx cap sync android
-          cd android && ./gradlew bundleRelease && ls -l app/build/outputs/bundle/release/*.aab
+          cd android
+          refuses() { if ./gradlew "${@:2}" > refused.txt 2>&1; then echo "Not refused: ${*:2}"; exit 1; fi; grep "$1" refused.txt || { tail -40 refused.txt; exit 1; }; }
+          refuses "names no upload key" bundleRelease -PcfopVersionCode=1
+          export ANDROID_UPLOAD_KEYSTORE="$RUNNER_TEMP/run.jks" ANDROID_UPLOAD_PASSWORD=of-this-run
+          keytool -genkeypair -keystore "$ANDROID_UPLOAD_KEYSTORE" -alias upload -keyalg RSA -dname CN=Run -storepass of-this-run 2>&1
+          refuses "a number of its own" bundleRelease
+          refuses "An internal test has" bundleRelease -PcfopVersionCode=1 -PcfopInternalTest
+          ./gradlew bundleRelease -PcfopVersionCode=1
+          cd .. && node scripts/android-bundle-check.mts android/app/build/outputs/bundle/release/app-release.aab 1
 
   look:
     needs: build
@@ -100,7 +109,6 @@ jobs:
       ANDROID_AVD_HOME: /home/runner/avd
       GH_TOKEN: ${{ github.token }}
       MESSAGE: ${{ github.event.head_commit.message }}
-      WEBVIEW: https://android.googlesource.com/platform/external/chromium-webview/+/refs/tags/android-17.0.0_r1/145.0.7632.218/x86_64/webview.apk?format=TEXT
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -108,35 +116,12 @@ jobs:
       - run: |
           from=$(echo "$MESSAGE" | sed -n 's/.*apk-from: *\([0-9]*\).*/\1/p' | head -1)
           gh run download "${from:-$GITHUB_RUN_ID}" -n apk
-      - name: Emulator image, and a WebView of today
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          bin="$ANDROID_HOME/cmdline-tools/latest/bin"
-          image=$("$bin/sdkmanager" --list 2>/dev/null | grep -oE 'system-images;${{ matrix.image }}[^ ]*;x86_64' | sort -u | grep -vE 'ps16k|playstore' | tail -1)
-          echo "image: $image"
-          if [ -n "${{ matrix.webview }}" ]; then curl -sS --retry 3 "$WEBVIEW" | base64 -d > webview.apk & fi
-          (yes || true) | "$bin/sdkmanager" --install emulator platform-tools "$image" > /dev/null
-          wait
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | "$bin/avdmanager" create avd -n trial -k "$image" --force
-          { echo "hw.lcd.width=$(echo ${{ matrix.size }} | cut -dx -f1)"; echo "hw.lcd.height=$(echo ${{ matrix.size }} | cut -dx -f2)"; echo "hw.lcd.density=${{ matrix.density }}"; echo hw.ramSize=3072; echo hw.keyboard=no; echo hw.mainKeys=no; echo hw.gpu.enabled=yes; echo disk.dataPartition.size=4G; } >> "$ANDROID_AVD_HOME"/trial.avd/config.ini
-      - name: Boot
-        run: |
-          nohup "$ANDROID_HOME/emulator/emulator" -avd trial -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -writable-system > emulator.log 2>&1 &
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
-          adb shell settings put global window_animation_scale 1
-          if [ -f webview.apk ]; then
-            # Signed otherwise than the image's own, so laid over it, and the system started again.
-            adb root; sleep 2; adb wait-for-device
-            path=$(adb shell pm path com.android.webview | tr -d '\r' | sed 's/package://'); echo "over $path"
-            adb shell mkdir -p /data/local/tmp/webview
-            adb push webview.apk "/data/local/tmp/webview/$(basename "$path")"
-            adb shell "chmod -R a+rX /data/local/tmp/webview && chcon -R u:object_r:system_file:s0 /data/local/tmp/webview && mount -o bind /data/local/tmp/webview $(dirname "$path") && ls -l $(dirname "$path") && setprop sys.boot_completed 0 && stop && sleep 2 && start"
-            sleep 5; timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
-          fi
-          adb shell dumpsys webviewupdate | head -20
+      - uses: ./.github/actions/android-emulator
+        with:
+          image: ${{ matrix.image }}
+          size: ${{ matrix.size }}
+          density: ${{ matrix.density }}
+          webview: ${{ matrix.webview }}
       - name: Check
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"

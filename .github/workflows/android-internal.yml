@@ -1,0 +1,140 @@
+# An app bundle for Google Play's internal test, signed with the upload key and
+# tried in emulators (docs/android.md, A build for Google Play). Started by hand:
+#   gh workflow run android-internal.yml --ref gactocat/android
+# Keep this file's name: versionCode counts its runs.
+name: Android internal test
+
+on:
+  workflow_dispatch:
+  # For a first run alone: GitHub starts by hand only what it has seen run, or what is on main.
+  push:
+    branches: [gactocat/android]
+    paths: ['.github/workflows/android-internal.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-internal
+
+jobs:
+  # Everything npm runs is in this job, away from the key.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: NEXT_PUBLIC_CUBE_TRIAL=1 npm run build:ios:web && node scripts/verify-no-cube-trial.mts out --there
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: out
+          retention-days: 1
+
+  bundle:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Its secrets are given to main and gactocat/android alone, never to a pull request.
+    environment: google-play-upload
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: out }
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npx cap sync android
+      # A run's number is never given again, and a repeat of it counts its attempts (50 at most).
+      - name: The bundle, and the same as a later one
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
+          ANDROID_UPLOAD_KEYSTORE: ${{ runner.temp }}/upload.jks
+        run: |
+          code=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT)); later=$((GITHUB_RUN_NUMBER * 100 + 99))
+          echo "CODE=$code" >> "$GITHUB_ENV"; echo "LATER=$later" >> "$GITHUB_ENV"
+          trap 'rm -f "$ANDROID_UPLOAD_KEYSTORE"' EXIT
+          (umask 077; echo "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_UPLOAD_KEYSTORE"); unset KEYSTORE_BASE64
+          mkdir bundle
+          cd android
+          for number in $code $later; do
+            ./gradlew --no-daemon bundleRelease -PcfopInternalTest -PcfopVersionCode=$number
+            mv app/build/outputs/bundle/release/app-release.aab "../bundle/cfop-trainer-1.0-internal.$number.aab"
+          done
+      - name: What is in it
+        run: |
+          node scripts/android-bundle-check.mts "bundle/cfop-trainer-1.0-internal.$CODE.aab" "$CODE" --internal
+          (cd bundle && sha256sum "cfop-trainer-1.0-internal.$CODE.aab" | tee SHA256SUMS)
+      # As Google Play makes them: signed with another key than the bundle, here one of this run's own.
+      - name: The APKs of both
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/run.jks" -alias run -keyalg RSA -dname CN=Run -storepass of-this-run 2>&1
+          for number in $CODE $LATER; do node scripts/android-apks.mts "bundle/cfop-trainer-1.0-internal.$number.aab" "apks/$number.apks" "$RUNNER_TEMP/run.jks" & done
+          wait
+          ls -l apks bundle
+          # The later one is for the check alone, never for Google Play.
+          rm "bundle/cfop-trainer-1.0-internal.$LATER.aab"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle
+          path: bundle
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: apks
+          retention-days: 1
+          if-no-files-found: error
+
+  try:
+    needs: bundle
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Android 12, as the phone it is tried on (AQUOS sense4 basic), with a WebView as phones get from Google Play.
+          - { name: play-31, image: 'android-31;default', size: 1080x2280, density: 420, webview: true }
+          - { name: play-37, image: 'android-37[^;]*;google_apis', size: 1080x2400, density: 420 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+      - uses: ./.github/actions/android-emulator
+        with:
+          image: ${{ matrix.image }}
+          size: ${{ matrix.size }}
+          density: ${{ matrix.density }}
+          webview: ${{ matrix.webview }}
+      - name: Install, solve, close, update
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node scripts/android-play-check.mts apks shots/${{ matrix.name }}
+      - if: always()
+        run: |
+          mkdir -p shots/${{ matrix.name }}
+          timeout 20 "$ANDROID_HOME/platform-tools/adb" logcat -d -t 4000 > shots/${{ matrix.name }}/logcat.txt || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.name }}
+          path: shots
+          retention-days: 7

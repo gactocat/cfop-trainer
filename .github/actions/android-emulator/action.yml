@@ -1,0 +1,47 @@
+# An Android emulator, started and ready (android.yml, android-internal.yml).
+name: Android emulator
+description: Starts an emulator, on request with a WebView of today
+inputs:
+  image: { description: 'The version and kind of its image, as sdkmanager names it (a pattern)', required: true }
+  size: { description: 'The screen, as 1080x2400', required: true }
+  density: { description: Its density, required: true }
+  webview: { description: 'true: a WebView as phones get from Google Play, in place of the one the image comes with', default: '' }
+runs:
+  using: composite
+  steps:
+    - name: Emulator image, and a WebView of today
+      shell: bash -e {0}
+      env:
+        ANDROID_AVD_HOME: /home/runner/avd
+        WEBVIEW: https://android.googlesource.com/platform/external/chromium-webview/+/refs/tags/android-17.0.0_r1/145.0.7632.218/x86_64/webview.apk?format=TEXT
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+        bin="$ANDROID_HOME/cmdline-tools/latest/bin"
+        image=$("$bin/sdkmanager" --list 2>/dev/null | grep -oE 'system-images;${{ inputs.image }}[^ ]*;x86_64' | sort -u | grep -vE 'ps16k|playstore' | tail -1)
+        echo "image: $image"
+        if [ -n "${{ inputs.webview }}" ]; then curl -sS --retry 3 "$WEBVIEW" | base64 -d > webview.apk & fi
+        (yes || true) | "$bin/sdkmanager" --install emulator platform-tools "$image" > /dev/null
+        wait
+        mkdir -p "$ANDROID_AVD_HOME"
+        echo no | "$bin/avdmanager" create avd -n trial -k "$image" --force
+        { echo "hw.lcd.width=$(echo ${{ inputs.size }} | cut -dx -f1)"; echo "hw.lcd.height=$(echo ${{ inputs.size }} | cut -dx -f2)"; echo "hw.lcd.density=${{ inputs.density }}"; echo hw.ramSize=3072; echo hw.keyboard=no; echo hw.mainKeys=no; echo hw.gpu.enabled=yes; echo disk.dataPartition.size=4G; } >> "$ANDROID_AVD_HOME"/trial.avd/config.ini
+    - name: Boot
+      shell: bash -e {0}
+      env:
+        ANDROID_AVD_HOME: /home/runner/avd
+      run: |
+        nohup "$ANDROID_HOME/emulator/emulator" -avd trial -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -writable-system > emulator.log 2>&1 &
+        export PATH="$ANDROID_HOME/platform-tools:$PATH"
+        timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+        adb shell settings put global window_animation_scale 1
+        if [ -f webview.apk ]; then
+          # Signed otherwise than the image's own, so laid over it, and the system started again.
+          adb root; sleep 2; adb wait-for-device
+          path=$(adb shell pm path com.android.webview | tr -d '\r' | sed 's/package://'); echo "over $path"
+          adb shell mkdir -p /data/local/tmp/webview
+          adb push webview.apk "/data/local/tmp/webview/$(basename "$path")"
+          adb shell "chmod -R a+rX /data/local/tmp/webview && chcon -R u:object_r:system_file:s0 /data/local/tmp/webview && mount -o bind /data/local/tmp/webview $(dirname "$path") && ls -l $(dirname "$path") && setprop sys.boot_completed 0 && stop && sleep 2 && start"
+          sleep 5; timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+        fi
+        adb shell dumpsys webviewupdate | head -20
