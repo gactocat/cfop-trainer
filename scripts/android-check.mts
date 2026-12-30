@@ -202,8 +202,19 @@ function statusBar(): { ground: number; icons: 'light' | 'dark' | 'none' } {
   return { ground, icons: Math.max(lighter, darker) < 20 ? 'none' : lighter > darker ? 'light' : 'dark' };
 }
 function checkBars(what: string, dark: boolean) {
+  const right = ({ ground, icons }: ReturnType<typeof statusBar>) => (dark ? ground < 80 && icons === 'light' : ground > 180 && icons === 'dark');
   const seen = statusBar();
-  check(`the bar's icons, ${what}`, dark ? seen.ground < 80 && seen.icons === 'light' : seen.ground > 180 && seen.icons === 'dark', seen);
+  check(`the bar's icons, ${what}`, right(seen), seen);
+  if (right(seen)) return;
+  // What was there instead, and for how long: it stays failed.
+  shot('bar-wrong');
+  const focus = () => shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp|mTopFullscreen|isSleeping|mAwake"').replace(/\s+/g, ' ');
+  for (let tries = 0; tries < 6; tries++) {
+    const now = statusBar();
+    note('  then', [now, focus()]);
+    if (right(now)) break;
+  }
+  shot('bar-later');
 }
 
 function finish(): never {
