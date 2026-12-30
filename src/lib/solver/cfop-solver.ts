@@ -663,6 +663,11 @@ function effectOf(alg: string, frame: Frame): CubeState | null {
   return effect;
 }
 
+/** Work out an algorithm ahead for caseByAlgorithm, so that naming a case finds it made. */
+export function planForCases(alg: string, frame: Frame): void {
+  effectOf(alg, frame);
+}
+
 /** The cube is solved but for a turn of `face` (or not even that). */
 export const solvedButFor = (state: CubeState, face: Face): boolean => lastTurn(state, face) !== null;
 

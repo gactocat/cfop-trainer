@@ -197,6 +197,19 @@ const tpsOf = (record: SolveRecord): number | null => {
   return moves === null ? null : solveTps(moves, record.ms);
 };
 
+/** Whether a solve's figures are read, so that judging another against it reads nothing more. */
+export const readForEvaluation = (record: SolveRecord): boolean => figuresOf.has(record) && countOf.has(record);
+
+/**
+ * Read a solve's figures ahead of a result judged against it. They are kept
+ * by the record itself: one changed since (a penalty, another device's) is
+ * another record, read anew.
+ */
+export function readAhead(record: SolveRecord): void {
+  solveFigures(record);
+  moveCount(record);
+}
+
 /** Whether `value` beats every one of `before` (fewer, or more with `higher`), strictly; never with none before. */
 function figureBest(value: number | null, before: readonly (number | null)[], higher: boolean): FigureBest | null {
   if (value === null) return null;
