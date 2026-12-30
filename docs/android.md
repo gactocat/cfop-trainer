@@ -62,7 +62,8 @@ internal test, looks through it (`scripts/android-bundle-check.mts`) and tries i
 as Google Play hands it out (`scripts/android-play-check.mts`): bundletool's APKs
 on Android 12 and 17, a solve timed, the app closed, updated to a later build,
 the record still there. The bundle is the run's artifact `bundle`, kept for one
-day. Nothing is uploaded to Google Play: that is done by hand. It has
+day. `-f again=<run>` tries that run's bundle once more without building one. Nothing
+is uploaded to Google Play: that is done by hand. It has
 no sign-in, no Supabase values and no error reports.
 
 - The number (`versionCode`) is the run's number times 100 plus its attempt: run
@@ -97,6 +98,10 @@ buttons on Android 10 and 17, a phone and a tablet each, and once with the old
 WebView of Android 10's own image. It fails when a check does, and leaves
 pictures and `notes.txt` in the run's artifacts. A commit with `apk-from: <run>`
 in its message checks that run's app again without building it.
+
+Android 17's emulator is slow in its first minute: the system's own first tip can
+come with a black screen (its settings are opened before the app for that), and
+of 48 presses right after a first start 3 never reached the page.
 
 An emulator has no cube near it. What only a phone shows is a real cube being
 found, connected and followed, and holding on to it behind another app.
