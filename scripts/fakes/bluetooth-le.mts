@@ -20,6 +20,10 @@ export interface FakeBleState {
   gen2Service: boolean;
   /** The MAC in the cube's advertisement (GAN's manufacturer data), or null. */
   advertisedMac: string | null;
+  /** Whether iOS lets the app use Bluetooth (its answer to the permission prompt, or the switch in Settings). */
+  allowed: boolean;
+  /** Bluetooth itself is on. */
+  on: boolean;
 }
 
 export const FAKE_DEVICE_ID = 'FAKE-CUBE-1';
@@ -27,7 +31,7 @@ export const FAKE_DEVICE_NAME = 'GAN12 ui fake';
 
 export const fakeBle: FakeBleState = {
   log: [], connected: false, managerAlive: false, stopFails: false, cube: new TestCube(),
-  name: FAKE_DEVICE_NAME, gen2Service: false, advertisedMac: null,
+  name: FAKE_DEVICE_NAME, gen2Service: false, advertisedMac: null, allowed: true, on: true,
 };
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -69,6 +73,8 @@ export function resetFakeBle({ leftover = false } = {}) {
   fakeBle.name = FAKE_DEVICE_NAME;
   fakeBle.gen2Service = false;
   fakeBle.advertisedMac = null;
+  fakeBle.allowed = true;
+  fakeBle.on = true;
 }
 
 let scanTimer: ReturnType<typeof setTimeout> | null = null;
@@ -79,9 +85,14 @@ const props = (write: boolean, notify: boolean) => ({
 });
 
 export const BleClient = {
-  initialize: () => queue(async () => { fakeBle.log.push('initialize'); fakeBle.managerAlive = true; }),
-  isEnabled: () => queue(async () => true),
-  openAppSettings: async () => {},
+  initialize: () => queue(async () => {
+    fakeBle.log.push('initialize');
+    fakeBle.managerAlive = true;
+    // The plugin's own words (DeviceManager.swift, `.unauthorized`).
+    if (!fakeBle.allowed) throw new Error('BLE permission denied');
+  }),
+  isEnabled: () => queue(async () => fakeBle.allowed && fakeBle.on),
+  openAppSettings: () => queue(async () => { fakeBle.log.push('openAppSettings'); }),
   requestLEScan: (_options: unknown, onResult?: (result: unknown) => void) => queue(async () => {
     // One advertisement soon after the scan starts, with GAN's manufacturer data (the plugin drops the company ID).
     const mac = fakeBle.advertisedMac?.split(':').map((h) => parseInt(h, 16)).reverse();

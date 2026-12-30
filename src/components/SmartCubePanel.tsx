@@ -473,6 +473,9 @@ function SettingsView() {
   const busy = cube.status === 'choosing' || scanning || cube.status === 'reading-mac' || cube.status === 'connecting';
   const connected = cube.status === 'connected';
   const askMac = cube.status === 'needs-mac';
+  // The app may not use Bluetooth: connecting cannot work, so the way to Settings is there in its
+  // place, until recheckBluetoothAllowed finds it allowed.
+  const denied = native && !connected && cube.problem === 'bluetooth-denied';
   // The connected cube's MAC (read, worked out or typed), to copy to the web: in place of the field, as tall.
   const linkMac = connected ? parseMac(cube.link?.mac ?? '') : null;
   const connectedMac = linkMac ? formatMac(linkMac) : null;
@@ -499,9 +502,6 @@ function SettingsView() {
             detail={(
               <span aria-live="polite" className={cube.problem && !connected ? NOTICE_TEXT : ''}>
                 <CubeStatusText cube={cube} dialog />
-                {cube.problem === 'bluetooth-denied' && !connected && (
-                  <>{' '}<button type="button" className={`${LINK} underline`} onClick={() => void openBluetoothSettings()}>{t('smartCube.openSettings')}</button></>
-                )}
               </span>
             )}
             wrapDetail={cubeStatusTells(cube)}
@@ -509,7 +509,11 @@ function SettingsView() {
             <div className="flex flex-wrap gap-item">
               {connected && <button type="button" className={buttonClass('secondary')} onClick={disconnect}>{t('smartCube.disconnect')}</button>}
               {/* A real cube can be connected in place of the developer cube. */}
-              {unsupported || (connected && !cube.virtual) ? null : native ? (
+              {unsupported || (connected && !cube.virtual) ? null : denied ? (
+                <button type="button" data-ui="SmartCubePanel.openSettings" className={buttonClass('primary')} onClick={() => void openBluetoothSettings()}>
+                  {t('smartCube.openSettings')}
+                </button>
+              ) : native ? (
                 <>
                   {lastCube && (
                     <button type="button" className={buttonClass('primary')} disabled={busy} onClick={() => void connectLast(mac)}>

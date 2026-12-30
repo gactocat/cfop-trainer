@@ -45,7 +45,7 @@ let ready: Promise<void> | null = null;
 let leftovers: Promise<number> = Promise.resolve(0);
 
 /** Ask for Bluetooth (the first call shows iOS's permission prompt) and check it is on. */
-async function ensureBluetooth(): Promise<void> {
+export async function ensureBluetooth(): Promise<void> {
   // Setting up anew replaces the plugin's manager that holds any leftover link.
   await leftovers;
   ready ??= BleClient.initialize().catch((error: unknown) => {

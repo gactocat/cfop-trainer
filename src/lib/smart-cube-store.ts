@@ -357,7 +357,10 @@ async function bluetoothAvailable(): Promise<boolean | null> {
  * dialog opens, without waiting on it.
  */
 function checkBluetooth() {
-  if (isNativeApp()) return;
+  if (isNativeApp()) {
+    void recheckBluetoothAllowed();
+    return;
+  }
   const unsupported = unsupportedReason();
   if (unsupported) {
     reportUnavailable({ reason: 'no_web_bluetooth', detail: unsupported });
@@ -1204,6 +1207,26 @@ export async function connectLast(typedMac = '') {
 export async function releaseLeftoverCubes() {
   if (!isNativeApp() || connection || snapshot.status !== 'idle') return;
   await (await loadNative()).releaseLeftoverCubes().catch(() => 0);
+}
+
+/**
+ * iOS app: Bluetooth was not allowed; look again as the app is back in front
+ * (from Settings, for one) or the dialog opens. While it is not allowed the
+ * dialog has no button to connect, so an outdated "not allowed" must not stay.
+ * Asks nothing of iOS unless it was refused before, so no permission prompt
+ * comes up by itself. No attempt to connect, so nothing goes to analytics.
+ */
+export async function recheckBluetoothAllowed() {
+  const denied = () => snapshot.status === 'idle' && snapshot.problem === 'bluetooth-denied';
+  if (!isNativeApp() || !denied()) return;
+  let problem: SmartCubeProblem | null = null;
+  try {
+    await (await loadNative()).ensureBluetooth();
+  } catch (error) {
+    problem = problemOf(error);
+  }
+  // Read afresh: an attempt to connect may have begun meanwhile, and tells for itself.
+  if (denied() && problem !== 'bluetooth-denied') update({ problem });
 }
 
 /** Open the app's page in iOS Settings, to allow Bluetooth after declining. */

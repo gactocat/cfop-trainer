@@ -37,6 +37,8 @@ releases: [app-store-connect.md](app-store-connect.md).
   draft of 1.2 has the same
 - Version 1.2 is there as a draft since then: a copy of 1.1 without What's New,
   with the new names; the next release fills in the rest
+- New in the app since 1.1, for What's New of 1.2: while Bluetooth is not
+  allowed, the smart cube dialog's main button is Open Settings
 - Apple app ID: `6814041928`
 - Bundle ID: `com.gactocat.cfoptrainer`
 - SKU: `cfop-trainer-ios`

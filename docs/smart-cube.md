@@ -369,8 +369,13 @@ identifier, or no MAC is remembered for it, it falls back to a scan.
 
 The first scan shows iOS's Bluetooth permission prompt
 (`NSBluetoothAlwaysUsageDescription`, English in `Info.plist`, both languages in
-`en.lproj` / `ja.lproj/InfoPlist.strings`). When it is declined the panel
-offers a link to the app's page in Settings; when Bluetooth is off it says so.
+`en.lproj` / `ja.lproj/InfoPlist.strings`). When it is declined the panel says
+so, and its one green button, in place of the buttons to connect, which cannot
+work then, is Open Settings (the app's page there). As the app comes back in
+front, or the dialog opens, Bluetooth is asked for again
+(`recheckBluetoothAllowed`): once allowed the buttons to connect are back. iOS
+may end the app as the permission changes; the refusal is kept in memory only,
+so the next launch starts without it. When Bluetooth is off it says so.
 The simulator has no Bluetooth, so only builds can be checked there.
 
 ## Disconnecting

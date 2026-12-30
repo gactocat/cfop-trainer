@@ -1,7 +1,8 @@
 // Checks that ending a smart cube connection ends the Bluetooth link itself,
 // so the cube advertises again and other apps can find it: through the real
 // store and transports, over stand-in Bluetooth stacks (Web Bluetooth and the
-// iOS plugin) that log every call. Run with Node 24:
+// iOS plugin) that log every call. Also what the iOS app does while it is not
+// allowed to use Bluetooth, and once it is. Run with Node 24:
 // node --import ./scripts/register-src-alias.mjs scripts/verify-smart-cube-link.mts
 import { register } from 'node:module';
 
@@ -243,6 +244,42 @@ native(true);
 chooserDevice = null;
 settings.rememberMac(ble.FAKE_DEVICE_NAME, TEST_CUBE_MAC);
 settings.rememberLastCube(ble.FAKE_DEVICE_ID, ble.FAKE_DEVICE_NAME);
+
+{
+  // Bluetooth not allowed (item 470). First, as the transport sets the plugin up once.
+  ble.resetFakeBle();
+  const count = (call: string) => ble.fakeBle.log.filter((l) => l === call).length;
+  const isDenied = () => store.getSnapshot().status === 'idle' && store.getSnapshot().problem === 'bluetooth-denied';
+  const said = () => `${store.getSnapshot().status} ${store.getSnapshot().problem}`;
+  await store.recheckBluetoothAllowed();
+  store.openSmartCubeDialog('home');
+  await delay(20);
+  check('app: nothing refused yet: coming back or opening the dialog asks iOS nothing (no permission prompt)', count('initialize') === 0, show(ble.fakeBle.log));
+
+  ble.fakeBle.allowed = false;
+  const kept = JSON.stringify([...storage]);
+  await store.startScan();
+  check('app: not allowed: looking for cubes says so', isDenied(), said());
+  await store.connectLast();
+  check('app: ... and so does connecting the last cube', isDenied(), said());
+  check('app: ... kept in memory only, so an app iOS closed starts without it', JSON.stringify([...storage]) === kept);
+  await store.openBluetoothSettings();
+  check('app: ... Open Settings opens the app\'s page in Settings', count('openAppSettings') === 1, show(ble.fakeBle.log));
+  const seen: string[] = [];
+  const stop = store.subscribe(() => seen.push(said()));
+  await store.recheckBluetoothAllowed();
+  check('app: ... back without allowing it: still said, nothing on the screen changing', isDenied() && seen.length === 0, seen.join(', '));
+  stop();
+
+  ble.fakeBle.allowed = true;
+  await store.recheckBluetoothAllowed();
+  check('app: ... back with it allowed: no longer said', said() === 'idle null', said());
+  await store.connectLast();
+  check('app: ... and the cube connects', await ready(), said());
+  store.disconnect();
+  await until(() => !ble.fakeBle.connected);
+  await idle();
+}
 
 {
   ble.resetFakeBle();
