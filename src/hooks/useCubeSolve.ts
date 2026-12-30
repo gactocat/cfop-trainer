@@ -20,7 +20,8 @@ import {
 import { getSnapshot as getCubeSnapshot, subscribe as subscribeCube, subscribeTurns } from '@/lib/smart-cube-store';
 import { findRoute } from '@/lib/solve/scramble-client';
 import { movesInHolding } from '@/lib/solve/scramble';
-import { modeCubeSolve } from '@/lib/solve/mode-record';
+import type { StageResult } from '@/lib/solve/cfop-split';
+import { modeCubeSolve, modeRecordStages } from '@/lib/solve/mode-record';
 import { runningShownMs } from '@/lib/solve/shown-solve';
 import { recogStretch } from '@/lib/shown-time';
 import { modeGoal } from '@/lib/solve/solve-goal';
@@ -119,6 +120,8 @@ export function useCubeSolve({ mode, cross, active, scramble, holding, onStart, 
   turns: () => readonly CubeSolveTurn[];
   /** The clock while the cube times a solve, as shown: `elapsed` with its recognition so far scaled as developer mode shows it (shown-solve.ts). */
   shownElapsed: (elapsed: number) => number;
+  /** The solve under way as recorded up to its last turn; null before its first. */
+  soFar: () => SolveRecord | null;
 } {
   const cube = useSmartCube();
   const synced = cube.status === 'connected' && cube.state !== null;
@@ -192,9 +195,9 @@ export function useCubeSolve({ mode, cross, active, scramble, holding, onStart, 
 
   // The solve as recorded up to its last turn, made again only when a turn comes.
   const sofar = useRef<{ turns: readonly CubeSolveTurn[]; record: SolveRecord } | null>(null);
-  const shownElapsed = (elapsed: number) => {
+  const soFar = () => {
     const session = holder.session;
-    if (recogStretch() === 1 || session?.phase !== 'running' || session.turns.length === 0) return elapsed;
+    if (session?.phase !== 'running' || session.turns.length === 0) return null;
     if (sofar.current?.turns !== session.turns) {
       const held = colours.current;
       sofar.current = {
@@ -205,12 +208,17 @@ export function useCubeSolve({ mode, cross, active, scramble, holding, onStart, 
         }),
       };
     }
-    return runningShownMs(sofar.current.record, elapsed);
+    return sofar.current.record;
+  };
+  const shownElapsed = (elapsed: number) => {
+    const record = recogStretch() === 1 ? null : soFar();
+    return record ? runningShownMs(record, elapsed) : elapsed;
   };
 
   return {
     screen: on ? screen : null,
     shownElapsed,
+    soFar,
     turns: () => holder.session?.turns ?? [],
     // Abandon the attempt: guide from wherever the cube is now.
     restart: () => {
@@ -219,4 +227,23 @@ export function useCubeSolve({ mode, cross, active, scramble, holding, onStart, 
       if (session && state) holder.set(restartCubeSolve(session, state));
     },
   };
+}
+
+const NO_STAGES: readonly StageResult[] = [];
+
+/** The stages a cube's solve has ended so far, read after each turn, apart from drawing it; the same list until another ends. */
+export function useStagesSoFar(soFar: () => SolveRecord | null, turn: unknown, active: boolean): readonly StageResult[] {
+  const [stages, setStages] = useState(NO_STAGES);
+  const read = useRef(soFar);
+  useEffect(() => { read.current = soFar; });
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setTimeout(() => {
+      const record = read.current();
+      const done = record ? modeRecordStages(record) ?? NO_STAGES : NO_STAGES;
+      setStages((was) => (was.length === done.length && was.every((stage, i) => stage.stage === done[i].stage && stage.ms === done[i].ms) ? was : done));
+    });
+    return () => window.clearTimeout(timer);
+  }, [turn, active]);
+  return active ? stages : NO_STAGES;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { useCubeSolve } from '@/hooks/useCubeSolve';
+import { useCubeSolve, useStagesSoFar } from '@/hooks/useCubeSolve';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { handTime, pressMoment } from '@/lib/hold-timer';
@@ -16,6 +16,7 @@ import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useSolves } from '@/hooks/useSolves';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useT } from '@/hooks/useT';
+import { useLapMs, useTimerSample } from '@/hooks/useTimerSample';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import { usePbHaptic, useSolvePersonalBest } from '@/hooks/usePersonalBest';
 import { useReviewRequest } from '@/hooks/useReviewRequest';
@@ -42,9 +43,10 @@ import { PenaltyButtons } from './SolvePenalty';
 import { ShareButton } from './SolveShare';
 import { SolveScale } from './SolveScale';
 import { SolveToolbar } from './SolveToolbar';
+import { InfoTip } from './InfoTip';
 import { buttonClass, KeyHint, Loader, NextIcon, primaryIconButtonClass } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
-import { TimerSample, TimerSampleSwitch, useLapMs, useTimerSample } from './TimerSamples';
+import { TimerSample, TimerSampleSwitch } from './TimerSamples';
 import { VirtualCube } from './VirtualCube';
 
 // A solve from a random-state scramble, of any kind (solve-modes.ts): a
@@ -143,9 +145,10 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const [seen, setSeen] = useState<string | null>(null);
   if (stored && seen !== stored.id) setSeen(stored.id);
   const solved = latest === null || (!stored && seen === latest.id) ? null : stored ?? latest;
-  // The sample's timer keeps a solve timed by hand and goes on at once: no result screen.
+  // The sample's timer keeps the last solve: one timed by hand goes on at once, with no result screen; a cube's once its result is left.
   const goesOn = sample !== 'today';
-  const last = goesOn && solved?.timer === 'hand' ? solved : null;
+  const [left, setLeft] = useState<string | null>(null);
+  const last = goesOn && solved && (solved.timer === 'hand' || left === solved.id) ? solved : null;
   const result = last ? null : solved;
   // A personal best of its kind (single, ao5, ao12), with a success tap in the app once it shows.
   const pb = useSolvePersonalBest(mode, solved && latest);
@@ -157,7 +160,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const [givenSeen, setGivenSeen] = useState(given);
   if (givenSeen !== given) {
     setGivenSeen(given);
-    if (!last) setLatest(null);
+    if (goesOn) setLeft(solved?.id ?? null);
+    else setLatest(null);
     setTimer(null);
     setInspecting(null);
   }
@@ -209,6 +213,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     onStop: (solve) => record({ ...solve, ...(timer?.penalty ? { penalty: timer.penalty } : {}), ...(timer?.inspectionMs !== undefined ? { inspectionMs: Math.round(timer.inspectionMs) } : {}) }),
   });
   const screen = cubeSolve.screen;
+  const stages = useStagesSoFar(cubeSolve.soFar, screen, goesOn && timer?.by === 'cube');
   const cubeReady = byCube && screen?.phase === 'ready';
   const cubeInspectionSince = cubeReady && inspectionOn ? screen!.readySince : null;
   // A solve the cube is timing stops only when the cube is done (or on DNF):
@@ -294,12 +299,14 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const retry = useCallback(() => {
     track('try_again', { mode, from: 'result' });
     reuse();
-    setLatest(null);
-  }, [mode, reuse]);
+    if (goesOn) setLeft(latest?.id ?? null);
+    else setLatest(null);
+  }, [mode, reuse, goesOn, latest]);
   const goNext = useCallback(() => {
-    setLatest(null);
+    if (goesOn) setLeft(latest?.id ?? null);
+    else setLatest(null);
     next();
-  }, [next]);
+  }, [next, goesOn, latest]);
   // The result shows within the keydown that stopped the timer, so its Space
   // listener would see that same press; it waits for the next one (by when
   // the key went down: a result slow to draw makes the same press look late).
@@ -350,6 +357,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           corner={<ShareButton record={result} from="result" pb={pb} />}
           history={solves.status === 'loading' ? undefined : solves.solves}
           arrive
+          lapMs={lapMs}
           penalty={result.timer === 'hand' && <PenaltyButtons record={result} />}
           scrambleAction={(
             <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary')}>{t('solve.tryAgain')}</button>
@@ -365,34 +373,44 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     );
   }
 
-  // The samples of this branch: one screen from the scramble to the stop, without a smart cube only.
-  if (sample !== 'today' && mounted && !byCube && !cubeRunning) {
-    const label = timer !== null ? t('trainer.tapToStopAria') : inspecting !== null ? t('solve.inspection.aria') : on === 'timer' ? t('trainer.hold.aria') : t('solve.scramble');
+  // The samples of this branch: one screen from the scramble to the stop.
+  if (sample !== 'today' && mounted) {
+    const withCube = byCube || cubeRunning;
+    const since = flow.inspectionSince;
+    const label = timer !== null && (!withCube || pressStopsCube) ? t('trainer.tapToStopAria')
+      : withCube ? t(on === 'timer' ? 'solve.cube.timerAria' : rerouted ? 'solve.cube.routeTitle' : 'solve.scramble')
+        : since !== null ? t('solve.inspection.aria') : on === 'timer' ? t('trainer.hold.aria') : t('solve.scramble');
+    const title = rerouted && scramble ? <>{t('solve.scramble.section')}<InfoTip help="solve.reroute" params={{ scramble }} /></> : t('solve.scramble.section');
     return (
       <>
         {records}
         <TimerSample
           outline={sample}
+          by={withCube ? 'cube' : 'hand'}
+          stages={stages}
+          status={status === 'solve.cube.syncing' || status === 'solve.cube.routing' ? <Loader label={t(status)} /> : status && t(status)}
+          onStop={pressStopsCube ? (event) => { onlyStops(event.nativeEvent); stopByHand(pressMoment(event.nativeEvent)); } : undefined}
+          shownMs={timer?.by === 'cube' ? cubeSolve.shownElapsed : undefined}
           label={label}
-          ready={scramble !== null}
+          ready={withCube ? cubeReady : scramble !== null}
           inspectionOn={inspectionOn}
-          inspectionSince={inspecting}
+          inspectionSince={since}
           inspectionSeconds={inspectionSeconds}
           timingSince={timer?.since ?? null}
-          hold={hold.phase}
+          hold={flow.hold}
           // While it runs, the hold timer stops it on a press anywhere.
-          onPress={!scramble || timer !== null ? undefined
+          onPress={withCube || !scramble || timer !== null ? undefined
             : tapToInspect ? (event) => { if (!event.isPrimary) return; event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); }
               : hold.pressProps.onPointerDown}
           scramble={<ScrambleSection action={<SolveToolbar settings={settings} onNewScramble={next} newDisabled={!scramble} />}
-            scramble={scramble} failed={failed} tokens={tokens} done={done} lines={3} title={t('solve.scramble.section')} />}
+            scramble={scramble} failed={failed} tokens={tokens} done={done} undo={byCube && screen?.phase === 'scramble' ? screen.undo : ''} lines={3} title={title} />}
           cube={cubeView}
           last={last}
           lapMs={lapMs}
           history={solves.status === 'loading' ? undefined : solves.solves}
-          actions={last && (
+          actions={withCube && on === 'timer' ? <DnfButton onDnf={dnf} /> : last && (
             <>
-              <PenaltyButtons record={last} />
+              {last.timer === 'hand' && <PenaltyButtons record={last} />}
               <button data-ui="TimerSample.tryAgain" type="button" className={buttonClass('secondary')}
                 onClick={() => { track('try_again', { mode, from: 'result' }); scrambleFeed(spec).give(last.scramble); }}>{t('solve.tryAgain')}</button>
               <ShareButton record={last} from="result" pb={pb} />

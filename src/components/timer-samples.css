@@ -1,10 +1,12 @@
 /*
- * SAMPLE, this branch only: the one screen of TimerSamples.tsx and the
- * timer's outline (TimerOutline.tsx). The section is as tall as the room
- * under the header and a size container, so every size is a share of it (cqw,
- * cqh). What gives way first where that room is low is the cube, then the
- * timer; the scramble, the words and the row keep their size. Every place is
- * kept whatever is in it, so the timer never moves.
+ * SAMPLE, this branch only: the one screen of TimerSamples.tsx (`ts`), a
+ * finished solve in the same places (`ts-result`, SolveResult), the timer's
+ * outline (TimerOutline.tsx) and its small copy in the records (`sm-badge`).
+ * The screen is as tall as the room under the header (--ts-room), and every
+ * size is a share of it and of the width (cqw). What gives way first where
+ * that room is low is the cube, then the timer; the scramble, the words and
+ * the row keep their size. Every place is kept whatever is in it, so the
+ * timer never moves.
  */
 @property --ts-z {
   syntax: '<number>';
@@ -12,49 +14,61 @@
   initial-value: 1;
 }
 
-.ts {
+.ts, .ts-result {
+  --ts-room: var(--solve-page-room);
   /* On a large window the same parts grow as one: text and panels by this. */
   --ts-z: clamp(1, min(tan(atan2(100dvw, 38.75rem)), tan(atan2(100dvh, 55rem))), 1.6);
   --ts-gap: var(--spacing-area);
-  /* The scramble's panel: its name's row, its moves (three lines on a phone, two from sm) and its inside. */
+  /* The scramble's panel: its name's row, its moves (three lines on the narrowest phones) and its inside. */
   --ts-moves: 4.5rem;
   --ts-panel: calc((4.375rem + var(--ts-moves)) * var(--ts-z));
   --ts-row: calc(var(--spacing-control) * var(--ts-z));
-  height: var(--solve-page-room);
-  container-type: size;
   --to-track: var(--color-zinc-300);
   --to-used: var(--color-zinc-500);
   --to-warn: var(--color-amber-500);
   --to-red: var(--color-rose-600);
   --to-green: var(--color-emerald-600);
 }
-[data-theme="dark"] .ts {
+.ts { height: var(--ts-room); container-type: size; }
+.ts-result { container-type: inline-size; width: 100%; }
+[data-theme="dark"] :is(.ts, .ts-result) {
   --to-track: var(--color-zinc-700);
   --to-used: var(--color-zinc-400);
   --to-warn: var(--color-amber-400);
   --to-red: var(--color-rose-400);
   --to-green: var(--color-emerald-400);
 }
-@media (min-width: 40rem) {
-  .ts { --ts-moves: 3rem; }
+/* Two lines hold any scramble from here on. */
+@media (min-width: 24rem) {
+  .ts, .ts-result { --ts-moves: 3rem; }
+  :is(.ts, .ts-result) .min-h-18 { min-height: 3rem; }
 }
 @media (max-height: 40rem) {
-  .ts { --ts-gap: var(--spacing-item); }
+  .ts, .ts-result { --ts-gap: var(--spacing-item); }
 }
 @media (orientation: landscape) {
-  .ts { --ts-z: clamp(1, min(tan(atan2(100dvw, 68rem)), tan(atan2(100dvh, 46rem))), 1.6); }
+  .ts, .ts-result { --ts-z: clamp(1, min(tan(atan2(100dvw, 68rem)), tan(atan2(100dvh, 46rem))), 1.6); }
 }
 
-.ts-set {
+.ts-set, .tr-set {
   /* The timer's box: as wide as the window and as tall as the rest leaves, whatever the outline's proportions. */
-  --ts-cube-least: max(4rem, 40cqh - 7rem);
+  --ts-cube-least: max(4rem, 0.4 * var(--ts-room) - 7rem);
   --ts-wide: 92cqw;
-  --ts-high: min(50cqh, 100cqh - var(--ts-panel) - var(--ts-row) - 3 * var(--ts-gap) - var(--ts-cube-least));
-  height: 100%;
+  /* What the cube and the timer share. */
+  --ts-rest: calc(var(--ts-room) - var(--ts-panel) - var(--ts-row) - 3 * var(--ts-gap));
+  --ts-high: max(10.5rem, min(0.5 * var(--ts-room), var(--ts-rest) - var(--ts-cube-least)));
   display: grid;
   gap: var(--ts-gap);
   justify-items: center;
   align-items: center;
+}
+/* With a smart cube, the cube leads: larger, and its replay's controls (6rem) get their room out of its own after the solve. */
+[data-by="cube"] > :is(.ts-set, .tr-set) {
+  --ts-cube-least: calc(6rem + 6.5rem);
+  --ts-high: max(10.5rem, min(0.34 * var(--ts-room), var(--ts-rest) - var(--ts-cube-least)));
+}
+.ts-set {
+  height: 100%;
   grid-template: var(--ts-panel) minmax(0, 1fr) auto / minmax(0, 1fr);
 }
 .ts-scramble {
@@ -87,14 +101,64 @@
 }
 /* A window on its side: the timer in the middle, the scramble and the cube at its two sides, so it stands in the middle alone too. */
 @media (orientation: landscape) {
-  .ts-set {
+  .ts-set, .tr-set {
+    --ts-first: var(--ts-room);
     --ts-wide: min(42cqw, 32rem * var(--ts-z));
-    --ts-high: calc(100cqh - var(--ts-row) - var(--ts-gap));
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto minmax(0, 1fr);
+    --ts-high: calc(var(--ts-first) - var(--ts-row) - var(--ts-gap));
   }
+  /* The stages' head is seen under a cube's solve, so there is more to come. */
+  [data-by="cube"] > :is(.ts-set, .tr-set) {
+    --ts-first: calc(var(--ts-room) - max(0px, min(6rem, var(--ts-room) - 26rem)));
+    --ts-high: min(var(--ts-first) - var(--ts-row) - var(--ts-gap), max(14rem, 0.6 * var(--ts-first)));
+  }
+  .ts-set { grid-template: var(--ts-first) / minmax(0, 1fr) auto minmax(0, 1fr); }
   .ts-timer { grid-area: 1 / 2; }
   .ts-scramble { grid-area: 1 / 1; }
   .ts-cube { grid-area: 1 / 3; }
+}
+
+/*
+ * A finished solve in the same places, its figures and stages under it. The
+ * cube with its replay's controls stays in view over them (ReplaySteps). It
+ * is drawn by today's parts, whose own places these stand in for.
+ */
+.tr-set {
+  --tr-head: 0px;
+  --tr-tools: 0px;
+  --tr-cube: max(6.5rem, min(100cqw, 24rem * var(--ts-z), var(--ts-rest) - min(var(--ts-high), var(--ts-wide) * var(--to-ratio)) - var(--tr-tools) - var(--tr-head)));
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: var(--ts-gap);
+}
+[data-by="cube"] > .tr-set { --tr-tools: 6rem; }
+/* By hand, a page of the records is one screen with the row over it (the records beside it, its star and date). */
+[data-by="hand"][data-headed] > .tr-set {
+  --tr-head: calc(5.25rem * var(--ts-z) + var(--ts-gap));
+  --ts-high: max(10.5rem, min(0.5 * var(--ts-room), var(--ts-rest) - var(--tr-head) - var(--ts-cube-least)));
+}
+.tr-set > * { width: 100%; min-width: 0; }
+.tr-head, .tr-figures, .tr-set [data-ui="ScrambleCube"] > :first-child, .tr-set > :not(.tr-head, [data-ui="ResultTime"], [data-ui="ScrambleCube"]) { max-width: 34rem; zoom: var(--ts-z); }
+.tr-head { display: flex; flex-direction: column; gap: var(--spacing-item); }
+.tr-figures { width: 100%; }
+.tr-set [data-ui="ScrambleCube"] { display: contents; }
+.tr-set [data-ui="ScrambleCube"] > :first-child { min-height: calc(var(--ts-panel) / var(--ts-z)); }
+[data-headed] > .tr-set [data-ui="ScrambleCube"] > :first-child { min-height: 0; }
+.tr-set [data-ui="ResultCube"] { width: var(--tr-cube); height: var(--tr-cube); }
+.tr-set [data-ui="ReplayCube"] { position: sticky; margin-block: 0; padding-block: 0; gap: var(--spacing-item); background: var(--background); max-width: 34rem; }
+@media (orientation: landscape) {
+  .tr-set {
+    --tr-row: 1;
+    --tr-cube: max(7.5rem, min(100%, 24rem * var(--ts-z), var(--ts-first) - var(--tr-tools)));
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .tr-set:has(> .tr-head) { --tr-row: 2; }
+  [data-by="hand"][data-headed] > .tr-set { --ts-first: calc(var(--ts-room) - var(--tr-head)); --ts-high: calc(var(--ts-first) - var(--ts-row) - var(--ts-gap)); }
+  .tr-set > .tr-head { grid-area: 1 / 1 / auto / -1; max-width: none; }
+  .tr-set [data-ui="ScrambleCube"] > :first-child { grid-area: var(--tr-row) / 1; min-height: 0; }
+  .tr-set .ts-timer { grid-area: var(--tr-row) / 2; min-height: var(--ts-first); justify-content: center; }
+  .tr-set :is([data-ui="ReplayCube"], [data-ui="ResultCube"]) { grid-area: var(--tr-row) / 3; }
+  .tr-set [data-ui="ReplayCube"] { grid-row-end: span 5; align-self: start; height: var(--ts-first); justify-content: center; }
+  .tr-set :is(.tr-figures, [data-ui="ResultTime"] > .tr-head) { grid-column: 1 / 3; }
+  .tr-set > :not(.tr-head, [data-ui="ResultTime"], [data-ui="ScrambleCube"]) { grid-area: auto / 1 / auto / 3; max-width: 40rem; }
 }
 
 /* In the outline: the digits in its middle at every moment, a line over them and the next action under. */
@@ -109,9 +173,13 @@
 }
 .ts-over { align-self: end; display: flex; zoom: var(--ts-z); }
 .ts-digits { font-size: calc(var(--to-digits) * var(--to-width)); line-height: 1; }
-.ts-line { width: calc(var(--to-line) * var(--to-width)); display: flex; flex-direction: column; align-items: center; gap: calc(var(--spacing-pair) * var(--ts-z)); padding-top: calc(var(--to-under) * var(--to-width) - var(--to-digits) * var(--to-width) / 2); }
+.ts-line { width: calc(var(--to-line) * var(--to-width) - 2 * var(--spacing-part)); display: flex; flex-direction: column; align-items: center; gap: calc(var(--spacing-pair) * var(--ts-z)); padding-top: calc(var(--to-under) * var(--to-width) - var(--to-digits) * var(--to-width) / 2); }
 /* The time's Best tag reaches up from the digits' corner: the averages stand clear of it. */
 .ts-averages { padding-bottom: var(--spacing-item); }
+/* On a low window the outline is no wider than they are side by side. */
+@media (max-height: 45rem) {
+  :is([data-by="cube"], [data-headed]) .ts-averages > span { flex-direction: column; align-items: center; gap: 0; line-height: 1.15; }
+}
 .ts-next { zoom: var(--ts-z); text-align: center; text-wrap: balance; word-break: keep-all; animation: ts-come 160ms ease-out; }
 @keyframes ts-come { from { opacity: 0; } }
 
@@ -126,6 +194,7 @@
 .to-path { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; }
 .to-path path { stroke-width: 4px; vector-effect: non-scaling-stroke; }
 .to-area { pointer-events: none; }
+.to[data-still] .to-area path { fill: none; pointer-events: none; }
 .to-area path { stroke-width: 3px; fill: var(--surface); stroke: var(--to-track); pointer-events: visiblePainted; touch-action: none; outline: none; }
 
 /*
@@ -163,7 +232,14 @@
 .to-left > .to-edge { left: 100%; right: auto; transform-origin: 0 50%; }
 .to-left > .to-edge > .to-back { right: auto; left: calc(var(--to-width) / -2); }
 .to-bar { position: absolute; height: 6px; margin-top: -3px; border-radius: 9999px; overflow: hidden; }
-.to-bar > * { position: absolute; inset: 0; border-radius: inherit; background: currentColor; will-change: transform; }
+.to-bar-full { position: absolute; inset: 0; border-radius: inherit; background: currentColor; }
+.to-edge-bar { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+.to-edge-bar > * { position: absolute; inset: 0; will-change: transform; }
+/* A line in stretches (the stages): their dashes are shares of the path, so the stroke is in the path's own units, 4 px as drawn. */
+.to-path.to-stretches path { vector-effect: none; stroke-width: calc(100px * tan(atan2(4px, var(--to-width)))); }
+.to-bar-full.to-stretches { background: none; }
+.to-stretches > span { position: absolute; top: 0; bottom: 0; }
+.to-behind { opacity: 0.3; }
 .to-base { color: var(--to-track); }
 [data-outline="line"] .to-area path { stroke-width: 1px; }
 .to-running { color: var(--body); }
@@ -176,3 +252,13 @@
   .ts-scramble, .ts-cube, .ts-row { transition: none; }
   .ts-next { animation: none; }
 }
+
+/* The mark at the start of a row in the records. */
+.sm-badge { position: relative; flex: none; align-self: center; --to-width: 2.25rem; width: var(--to-width); height: calc(var(--to-width) * var(--sm-ratio)); }
+.sm-badge > svg, .sm-badge .to-path { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
+.sm-badge path { stroke-width: calc(100px * tan(atan2(3.5px, var(--to-width)))); vector-effect: none; }
+.sm-badge .to-path.to-stretches path { stroke-width: calc(100px * tan(atan2(3.5px, var(--to-width)))); }
+.sm-track { stroke: var(--color-zinc-200); }
+.sm-hand { stroke: var(--color-zinc-400); }
+[data-theme="dark"] .sm-track { stroke: var(--color-zinc-800); }
+[data-theme="dark"] .sm-hand { stroke: var(--color-zinc-500); }
