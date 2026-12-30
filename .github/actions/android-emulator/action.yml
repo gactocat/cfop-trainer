@@ -36,12 +36,13 @@ runs:
         timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
         adb shell settings put global window_animation_scale 1
         if [ -f webview.apk ]; then
-          # Signed otherwise than the image's own, so laid over it, and the system started again.
+          # Signed otherwise than the image's own, so laid over it, and the system started again (start fails for a
+          # second zygote an image of 64 bits lacks; the wait below tells whether it came back).
           adb root; sleep 2; adb wait-for-device
           path=$(adb shell pm path com.android.webview | tr -d '\r' | sed 's/package://'); echo "over $path"
           adb shell mkdir -p /data/local/tmp/webview
           adb push webview.apk "/data/local/tmp/webview/$(basename "$path")"
-          adb shell "chmod -R a+rX /data/local/tmp/webview && chcon -R u:object_r:system_file:s0 /data/local/tmp/webview && mount -o bind /data/local/tmp/webview $(dirname "$path") && ls -l $(dirname "$path") && setprop sys.boot_completed 0 && stop && sleep 2 && start"
+          adb shell "chmod -R a+rX /data/local/tmp/webview && chcon -R u:object_r:system_file:s0 /data/local/tmp/webview && mount -o bind /data/local/tmp/webview $(dirname "$path") && ls -l $(dirname "$path") && setprop sys.boot_completed 0 && stop && sleep 2 && { start; true; }"
           sleep 5; timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
         fi
         adb shell dumpsys webviewupdate | head -20
