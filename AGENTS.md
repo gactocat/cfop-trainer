@@ -72,7 +72,10 @@ deleted, a label's cases chosen there, and undone, in Chromium and WebKit),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
 frame by frame, the same after a link, back and forward as on a load, and on
 the random practices with a label chosen, in every language, and no error of the
-page as its place or the title changes, in Chromium and WebKit), and
+page as its place or the title changes, in Chromium and WebKit),
+`verify-header-labels.mts` (the words beside the icons of the header's links:
+where they show at each width in every language, the logo and the title as
+without them, and no frame of a load or a move in which they change), and
 `verify-translated-page.mts` (the main screens used while the browser's
 translation swaps the text for `<font>`, as Chrome's does),
 `verify-sw-rsc.mts` (the service worker leaves RSC requests to the network),
@@ -551,7 +554,10 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   (`buttonClass('secondary')` for a quiet one).
 - The header says where you are and where you can go: back, the screen's name
   and its (i), the logo, and links to other screens (times, session, stats,
-  Random, Timer). What changes the screen's own content, such as a filter, a
+  Random, Timer). Such a link is an icon with its words beside it
+  (`HeaderPageLink`) where the header has room: back and the name come first,
+  then the logo, then the words, all of a header's links with them or none; a
+  phone may show icons alone, as iPhone Duo's strip does. What changes the screen's own content, such as a filter, a
   selection or display settings, sits directly above what it changes (a
   list's `ListTools`), so it scrolls away with it. While a label's cases are
   chosen, a bar in the label menu's place (`LabelPickingBar`: name, count,

@@ -163,6 +163,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
         checks: [
           'verify-card-images.mts <site>',
           'verify-header-logo.mts <site>',
+          'verify-header-labels.mts <site>',
           'verify-solve-header.mts <site>',
           'verify-stats-cases-browser.mts <site>',
           'verify-sw-rsc.mts <site>',

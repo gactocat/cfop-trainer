@@ -452,8 +452,8 @@ cube large on the case screen, with the recognition counting under it (the
 case is only on the screen, so it stays large until the first turn); as
 large under the timer once it runs, with "Back to the case"; kept mounted (one
 WebGL context) on the result. This session's figures are a page under the
-practice (/pll/random/session, /pll/T/practice/session?alg=<id>), from an
-icon in the header; the practice is the route's layout (`KeptScreen`), which
+practice (/pll/random/session, /pll/T/practice/session?alg=<id>), from a
+link in the header; the practice is the route's layout (`KeptScreen`), which
 also keeps the session's log, so going there and back keeps the case and the
 session. The log is in memory only: leaving the practice ends it. A solve is recorded as soon as the goal stops it;
 the result has no Undo, and a time is deleted from its page in the case's

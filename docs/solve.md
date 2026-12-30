@@ -27,8 +27,9 @@ screen is on and what the timer shows are worked out in
   inspection). Nothing else. Without a smart cube the 3D cube is the
   scrambled cube, held in the scramble orientation; with one, it is the cube
   as it is, turning the next move part of the way (see the guide below). The
-  records are a page under the solve, from an icon in the app header (as the
-  list pages keep their controls there; `SolveRecordsButton`):
+  records are a page under the solve, from a link in the app header (as the
+  list pages keep their controls there; `SolveRecordsButton`), an icon with
+  its name beside it where the header has room (`HeaderPageLink`):
   /solve/cfop/records, and each solve of them a page of its own,
   /solve/cfop/records/detail?id=<record id> (the id in the query, so the iOS
   export has the page; `lib/solve/solve-pages.ts`). The stages had pages
