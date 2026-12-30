@@ -23,7 +23,7 @@
   --to-green: var(--color-emerald-400);
 }
 /* The ring as wide as it is seen: by hand, and smaller with a smart cube, whose own 3D cube leads. */
-:root { --to-hand: clamp(9.25rem, min(57vw, 26.5dvh), 22rem); --to-cube: clamp(8.5rem, min(47vw, 22dvh), 18rem); }
+:root { --to-hand: clamp(10.5rem, min(57vw, 26.5dvh), 22rem); --to-cube: clamp(9.25rem, min(47vw, 22dvh), 18rem); }
 .tc, .tr { --to-seen: var(--to-hand); }
 [data-by="cube"]:is(.tc, .tr) { --to-seen: var(--to-cube); }
 
@@ -75,7 +75,7 @@
     --to-hand: clamp(8.5rem, min(36vw, var(--to-room)), 22rem);
     --to-cube: clamp(8.5rem, min(32vw, var(--to-room)), 18rem);
   }
-  .tc { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--spacing-area); }
+  .tc { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--spacing-area); align-items: stretch; }
   .tc-head { grid-area: 1 / 1; }
   .tc-cube { grid-area: 2 / 1; height: auto; }
   .tc-timer { grid-area: 1 / 2 / 3; align-self: center; }
@@ -90,23 +90,33 @@
 
 /*
  * A finished solve: today's result, the ring in the time's place. In one
- * column its parts are put in the order's: the cube and then the ring, the
- * replay's buttons under it (`a`); or the ring and then the cube with its
- * buttons (`b`). In two columns it is as today.
+ * column its parts are put in the order's: the cube, then the ring (`a`), or
+ * the ring, then the cube with its replay's buttons (`b`); the averages and
+ * Next right under the ring in both, as the timer has its averages and its
+ * row. In two columns it is as today.
  */
-.tr-under, .tr-figures { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-part); }
-.tr-figures { gap: var(--spacing-area); }
-.tr-under:empty { display: none; }
+.tr-under, .tr-figures { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-area); }
+.tr-under:empty, .tr-figures:empty { display: none; }
 @media (orientation: portrait), (max-width: 51.24rem) {
+  .tr { --tr-cube: clamp(10rem, min(40vw, 32dvh), 22rem); }
+  /* The cube over the ring as large as leaves the ring where the timer had it, from the window's foot up; small on a low window. */
+  .tr[data-order="a"] { --tr-cube: clamp(5.5rem, calc(var(--solve-page-room) - var(--to-seen) - var(--tr-rest) * var(--solve-zoom, 1)), 22rem); --tr-rest: 23.875rem; }
+  .tr > * { order: 5; }
+  .tr > :has(> [data-ui="ResultHead"]) { order: 0; }
   .tr-time { display: contents; }
   .tr > [data-ui="ScrambleCube"] > * { order: 1; }
-  .tr > [data-ui="ScrambleCube"] > :is([data-ui="ReplayCube"], [data-ui="ResultCube"]), .tr-under { order: 3; }
   .tr-ring { order: 2; }
+  .tr-under { order: 3; flex-flow: row wrap; justify-content: center; }
+  .tr > [data-ui="ScrambleCube"] > :is([data-ui="ReplayCube"], [data-ui="ResultCube"]) { order: 4; }
+  [data-order="a"].tr > [data-ui="ScrambleCube"] > :is([data-ui="ReplayCube"], [data-ui="ResultCube"]) { order: 1; }
+  .tr > .tr-buttons { order: 4; }
   .tr-figures { order: 4; }
-  .tr > [data-ui="SolveStages"], .tr > div:last-child { order: 5; }
-  [data-order="a"] > [data-ui="ScrambleCube"] > :is([data-ui="ReplayCube"], [data-ui="ResultCube"]) { order: 2; }
-  [data-order="a"] > .tr-buttons, [data-order="a"] .tr-under { order: 3; }
-  .tr-buttons { position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + 11rem); width: 100%; display: flex; justify-content: center; background: var(--surface); }
+  .tr [data-ui="ResultCube"] { width: calc(var(--tr-cube) / var(--solve-zoom, 1)); height: calc(var(--tr-cube) / var(--solve-zoom, 1)); }
+  .tr-buttons { position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top) + var(--tr-cube)) / var(--solve-zoom, 1) + 2 * var(--spacing-item)); width: 100%; margin-block: calc(-1 * var(--spacing-item)); padding-block: var(--spacing-item); display: flex; justify-content: center; }
+}
+@media (max-height: 44.99rem) and (orientation: portrait) {
+  .tr { --tr-cube: clamp(7.5rem, 19dvh, 10rem); }
+  .tr[data-order="a"] { --tr-rest: 20.125rem; }
 }
 
 /* In the ring: the digits in its middle at every moment, a line over them and the next action under. */
@@ -116,7 +126,7 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
   justify-items: center;
-  row-gap: calc(var(--spacing-part));
+  row-gap: var(--spacing-item);
   pointer-events: none;
 }
 .tc-over { align-self: end; display: flex; }

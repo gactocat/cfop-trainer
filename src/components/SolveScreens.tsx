@@ -1021,7 +1021,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, apart = false
           {!apart && controls}
         </div>
       </ScrambleCube>
-      {apart && <div data-ui="ReplayButtons" ref={buttons} data-held={buttonsHeld || undefined} className="tr-buttons">{controls}</div>}
+      {apart && <div data-ui="ReplayButtons" ref={buttons} data-held={buttonsHeld || undefined} className="tr-buttons bg-surface large:bg-background">{controls}</div>}
       <ReplayClockContext.Provider value={clock}>{children}</ReplayClockContext.Provider>
       <StagesArea after={after}>
         <SolveStages record={record} current={crossOn ? null : stage} onPick={pick} playing={crossOn ? null : playing} onPlay={play} made={made}
@@ -1185,10 +1185,11 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
                 <div className="tr-under">
                   {evaluation && <AverageLine ao5={evaluation.ao5} ao12={evaluation.ao12} />}
                   {penalty && <div className="flex items-center gap-item">{penalty}</div>}
+                  {oneColumn && actions}
                 </div>
                 <div className="tr-figures">
                   <SolveFigures record={record} />
-                  {actions && <div className="flex items-center gap-item">{actions}</div>}
+                  {!oneColumn && actions && <div className="flex items-center gap-item">{actions}</div>}
                 </div>
               </div>
             ) : (

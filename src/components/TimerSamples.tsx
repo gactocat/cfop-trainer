@@ -48,13 +48,10 @@ const SWITCH = {
 /** Stands in for the last solve before there is one. */
 const NO_SOLVE: SolveRecord = modeHandSolve('cfop', '', 0, {}, new Date(0));
 
-/** Words that break only at a space or, in Japanese, at a |. */
-const breaking = (words: string) => words.split('|').flatMap((part, i) => (i === 0 ? [part] : [<wbr key={i} />, part]));
-
-// In English and Japanese until the look is chosen; then these go to messages.<locale>.ts.
+// Short, for one line in the ring. In English and Japanese until an order is chosen; then these go to messages.<locale>.ts.
 const WORDS = {
-  en: { inspect: 'Tap to inspect', hold: 'Hold to start', inspectKey: 'Space to inspect', holdKey: 'Hold Space to start', release: 'Release to start', scramble: 'Scramble the cube', turn: 'First turn starts' },
-  ja: { inspect: 'タップで|インスペクション', hold: '長押しで|スタート', inspectKey: 'Space で|インスペクション', holdKey: 'Space 長押しで|スタート', release: '離すと|スタート', scramble: 'スクランブル|どおりに回す', turn: '最初の\u00a01\u00a0手で|スタート' },
+  en: { inspect: 'Tap to inspect', hold: 'Hold to start', inspectKey: 'Space to inspect', holdKey: 'Hold Space to start', release: 'Release to start', scramble: 'Scramble it', turn: 'First turn starts' },
+  ja: { inspect: 'タップで開始', hold: '長押しでスタート', inspectKey: 'Space で開始', holdKey: 'Space 長押しでスタート', release: '離すとスタート', scramble: 'キューブを回す', turn: '回すとスタート' },
 };
 
 /** The branch's switch in the header: the order of the screen, or today's; away while timing, as the header's icons are. */
@@ -156,7 +153,7 @@ export function TimerSample({ order, className, by, status, onStop, shownMs, lab
     : !ready ? null : rest && inspectionOn ? [words.inspect, words.inspectKey] : rest || stage === 'inspection' ? [words.hold, words.holdKey] : stage === 'ready' ? [words.release, words.release] : null;
   const line = next && (
     <p key={next[0]} data-ui="TimerSample.next" className={`tc-next ${GUIDE}`}>
-      <span className="keyboard:hidden">{breaking(next[0])}</span><span className="hidden keyboard:inline">{breaking(next[1])}</span>
+      <span className="keyboard:hidden">{next[0]}</span><span className="hidden keyboard:inline">{next[1]}</span>
     </p>
   );
   const solved = rest && last?.timer === 'cube';
@@ -179,7 +176,7 @@ export function TimerSample({ order, className, by, status, onStop, shownMs, lab
       <div className={`tc-head ${away.className}`} aria-hidden={away['aria-hidden']}>{head}</div>
       <div className="tc-cube"><div className="tc-cube-box [--cube-fill:1]">{cube}</div></div>
       <div className="tc-timer">
-        <TimerRing label={next ? next[1].replace('|', '') : label} meter={meter} track={track} down={stage === 'held' || stage === 'ready'}
+        <TimerRing label={next ? next[1] : label} meter={meter} track={track} down={stage === 'held' || stage === 'ready'}
           onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}>
           {rest && last ? (
             <StageEvaluationContext.Provider key={last.id} value={evaluation ?? NO_EVALUATION}>
