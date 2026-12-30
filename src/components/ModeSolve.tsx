@@ -36,13 +36,14 @@ import { setTimerFocus } from '@/lib/timer-focus';
 import { useScreenHidden } from './KeptScreen';
 import { RecordLead, SolveNeighbours } from './SolveRecords';
 import { SolveRecordsButton } from './SolveRecordsButton';
-import { cubeSolveStatus, DnfButton, ScrambleHead, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
+import { cubeSolveStatus, DnfButton, ScrambleHead, ScrambleSection, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
 import { PenaltyButtons } from './SolvePenalty';
 import { ShareButton } from './SolveShare';
 import { SolveScale } from './SolveScale';
 import { SolveToolbar } from './SolveToolbar';
 import { buttonClass, KeyHint, Loader, NextIcon, primaryIconButtonClass } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
+import { TimerSample, TimerSampleSwitch, useTimerSample } from './TimerSamples';
 import { VirtualCube } from './VirtualCube';
 
 // A solve from a random-state scramble, of any kind (solve-modes.ts): a
@@ -109,6 +110,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   // The scramble and timer screens' 3D cube: its code loads while the scramble is made.
   useWarmCube(!hidden);
   const settings = useSolveSettings(mode);
+  const sample = useTimerSample();
   const inspectionOn = mounted && settings.inspection;
   const inspectionSeconds = settings.inspectionSeconds;
   const cube = useSmartCube();
@@ -313,7 +315,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const status = byCube && scramble ? cubeSolveStatus(screen, cube.state !== null) : null;
 
   // The import offer is in the records: they open for it too, without a solve in the account.
-  const records = !hidden && <SolveRecordsButton mode={mode} show={sampled || solves.offer > 0 || hasSolves(solves)} />;
+  const records = !hidden && <SolveRecordsButton mode={mode} show={sampled || solves.offer > 0 || hasSolves(solves)} action={<TimerSampleSwitch />} />;
   const strip = useSideStrip();
 
   if (on === 'result' && result) {
@@ -347,6 +349,33 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
               <KeyHint>Space</KeyHint>
             </button>
           )}
+        />
+      </>
+    );
+  }
+
+  // The samples of this branch: one screen from the scramble to the stop, without a smart cube only.
+  if (sample !== 'today' && mounted && !byCube && !cubeRunning) {
+    const label = timer !== null ? t('trainer.tapToStopAria') : inspecting !== null ? t('solve.inspection.aria') : on === 'timer' ? t('trainer.hold.aria') : t('solve.scramble');
+    return (
+      <>
+        {records}
+        <TimerSample
+          design={sample}
+          label={label}
+          ready={scramble !== null}
+          inspectionOn={inspectionOn}
+          inspectionSince={inspecting}
+          inspectionSeconds={inspectionSeconds}
+          timingSince={timer?.since ?? null}
+          hold={hold.phase}
+          // While it runs, the hold timer stops it on a press anywhere.
+          onPress={!scramble || timer !== null ? undefined
+            : tapToInspect ? (event) => { event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); }
+              : hold.pressProps.onPointerDown}
+          scramble={<ScrambleSection action={<SolveToolbar settings={settings} onNewScramble={next} newDisabled={!scramble} />}
+            scramble={scramble} failed={failed} tokens={tokens} done={done} lines={3} title={t('solve.scramble.section')} />}
+          cube={cubeView}
         />
       </>
     );

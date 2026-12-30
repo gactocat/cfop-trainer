@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import { solveRecordsPath } from '@/lib/solve/solve-pages';
 import type { SolveMode } from '@/lib/solve/solve-modes';
@@ -15,8 +16,8 @@ export function RecordsIcon() {
 // a page of their own (SolveRecordsPage), the solve kept as it was behind it.
 // No icon until there is a solve to list; its place kept while that is not
 // known (hasSolves). The page's (i) goes after its title.
-export function SolveRecordsButton({ mode, show }: { mode: SolveMode; show: boolean | null }) {
+export function SolveRecordsButton({ mode, show, action }: { mode: SolveMode; show: boolean | null; action?: ReactNode }) {
   const { t } = useT();
-  return <HeaderPageLink label={t('solve.records.title')} icon={<RecordsIcon />} href={solveRecordsPath(mode)} show={show}
+  return <HeaderPageLink label={t('solve.records.title')} icon={<RecordsIcon />} href={solveRecordsPath(mode)} show={show} action={action}
     lead={<InfoTip help={`solve.screen.${mode}`} className="shrink-0" />} />;
 }

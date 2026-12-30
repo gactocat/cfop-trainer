@@ -388,6 +388,31 @@ function MovesPanel({ title, action, className = '', children }: { title: ReactN
   );
 }
 
+/** The scramble in its panel, its controls beside the name: a Loader while it is made, or that it could not be. */
+export function ScrambleSection({ title, action, scramble, failed, tokens, done, undo, lines, className = '' }: {
+  title: ReactNode;
+  action?: ReactNode;
+  scramble: string | null;
+  failed: boolean;
+  tokens: readonly string[];
+  done: number | null;
+  undo?: string;
+  lines: 2 | 3;
+  className?: string;
+}) {
+  const { t } = useT();
+  return (
+    <MovesPanel title={title} action={action !== undefined && <div className="flex min-h-8 items-center">{action}</div>} className={className}>
+      <div data-press-near aria-live="polite" className={`flex w-full flex-col justify-center ${MOVES_ROOM[lines]}`}>
+        {scramble ? <ScrambleMoves tokens={tokens} done={done} undo={undo} /> : (
+          failed ? <p className="text-center text-read text-secondary">{t('solve.scramble.failed')}</p>
+            : <LoaderArea loader="size-6 text-[#43bd89]" label={t('solve.scramble.making')} />
+        )}
+      </div>
+    </MovesPanel>
+  );
+}
+
 /**
  * The scramble screen's top: the scramble in its panel (MovesPanel, named
  * Scramble as on the result; with a cube elsewhere, the turns to it, an (i)
@@ -422,7 +447,6 @@ export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, sc
   /** The name of the panel the moves go in: a solve's Scramble, a practice's Setup. */
   title?: string;
 }) {
-  const { t } = useT();
   // On a tall wide window, the panel as wide as the column the cube is in (SolveScale); the controls over it as wide as it or what is under them (TOOLBAR_WIDTH).
   const scaled = useSolveScale();
   // A route from where the cube is keeps the panel's name, its (i) saying what the turns are.
@@ -450,15 +474,8 @@ export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, sc
       <div className="min-h-2 flex-1 side:min-h-0" />
       {scramble !== undefined && (
         // As wide as a result's Scramble, so the lines break where they do there.
-        <MovesPanel title={name} action={action !== undefined && <div className="flex min-h-8 items-center">{action}</div>}
-          className={`mx-auto ${scaled ? 'tall-wide:max-w-[var(--solve-column-in)]' : ''}`}>
-          <div data-press-near aria-live="polite" className={`flex w-full flex-col justify-center ${MOVES_ROOM[lines]}`}>
-            {scramble ? <ScrambleMoves tokens={tokens} done={done} undo={undo} /> : (
-              failed ? <p className="text-center text-read text-secondary">{t('solve.scramble.failed')}</p>
-                : <LoaderArea loader="size-6 text-[#43bd89]" label={t('solve.scramble.making')} />
-            )}
-          </div>
-        </MovesPanel>
+        <ScrambleSection title={name} action={action} scramble={scramble} failed={failed} tokens={tokens} done={done} undo={undo} lines={lines}
+          className={`mx-auto ${scaled ? 'tall-wide:max-w-[var(--solve-column-in)]' : ''}`} />
       )}
       <StatusLine>{status}</StatusLine>
       <div className="-mt-14 min-h-14 flex-1" />

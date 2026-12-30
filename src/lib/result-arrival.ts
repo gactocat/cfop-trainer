@@ -35,7 +35,8 @@ const SWAP_IN_MS = 150;
 
 interface Left {
   digits: DOMRect;
-  cube: { still: Promise<HTMLCanvasElement | null>; rect: DOMRect } | null;
+  /** `gone`: not seen while timing (a timer sample), so it only fades in. */
+  cube: { still: Promise<HTMLCanvasElement | null>; rect: DOMRect; gone: boolean } | null;
   at: number;
 }
 let left: Left | null = null;
@@ -90,11 +91,11 @@ async function stillOf(player: Element): Promise<HTMLCanvasElement | null> {
  * The timer screen as it goes with the solve stopped (not on any other way
  * it goes): where its digits were, and a still of its cube.
  */
-export function noteTimerLeft(digits: Element) {
-  const player = digits.closest('[data-ui="SolveFrame"]')?.querySelector('twisty-player') ?? null;
+export function noteTimerLeft(digits: Element, cubeGone = false) {
+  const player = digits.closest('[data-ui="SolveFrame"], [data-ui="TimerSample"]')?.querySelector('twisty-player') ?? null;
   left = {
     digits: digits.getBoundingClientRect(),
-    cube: player ? { still: stillOf(player), rect: player.getBoundingClientRect() } : null,
+    cube: player ? { still: stillOf(player), rect: player.getBoundingClientRect(), gone: cubeGone } : null,
     at: performance.now(),
   };
 }
@@ -122,7 +123,7 @@ function playerPlace(host: HTMLElement): DOMRect {
 const fromTransform = (from: DOMRect, to: DOMRect) =>
   `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px, ${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width}, ${from.height / to.height})`;
 
-type Way = 'move' | 'swap' | 'still';
+type Way = 'move' | 'swap' | 'come' | 'still';
 
 /** A canvas fixed over the page at `rect`, showing the still once it is ready. */
 function stillAt(rect: DOMRect, still: Promise<HTMLCanvasElement | null>): HTMLCanvasElement {
@@ -157,6 +158,7 @@ function stillAt(rect: DOMRect, still: Promise<HTMLCanvasElement | null>): HTMLC
 function standIn(host: HTMLElement, to: DOMRect, cube: NonNullable<Left['cube']>, way: Way) {
   const shown = stillAt(to, cube.still);
   if (way === 'move') shown.animate([{ transform: fromTransform(cube.rect, to) }, { transform: 'none' }], { duration: MOVE_MS, easing: EASE });
+  if (way === 'come') shown.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, delay: FADE_DELAY_MS, easing: 'ease-out', fill: 'backwards' });
   if (way === 'swap') {
     const leaving = stillAt(cube.rect, cube.still);
     leaving.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWAP_OUT_MS, easing: 'ease-out', fill: 'forwards' }).finished
@@ -164,7 +166,7 @@ function standIn(host: HTMLElement, to: DOMRect, cube: NonNullable<Left['cube']>
     shown.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SWAP_IN_MS, delay: SWAP_OUT_MS, easing: 'ease-out', fill: 'backwards' });
   }
   const began = performance.now();
-  const settleMs = way === 'move' ? MOVE_MS : way === 'swap' ? SWAP_OUT_MS + SWAP_IN_MS : 0;
+  const settleMs = way === 'move' ? MOVE_MS : way === 'swap' ? SWAP_OUT_MS + SWAP_IN_MS : way === 'come' ? FADE_DELAY_MS + FADE_MS : 0;
   let gone = false;
   const go = () => {
     if (gone) return;
@@ -246,8 +248,8 @@ export function arriveResult(frame: HTMLElement, time: HTMLElement) {
   const digits = (time.firstElementChild as HTMLElement | null) ?? time;
   const to = digits.getBoundingClientRect();
   const timeMoves = move && from.digits.height > 0 && to.height > 0;
-  const swap = timeMoves && !!cubeTo && !!from.cube && wouldCross({ from: from.digits, to }, { from: from.cube.rect, to: cubeTo });
-  if (host && cubeTo && from.cube) standIn(host, cubeTo, from.cube, !move ? 'still' : swap ? 'swap' : 'move');
+  const swap = timeMoves && !!cubeTo && !!from.cube && !from.cube.gone && wouldCross({ from: from.digits, to }, { from: from.cube.rect, to: cubeTo });
+  if (host && cubeTo && from.cube) standIn(host, cubeTo, from.cube, !move ? 'still' : from.cube.gone ? 'come' : swap ? 'swap' : 'move');
   if (!timeMoves) return;
   if (swap) {
     fadeOutAt(digits, from.digits);
