@@ -109,7 +109,7 @@
    * from the window's foot up (--tr-rest: all but the two), and Next and the
    * figures under it in the first view.
    */
-  .tr[data-order="a"] { --tr-cube: clamp(4rem, calc(var(--solve-page-room) - var(--to-seen) - var(--tr-rest) * var(--solve-zoom, 1)), 22rem); --tr-rest: 22.625rem; }
+  .tr[data-order="a"] { --tr-cube: clamp(4rem, calc(var(--solve-page-room) - var(--to-seen) - var(--tr-rest) * var(--solve-zoom, 1)), 22rem); --tr-rest: 21.5625rem; }
   .tr[data-order="a"][data-nav] { --tr-rest: 23.875rem; }
   .tr > * { order: 5; }
   .tr > :has(> [data-ui="ResultHead"]) { order: 0; }
@@ -135,6 +135,7 @@
 /* Just solved, on a tall phone: the scramble keeps the timer's three lines, so the ring is where it was. */
 @media (min-height: 45rem) and (max-width: 39.99rem) and (orientation: portrait) {
   .tr:not([data-nav]) [data-ui="ScramblePanel"] { min-height: 4.5rem; display: grid; align-items: center; }
+  .tr[data-order="b"]:not([data-nav]) .tr-ring { margin-top: var(--spacing-area); }
 }
 
 /* In the ring: the digits in its middle at every moment, a line over them and the next action under. */
