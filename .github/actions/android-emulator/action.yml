@@ -46,3 +46,11 @@ runs:
           sleep 5; timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
         fi
         adb shell dumpsys webviewupdate | head -20
+        # Booted, the system goes on setting itself up: until it is calm it loses touches and
+        # the screen can go black for seconds, whichever app is open (docs/android.md).
+        adb shell 'calm=0; for i in $(seq 1 90); do
+          read c a b d idle wait e f g h < /proc/stat; from=$((a+b+d+idle+wait+e+f+g)); rest=$((idle+wait)); sleep 2
+          read c a b d idle wait e f g h < /proc/stat; busy=$((100 - 100 * (idle+wait-rest) / (a+b+d+idle+wait+e+f+g-from)))
+          echo -n "$busy% "; if [ $busy -lt 25 ]; then calm=$((calm+1)); else calm=0; fi
+          if [ $calm = 4 ]; then echo "calm after $((i*2)) s"; exit; fi
+        done; echo "never calm"'

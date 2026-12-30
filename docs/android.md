@@ -99,9 +99,10 @@ WebView of Android 10's own image. It fails when a check does, and leaves
 pictures and `notes.txt` in the run's artifacts. A commit with `apk-from: <run>`
 in its message checks that run's app again without building it.
 
-Android 17's emulator is slow in its first minute: the system's own first tip can
-come with a black screen (its settings are opened before the app for that), and
-of 48 presses right after a first start 3 never reached the page.
+Booted, Android 17's emulator is busy with itself for one to two minutes. Meanwhile
+the screen can go black for seconds, over the system's own settings too, and a
+touch may never reach the page. So the checks begin once it is calm
+(`.github/actions/android-emulator`).
 
 An emulator has no cube near it. What only a phone shows is a real cube being
 found, connected and followed, and holding on to it behind another app.
