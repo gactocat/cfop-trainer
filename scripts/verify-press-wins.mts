@@ -48,6 +48,15 @@ function gate() {
   return { open, asked, pass: () => { ask(); return opened; } };
 }
 
+/** Until the page has asked for what only an account has: a build without a Supabase never does. */
+async function askedFor({ asked }: ReturnType<typeof gate>) {
+  let limit: NodeJS.Timeout | undefined;
+  const never = new Promise<never>((_, reject) => {
+    limit = setTimeout(() => reject(new Error(`the page asked nothing of ${SUPABASE} for 10 s: is this a build with the stand-in Supabase (see the top of this file)?`)), 10_000);
+  });
+  try { await Promise.race([asked, never]); } finally { clearTimeout(limit); }
+}
+
 /** A page with its answers held: the account's data, whether this is a developer, the copy in the language (HEAD), and every page a link leads to. */
 async function visit(browser: Browser, path: string, { locale = 'ja-JP', data = {} as Record<string, string>, signedIn = true } = {}) {
   const context = await browser.newContext({ locale, viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
@@ -128,7 +137,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
         const [from, selector, to, how] = next;
         const one = await visit(browser, from);
         await live(one.page, selector);
-        await one.held.account.asked;
+        await askedFor(one.held.account);
         const href = await press(one.page, selector, how);
         one.held.account.open();
         await arrives(one, href, to, `${from}, ${how ?? 'the mouse'}`);
@@ -139,7 +148,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
   async 'the account\'s language'(browser) {
     const one = await visit(browser, '/', { locale: 'en-US', data: { 'pll-app:locale:v1': 'fr' } });
     await live(one.page, 'main a[href="/solve/cross"]');
-    await one.held.account.asked;
+    await askedFor(one.held.account);
     const href = await press(one.page, 'main a[href="/solve/cross"]');
     one.held.account.open();
     await one.page.waitForFunction(() => document.documentElement.lang === 'fr');
@@ -194,7 +203,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     const one = await visit(browser, '/components');
     one.held.account.open();
     await live(one.page, 'header a[data-nav="back"]');
-    await one.held.developer.asked;
+    await askedFor(one.held.developer);
     const href = await press(one.page, 'header a[data-nav="back"]');
     one.held.developer.open();
     assert.equal(href, '/console');
@@ -204,7 +213,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
   async 'a session taken out of the address'(browser) {
     const one = await visit(browser, '/#access');
     await live(one.page, 'main a[href$="/solve/cross"]');
-    await one.held.account.asked;
+    await askedFor(one.held.account);
     const href = await press(one.page, 'main a[href$="/solve/cross"]');
     await one.page.evaluate(() => { window.location.hash = ''; });
     await one.page.waitForTimeout(100);
@@ -236,7 +245,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
       held.pages.open();
       held.copy.open();
       await live(page, 'main [data-ui]');
-      await held.account.asked;
+      await askedFor(held.account);
       const tip = page.locator('[data-ui="InfoTip"] button').first();
       if (from === '/solve/cfop') await tip.click();
       else await page.mouse.click(3, 840);
