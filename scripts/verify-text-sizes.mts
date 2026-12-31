@@ -29,10 +29,8 @@ const KEPT: readonly (readonly [file: string, sizes: readonly string[], why: str
   [`${C}TimerDigits.tsx`, ['text-[2.5rem]', 'sm:text-[3rem]', 'text-[3rem]', 'sm:text-[4rem]', 'text-[4rem]', 'sm:text-[6rem]'], "the timer's digits"],
   [`${C}TimerDigits.tsx`, ['text-[0.7em]'], 'their decimals'],
   [`${C}TimerDigits.tsx`, ['text-[0.7em]'], 'their + or DNF'],
-  [`${C}PracticeResult.tsx`, ['text-[4rem]', 'sm:text-[6rem]'], "a practice result's time"],
-  [`${C}SolveScreens.tsx`, ['text-[4rem]', 'sm:text-[6rem]', 'wide:text-[min(6rem,calc(100cqi/var(--digits-em)))]', 'tall-wide:text-[6rem]'], "a solve's time, fitted to its column"],
-  [`${C}timer-samples.css`, ['font-size'], "the timer's digits in its ring, as large as the ring is"],
-  [`${C}timer-samples.css`, ['font-size'], "a result's time, fitted to its row"],
+  [`${C}solve-timer.css`, ['font-size'], "the timer's digits in its ring, as large as the ring is"],
+  [`${C}solve-timer.css`, ['font-size'], "a result's time, fitted to its row"],
   [`${C}drills/F2LLookaheadDrill.tsx`, ['text-3xl', 'sm:text-5xl'], 'the % beside digits, which grows with them'],
   [`${C}catalog/records.tsx`, ['text-[4rem]', 'sm:text-[6rem]'], "the catalog's result time"],
   // A mark

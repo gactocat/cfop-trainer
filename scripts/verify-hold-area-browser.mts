@@ -2,15 +2,12 @@
 //   npm run build && npm start -- -p 3100
 //   node scripts/verify-hold-area-browser.mts [base URL] [--only chromium|webkit]
 //
-// Where a hold starts a solve timed by hand (SolveFrame's pressNear="parts"):
-// on the 3D cube as drawn or on the scramble, not on the background between
-// and round them nor in the empty corners of the cube's canvas. In Chromium
-// and WebKit, by the mouse and by touch, at a phone's size, an iPhone Duo's
-// inner screen both ways and a desktop window. Where the cube is drawn is
-// read from a picture of the page, not from the app's own outline of it.
-// On a build that begins with the timer's round button (the samples,
-// docs/solve.md), on that button alone: not on the cube nor on the scramble.
-// Also: a finger that slides off the cube while holding goes on, Space
+// Where a hold starts a solve timed by hand: on the timer's round button alone,
+// not on the 3D cube nor on the scramble, nor on the background between and
+// round them. In Chromium and WebKit, by the mouse and by touch, at a phone's
+// size, an iPhone Duo's inner screen both ways and a desktop window. Where the
+// cube is drawn is read from a picture of the page.
+// Also: a finger that slides off the button while holding goes on, Space
 // starts, and a running timer stops wherever it is pressed, the screen's
 // corners included; the other kinds of solve, and with an inspection.
 // And the key's name on the result's Next (KeyHint): on a computer, not on an
@@ -25,7 +22,7 @@ const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 const BASE = (args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')) ?? 'http://localhost:3100').replace(/\/$/, '');
 const HOLD_MS = 300;
-/** Clear of the cube and of the reach of a fingertip round it (12 px), within the box a press anywhere in started from before. */
+/** Clear of the cube and of the reach of a fingertip round it (12 px). */
 const BESIDE = 20;
 const RESULT = '[data-ui="ResultTime"]';
 const SIZES = [[390, 844], [669, 819], [951, 669], [1280, 800]] as const;
@@ -61,20 +58,14 @@ async function inputs(page: Page, name: string): Promise<Input[]> {
   return [mouse, { name: 'touch', down: make('pointerdown'), move: make('pointermove'), up: make('pointerup') }];
 }
 
-/** Nothing of the timer: the scramble shown, no digits (the round button at rest has its zero), nothing stepped aside. */
+/** Nothing of the timer: the scramble shown, the frame at rest, nothing stepped aside. */
 const isIdle = () => {
-  const stage = document.querySelector<HTMLElement>('[data-ui="SolveFrame"][data-sample]')?.dataset.stage;
-  return (stage ? stage === 'rest' : !document.querySelector('[data-ui="TimerDigits"]')) && !!document.querySelector('[data-ui="ScrambleMoves"]') && !document.documentElement.hasAttribute('data-timer-focus');
+  return document.querySelector<HTMLElement>('[data-ui="SolveFrame"]')?.dataset.stage === 'rest' && !!document.querySelector('[data-ui="ScrambleMoves"]') && !document.documentElement.hasAttribute('data-timer-focus');
 };
 const idle = (page: Page) => page.evaluate(isIdle);
-/** The timer's round button, where the build has it: its middle and a point near its left, right, top and foot. */
-const roundButton = async (page: Page): Promise<{ middle: Point; ends: [string, Point][] } | null> => {
-  // Asked of the page itself, however long it takes to answer: whether it is there is settled once the scramble is.
-  const box = await page.evaluate(() => {
-    const rect = document.querySelector('[data-ui="TimerRing.area"]')?.getBoundingClientRect();
-    return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
-  });
-  if (!box) return null;
+/** The timer's round button: its middle and a point near its left, right, top and foot. */
+const roundButton = async (page: Page): Promise<{ middle: Point; ends: [string, Point][] }> => {
+  const box = (await page.locator('[data-ui="TimerRing.area"]').boundingBox())!;
   const at = (u: number, v: number): Point => [box.x + box.width * u, box.y + box.height * v];
   return { middle: at(0.5, 0.5), ends: [['left', at(0.03, 0.5)], ['right', at(0.97, 0.5)], ['top', at(0.5, 0.03)], ['foot', at(0.5, 0.97)]] };
 };
@@ -163,7 +154,7 @@ const scramblePlaces = (page: Page) => page.evaluate(() => {
     move: middle(first),
     between: [(first.right + second.left) / 2, middle(first)[1]] as const,
     lines: below ? [middle(first)[0], (first.bottom + below.top) / 2] as const : null,
-    height: moves.closest('[data-press-near]')!.getBoundingClientRect().height,
+    height: moves.closest('[data-ui="ScrambleHead.moves"]')!.getBoundingClientRect().height,
     title: middle(panel.querySelector('h2')!.getBoundingClientRect()),
     box: { left: box.left, right: box.right, bottom: box.bottom },
   };
@@ -186,7 +177,7 @@ async function open(browser: Browser, name: string, [width, height]: readonly [n
   // 8% in from the canvas's sides: a third of the way to the cube.
   const corners = ([[0, 0], [1, 0], [0, 1], [1, 1]] as const).map(([u, v]): Point => [canvas.x + canvas.width * (0.08 + 0.84 * u), canvas.y + canvas.height * (0.08 + 0.84 * v)]);
   const button = await roundButton(page);
-  return { context, page, cube, middle, corners, button, start: button?.middle ?? middle, inputs: await inputs(page, name) };
+  return { context, page, cube, middle, corners, button, start: button.middle, inputs: await inputs(page, name) };
 }
 
 /** Every place, at one size. */
@@ -214,15 +205,14 @@ async function areas(browser: Browser, name: string, size: readonly [number, num
     ['the scramble\'s name', scramble.title],
     ...corners.map((at, i): [string, Point] => [`the canvas's ${['top left', 'top right', 'bottom left', 'bottom right'][i]} corner`, at]),
   ];
-  const starts = button ? [['the button', button.middle] as [string, Point], ...button.ends.map(([side, at]): [string, Point] => [`the button's ${side}`, at])] : parts;
+  const starts: [string, Point][] = [['the button', button.middle], ...button.ends.map(([side, at]): [string, Point] => [`the button's ${side}`, at])];
   // Of the places round the cube, those that lie on the button start there.
-  const nothing = !button ? around : [...parts, ...around].filter(([, at]) => at && Math.hypot(at[0] - button.middle[0], at[1] - button.middle[1]) > (button.ends[1][1][0] - button.middle[0]) * 1.15);
+  const nothing = [...parts, ...around].filter(([, at]) => at && Math.hypot(at[0] - button.middle[0], at[1] - button.middle[1]) > (button.ends[1][1][0] - button.middle[0]) * 1.15);
   for (const input of ways) {
     const where = `${name}, ${size.join('x')}, ${input.name}`;
-    for (const [what, at] of starts) if (at) await hold(page, input, at, true, `${where}, ${what}`);
+    for (const [what, at] of starts) await hold(page, input, at, true, `${where}, ${what}`);
     for (const [what, at] of nothing) if (at) await hold(page, input, at, false, `${where}, ${what}`);
-    await hold(page, input, start, true, `${where}, from ${button ? 'the button' : 'the cube'} off it`, corners[0]);
-    if (!button) await hold(page, input, scramble.move, true, `${where}, from the scramble off it`, corners[3]);
+    await hold(page, input, start, true, `${where}, from the button off it`, corners[0]);
   }
 
   // Space starts; a press on the background and in each corner of the screen stops.
@@ -257,18 +247,18 @@ async function areas(browser: Browser, name: string, size: readonly [number, num
 
 /** Another kind of solve: the same screen, a place of each sort. */
 async function kind(browser: Browser, name: string, mode: string) {
-  const { context, page, middle, corners, button, start, inputs: [mouse] } = await open(browser, name, SIZES[1], `/solve/${mode}`);
+  const { context, page, middle, corners, start, inputs: [mouse] } = await open(browser, name, SIZES[1], `/solve/${mode}`);
   const { between } = await scramblePlaces(page);
-  await hold(page, mouse, start, true, `${name}, ${mode}, ${button ? 'the button' : 'the cube'}`);
-  if (button) await hold(page, mouse, middle, false, `${name}, ${mode}, the cube`);
-  await hold(page, mouse, between, !button, `${name}, ${mode}, between two moves`);
+  await hold(page, mouse, start, true, `${name}, ${mode}, the button`);
+  await hold(page, mouse, middle, false, `${name}, ${mode}, the cube`);
+  await hold(page, mouse, between, false, `${name}, ${mode}, between two moves`);
   await hold(page, mouse, corners[0], false, `${name}, ${mode}, the canvas's corner`);
   await context.close();
 }
 
-/** With an inspection: a tap on a part starts it, then a hold on the cube or the digits the solve. */
+/** With an inspection: a tap on the button starts it, then a hold on it, beside its digits or on them, the solve. */
 async function inspected(browser: Browser, name: string) {
-  const { context, page, corners, button, start, inputs: ways } = await open(browser, name, SIZES[0], '/solve/cross', true);
+  const { context, page, corners, start, inputs: ways } = await open(browser, name, SIZES[0], '/solve/cross', true);
   const digits = page.locator('[data-ui="TimerDigits"]');
   for (const input of ways) {
     const where = `${name}, an inspection, ${input.name}`;
@@ -280,9 +270,9 @@ async function inspected(browser: Browser, name: string) {
     await tap(corners[0]);
     check(await idle(page), `${where}: a tap on the background starts it`);
     await leave();
-    for (const on of [button ? 'the button' : 'the cube', 'the digits']) {
+    for (const on of ['the button', 'the digits']) {
       await tap(start);
-      check(await digits.count() === 1 && !await idle(page), `${where}: a tap on ${button ? 'the button' : 'the cube'} starts it`);
+      check(await digits.count() === 1 && !await idle(page), `${where}: a tap on the button starts it`);
       const colour = () => digits.evaluate((d) => /text-(rose|emerald)-600/.test(d.className));
       await input.down(corners[0]);
       await sleep(HOLD_MS + 100);
@@ -306,16 +296,15 @@ async function inspected(browser: Browser, name: string) {
 /** A solve timed without a key, and "Space" on its Next: drawn on a computer, on a touch device only after a key. */
 async function keyHint(browser: Browser, name: string, size: readonly [number, number], touch: boolean) {
   const where = `${name}, ${size.join('x')}, ${touch ? 'a touch device' : 'a computer'}`;
-  const { context, page, button, inputs: ways } = await open(browser, name, size, '/solve/cfop', false, { hasTouch: touch, isMobile: touch });
+  const { context, page, start, inputs: ways } = await open(browser, name, size, '/solve/cfop', false, { hasTouch: touch, isMobile: touch });
   assert.equal(await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches), !touch, `${where}: the browser stands in for it`);
   const input = ways[touch ? 1 : 0];
-  const move = button?.middle ?? (await scramblePlaces(page)).move;
-  await input.down(move);
+  await input.down(start);
   check(await green(page), `${where}: not green while held`);
-  await input.up(move);
+  await input.up(start);
   check(await running(page), `${where}: the timer does not run`);
-  await input.down(move);
-  await input.up(move);
+  await input.down(start);
+  await input.up(start);
   const next = page.locator('main button:visible').filter({ hasText: /^Next/ });
   await next.waitFor();
   const hint = next.locator('[data-ui="KeyHint"]');

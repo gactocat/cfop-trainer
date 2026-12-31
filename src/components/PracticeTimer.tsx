@@ -3,30 +3,29 @@
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useAutoNext } from '@/hooks/useAutoNext';
 import { useT } from '@/hooks/useT';
-import { useTimerSample } from '@/hooks/useTimerSample';
 import { HOLD_MS, toneOf, type HoldPhase } from '@/lib/hold-timer';
 import type { PracticeResult } from '@/lib/practice-log';
 import { practiceReplay, type PracticeReplay } from '@/lib/practice-replay';
 import { formatTps } from '@/lib/shown-time';
 import type { CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
+import { timerStageOf } from '@/lib/solve/solve-screen';
 import { formatSolveTime, formatTimerTime } from '@/lib/solve/solve-stats';
 import { useSlotGuide, useSlotStep, type CaseCube } from './CubeSlot';
 import { Figure, Figures } from './Figure';
 import { PracticeRuns } from './PracticeRuns';
-import { ALGORITHM_ICON, AlgorithmMoves, CaseFigure, Controls, PERSONAL_BEST, PracticeResultView, Timeline, usePlayer, type PracticeResultViewProps } from './PracticeResult';
+import { ALGORITHM_ICON, AlgorithmMoves, CaseFigure, Controls, PERSONAL_BEST, Timeline, usePlayer } from './PracticeResult';
 import { ReplayClock, ReplayClockContext } from './ReplayClock';
 import { AverageItems, JudgedTime } from './SolveEvaluation';
 import { SolveScale } from './SolveScale';
-import { SolveFrame, useNow } from './SolveScreens';
+import { useCubeProblem, useNow } from './SolveScreens';
 import { TimerDigits, timerDigitsEm } from './TimerDigits';
-import { OutlineFill, OutlineWhole, TimerRing } from './TimerOutline';
-import { NextAction, ResultRows, SampleFrame, SampleTime, UnderTime } from './TimerSamples';
+import { RingFill, RingWhole, TimerRing } from './TimerRing';
+import { NextAction, ResultDigits, ResultRows, RingProblem, TimerFrame, UnderTime } from './SolveTimer';
 import { buttonClass, GUIDE, KeyHint, Panel } from './ui';
 import type { CubeGuide } from './VirtualCube';
 
-// SAMPLE, this branch only: a practice in the solve's new places
-// (TimerSamples.tsx): the panel, the case's 3D cube, whose player stays from
+// A practice in the solve's places (SolveTimer.tsx): the panel, the case's 3D cube, whose player stays from
 // the case to its result, the timer's ring, and in its room the result's rows.
 // The panel has the setup, or without one says what comes there, and after the
 // attempt the case with its algorithm. One lap of the ring is the practice's own
@@ -45,7 +44,7 @@ export function LaterPanel({ action, lead }: { action?: ReactNode; /** Where a r
   const { t } = useT();
   return (
     <Panel title={<>{t('practice.result.algorithm')}{lead}</>} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 items-center">{action}</div>} className="@container w-full">
-      <p data-ui="PracticeSample.later" className={`flex min-h-12 items-center justify-center text-center ${GUIDE}`}>{t('practice.algorithm.later')}</p>
+      <p data-ui="PracticeTimer.later" className={`flex min-h-12 items-center justify-center text-center ${GUIDE}`}>{t('practice.algorithm.later')}</p>
     </Panel>
   );
 }
@@ -76,7 +75,7 @@ function AlgorithmPanel({ practice, holding, result, replay, action }: { practic
 /** The ring filling while the attempt runs, from when the trainer began to count. */
 function RunningMeter({ elapsed, lapMs }: { elapsed: number; lapMs: number }) {
   const [since] = useState(() => performance.now() - elapsed * 1000);
-  return <OutlineFill ms={lapMs} since={since} steps={60} className="to-running" />;
+  return <RingFill ms={lapMs} since={since} steps={60} className="to-running" />;
 }
 
 /** The recognition over the digits: counting from `since` until the first turn, then as it was. */
@@ -120,7 +119,7 @@ function AttemptRows({ result, stats, pb, corner, actions }: AttemptProps) {
   const average = stats?.average != null ? { ms: stats.average * 1000, best: false, previous: null } : null;
   return (
     <ResultRows buttons={actions} corner={corner}
-      time={<SampleTime em={timerDigitsEm({ ms })}><JudgedTime judgement={pb ? PERSONAL_BEST : null} fresh><ReplayClock ms={ms} size="inherit" /></JudgedTime></SampleTime>}
+      time={<ResultDigits em={timerDigitsEm({ ms })}><JudgedTime judgement={pb ? PERSONAL_BEST : null} fresh><ReplayClock ms={ms} size="inherit" /></JudgedTime></ResultDigits>}
       averages={average && <UnderTime><AverageItems items={[[stats!.kind === 'ao5' ? 'ao5' : t('trainer.session.mean'), average]]} /></UnderTime>}
       table={(
         <Figures fill>
@@ -153,7 +152,7 @@ function useReplayOf(result: PracticeResult | null, holding: CubeHolding) {
 }
 
 /** The practice's screen from the case to its result. */
-export function PracticeSample({ practice, holding, by, label, of, view, guide = null, head, ready, running, elapsed, hold, onPress, onStop, recognition = null, says, stats, result }: {
+export function PracticeTimer({ practice, holding, by, label, of, view, guide = null, head, ready, running, elapsed, hold, onPress, onStop, recognition = null, says, stats, result }: {
   practice: TrainerPractice;
   holding: CubeHolding;
   by: 'hand' | 'cube';
@@ -184,14 +183,15 @@ export function PracticeSample({ practice, holding, by, label, of, view, guide =
   result: { result: PracticeResult; pb: boolean; again?: ReactNode; corner: ReactNode; actions?: ReactNode } | null;
 }) {
   const { t } = useT();
+  const problem = useCubeProblem();
   const replay = useReplayOf(result?.result ?? null, holding);
   const tone = toneOf(hold);
-  const stage = result ? 'result' : running ? 'timing' : tone !== 'plain' ? tone : by === 'cube' && ready ? 'armed' : 'rest';
+  const stage = timerStageOf({ result: result !== null, timing: running, hold, cubeReady: by === 'cube' && ready });
   const away = stage === 'timing' || stage === 'held' || stage === 'ready';
   const next = by === 'cube' ? (stage === 'timing' ? null : ready ? [t('timer.turn'), t('timer.turn')] : [t('timer.setup'), t('timer.setup')])
     : !ready ? null : stage === 'rest' ? [t('timer.hold'), t('timer.hold.key')] : stage === 'ready' ? [t('timer.release'), t('timer.release')] : null;
   return (
-    <SampleFrame by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} view={view} of={of} onStop={onStop}
+    <TimerFrame by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} view={view} of={of} onStop={onStop}
       head={result ? <AlgorithmPanel practice={practice} holding={holding} result={result.result} replay={replay} action={result.again} /> : head}>
       {result ? (() => {
         const props = { practice, stats, ...result };
@@ -202,23 +202,36 @@ export function PracticeSample({ practice, holding, by, label, of, view, guide =
             onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}
             meter={(
               <>
-                {stage === 'held' && <OutlineFill ms={HOLD_MS} className="to-held" />}
-                {stage === 'ready' && <OutlineWhole className="to-ready" />}
+                {stage === 'held' && <RingFill ms={HOLD_MS} className="to-held" />}
+                {stage === 'ready' && <RingWhole className="to-ready" />}
                 {stage === 'timing' && <RunningMeter elapsed={elapsed} lapMs={lapOf(stats)} />}
               </>
             )}>
             <div className="tc-over">{recognition && <Recognition key={recognition.since} {...recognition} />}</div>
             <div className="tc-digits"><TimerDigits size="inherit" tone={tone} ms={running ? elapsed * 1000 : 0} /></div>
-            <div className="tc-line">{says || (next && <NextAction key={next[0]} touch={next[0]} keys={next[1]} />)}</div>
+            <div className="tc-line">{stage === 'rest' && problem ? <RingProblem text={problem} /> : says || (next && <NextAction key={next[0]} touch={next[0]} keys={next[1]} />)}</div>
           </TimerRing>
         </div>
       )}
-    </SampleFrame>
+    </TimerFrame>
   );
 }
 
 /** An attempt's page (a case's time, the session's, one shared): the same places, what goes with the page over them. */
-function PracticeSamplePage({ label, practice, holding, result, actions, lead, corner, nav }: PracticeResultViewProps & { label: string }) {
+export function PracticeResultPage({ label, practice, holding, result, actions, lead, corner, nav }: {
+  label: string;
+  practice: TrainerPractice;
+  holding: CubeHolding;
+  result: PracticeResult;
+  /** Under the figures: the way to practise the case on a shared attempt. */
+  actions?: ReactNode;
+  /** At the top left, over the panel (when the time was recorded). */
+  lead?: ReactNode;
+  /** At the top right, over the panel (Share and Delete on a recorded attempt). */
+  corner?: ReactNode;
+  /** The times beside this one (RecordNeighbours), in a row over the lead and the corner. */
+  nav?: ReactNode;
+}) {
   const replay = useReplayOf(result, holding);
   const held = result.cube?.holding ?? holding;
   const over = (nav || lead || corner) && (
@@ -229,21 +242,12 @@ function PracticeSamplePage({ label, practice, holding, result, actions, lead, c
   );
   const props = { practice, result, stats: null, pb: false, actions };
   return (
-    <SampleFrame by={result.cube ? 'cube' : 'hand'} stage="result" className={actions ? '' : 'tc-page'} label={label} replay={!!replay} over={over} guide={null}
-      of={{ id: `${practice}:${held}`, practice, holding: held }}
-      head={<AlgorithmPanel practice={practice} holding={holding} result={result} replay={replay} />}>
-      {replay ? <PlayedAttempt key={result.key} {...props} replay={replay} /> : <AttemptRows {...props} />}
-    </SampleFrame>
-  );
-}
-
-/** An attempt on a page of its own, as the switch has it. */
-export function PracticeResultPage({ label, ...props }: PracticeResultViewProps & { label: string }) {
-  const sample = useTimerSample();
-  return (
     <SolveScale value>
-      {sample !== 'today' ? <PracticeSamplePage label={label} {...props} />
-        : <SolveFrame label={label} className="wide:max-w-6xl" cube={null} cubeSize="hidden" head={<PracticeResultView {...props} />} />}
+      <TimerFrame by={result.cube ? 'cube' : 'hand'} stage="result" className={actions ? '' : 'tc-page'} label={label} replay={!!replay} over={over} guide={null}
+        of={{ id: `${practice}:${held}`, practice, holding: held }}
+        head={<AlgorithmPanel practice={practice} holding={holding} result={result} replay={replay} />}>
+        {replay ? <PlayedAttempt key={result.key} {...props} replay={replay} /> : <AttemptRows {...props} />}
+      </TimerFrame>
     </SolveScale>
   );
 }

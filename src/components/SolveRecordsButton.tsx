@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import { SOLVE_STATS_PATH, solveRecordsPath } from '@/lib/solve/solve-pages';
 import type { SolveMode } from '@/lib/solve/solve-modes';
@@ -18,10 +17,10 @@ export function RecordsIcon() {
 // No link until there is a solve to list; its place kept while that is not
 // known (hasSolves). The page's (i) goes after its title. Full Solve's opens
 // Stats, which shows its solves and leads to all of them, under the solve too.
-export function SolveRecordsButton({ mode, show, action }: { mode: SolveMode; show: boolean | null; action?: ReactNode }) {
+export function SolveRecordsButton({ mode, show }: { mode: SolveMode; show: boolean | null }) {
   const { t } = useT();
   const stats = mode === 'cfop';
   return <HeaderPageLink label={t(stats ? 'stats.title' : 'solve.records.title')} icon={stats ? <StatsIcon /> : <RecordsIcon />}
-    href={stats ? SOLVE_STATS_PATH : solveRecordsPath(mode)} show={show} action={action}
+    href={stats ? SOLVE_STATS_PATH : solveRecordsPath(mode)} show={show}
     lead={<InfoTip help={`solve.screen.${mode}`} className="shrink-0" />} />;
 }

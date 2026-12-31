@@ -11,7 +11,7 @@ import type { PracticeResult } from '@/lib/practice-log';
 import { practicePageOf, type PracticePage } from '@/lib/practice-pages';
 import { formatTimerTime } from '@/lib/solve/solve-stats';
 import { usePracticeSession } from './KeptScreen';
-import { PracticeResultPage } from './PracticeSamples';
+import { PracticeResultPage } from './PracticeTimer';
 import { SessionStats } from './SessionStats';
 import { PracticeShareButton } from './SolveShare';
 import { CARD, ChevronIcon, LABEL, RECORD_ROW } from './ui';

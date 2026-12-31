@@ -1,7 +1,7 @@
 /*
- * SAMPLE, this branch only: a solve's screen from the scramble to the result,
- * one skeleton with one set of places (`tc`, TimerSamples.tsx), and the ring
- * and the button themselves (`to`, TimerOutline.tsx).
+ * A solve's, a practice's and a drill's screen from the scramble to the result,
+ * one skeleton with one set of places (`tc`, SolveTimer.tsx), and the ring
+ * and the button themselves (`to`, TimerRing.tsx).
  *
  * In one column: the scramble's panel, the 3D cube, and under it one room
  * (--tc-under) that holds first the ring, then the result's rows, spread evenly
@@ -109,11 +109,8 @@
 .tc > * { order: 3; }
 .tc-over-all { order: 0; width: 100%; }
 .tc > .tc-head { order: 1; position: relative; z-index: 1; flex: none; width: 100%; height: var(--tc-top); }
-/* The panel alone: what stands round it on today's screen, and the line under it, have their place at the foot. */
-.tc-head [data-ui="ScrambleHead"] > :not([data-ui="Panel"]) { display: none; }
-.tc-head [data-ui="Panel"] { max-width: none; }
 .tc-head [data-ui="Panel"] { min-height: var(--tc-top); }
-.tc-head [data-press-near] { min-height: var(--tc-moves); justify-content: flex-start; }
+.tc-head [data-ui="ScrambleHead.moves"] { min-height: var(--tc-moves); justify-content: flex-start; }
 /* Moves that would fit on one line stand on two as the others do, so there is no hole under them: `--moves` is their length in characters. */
 .tc-head [data-ui="ScrambleMoves"] { max-width: calc(var(--moves) * 0.54ch + 2ch); margin-inline: auto; }
 /* Its name keeps to one line, so the panel is as tall with a cube connected: in a narrow panel the battery goes without its level. */
@@ -140,14 +137,14 @@
 /* The time and what goes with it, one block. */
 .tc-judged { width: 100%; display: flex; flex-direction: column; align-items: center; }
 .tc-average { margin-top: var(--spacing-item); height: 1.25rem; display: flex; align-items: center; }
-/* A best average's tag stands over it, clear of the digits, as today. */
+/* A best average's tag stands over it, clear of the digits. */
 .tc-average:has([data-ui$="Best"]) { margin-top: calc(var(--spacing-item) + var(--spacing-pair)); }
 /* +2, DNF, and Next as wide as the two. */
 .tc-buttons { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--spacing-item); }
 .tc-buttons :is(button, a) { width: 100%; height: var(--spacing-row); }
 .tc-buttons [data-ui="PenaltyButtons"] { display: contents; }
 .tc-buttons [data-ui="PenaltyButtons"] ~ button { grid-column: span 2; }
-/* The time, as large as today's result has it where its row has room. */
+/* The time, as large as its row has room for. */
 .tc-time { position: relative; display: flex; line-height: 1; font-size: min(var(--tc-time), 100cqi / var(--digits-em)); }
 .tc-time-over { margin-bottom: var(--spacing-pair); line-height: 1rem; }
 /* Where the rows are wide the figures and the buttons share one, so no button is a long bar. */

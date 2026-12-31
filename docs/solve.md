@@ -39,35 +39,25 @@ screen is on and what the timer shows are worked out in
   The solve is the route's layout (`KeptScreen`), so it stays mounted
   behind those pages: back in the header finds the scramble, the result and
   the cube as they were left.
-- Timer: the timer and the 3D cube, the footer and the header's page
-  icons stepped aside (the header's back and title stay; back leaves the
+- Timer: one frame from the scramble to the result (The round button, below).
+  While timing, the footer and the header's page
+  icons step aside (the header's back and title stay; back leaves the
   attempt unrecorded, and a press on it never stops the timer); the scramble is not shown from the inspection on (a hint once the
-  solve is under way), with a smart cube or without, the digits taking its
-  place and the cube staying where it was. Every
-  screen keeps the same room at the top (the scramble there, the timer's
-  digits at its foot) and a line at the foot (the DNF button), and a large
-  cube takes what is left between them on a window held upright, as tall
-  as that room and no wider than the frame allows (`--solve-cube-phone`):
-  so the scramble and the timer show it alike in any window
-  (`SolveFrame`). Where the cube is as wide as it may be, it is centred in
-  what is left. The player is drawn larger than the cube's box, its margin
-  over the gaps round it, so the cube at rest (a practice's floating
-  stickers included) fills the box while a turning layer still has room
-  (VirtualCube's `FILL`). The status line under the scramble keeps its
-  place without moving it. With a
-  smart cube it comes by itself once the cube is in the scrambled state: the
+  solve is under way), with a smart cube or without, the cube and the timer
+  staying where they were. With a
+  smart cube the timer comes by itself once the cube is in the scrambled state: the
   inspection counts up (when on), or 0.000 waits; the first turn starts the
   timer and solving the cube stops it, on the cube's clock. The cube stays
-  under the timer at the size and in the place it had on the scramble
-  screen, the cube as it is with each turn played, above a quiet DNF button that ends the solve as a DNF (before the first turn with
+  in the place it had on the scramble
+  screen, the cube as it is with each turn played; a quiet DNF button under the digits ends the solve as a DNF (before the first turn with
   no time). A press on the screen or Space does not stop it: only the cube
   (or DNF) does, so touching the screen mid-solve cannot end it. While the
   cube's link is down or gone mid-solve, a press or Space stops it by hand
   (recorded as an on-screen time, `pressStops` in `solve-screen.ts`), so it
-  can always be ended; Escape abandons it. Without a cube, a press held on the
-  scramble screen brings it up: 0.000 red while held too briefly, green once
+  can always be ended; Escape abandons it. Without a cube, the timer's round
+  button (or Space) is held: 0.000 red while held too briefly, green once
   letting go starts the solve (0.3 s, `useHoldTimer`), the timer running in
-  the plain colour after; let go too soon and it is the scramble screen
+  the plain colour after; let go too soon and it waits
   again. Long enough is judged by the press's and the release's own times
   (`event.timeStamp`), not by which callback a busy page runs first
   (`heldLongEnough`; `scripts/verify-hold-timer-browser.mts`), and so is
@@ -78,7 +68,7 @@ screen is on and what the timer shows are worked out in
   what is there by then, so it is dropped however long the finger rests and
   wherever it lifts, and so are those of other fingers that land while one of
   the slap is still down, on purpose or not. A press made once they have
-  lifted counts at once, also when an end was lost (`pointercancel`, another
+  lifted and half a second has passed (`pressesSettle`) counts, also when an end was lost (`pointercancel`, another
   app). It holds for a cube's solve ended by hand too. The time
   taken by hand is the stop press's own time minus the release's, however
   late a busy page handles either: `useHoldTimer` hands both on as moments
@@ -90,25 +80,20 @@ screen is on and what the timer shows are worked out in
   start and stop each on its own. The inspection ends and the solve begins at
   the one moment, so they add up. When a stop is handled late the digits step
   back to it. A smart cube's time is the cube's and passes none of this. With
-  inspection on, a tap (or Space) on the scramble screen starts the
-  inspection on the timer screen first, as a WCA judge starts it when the
+  inspection on, a tap on the button (or Space) starts the
+  inspection first, as a WCA judge starts it when the
   cube is uncovered; the press is held from there, 0.000 showing its colour
   with the count going on under it. Escape ends an inspection. Starting is
   never in a hurry, so the press that holds (or starts the inspection)
-  counts only where it begins on the cube or the scramble (`SolveFrame`'s
-  `pressNear="parts"`; a finger that slides off while holding goes on): the
-  cube as drawn, 12 px wider all round, not its canvas's empty corners
-  (`onDrawnCube`, `lib/start-area.ts`), and the scramble's panel under its
-  name, or during the inspection the digits in its place. The background,
-  the header and the controls' row start nothing
-  (`scripts/verify-hold-area-browser.mts`). A practice still starts from
-  anywhere in the box that holds its setup or digits and its cube, 24 px
-  wider all round (`pressNear`).
+  counts only where it begins on the round button (a finger that slides off
+  while holding goes on). The cube, the scramble, the background, the header and
+  the controls' row start nothing (`scripts/verify-hold-area-browser.mts`); a
+  practice and the drills with a hand timer are the same.
   The edge swipes back stay on throughout, as on every screen: leaving
   drops the attempt unrecorded (`useNativeTimer`). While the timer runs, a
   touch from the screen's side edge stops it on lifting, not on touching,
   so a swipe taken by the system (pointercancel) stops nothing.
-- The timer, on the timer screen and on the result alike, is one
+- The digits, on the timer and on the result alike, are one
   part (`TimerDigits`): the time to the thousandth ("12.345", "1:02.345") in
   seven segments, as a stopwatch's display draws it, cut as a timer is, the
   thousandths a size smaller on the same baseline, in figures of one width.
@@ -130,10 +115,7 @@ screen is on and what the timer shows are worked out in
   every kind of solve), from the top: the scramble, in a
   panel of its own as the stages are (`Panel`, named Scramble in both
   languages), with Try again beside its name (in both languages too), the scramble alone in a readable size, its lines balanced;
-  under the panel, outside it, a 3D cube (smaller than the scramble
-  screen's: its player 40% of the window's width, a phone's 10rem to 22rem,
-  within a third of its height, and less where the window is low, see The
-  first view of a result) showing the scrambled cube. With a cube (a smart
+  under the panel, outside it, the 3D cube the timer had, in its place, showing the scrambled cube. With a cube (a smart
   cube's solve that replays) it is held from the start as it was solved,
   the cross at the bottom (the record's `holding`, the scramble orientation
   turned over by `turnedDown` to the cross colour), so the replay never
@@ -165,97 +147,58 @@ screen is on and what the timer shows are worked out in
   colours in the reader's language) (a dash where there is none) as a row of figures (`Figures`, as
   practice's result and the records show theirs: the labels, a rule, the
   values, with no fill or frame) spread over the column the stages below
-  take, then Next. Try again is the same scramble again (back to the
+  take, then Next. A solve timed by hand has no such row: its inspection is a
+  small line over the time. Try again is the same scramble again (back to the
   scramble screen; with a cube, guided from where the cube is); Next, or
   Space, is a new one. On a solve's page in the records, Try again goes back
   to its kind's solve screen with that solve's scramble
   (`ScrambleFeed.give`), the solve recorded as any other. With a cube, the stages follow (see Stages), and the
   cube with its buttons stays in view as the page scrolls, just under the
   header, so it is seen with them: the scramble scrolls away, the time and
-  the figures pass under the cube. It stays in a window taller than wide
-  (a phone) and in a wide one 40rem tall or more. On any landscape window
-  (a phone, an iPhone Duo's inner screen or a tablet on its side, a
-  desktop window), the result is laid out in columns (the `wide` variant
-  in `globals.css`): the cube on the left, kept in view, with its replay's
-  controls under it (the timeline, the buttons and the pace), and the
-  time, the figures and the stages on the right, so the cube is beside the
-  stage pressed. The scramble (with Try again) goes with its cube: over it
-  in the left column, the two kept in view together, where the window is
-  40rem tall or more (`tall-wide`), and at the top of the right column on
-  a phone on its side. The cube is smaller than the timer's: a result has
-  far more beside it. Behind it is only the frame's colour, as wide as the
-  column, so nothing shows through; while the page passes under it, a
-  hairline marks its foot. A practice's result is in two columns the same
-  way: the algorithm, the cube, the timeline and the controls on the left,
-  the time, the figures and the actions on the right.
+  the figures pass under the cube. On any landscape window (a phone, an
+  iPhone Duo's inner screen or a tablet on its side, a desktop window) the
+  scramble and the cube are on the left, kept in view together, and the time,
+  the figures, the replay's controls and the stages on the right, so the cube is beside the stage
+  pressed. A practice's result is in two columns the same way, the case's
+  figure and algorithm where the scramble is. Behind the cube is only the
+  frame's colour, so nothing shows through.
 
   The first view of a result. On a phone the time, the figures and Next are
   in the window right after a solve or an attempt, without scrolling, from
   360 x 660 (a scramble of two lines) up, in the iOS app above the home
-  indicator. So the cube fills its box, its player's margin lying over the
-  gaps round it (VirtualCube's `FILL`, as on the timer), and in a window held
-  upright it takes no more than the rest of the result leaves of the window,
-  5rem at least (`--result-cube` in `globals.css`; the rest is
-  `--result-rest`, in `RESULT_REST` and `CUBE_REST`: whoever adds a line over
-  Next, or takes one away, changes it there); the time, the averages, +2 and
-  DNF and the figures stand as rows of one group. Nothing leads to the solve
+  indicator. The frame counts what the result needs from the start
+  (`--tc-under` in `solve-timer.css`: whoever adds a line over Next, or takes
+  one away, changes it there), so the cube, which takes the rest, is as large
+  while waiting as after. Nothing leads to the solve
   before from here: that is on a solve's own page.
-  `scripts/verify-result-first-view.mts` checks it.
+  `scripts/verify-result-first-view.mts` checks it, and that the cube stays in its place.
 
-  The screens around the cube (a solve's scramble, inspection and timer, a
-  practice's case and timer) are in one column, as on a phone (the
+  The drills without a hand timer (F2L lookahead, PLL two-side, AUF) keep a
+  frame of their own (`SolveFrame`), in one column, as on a phone (the
   scramble or the digits at the top, the cube, the line at its foot),
-  wherever that leaves the cube 22rem (352px) at least: while solving the
-  eye is on the cube and the time, so nothing sits beside them. On a
+  wherever that leaves the cube 22rem (352px) at least. On a
   landscape window too low for that (`side` in `globals.css`: a phone or
   an iPhone Duo's inner screen on its side, a low desktop window) they set
   the cube on the left, as tall as the frame (no more than half its
   width), and the scramble (or the digits) and the line at its foot on the
-  right (`BESIDE`, `--beside-cube`), so the cube stays large. The cube in
-  one column is the height less the header and the page's padding and
-  less the room at the top, the line at the foot, the gaps and the border
-  (a practice's, the most), at a zoom of 1, which reaches 22rem at 751px
-  high; the zoom passes 1 only from 944px high, where that cube is larger
-  still, so the switch is at 751px high on any landscape window, from the
-  height alone, and one size always has one layout. One column (`stack`):
-  1607x1082, 1440x900, 1180x820 and 1024x768 (a practice's cube 633, 501,
-  421 and 369px; a solve's, with a smaller room at the top, 680, 541, 461
-  and 409). Two columns: 951x669 (420px), 844x390 (239px). On a large
-  window in one column the cube takes what the rest leaves of the room
-  under the header (`--solve-cube` on `[data-solve-fit="set"]`), the set
-  centred in the window. The scramble and the timer keep the same top and
-  foot, so the cube keeps its size and place from one to the other.
+  right (`BESIDE`, `--beside-cube`), so the cube stays large. The switch is
+  at 751px high on any landscape window, from the height alone (`stack`), so
+  one size always has one layout, and the cube keeps its size and place from
+  the scramble to the end.
 
-  On a `tall-wide` window every screen of a solve (scramble, timer, result,
-  and a solve's page in the records) takes the sizes in `globals.css`'s
-  `--solve-*`: no card and the page's full width. The frame grows as a whole by
-  `--solve-zoom` (text, panels, buttons, the stages and the gaps), so every
-  part keeps the phone's proportions to the others. Each screen takes the
-  zoom its own parts fit in, worked out from the window in CSS with no
-  steps, so it changes from one screen to the next, never on one. A result
-  (a solve's, a solve's page in the records, a practice's and its
-  session): as many times as the room under the header (the height less
-  9rem) holds a result's right column (50rem) and the width less 4rem its
-  two columns (66rem), the smaller, both less the safe area; 1 at least
-  (1 up to about 944px high), 1.75 at most (1.17 at 1920x1080, 1.52 at
-  2293x1356). The screens around the cube (a solve's scramble, inspection
-  and timer, a practice's case and timer; `SolveFrame`'s `fit` "set") in
-  one column take the same zoom, and their cube the rest of the room under the header
-  (measured as it is: the header, the page's padding and the safe area,
-  not the 9rem a result counts, which has a footer in it that the solve
-  pages do not show) after the room at the top (`--solve-room`: 11.25rem
-  for a solve, 13rem for a practice with its controls' row), the line at
-  the foot (`--solve-tail`: 2.25rem for a solve's DNF, 3rem for a
-  practice's recognition figure) and the gaps, all zoomed. In two
-  columns the frame takes a zoom of its own (as many times as the room
-  under the header holds a column of the room at the top and the line at
-  the foot, and the width two columns, 61rem; at most 0.3 over a
-  result's), which sizes the cube (`--beside-cube`). The result and a
-  solve's page set their parts in the window's middle, both ways: with
-  stages, two columns about as wide, the scramble over the cube and its
-  controls on the left (kept in view as the stages scroll) and the time,
-  figures, Next and stages on the right; without (timed by hand), the cube
-  and the time side by side with the scramble over both. Pressing a row (a skipped one too) takes the
+  On a large window (`tall-wide`: a landscape one 900px wide and 40rem tall
+  or more, or one held upright from 620px wide and 880px high, a tablet or an
+  iPhone Duo's inner screen) every screen of a solve, a practice and a drill
+  has no card and the page's full width, and grows as a whole by
+  `--solve-zoom` (`globals.css`; text, panels, buttons, the cube, the stages
+  and the gaps), so every part keeps the phone's proportions to the others. The
+  zoom is worked out from the window in CSS with no steps: 1 at least, 1.75
+  at most. A timer's frame (`TimerFrame`) takes one zoom from waiting to the
+  result, so nothing on it changes size as the timer stops; a practice's
+  session and a round's end take `:root`'s. Below that size the phone's card
+  is kept. `solve-timer.css` divides the window's sizes by the zoom.
+
+  Pressing a stage's row (a skipped one too) takes the
   cube to where that stage began, the cross to the scrambled cube and the
   others to where the stage before ended (where the cube scrolls away, it
   is scrolled into view, smoothly unless motion is reduced). That stage is
@@ -265,37 +208,6 @@ screen is on and what the timer shows are worked out in
   through shows the scramble, the scrambled cube, the time and the
   figures, nothing held.
   The smart cube is idle here: turning it starts nothing.
-
-  A practice (random or one case, PracticeScreens) grows the same way on a
-  `tall-wide` window, by the same `--solve-*` sizes (SolveScale): its case
-  screen and timer stack the setup or the timer over the cube (the case
-  under the timer too, without a setup or cube), or set them side by side,
-  as a solve's do, its controls (Connect and the gear) in a row over the
-  setup, and its
-  round's end centred in the window. A
-  practice's result keeps the timer screen's place and size: the time
-  where the timer was, Share at the top right, the figures as wide as a phone's column,
-  the buttons, and, where the cube shows the case (without a setup or
-  smart cube, or with a setup and no cube), the case below as on the
-  timer screen. Its session's page
-  is zoomed by `--solve-zoom` too. What a practice shows is unchanged.
-
-  A window held upright from 620px wide and 880px high (a tablet, an
-  iPhone Duo's inner screen; the `large` variant with `tall-wide`) keeps a
-  phone's one column for a solve, its result and a practice, grown as a
-  whole by `--solve-zoom`: a result as many times as its width holds 620px
-  and its height 880px, the smaller (1.08 at 669x951, 1.2 at 744x1133, 1.35
-  at 834x1194), with the cube larger with it (as far as the room between
-  the top and the foot, 45% of the window's height and 70% of its width).
-  The screens around the cube stack the scramble over the cube (the
-  `upright` variant), the set centred in the window's height so the cube
-  does not move from the scramble to the timer, its controls as wide as
-  what is under them (the setup's panel; without one, the cube or the
-  timer's 0.000). They take a zoom of their own, the cube kept as a
-  result's zoom gives it and the panel (28rem with the frame's padding,
-  31rem) within the width: 1.28 at 669x951, 1.44 at
-  744x1133, 1.62 at 834x1194. Below that size the zoom
-  would be 1, and the phone's card is kept: a phone is unchanged.
 
   In one column the panels (Scramble, Setup, Stages) and a solve's
   figures span the column: the card's width on a phone, and on a large window, where
@@ -692,14 +604,10 @@ do not replay to its stored stages (the cube resynced to another state
 mid-solve) keeps them, as does one from the first version whose scramble
 cannot be read. Nothing is written back.
 
-## The round button (samples)
+## The round button
 
-On the branch `gactocat/timer-redesign` only, behind the header's switch
-(`?timer=new`, `?timer=today`; `lib/timer-sample.ts`, kept on the
-device). What starts, stops and counts is the same code as today's screens.
-
-One frame from the scramble to the result (`SampleFrame`, `TimerSamples.tsx`,
-`timer-samples.css`): the scramble's panel, the 3D cube, and under them one
+One frame from the scramble to the result (`TimerFrame`, `SolveTimer.tsx`,
+`solve-timer.css`), its moment on `data-stage` (`timerStageOf`): the scramble's panel, the 3D cube, and under them one
 room, as tall as the taller of what it holds, so the panel and the cube keep
 their places from waiting to the result. The cube takes what the window leaves,
 down to 4rem, and the button takes only what does not make the cube smaller. Its
@@ -707,15 +615,16 @@ player stays too: a result hands it what to show (`CubeSlot.tsx`), so nothing is
 loaded again.
 
 - Before the result the room holds the timer's button (`TimerRing`) and nothing
-  else, so the button is large (`--to-width` in `timer-samples.css`). Only a press
+  else, so the button is large (`--to-width` in `solve-timer.css`). Only a press
   on its disc starts; any press stops. The line on it says the next action
   (`timer.…` in the messages). The ring is the inspection used up, the hold, then
   the solve: one lap is the latest ao12, else ao5, else a minute. With a smart
-  cube there is no disc, as nothing is pressed.
+  cube there is no disc, as nothing is pressed. Why a smart cube is not
+  connected is said on that line too while waiting (`RingProblem`).
 - The result has no ring, and no figure "Best": only the tags on the time, the
-  averages and the figures. ao5 and ao12 are the line under the time as on
-  today's screen, never in a row with this solve's own figures. With a smart
-  cube, today's table (Moves, TPS, Inspection, Cross) and Next follow. By hand
+  averages and the figures. ao5 and ao12 are the line under the
+  time, never in a row with this solve's own figures. With a smart
+  cube, a row of figures (Moves, TPS, Inspection, Cross) and Next follow. By hand
   there is no table: the inspection is a small line over the time (under the
   averages it read as a third one), and +2, DNF and Next follow. On a wide row
   a smart cube's figures and Next share a line, so no button is a long bar.
@@ -736,14 +645,11 @@ loaded again.
   of the stop does nothing (`pressesSettle`, `lib/stop-press.ts`), and the
   finger that stopped does nothing however long it rests.
 
-A practice (`PracticeSamples.tsx`) is laid out the same: the setup's panel (or,
+A practice (`PracticeTimer.tsx`) is laid out the same: the setup's panel (or,
 without a setup, where the algorithm will be) turns into the case's figure and
 algorithm, the line under its time is the case's ao5 or the session's mean (from
 two attempts), and the ring's lap is that average. Drills with a timer:
 `docs/drills.md`.
-
-A build with `NEXT_PUBLIC_TIMER_SAMPLE=today` starts with today's screens, for
-the checks that press them.
 
 ## A result judged
 
@@ -1292,7 +1198,7 @@ holding, with the developer cube's pace and without): 26 to 172
 characters with a smart cube (87 on average), about 23 without.
 
 The page shows the attempt as its result is shown in the practice
-(`PracticeResultView`, below), to look at only, with **Practice this
+(`PracticeResultPage`, below), to look at only, with **Practice this
 case** (the case's page) under its figures; the header names the case.
 Its title is the case and the time (`T Perm 1.577 — CFOP Trainer`) and its
 card the attempt's image laid out 1200 x 630: the case, its name and the
@@ -1467,24 +1373,19 @@ altogether; the solve settings then go back to their defaults.
 
 ## A practice attempt's result
 
-An F2L, OLL or PLL practice's result (`components/PracticeResult.tsx`,
-`PracticeResultView`) is laid out as a solve's: the **Algorithm** panel
-where a solve has its scramble (the case as its list draws it, its name
-as a badge and the algorithm as practised, quiet; moves not in it are
-shown only on the timeline), the 3D cube with the solve's controls (pace, to the
-start, a move back, play, a move on, to the end, where it is), the move
-timeline under the cube, the big clock (`ReplayClock`), then Moves, TPS
-and Recog (with a smart cube that timed it) as a solve's figures, and what
-can be done: on the practice's result Retry / Next (Space) with the
-case's best and ao5 under them, and Share at the top right (no Undo, as
-a solve's result has none: a time is deleted from its page in the case's
-times); on an attempt opened from the session Share at the top right; on a
-shared one Practice this case. The top right is a row of its own over the
-**Algorithm** panel (as a solve's over its scramble), never in the panel,
-so Share and Delete read as the attempt's, not the algorithm's. On a landscape window (the `wide` variant)
-it is in two columns as a solve's result: the panel, the cube, its
-timeline and controls on the left, the time, its figures and the actions
-on the right, under the top row across both.
+An F2L, OLL or PLL practice's result (`components/PracticeTimer.tsx`) is
+laid out as a solve's: the **Algorithm** panel where the setup was (the case
+as its list draws it, its name and the algorithm as practised, quiet; moves
+not in it are shown only on the timeline), the 3D cube with the solve's
+controls (pace, to the start, a move back, play, a move on, to the end, where
+it is), the move timeline under the cube, the time (`ReplayClock`) with the
+case's ao5 or the session's mean under it, then Moves, TPS and Recog (with a
+smart cube that timed it) as a solve's figures, and what can be done: on the
+practice's result Retry / Next (Space); on a shared one Practice this case.
+When it was and Share stand in a row of their own, never in the panel, so
+Share and Delete read as the attempt's, not the algorithm's (no Undo, as a
+solve's result has none: a time is deleted from its page in the case's
+times). On a landscape window it is in two columns as a solve's result.
 
 The replay (`lib/practice-replay.ts`): with a smart cube, the attempt's
 turns read as moves (slices included) from the case's cube, each at the
@@ -1554,7 +1455,7 @@ list them as the records list solves (`TimeRow`, as `SolveRow`): the time,
 Moves and TPS when a smart cube timed it, how it was timed and when, and
 the algorithm when the case has times of more than one. Every row opens
 the time's page (`/pll/T/times/detail?id=<time id>`, `CaseTimePage`): the
-attempt as its result showed it (`PracticeResultView`), with a row over
+attempt as its result showed it (`PracticeResultPage`), with a row over
 the panel: when it was recorded and how it was timed at the left, Share
 and Delete (asking first) at the right; no Retry or Next. Deleting there takes the time and
 the cube's records of it.

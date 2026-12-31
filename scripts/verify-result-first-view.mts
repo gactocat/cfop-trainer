@@ -6,8 +6,8 @@
 // for Web Bluetooth), its figures and Next are in the first view on a phone:
 // the page not scrolled, Next above the home indicator, in the browser and at
 // the iOS app's sizes with its safe areas. A practice attempt's result too.
-// Judged a best with best averages, which takes the most room. The still that
-// stands in for the result's cube until that is drawn lands on its place. The
+// Judged a best with best averages, which takes the most room. The timer's 3D
+// cube is the result's, the same player in the same place. The
 // row to the solve before is not there; on a solve's page it still is.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
@@ -48,14 +48,6 @@ async function open(browser: Browser, size: Size, path: string): Promise<Page> {
   await context.addInitScript(() => {
     // A device that has connected this cube before: its button opens the chooser at once.
     localStorage.setItem('cfop:smart-cube:v1', JSON.stringify({ webBrand: 'gocube', verified: true }));
-    // Where the still in the result's cube's place goes.
-    new MutationObserver((records) => {
-      for (const node of records.flatMap((r) => [...r.addedNodes])) {
-        if (!(node instanceof HTMLElement) || node.dataset.ui !== 'ResultCube.still') continue;
-        const { left, top, width, height } = node.style;
-        ((window as unknown as { __stills: number[][] }).__stills ??= []).push([left, top, width, height].map(parseFloat));
-      }
-    }).observe(document, { childList: true, subtree: true });
   });
   const page = await context.newPage();
   await page.goto(`${BASE}${path}`);
@@ -90,13 +82,19 @@ async function twoLines(page: Page): Promise<string[]> {
   }
 }
 
+/** The timer's 3D cube, marked to be told again on the result, and its place. */
+const seeCube = (page: Page) => page.locator('main [data-ui="ResultCube"] twisty-player').evaluate((player) => {
+  const { left, top, width, height } = player.getBoundingClientRect();
+  Object.assign(player, { __before: [left, top, width, height] });
+});
+
 /** The scramble made on the cube and undone again: a solve of as many moves. */
 async function solveByCube(page: Page) {
   const moves = await twoLines(page);
   await page.locator('[data-ui="CubeConnection"]').click();
   // The guide begins once the cube has told its state: the first move is underlined.
   await page.waitForFunction(() => document.querySelector('main [data-ui="ScrambleMoves"] [aria-hidden]') !== null
-    && !document.querySelector('main [data-ui="StatusLine"] *'), null, { timeout: LONG });
+    && document.querySelector('main [data-ui="TimerRing.next"]') !== null, null, { timeout: LONG });
   const turn = (alg: string[]) => page.evaluate(async (alg) => {
     for (const move of alg) {
       (window as unknown as { __fakeCube: { turn(move: string): void } }).__fakeCube.turn(move);
@@ -104,7 +102,8 @@ async function solveByCube(page: Page) {
     }
   }, alg);
   await turn(moves);
-  await page.locator('main [data-ui="TimerHead.label"]').waitFor({ state: 'attached', timeout: LONG });
+  await page.locator('main [data-ui="SolveFrame"][data-stage="armed"]').waitFor({ timeout: LONG });
+  await seeCube(page);
   await turn(moves.toReversed().map((move) => (move[1] === '2' ? move : move[1] === "'" ? move[0] : `${move}'`)));
   await page.locator('main [data-ui="ResultTime"]').waitFor({ timeout: LONG });
 }
@@ -146,19 +145,19 @@ async function afterSolve(browser: Browser, size: Size, kind: typeof KINDS[numbe
   await keepSolves(page);
   if (kind === 'by hand') {
     await twoLines(page);
+    await seeCube(page);
     await timeSolve(page);
   } else await solveByCube(page);
   await page.locator('main [data-ui="ResultTime.averages"]').waitFor({ timeout: LONG });
   const found = await places(page, '[data-ui="SolveFrame"]');
   inView(found, size, kind === 'by hand' ? ['Inspection'] : ['Moves', 'TPS'], what);
   assert.equal(found.row, 0, `${what}: the row to the solve before is on the result`);
-  // The timer's cube, put in the result's place until that one is drawn, in just its place.
-  await page.locator('main [data-ui="ResultCube"] twisty-player').waitFor({ timeout: LONG });
-  const cube = await page.locator('main [data-ui="ResultCube"] twisty-player').evaluate((player) => {
+  // The timer's cube is the result's, where it was.
+  const cube = await page.locator('main [data-ui="ResultCube"] twisty-player').evaluateAll((players) => players.map((player) => {
     const { left, top, width, height } = player.getBoundingClientRect();
-    return { at: [left, top, width, height], stills: (window as unknown as { __stills?: number[][] }).__stills ?? [] };
-  });
-  assert.ok(cube.stills.some((still) => still.every((n, i) => Math.abs(n - cube.at[i]) < 1)), `${what}: the still goes to ${JSON.stringify(cube.stills)}, the cube is at ${cube.at}`);
+    return { before: (player as unknown as { __before?: number[] }).__before ?? null, now: [left, top, width, height] };
+  }));
+  assert.ok(cube.length === 1 && cube[0].before?.every((n, i) => Math.abs(n - cube[0].now[i]) < 1), `${what}: the timer's cube is the result's, in its place: ${JSON.stringify(cube)}`);
   await page.context().close();
   return `${what}: Next ends at ${Math.round(found.next!)} of ${size.height - size.bottom}`;
 }

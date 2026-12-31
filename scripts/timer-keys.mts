@@ -7,7 +7,8 @@
 // start the timer, and the next hold stopped it.
 import type { Page } from 'playwright';
 
-const LABEL = '[data-ui="TimerHead.label"]';
+/** Where the frame is: waiting, on the inspection, running, at a result (lib/solve/solve-screen.ts's TimerStage). */
+const at = (stage: string) => `main [data-ui="SolveFrame"][data-stage="${stage}"]`;
 const GREEN = 'main [data-ui="TimerDigits"].text-emerald-600';
 const LONG = 20_000;
 
@@ -19,11 +20,11 @@ export const SPACE: Hand = {
   down: (page) => page.keyboard.down('Space'),
   up: (page) => page.keyboard.up('Space'),
 };
-/** On the timer's round button, or its ring while it runs (the samples, docs/solve.md); else on the scramble or the digits, whichever the screen has. */
+/** On the timer's round button, or its ring while it runs. */
 export const MOUSE: Hand = {
   ready: async () => {},
   down: async (page) => {
-    const box = await page.locator('main [data-ui="TimerRing"]').or(page.locator('main:not(:has([data-ui="TimerRing"])) [data-press-near]:not([data-press-near="cube"])')).filter({ visible: true }).first().boundingBox();
+    const box = await page.locator('main [data-ui="TimerRing"]').filter({ visible: true }).first().boundingBox();
     if (!box) throw new Error(`nothing to press; ${await seen(page)}`);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
@@ -33,14 +34,13 @@ export const MOUSE: Hand = {
 const tap = async (page: Page, hand: Hand) => { await hand.down(page); await hand.up(page); };
 
 /** What the timer's screen shows, for a failure's words. */
-const seen = (page: Page) => page.evaluate((label) => {
+const seen = (page: Page) => page.evaluate(() => {
   const words = (selector: string) => document.querySelector<HTMLElement>(selector)?.innerText.replace(/\s+/g, ' ').trim();
   const scramble = words('main [data-ui="ScrambleMoves"]');
-  const head = document.querySelector(label);
-  const timer = !head ? 'no timer'
-    : `the timer ${head.hasAttribute('data-running') ? 'running' : head.childElementCount ? 'on the inspection' : 'at rest'}, showing ${JSON.stringify(words('main [data-ui="DigitsArea"]') ?? '')}`;
+  const stage = document.querySelector<HTMLElement>('main [data-ui="SolveFrame"]')?.dataset.stage;
+  const timer = !stage ? 'no timer' : `the timer at ${stage}, showing ${JSON.stringify(words('main [data-ui="TimerRing"]') ?? '')}`;
   return `at ${location.pathname}: ${scramble ? `the scramble ${scramble}` : document.querySelector('main [data-ui="Loader"]') ? 'no scramble on the screen, a loader' : 'no scramble on the screen'}; ${timer}; ${document.querySelector('[data-ui="ResultTime"]') ? 'a result' : 'no result'}`;
-}, LABEL);
+});
 
 /** Until `selector` is on the page; if it never comes, says so with what was there instead. */
 async function comes(page: Page, selector: string, what: string) {
@@ -58,14 +58,14 @@ export async function scrambleComes(page: Page) {
 export async function beginInspection(page: Page, hand = SPACE) {
   await hand.ready(page);
   await tap(page, hand);
-  await comes(page, `${LABEL}:not([data-running]) > *`, 'the inspection');
+  await comes(page, at('inspection'), 'the inspection');
 }
 /** Held until the digits are green, then let go. */
 export async function startTimer(page: Page, hand = SPACE) {
   await hand.down(page);
   await comes(page, GREEN, 'the green of a hold long enough');
   await hand.up(page);
-  await comes(page, `${LABEL}[data-running]`, 'the running timer');
+  await comes(page, at('timing'), 'the running timer');
 }
 export async function stopTimer(page: Page, hand = SPACE) {
   await tap(page, hand);
@@ -82,11 +82,11 @@ export async function startAttempt(page: Page, hand = SPACE) {
   await hand.down(page);
   await comes(page, GREEN, 'the green of a hold long enough');
   await hand.up(page);
-  await comes(page, 'main [data-ui="TimerDigits"]:not(.text-emerald-600)', 'the running timer');
+  await comes(page, at('timing'), 'the running timer');
 }
 export async function stopAttempt(page: Page, hand = SPACE) {
   await tap(page, hand);
-  await comes(page, 'main :is([data-ui="PracticeResult"], [data-ui="ResultTime"])', 'the result');
+  await comes(page, 'main [data-ui="ResultTime"]', 'the result');
 }
 /** All of it, from the case to its result. */
 export async function timeAttempt(page: Page, hand = SPACE) {

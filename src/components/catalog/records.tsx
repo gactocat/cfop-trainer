@@ -28,27 +28,27 @@ import { CasePart } from '../StatsCases';
 import { SessionStats } from '../SessionStats';
 import { AverageLine, JudgedTime, StageEvaluationContext } from '../SolveEvaluation';
 import { RecordLead, SolveRow } from '../SolveRecords';
-import { SolveFigures, TimerHead } from '../SolveScreens';
+import { SolveFigures } from '../SolveScreens';
 import { HintMark, RecogShare, SlipMark, SolveStages, StageBar } from '../SolveStages';
 import { ActivityGrid, CrossChart, ProgressChart } from '../StatsCharts';
 import { TimeRow } from '../TimeHistoryPanel';
 import { TimerDigits } from '../TimerDigits';
-import { OutlineFill, OutlineWhole, TimerRing } from '../TimerOutline';
-import { NextAction } from '../TimerSamples';
+import { RingFill, RingWhole, TimerRing } from '../TimerRing';
+import { NextAction, RingProblem } from '../SolveTimer';
 import { CARD } from '../ui';
 import { Still, useSay } from './frame';
 import type { Specimens } from './parts';
 import { ATTEMPTS, WIDE_ATTEMPTS, CUBE_ATTEMPT, CUBE_SOLVE, DNF_SOLVE, EVALUATION, HAND_ATTEMPT, HAND_SOLVE, PLUS2_SOLVE, REPLAY, STAGES, T_REPLAY } from './sample';
 
 /** The timer's button in one of its states; a press in the catalog starts nothing. */
-function RoundButton({ says, tone = 'plain', ms = 0, down, press, meter }: { says: MessageKey | null; tone?: 'plain' | 'held' | 'ready'; ms?: number; down?: boolean; press?: boolean; meter?: ReactNode }) {
+function RoundButton({ says, problem, tone = 'plain', ms = 0, down, press, meter }: { says: MessageKey | null; /** Why the smart cube is not connected. */ problem?: MessageKey; tone?: 'plain' | 'held' | 'ready'; ms?: number; down?: boolean; press?: boolean; meter?: ReactNode }) {
   const { t } = useT();
   return (
     <div className="tc-ring">
       <TimerRing label={t(says ?? 'trainer.hold.aria')} track down={down} onPress={press ? () => {} : undefined} meter={meter}>
         <div className="tc-over" />
         <div className="tc-digits"><TimerDigits size="inherit" tone={tone} ms={ms} /></div>
-        <div className="tc-line">{says && <NextAction touch={t(says)} />}</div>
+        <div className="tc-line">{problem ? <RingProblem text={t(problem)} /> : says && <NextAction touch={t(says)} />}</div>
       </TimerRing>
     </div>
   );
@@ -152,12 +152,12 @@ function Labelled() {
 
 export const RECORDS: Specimens<'records', ReactNode> = {
   'timer-digits': {
-    plain: <TimerHead face={{ kind: 'zero', tone: 'plain' }} inspectionSince={null} inspectionSeconds={15} />, held: <TimerDigits ms={0} tone="held" />, ready: <TimerDigits ms={0} tone="ready" />,
+    plain: <TimerDigits ms={0} />, held: <TimerDigits ms={0} tone="held" />, ready: <TimerDigits ms={0} tone="ready" />,
     dnf: <TimerDigits text="DNF" />, plus2: <TimerDigits ms={21_250} suffix="+" />, minutes: <TimerDigits ms={83_450} />, md: <TimerDigits ms={18_300} size="md" />, replay: <ReplayClock ms={18_300} />,
   },
   'timer-button': {
-    rest: <RoundButton says="timer.hold" press />, held: <RoundButton says={null} tone="held" down press meter={<OutlineFill ms={HOLD_MS} className="to-held" />} />, ready: <RoundButton says="timer.release" tone="ready" down press meter={<OutlineWhole className="to-ready" />} />,
-    timing: <RoundButton says={null} ms={18_300} meter={<OutlineFill ms={60_000} steps={60} className="to-running" />} />, cube: <RoundButton says="timer.turn" />,
+    rest: <RoundButton says="timer.hold" press />, held: <RoundButton says={null} tone="held" down press meter={<RingFill ms={HOLD_MS} className="to-held" />} />, ready: <RoundButton says="timer.release" tone="ready" down press meter={<RingWhole className="to-ready" />} />,
+    timing: <RoundButton says={null} ms={18_300} meter={<RingFill ms={60_000} steps={60} className="to-running" />} />, cube: <RoundButton says="timer.turn" />, problem: <RoundButton says="timer.hold" problem="smartCube.problem.lost" press />,
   },
   'judged-time': {
     best: <div className="flex text-[4rem] sm:text-[6rem]"><JudgedTime judgement={EVALUATION.time} fresh={false}><TimerDigits ms={18_300} size="inherit" /></JudgedTime></div>,
