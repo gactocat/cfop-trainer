@@ -810,6 +810,8 @@ export const zhHans: TranslatedMessages = {
   "stats.records": "纪录",
   "stats.progress": "进步",
   "stats.top": "前 5 名",
+  "stats.list": "还原",
+  "stats.list.all": "查看全部 {count} 条",
   "stats.bestTime": "Best Time",
   "stats.bestMoves": "Best Moves",
   "stats.bestTps": "Best TPS",

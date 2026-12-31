@@ -735,6 +735,8 @@ export type Specimens<G extends GroupId, Node> = {
  * listed here that has an entry or is gone.
  */
 export const NOT_SHOWN: Readonly<Record<string, string>> = {
+  // This branch's sample only, gone with it.
+  StatsSampleSwitch: 'chooses between Stats and the records as one or as they are',
   // No look of their own.
   CaseMorph: 'moves a case’s picture from its card to its page, drawing nothing',
   SolveScale: 'tells the parts in it to take a large window’s sizes, drawing nothing',

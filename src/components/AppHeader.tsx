@@ -19,13 +19,14 @@ import type { PllId } from '@/types/pll';
 import { appPath } from '@/lib/locale-path';
 import { isGoogleReturn } from '@/lib/google-return';
 import { pageBefore } from '@/lib/page-motion';
-import { caseSolvesIn, caseSolvesPath, STATS_FROM_PARAM, statsCasesPath, statsPageOf, statsPath, rangeIn } from '@/lib/stats-pages';
+import { caseSolvesIn, caseSolvesPath, statsCasesPath, statsFromIn, statsOrderIn, statsPageOf, statsPath, rangeIn } from '@/lib/stats-pages';
 import { HEADER_ACTIONS_ID, headerSlotRef, STRIP_ACTIONS_ID, STRIP_PRIMARY_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
 import type { SideStrip } from '@/lib/side-strip';
 import { SideStripColumn, useSideStrip } from './SideStrip';
 import { groupedIconButtonClass, iconButtonClass } from './ui';
 import { HeaderLogo } from './HeaderLogo';
 import { useCanGoForward } from '@/hooks/useCanGoForward';
+import { useStatsMerged } from '@/hooks/useStatsMerged';
 
 const STAGES = { f2l: 'F2L', oll: 'OLL', pll: 'PLL' } as const;
 const RANDOM_TITLE = { f2l: 'trainer.f2lTitle', oll: 'trainer.ollTitle', pll: 'trainer.pllTitle' } as const;
@@ -56,8 +57,9 @@ function caseName(stage: Stage, id: string, t: Translate): string | undefined {
 // known (back then leads to the top page). A shared solve's page (/s) is
 // titled by its kind, read from the query (`search`, known in the browser
 // only) or, on a short link (/s/<id>), from what its page has read (`opened`),
-// with none for a link that cannot be read.
-function pageFor(pathname: string, t: Translate, search: string, opened: string | null = null): Page | null {
+// with none for a link that cannot be read. `merged` (this branch's sample):
+// Full Solve's records are under Stats, which has the card that leads there.
+function pageFor(pathname: string, t: Translate, search: string, opened: string | null = null, merged = false): Page | null {
   const [first, id, under, below] = pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const home = { href: '/', label: HOME };
   const practice = practicePageOf(pathname);
@@ -66,11 +68,15 @@ function pageFor(pathname: string, t: Translate, search: string, opened: string 
     return { title: label, up: { href: practicePathOf(practice), label, keepQuery: practice.kind === 'case' } };
   }
   const solve = solvePageOf(pathname);
+  if (merged && solve?.kind === 'records' && solve.mode === 'cfop') return { title: SOLVE_MODE.cfop.label, up: { href: statsPath(), label: t('stats.title') } };
   if (solve?.kind === 'records') return { title: SOLVE_MODE[solve.mode].label, up: { href: SOLVE_MODE[solve.mode].href, label: SOLVE_MODE[solve.mode].label } };
   if (solve?.kind === 'record') {
     // Opened from the solves a case came up in (Stats), back leads there.
-    const met = caseSolvesIn(new URLSearchParams(search));
-    const up = met ? { href: caseSolvesPath(met), label: caseName(met.kind, met.id, t) ?? met.id } : { href: solveRecordsPath(solve.mode), label: t('solve.records.title') };
+    const query = new URLSearchParams(search);
+    const met = caseSolvesIn(query);
+    const order = statsOrderIn(query);
+    const up = met ? { href: caseSolvesPath(met), label: caseName(met.kind, met.id, t) ?? met.id }
+      : order ? { href: statsPath(undefined, 'all', order), label: t('stats.title') } : { href: solveRecordsPath(solve.mode), label: t('solve.records.title') };
     return { title: SOLVE_MODE[solve.mode].label, up };
   }
   if (practice?.kind === 'random') {
@@ -122,8 +128,9 @@ function pageFor(pathname: string, t: Translate, search: string, opened: string 
     return { title, up: met?.fromCases ? { href: statsCasesPath(met.kind, met.range), label: STAGES[met.kind] } : stats };
   }
   if (first === 'stats') {
-    // Opened from Full Solve's records, back leads there.
-    const up = new URLSearchParams(search).get(STATS_FROM_PARAM) === 'records' ? { href: solveRecordsPath('cfop'), label: t('solve.records.title') } : home;
+    // Opened from Full Solve or its records, back leads there.
+    const from = statsFromIn(new URLSearchParams(search));
+    const up = from === 'solve' ? { href: SOLVE_MODE.cfop.href, label: SOLVE_MODE.cfop.label } : from === 'records' && !merged ? { href: solveRecordsPath('cfop'), label: t('solve.records.title') } : home;
     return { title: t('stats.title'), up };
   }
   if (first === 'solve') return id && id in SOLVES ? { title: SOLVES[id], up: home } : null;
@@ -202,7 +209,7 @@ const isHome = (pathname: string) => ['/', '/account'].includes(normalize(pathna
 /** The back button: up to the page one level up (the top page where that is the top). */
 function BackLink({ pathname, search, className }: { pathname: string; search: string; className: string }) {
   const { t } = useT();
-  const page = pageFor(pathname, t, search);
+  const page = pageFor(pathname, t, search, null, useStatsMerged());
   // The query is known in the browser only.
   const upHref = page ? `${page.up.href}${page.up.keepQuery ? search : ''}` : '/';
   const back = useUpLink(upHref);

@@ -857,11 +857,14 @@ right after it.
 
 `/stats` (`StatsPage`) shows Full Solve's figures; the other kinds have
 none (a query naming one, such as an old `?mode=cross`, is ignored). It
-opens from an icon at the right of the top page's Timer panel, or of Full
-Solve's records header (`from=records` in the query so the header's back
-leads there). Panels, one
-column on a phone and two from `lg` (Summary and Records, Activity across,
-Progress and Top 5, Stages across):
+opens from an icon at the right of the top page's Timer panel, or from the
+button in Full Solve's header (`from=solve` in the query so the header's back
+leads there; Stats is no page under the solve, so the solve is not kept
+behind it as it is behind the other kinds' records). Panels, two columns from
+`lg` (Summary and Records, Activity across, Progress and Solves, Stages
+across), else one with Solves second. They are put in the page in the order
+they are seen (`useWideWindow`), for screen readers and Tab. Over them stand
+what the records say of the account: an import on offer, or a load that failed.
 
 - **Summary**: Best Time, Best Moves, Best TPS large; under them Solves and
   Total Time, then Mean Time, Mean Moves and Mean TPS. Time counts a +2 with
@@ -890,8 +893,16 @@ Progress and Top 5, Stages across):
   by Day while the oldest solve with a time is less than 8 weeks (56 days, on
   the device's clock) back, else by Week, as when none is within the last 30
   days (`firstPeriod`); a choice made by hand stays while the page is open and
-  is not kept.
-- **Top 5**: the five best by Time, Moves or TPS as records rows.
+  is not kept. Beside Solves its chart takes the height there is (`fill`).
+- **Solves**: the five newest, or the five best by Time, Moves or TPS (the
+  last two only with a smart cube's solves), as records rows; the order is in the query
+  (`?order=time`), so it is kept on the way back. With more than five, a
+  button opens all of them, Full Solve's records (`/solve/cfop/records`), in
+  that order and with the favourites' filter off (`openFromStats`). That list
+  has no figures of its own at its top, as the other kinds' have, and its back
+  leads to Stats. A solve opened from the panel carries `from=stats` and the
+  order, for its way back and its neighbours.
+  `scripts/verify-stats-solves-browser.mts` checks it.
 - **Stages** (cube solves, DNFs left out; all, or the latest 100 or 12,
   a switch in words that takes the line under the title where it does not fit beside it):
   the mean solve as a stage bar and the stages table's columns as means

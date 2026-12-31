@@ -6,8 +6,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import { isRouxStage, type StageResult } from '@/lib/solve/cfop-split';
 import { inRange, recognitionSeries, stagedSolves, stageRanges, stageStatsOf, type CaseKind, type CaseSummary, type Period, type Solve, type StageMeans, type StageRange, type StageStats } from '@/lib/solve/solve-analysis';
-import { caseSolvesPath, rangeIn, STATS_FROM_PARAM, statsCasesPath, statsPath } from '@/lib/stats-pages';
-import { pageRenamed } from '@/lib/page-motion';
+import { caseSolvesPath, rangeIn, statsCasesPath, statsPathWith } from '@/lib/stats-pages';
+import { renamePage } from '@/lib/page-motion';
 import { formatSolveTime, formatSplit, formatStageTime } from '@/lib/solve/solve-stats';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';
@@ -205,9 +205,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
   // The range is the query's, so a step back, a load and the cases' pages have it: the history entry is replaced in place (as ReportsHome's tab).
   const setRange = (next: StageRange) => {
     if (next === range) return;
-    const to = statsPath(query.get(STATS_FROM_PARAM) === 'records' ? 'records' : undefined, next);
-    pageRenamed(new URL(to, location.href).href);
-    window.history.replaceState(null, '', to);
+    renamePage(statsPathWith(query, { range: next }));
   };
   const stats = useMemo(() => stageStatsOf(timed), [timed]);
   if (!stats) return null;

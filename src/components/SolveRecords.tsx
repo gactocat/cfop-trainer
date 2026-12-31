@@ -15,13 +15,16 @@ import type { SolveEvent, SolveRecord } from '@/lib/solve/solve-record';
 import { hasSolves } from '@/lib/solve/solve-library';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
-import { fromCaseSolves, statsPath, type CaseSolvesPage } from '@/lib/stats-pages';
+import { fromCaseSolves, fromStats as fromStatsPage, statsPath, type CaseSolvesPage } from '@/lib/stats-pages';
+import { useStatsMerged } from '@/hooks/useStatsMerged';
+import { setSolveRecordsView } from '@/lib/solve-records-view-store';
 import { countedMs, formatInspection, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
 import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { HeaderPageLink } from './HeaderPageLink';
 import { SampleSwitch } from './SampleSwitch';
 import { StatsIcon } from './StatsIcon';
+import { StatsSampleSwitch } from './StatsSampleSwitch';
 import { FavoriteButton } from './SolvePenalty';
 import { RecogShare, StageBar } from './SolveStages';
 import { buttonClass, CARD, ChevronIcon, GUIDE, iconButtonClass, LoaderArea, NOTICE_TEXT, RECORD_ROW, Segmented, SmartCubeIcon, StarIcon, StopwatchIcon } from './ui';
@@ -186,20 +189,20 @@ export function SolveRow({ record, href, part }: { record: SolveRecord; href: st
 // Shown only when the account's solves could not be loaded, with a retry.
 // Where the solves are kept is not said: saving to the account runs in the
 // background and retries by itself.
-function LoadFailed({ event }: { event: SolveEvent }) {
+export function LoadFailed({ event, className = 'mt-part' }: { event: SolveEvent; className?: string }) {
   const { t } = useT();
   return (
-    <div data-ui="LoadFailed" role="alert" className="mt-part">
+    <div data-ui="LoadFailed" role="alert" className={className}>
       <p className={`text-read ${NOTICE_TEXT}`}>{t('solve.records.loadFailed')}</p>
       <button type="button" onClick={() => retrySolveSync(event)} className={`${buttonClass('secondary')} mt-item`}>{t('solve.records.reload')}</button>
     </div>
   );
 }
 
-function ImportOffer({ event, count }: { event: SolveEvent; count: number }) {
+export function ImportOffer({ event, count, className = 'mt-part' }: { event: SolveEvent; count: number; className?: string }) {
   const { t } = useT();
   return (
-    <div data-ui="ImportOffer" className="mt-part rounded-surface border border-zinc-200 p-surface text-note dark:border-zinc-800">
+    <div data-ui="ImportOffer" className={`${className} rounded-surface border border-zinc-200 p-surface text-note dark:border-zinc-800`}>
       <p className="text-secondary">{t('solve.records.offer', { count })}</p>
       <div className="mt-item flex flex-wrap gap-item">
         <button type="button" onClick={() => void importDeviceSolves(event)} className={buttonClass('primary')}>
@@ -252,10 +255,13 @@ export function listedSolves(solves: readonly SolveRecord[], order: SolveRecords
  * and among what it shows (the favourites only, when this solve is one;
  * else every solve), the one under it at the left and the one over it at
  * the right (with the newest first, older and newer), no wrapping round.
- * `from`: the case's solves this one was opened from, which back still leads to.
+ * `from`: the case's solves this one was opened from, which back still leads to;
+ * `fromStats`: the order of Stats' card of solves it was opened from, theirs then too.
  */
-export function SolveNeighbours({ mode, id, solves, from = null }: { mode: SolveMode; id: string; solves: readonly SolveRecord[]; from?: CaseSolvesPage | null }) {
-  const { order, favoritesOnly } = useSolveRecordsView();
+export function SolveNeighbours({ mode, id, solves, from = null, fromStats = null }: { mode: SolveMode; id: string; solves: readonly SolveRecord[]; from?: CaseSolvesPage | null; fromStats?: SolveRecordsOrder | null }) {
+  const view = useSolveRecordsView();
+  const order = fromStats ?? view.order;
+  const favoritesOnly = fromStats === null && view.favoritesOnly;
   const { intl } = useT();
   const listed = useMemo(() => {
     const shown = listedSolves(solves, order, favoritesOnly);
@@ -264,37 +270,20 @@ export function SolveNeighbours({ mode, id, solves, from = null }: { mode: Solve
   const i = listed.findIndex((r) => r.id === id);
   if (i < 0) return null;
   const at = (record: SolveRecord | undefined): NeighbourRecord | null => record ? {
-    href: fromCaseSolves(solveRecordPath(mode, record.id), from),
+    href: fromStats ? fromStatsPage(solveRecordPath(mode, record.id), fromStats) : fromCaseSolves(solveRecordPath(mode, record.id), from),
     time: record.penalty === 'dnf' ? 'DNF' : `${formatSolveTime(countedMs(record))}s${record.penalty === 'plus2' ? '+' : ''}`,
     when: new Intl.DateTimeFormat(intl, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(record.recordedAt)),
   } : null;
   return <RecordNeighbours older={at(listed[i + 1])} newer={at(listed[i - 1])} />;
 }
 
-// A kind of solve's records, a page under its solve: best single, the
-// latest ao5 and ao12 (with the best of each), counting +2 and DNF as the
-// WCA does, all of them whatever the list shows, and every solve, newest
-// first, fastest first, fewest moves first or highest TPS first (Date /
-// Time / Moves / TPS) and all or only the favourites (the
-// star beside them), kept for next time on this device; each row opens
-// its own page (SolveRecordPage).
-export function SolveRecords({ mode, className = '' }: { mode: SolveMode; className?: string }) {
-  const event = SOLVE_MODE[mode].event;
-  const snapshot = usePastSolves(mode);
+/** Best single, the latest ao5 and ao12 and the best of each, counting +2 and DNF as the WCA does, of every solve whatever the list shows. */
+function RecordsFigures({ solves }: { solves: readonly SolveRecord[] }) {
   const { t } = useT();
-  const { solves, status } = snapshot;
   const stats = useMemo(() => solveStats(solves.map(countedMs)), [solves]);
-  const { order, favoritesOnly, setView } = useSolveRecordsView();
-  const listed = useMemo(() => listedSolves(solves, order, favoritesOnly), [solves, order, favoritesOnly]);
-  const [shown, setShown] = useState(PAGE);
   const average = (ms: number | null) => formatSolveTime(ms, { average: true });
   return (
-    <section data-ui="SolveRecords" aria-labelledby="solve-records" className={`${CARD} p-surface ${className}`}>
-      {/* Full Solve's stats, behind a link at the right of the header, once there is a solve (the other kinds have none). */}
-      <HeaderPageLink label={t('stats.title')} icon={<StatsIcon />} href={statsPath('records')} show={mode === 'cfop' && hasSolves(snapshot)}
-        lead={mode === 'cfop' && <SampleSwitch />} />
-      {/* For screen readers: the header keeps the solve's title (CFOP). */}
-      <h2 id="solve-records" className="sr-only">{t('solve.records.title')}</h2>
+    <>
       <Figures>
         <Figure label={t('solve.records.best')} value={formatSolveTime(stats.best)} />
         <Figure label="ao5" value={average(stats.ao5)} />
@@ -305,15 +294,56 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
           {t('solve.records.bestAverages', { ao5: average(stats.bestAo5), ao12: average(stats.bestAo12) })}
         </p>
       )}
+    </>
+  );
+}
+
+/** How many of Full Solve's rows were shown, so a step back to the list finds its place again. */
+let rowsShown = PAGE;
+
+/** Stats' button to every Full Solve: the list opens in `order`, with every solve, from its top. */
+export function openFromStats(order: SolveRecordsOrder) {
+  rowsShown = PAGE;
+  setSolveRecordsView({ order, favoritesOnly: false });
+}
+
+// A kind of solve's records, a page under its solve: its figures
+// (RecordsFigures; Full Solve's are on Stats, whose card of solves leads
+// here) and every solve, newest
+// first, fastest first, fewest moves first or highest TPS first (Date /
+// Time / Moves / TPS) and all or only the favourites (the
+// star beside them), kept for next time on this device; each row opens
+// its own page (SolveRecordPage).
+export function SolveRecords({ mode, className = '' }: { mode: SolveMode; className?: string }) {
+  const event = SOLVE_MODE[mode].event;
+  const snapshot = usePastSolves(mode);
+  const { t } = useT();
+  const { solves, status } = snapshot;
+  const merged = useStatsMerged() && mode === 'cfop';
+  const { order, favoritesOnly, setView } = useSolveRecordsView();
+  const listed = useMemo(() => listedSolves(solves, order, favoritesOnly), [solves, order, favoritesOnly]);
+  const [shown, setShown] = useState(() => (merged ? rowsShown : PAGE));
+  const showMore = () => {
+    if (merged) rowsShown = shown + PAGE;
+    setShown(shown + PAGE);
+  };
+  return (
+    <section data-ui="SolveRecords" aria-labelledby="solve-records" className={`${CARD} p-surface ${className}`}>
+      {/* Full Solve's stats, behind a link at the right of the header, once there is a solve (the other kinds have none). */}
+      <HeaderPageLink label={t('stats.title')} icon={<StatsIcon />} href={statsPath('records')} show={mode === 'cfop' && !merged && hasSolves(snapshot)}
+        lead={mode === 'cfop' && <SampleSwitch />} action={mode === 'cfop' && <StatsSampleSwitch />} />
+      {/* For screen readers: the header keeps the solve's title (CFOP). */}
+      <h2 id="solve-records" className="sr-only">{t('solve.records.title')}</h2>
+      {!merged && <RecordsFigures solves={solves} />}
       {snapshot.offer > 0 && <ImportOffer event={event} count={snapshot.offer} />}
       {status === 'loading' ? (
         <LoaderArea page className="mt-area" loader="size-6 text-[#43bd89]" delayed />
       ) : solves.length === 0 ? (
-        <p className={`mt-area ${GUIDE}`}>{t('solve.records.empty')}</p>
+        <p className={`${merged ? 'py-item' : 'mt-area'} ${GUIDE}`}>{t('solve.records.empty')}</p>
       ) : (
         <>
           {/* The order and the favourites filter, quiet between the figures and the list. */}
-          <div data-ui="SolveRecords.view" className="mt-part flex items-center justify-between gap-part">
+          <div data-ui="SolveRecords.view" className={`${merged && snapshot.offer === 0 ? '' : 'mt-part'} flex items-center justify-between gap-part`}>
             <Segmented label={t('solve.records.sort')} value={order} onChange={(next) => setView({ order: next })}
               // Less at the options' sides on the narrowest phones, where German's four would take a second line.
               className="max-[359px]:[&_button]:px-pair"
@@ -345,7 +375,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
       {listed.length > shown && (
         <button
           type="button"
-          onClick={() => setShown((n) => n + PAGE)}
+          onClick={showMore}
           className={`${buttonClass('secondary')} mt-item`}
         >
           {t('solve.records.more', { count: Math.min(PAGE, listed.length - shown) })}

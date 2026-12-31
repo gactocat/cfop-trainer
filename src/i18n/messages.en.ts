@@ -1025,6 +1025,8 @@ export const en = {
   "stats.records": "Records",
   "stats.progress": "Progress",
   "stats.top": "Top 5",
+  "stats.list": "Solves",
+  "stats.list.all": "Show all {count}",
   "stats.bestTime": "Best Time",
   "stats.bestMoves": "Best Moves",
   "stats.bestTps": "Best TPS",

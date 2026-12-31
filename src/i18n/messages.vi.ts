@@ -802,6 +802,8 @@ export const vi: TranslatedMessages = {
   "stats.records": "Kỷ lục",
   "stats.progress": "Tiến bộ",
   "stats.top": "Tốt nhất",
+  "stats.list": "Lượt giải",
+  "stats.list.all": "Xem tất cả {count}",
   "stats.bestTime": "Best Time",
   "stats.bestMoves": "Best Moves",
   "stats.bestTps": "Best TPS",
