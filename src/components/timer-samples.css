@@ -131,19 +131,21 @@
 }
 .tc-come { animation: tc-come 160ms ease-out; }
 
-/* A smart cube's result: the cube and the replay's buttons under it stay in view as the stages pass under them. */
-.tc[data-replay] > .tc-cube { position: sticky; z-index: 3; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1)); background: var(--surface); }
+/* A smart cube's result: the cube and the replay's buttons under it stay in view as the stages pass under them. The cube's last few pixels are clear, as a Best over the time reaches there; the buttons' ground goes up as far. */
+.tc[data-replay] > .tc-cube { position: sticky; z-index: 3; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1)); --tc-behind: var(--surface); background: linear-gradient(var(--tc-behind) calc(100% - var(--spacing-item)), transparent 0); }
 .tc-replay { width: 100%; display: flex; justify-content: center; }
 .tc-replay > * { max-width: none; }
 
 @media (orientation: portrait) {
-  .tc-replay { position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + var(--tc-cube) - 1px); margin-block: calc(-1 * var(--spacing-item)); padding-block: var(--spacing-item); }
+  .tc-replay { position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + var(--tc-cube) - 1px); margin-block: calc(-1 * var(--spacing-item)); padding-block: var(--spacing-item); box-shadow: 0 calc(-1 * var(--spacing-item)) 0 var(--surface); }
 }
 /* In the timer's room, over the time. */
 @media (orientation: portrait) and (min-height: 45rem) { .tc-side > .tc-replay { order: 2; } }
 @media (orientation: portrait) and (min-width: 620px) and (min-height: 880px) {
-  .tc[data-replay] > .tc-cube { background: var(--background); }
+  .tc[data-replay] > .tc-cube { --tc-behind: var(--background); }
 }
+/* `1` there: its rows a little closer, so Next lies where the ring was, under the same thumb. */
+@media (orientation: portrait) and (min-height: 38rem) and (max-height: 44.99rem) { .tc[data-sample="1"]:not(.tc-page) .tc-result { padding-bottom: 1.75rem; } }
 /* On a low window the date and Share are the first thing under its foot. */
 @media (max-height: 44.99rem) {
   .tc-result:has(> .tc-date) { margin-bottom: calc(var(--spacing-control) + var(--tc-gap)); }
@@ -171,11 +173,11 @@
   .tc[data-stage="result"] > :is(.tc-head, .tc-cube) { position: sticky; top: calc((var(--app-header) + env(safe-area-inset-top) + var(--spacing-area)) / var(--solve-zoom, 1) + var(--tc-pad) + 1px); }
   .tc[data-stage="result"] > .tc-cube { top: calc((var(--app-header) + env(safe-area-inset-top) + var(--spacing-area)) / var(--solve-zoom, 1) + var(--tc-pad) + 1px + var(--tc-top) + var(--tc-gap) - var(--spacing-item)); }
   .tc-side { grid-area: 2 / 2; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-area); min-width: 0; }
-  .tc-timer, .tc[data-stage="result"][data-replay] .tc-timer { min-height: min(var(--tc-in), 28rem); margin-block: max(0px, (var(--tc-in) - 28rem) / 2); }
+  .tc-timer, .tc[data-stage="result"][data-replay] .tc-timer { --tc-under: max(var(--tc-timing), min(var(--tc-in), 22rem)); min-height: var(--tc-under); margin-top: max(0px, (var(--tc-in) - var(--tc-under)) / 2); }
 }
 /* With a smart cube, on a window with room for it, the timer's room is the column's top, so its result has the stages in the first view. */
 @media (orientation: landscape) and (min-height: 40.0625rem) {
-  .tc:is([data-by="cube"], [data-practice]) .tc-timer, .tc:is([data-by="cube"], [data-practice])[data-stage="result"][data-replay] .tc-timer { min-height: var(--tc-timing); margin-block: 0; }
+  .tc:is([data-by="cube"], [data-practice]) .tc-timer, .tc:is([data-by="cube"], [data-practice])[data-stage="result"][data-replay] .tc-timer { min-height: var(--tc-timing); margin-top: 0; }
 }
 
 /* In the ring: the digits in its middle at every moment, a line over them and the next action under. */
