@@ -53,14 +53,27 @@ hand in App Store Connect is put back: change the files.
    These need no account in Xcode.
 
 Why step 2 goes without the flag: with it `xcodebuild` reads the account's
-credentials. On December 29, 2026 it could not ("Invalid credentials in
-keychain … missing Xcode-Username" in the archive's log), and two seconds later
-the account was gone from Xcode's settings, so the export after it failed with
-"No Accounts" until the owner had signed in again. Why the keychain could not
-be read is not known. So use the account for the export alone, soon after
-seeing that it is there:
+credentials, and when it cannot ("Invalid credentials in keychain … missing
+Xcode-Username" in the log), the account is gone from Xcode's settings. The
+export then fails with "No Accounts" until the owner has signed in again.
+
+It cannot while the screen is locked:
+
+- Seen in this Mac's logs: in the export of build 11 on December 31, 2026,
+  at 21:12, the keychain answered "Access to item attempted while keychain is
+  locked", and at once `xcodebuild` gave the error above and the account was
+  gone. The screen had been locked since 20:41. The export at 20:44 worked,
+  within the five minutes this Mac waits before it asks for the password.
+- Likely, not seen: the same on December 29, 2026, in an archive with the
+  flag. The error is the same, but the logs of that time are gone.
+
+So use the account for the export alone, with the screen unlocked, and keep it
+awake meanwhile (about 35 s; `caffeinate -d -u -t 120`). `No` in the first
+line says that it is unlocked, and an identifier in the second that the account
+is there:
 
 ```bash
+ioreg -n Root -d1 | grep -o '"IOConsoleLocked" = [A-Za-z]*'
 defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists
 ```
 

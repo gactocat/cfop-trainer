@@ -154,7 +154,7 @@ mise exec node@24 -- npm run store:images -- --out "$STORE" --keep-shots --wait 
 cp ~/.appstoreconnect/cfop-trainer-build.env.local .env.local
 ```
 
-書き出しには、Xcode にサインインした Apple Developer のアカウントが要る。入っていなければ、オーナーが「Xcode」→「Settings」→「Accounts」の左下の「+」からサインインする (2026-12-31 18:08 に済み)。次のコマンドが 1 以上なら入っている。
+書き出しには、Xcode にサインインした Apple Developer のアカウントが要る。入っていなければ、オーナーが「Xcode」→「Settings」→「Accounts」の左下の「+」からサインインする (2026-12-31 18:08 に済み。画面のロック中に書き出して外れ、21:20 にもう一度入った)。次のコマンドが 1 以上なら入っている。
 
 ```sh
 defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists | grep -c identifier
