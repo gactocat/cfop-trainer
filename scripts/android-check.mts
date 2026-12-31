@@ -377,14 +377,25 @@ const KEY = 'sb-check-auth-token';
 const SECRET = 'not-a-real-session-é-'.repeat(200);
 const bridge = <T,>(method: string, options: object) => evaluate<T>(`Capacitor.nativePromise('NativeBridge', '${method}', ${JSON.stringify(options)}).then((r) => r ?? 'done', (e) => 'refused: ' + (e.message ?? e))`);
 
+/** Whether one of the words the system reads from the screen is `these`: a WebView gives them only once asked, so not to the first look. */
+async function said(these: (words: string) => boolean) {
+  let words: string[] = [];
+  for (const end = Date.now() + 30_000; Date.now() < end; await sleep(500)) {
+    shell('rm -f /sdcard/view.xml; uiautomator dump /sdcard/view.xml');
+    words = [...shell('cat /sdcard/view.xml').matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map(([, one]) => one.replace(/&#10;/g, '\n'));
+    if (words.some(these)) return { found: true, words: words.find(these) };
+  }
+  return { found: false, words: words.join(' | ').slice(0, 600) };
+}
+
 await part('kept over a restart', async () => {
   await toRecords();
   check('the solve is among the records', await records() === 1, await records());
   shot('records');
   // The internal build's check knows the app by its words alone (android-play-check.mts).
   const time = await evaluate<string>(`document.querySelector('[data-ui="SolveRow"] .font-semibold')?.textContent`);
-  const said = screen().text;
-  check('its time is among the screen\'s words', !!time && said.includes(time), [time, said.replace(/\n/g, ' | ').slice(0, 600)]);
+  const timed = await said((words) => !!time && words.split(/\s/).includes(time));
+  check('its time is among the words the system reads', timed.found, [time, timed.words]);
   check('a session is kept', !/refused/.test(String(await bridge('set', { key: KEY, value: SECRET }))));
   check('a key of another kind is refused', /refused/.test(String(await bridge('set', { key: 'other', value: 'x' }))));
   await sleep(600);
@@ -398,6 +409,8 @@ await part('kept over a restart', async () => {
   check('the session is kept over a restart', (await bridge<{ value: string }>('get', { key: KEY }))?.value === SECRET);
   await press();
   check('back with no page before: up, to the solve', await path() === SOLVE, await path());
+  const stats = await said((words) => /^Stats$/i.test(words));
+  check('the way to Stats is among them there', stats.found, stats.words);
   await press();
   check('and up again: the top page', await path() === '/', await path());
   await press();
