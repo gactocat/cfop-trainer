@@ -283,13 +283,8 @@ export interface CaseSummary {
 export interface CaseStats {
   /** The stage's own summary, the same as in `stages`: of the OLLs that were no ZBLL, a skip left out. */
   means: StageSummary;
-  /** Times the stage was met, a skip included. */
-  met: number;
-  skips: number;
   /** Each case met, the slowest first; none for an OLL met as a ZBLL alone. */
   cases: CaseSummary[];
-  /** How many different cases were met, a ZBLL's OLL too. */
-  seen: number;
 }
 
 export interface StageStats {
@@ -320,9 +315,6 @@ export interface StageStats {
      * table's four rows added up.
      */
     means: StageMeans;
-    /** Mean moves of a pair (a skip left out); null with none (layers alone). */
-    pairMoves: number | null;
-    overFewest: number | null;
     /** Share of these solves made a layer at a time. */
     lbl: number;
     m2l: number;
@@ -420,25 +412,14 @@ function wholeF2L({ facts }: Solve): Pick<StageFacts, keyof StageMeans> | null {
 }
 
 function caseStats(solves: readonly Solve[], stage: 'oll' | 'pll', stages: readonly StageSummary[]): CaseStats | null {
-  let met = 0;
-  let skips = 0;
-  const seen = new Set<string>();
-  for (const { facts } of solves) {
-    const figures = facts?.stages?.find((s) => s.stage === stage);
-    if (!figures) continue;
-    met++;
-    if (figures.skip) skips++;
-    const id = facts?.cases?.[stage];
-    if (!id || id === 'skip' || figures.skip) continue;
-    seen.add(id);
-  }
-  return met ? { means: stages.find((s) => s.stage === stage)!, met, skips, cases: byCase(solves.flatMap((solve) => casesMet(solve, stage))), seen: seen.size } : null;
+  const means = stages.find((s) => s.stage === stage);
+  return means ? { means, cases: byCase(solves.flatMap((solve) => casesMet(solve, stage))) } : null;
 }
 
 /**
  * The stages of solves timed by a smart cube (DNFs left out), newest first:
- * each one's means and best, the cases met, the cross and the pairs against
- * their fewest moves.
+ * each one's means and best, the cases met, the cross against its fewest
+ * moves.
  */
 export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
   const timed = stagedSolves(solves);
@@ -494,11 +475,6 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
   for (const { solve } of crosses) if (solve.facts!.cross) colourCounts.set(solve.facts!.cross, (colourCounts.get(solve.facts!.cross) ?? 0) + 1);
   const crossOver = alone.flatMap(({ solve, cross }) => (solve.facts!.crossFewest === undefined ? [] : [cross.moves - solve.facts!.crossFewest]));
 
-  const pairs = timed.flatMap((s) => s.facts!.stages!.filter((st) => (PAIRS as readonly string[]).includes(st.stage) && !st.skip).map((stage) => ({ solve: s, stage })));
-  const pairOver = pairs.flatMap(({ solve, stage }) => {
-    const fewest = solve.facts!.pairFewest?.[stage.stage as (typeof PAIRS)[number]];
-    return fewest === undefined ? [] : [stage.moves - fewest];
-  });
   const twoLayers = timed.filter((s) => s.facts!.stages!.some((st) => isTwoLayerStage(st.stage)));
 
   return {
@@ -516,8 +492,6 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
     } : null,
     f2l: twoLayers.length ? {
       means: meansOf(twoLayers.flatMap((s) => wholeF2L(s) ?? [])),
-      pairMoves: mean(pairs.map((p) => p.stage.moves)),
-      overFewest: mean(pairOver),
       lbl: twoLayers.filter((s) => s.facts!.layers === 'lbl').length / twoLayers.length,
       m2l: twoLayers.filter((s) => s.facts!.layers === 'm2l').length / twoLayers.length,
       cases: byCase(twoLayers.flatMap((s) => casesMet(s, 'f2l'))),

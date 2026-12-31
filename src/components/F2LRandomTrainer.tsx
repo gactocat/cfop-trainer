@@ -31,7 +31,7 @@ import { practiceTimes } from '@/lib/practice-times';
 import { timesRecognition } from '@/lib/practice-mode';
 import { pickStaleWeighted } from '@/lib/stale-weighted-pick';
 import { guideTurns, remainingGuide } from '@/lib/test-cube-hints';
-import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
+import { averageOfN, bestSeconds } from '@/lib/stats';
 import { F2L_IDS, type F2LAlgorithmRecord, type F2LId } from '@/types/f2l';
 import type { Auf } from '@/types/pll';
 import type { TrainerState } from '@/lib/practice-screen';
@@ -94,7 +94,7 @@ export function F2LCaseTrainer({ record }: { record: F2LAlgorithmRecord }) {
 }
 
 export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2LTrainerProps) {
-  const { t, tn } = useT();
+  const { t } = useT();
   const { settings: scrambleSettings } = usePracticeSettings();
   // Where the case's pair goes on the cube as it is held (its colours turn the holding, usePracticeHolding).
   const slotPlace = useF2LSlot().slot.place;
@@ -346,9 +346,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
       virtual={virtual.view}
       guided={guided.view}
       results={results}
-      caseStats={caseTimes && caseTimes.count > 0
-        ? t('detail.caseStats', { best: formatSeconds(caseTimes.best), ao5: formatSeconds(caseTimes.ao5), solves: tn('common.solves', caseTimes.count) })
-        : undefined}
+      caseTimes={caseTimes}
       progress={position && t('practice.round.progress', position)}
       some={selected.size < ids.length}
       recognition={recognitionOn}

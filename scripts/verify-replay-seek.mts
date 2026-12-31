@@ -100,7 +100,7 @@ const read = (page: Page, shown: Shown) => page.evaluate(([line, knob]) => {
   const [, at, , step] = text.match(/^([\d:.]+) \/ ([\d:.]+), (\d+)\//)!;
   const digits = [...document.querySelectorAll('[data-ui="ReplayClock"] [data-ui="TimerDigits"]')].find((e) => !e.closest('.invisible'))!.textContent!;
   const seconds = (t: string) => t.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
-  return { knob: box.left + box.width / 2, ms: seconds(at) * 1000, clock: seconds(digits) * 1000, step: Number(step), scroll: window.scrollY };
+  return { knob: box.left + box.width / 2, ms: seconds(at) * 1000, clock: seconds(digits) * 1000, step: Number(step), scroll: window.scrollY - ((window as unknown as { __from?: number }).__from ?? 0) };
 }, [shown.line, shown.knob]);
 const selected = (page: Page) => page.evaluate(() => getSelection()!.toString());
 /** The cube on screen, once the turn that led there has played. */
@@ -188,6 +188,12 @@ async function open(browser: Browser, size: Size, shown: Shown, way: Way = 'webg
   await page.locator('[data-ui="VirtualCube"] twisty-player').first().waitFor({ state: 'attached' });
   await page.evaluate(() => document.fonts.ready.then(() => {}));
   await page.waitForTimeout(400);
+  // Where the time and the buttons come first in a low window, its replay is under the window's foot: seen first, as a finger would.
+  await page.locator(shown.line).evaluate((line) => {
+    const under = line.closest('.tc-replay')!.getBoundingClientRect().bottom + 16 - innerHeight;
+    if (under > 0) window.scrollBy(0, under);
+    (window as unknown as { __from: number }).__from = window.scrollY;
+  });
   return { context, page, errors };
 }
 
@@ -384,7 +390,7 @@ async function checkScrolling(browser: Browser, shown: Shown) {
   for (const rest of [0, 260]) {
     // Any glide after the finger before has ended.
     await page.waitForTimeout(rest ? 700 : 100);
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => window.scrollTo(0, (window as unknown as { __from: number }).__from));
     await page.waitForTimeout(100);
     await touch.down(x(0.7), y);
     await page.waitForTimeout(rest);

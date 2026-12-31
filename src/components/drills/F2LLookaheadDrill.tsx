@@ -35,7 +35,7 @@ import { DEFAULT_MODE_CROSS } from '@/lib/solve/solve-modes';
 import { remainingGuide } from '@/lib/test-cube-hints';
 import { COLOUR_LABEL } from '../CubeColourMark';
 import { Figure, Figures } from '../Figure';
-import { cubeSolveStatus, DigitsArea, ScrambleHead, SolveFrame, useNow } from '../SolveScreens';
+import { cubeSolveStatus, ScrambleHead, SolveFrame, useNow } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
@@ -283,7 +283,6 @@ function LookaheadScreens() {
       head={(
         <ScrambleHead
           toolbar={controls}
-          toolbarWidth="panel"
           action={<CubeConnection />}
           scramble={scramble}
           failed={failed}
@@ -329,18 +328,19 @@ function BeatLights({ metronome }: { metronome: { current: Metronome | null } })
 
 /**
  * A metronome attempt's on-beat share, the result's main figure, in the big
- * timer's digits as a solve's time is shown (DigitsArea, TimerDigits), named
+ * timer's digits as a solve's time is shown (TimerDigits), named
  * over it small. The face has no %, so it follows in the
  * page's own face, as a unit.
  */
 function OnBeatHero({ share }: { share: number }) {
   return (
-    <DigitsArea room={false} under={null} over={<span className="text-note font-medium text-faint">On beat</span>}>
+    <div className="flex w-full flex-col items-center gap-item">
+      <span className="text-note font-medium text-faint">On beat</span>
       <div data-ui="LookaheadDrill.onBeat" translate="no" className="flex items-baseline">
         <TimerDigits text={String(Math.round(share * 100))} />
         <span className="ml-pair text-3xl font-semibold text-body sm:text-5xl">%</span>
       </div>
-    </DigitsArea>
+    </div>
   );
 }
 

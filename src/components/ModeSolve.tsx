@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCubeSolve } from '@/hooks/useCubeSolve';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
+import { useLapMs } from '@/hooks/useLapMs';
 import { handTime, pressMoment } from '@/lib/hold-timer';
-import { onlyStops } from '@/lib/stop-press';
+import { onlyStops, pressesSettle } from '@/lib/stop-press';
 import { useMounted } from '@/hooks/useMounted';
 import { useWarmCube } from '@/hooks/useWarmCube';
 import { useKeepAwake, useNativeTimer } from '@/hooks/useNativeTimer';
@@ -29,7 +30,7 @@ import { cubeKind } from '@/lib/smart-cube-store';
 import { modeHandSolve, modeRecordStages } from '@/lib/solve/mode-record';
 import { scrambleState } from '@/lib/solve/scramble';
 import { DEFAULT_MODE_CROSS, SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
-import { pressStops, solveScreenOf, timerFaceOf } from '@/lib/solve/solve-screen';
+import { pressStops, solveScreenOf } from '@/lib/solve/solve-screen';
 import type { Penalty, SolveRecord } from '@/lib/solve/solve-record';
 import { hasSolves } from '@/lib/solve/solve-library';
 import { remainingGuide } from '@/lib/test-cube-hints';
@@ -37,65 +38,51 @@ import { setTimerFocus } from '@/lib/timer-focus';
 import { useScreenHidden } from './KeptScreen';
 import { RecordLead } from './SolveRecords';
 import { SolveRecordsButton } from './SolveRecordsButton';
-import { cubeSolveStatus, DnfButton, ScrambleHead, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
+import { cubeSolveStatus, DnfButton, ScrambleHead } from './SolveScreens';
 import { PenaltyButtons } from './SolvePenalty';
 import { ShareButton } from './SolveShare';
 import { SolveScale } from './SolveScale';
+import { SolveTimer } from './SolveTimer';
 import { SolveToolbar } from './SolveToolbar';
 import { buttonClass, KeyHint, Loader, NextIcon, primaryIconButtonClass } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
-import { VirtualCube } from './VirtualCube';
 
 // A solve from a random-state scramble, of any kind (solve-modes.ts): a
 // whole CFOP solve, or the cross, F2L or the last layer on its own, whose
 // scramble leaves the parts before it solved and whose solve ends when its
-// part is done. The same three screens in turn for each:
+// part is done. One frame for each (SolveTimer.tsx), its parts staying where
+// they are from the scramble to the result:
 //
-// - Scramble: the scramble (in its panel, as on the result), a 3D cube (the scrambled cube in the scramble
+// - Waiting: the scramble in its panel, a 3D cube (the scrambled cube in the scramble
 //   orientation; with a smart cube, the cube as it is, turning the next move
-//   part of the way), the smart cube and the new scramble and settings
-//   buttons. The records are a page under it, from an icon in the header;
-//   this screen stays as it is behind them (KeptScreen).
-// - Timer: with a smart cube, it comes by itself once the cube is scrambled:
+//   part of the way), and the round button. The smart cube, the new scramble
+//   and the settings are the panel's buttons. The records are a page under
+//   it, from an icon in the header; this screen stays as it is behind them
+//   (KeptScreen).
+// - Timing: with a smart cube, it comes by itself once the cube is scrambled:
 //   the inspection counts up (when on) until the first turn starts the
 //   timer, and the cube reaching the mode's goal stops it (solved, a cross
-//   of any colour, the first two layers), with a quiet DNF. With a cube or
-//   without, the digits take the scramble's place (the scramble, a hint
-//   once the solve is under way, is not shown from the inspection on) and
-//   the 3D cube stays as it was on the scramble screen (same size, same
-//   place). Without one, a press held on the scramble screen brings it up: red
-//   0.00, green once letting go starts, then the timer runs until a press
-//   anywhere (or Space). With inspection on, a tap starts the inspection
-//   first and the press is held from there. Starting after the inspection's
+//   of any colour, the first two layers), with a quiet DNF. Without one, a
+//   press held on the round button (or Space): red 0.00, green once letting go
+//   starts, then the timer runs until a press anywhere (or Space). With
+//   inspection on, a tap on the button starts the inspection first and the
+//   press is held from there. The scramble, a hint once the solve is under
+//   way, is not shown from the inspection on. Starting after the inspection's
 //   15 s (or 45 s, as set) adds +2, 2 s more DNF.
-// - Result: the solve as its page in the records shows it (SolveResult):
-//   its star, date and timing at the top left (RecordLead), the scramble, the cube through the solve, the time, its moves, TPS,
-//   inspection and cross colour (not for the last layer, whose cross was
-//   there before), Try again beside the scramble (the same scramble) and
-//   Next under the figures, Share at the top right as on the solve's page
-//   (the result as an image, SolveShare), then with a cube the
-//   mode's stages, each taking the cube to where it began, the cube kept in
-//   view above them. +2 and DNF under the time, here alone and only for a
-//   solve timed by hand: a smart cube's timing needs neither.
+// - Result: in the button's room, the time with the averages under it, a
+//   smart cube's figures, then +2 and DNF (by hand alone: a smart cube's
+//   timing needs neither) and Next, and when it was made and Share (the
+//   result as an image, SolveShare). Try again (the same scramble) beside the
+//   scramble's name. With a cube the replay and the mode's stages follow, each
+//   taking the cube to where it began, the cube kept in view above them.
 //   A solve's page in the records has the same Try again, which brings this
-//   screen back to the scramble screen with that solve's scramble.
+//   screen back to the scramble with that solve's scramble.
 //
 // Each kind keeps its own settings and records (its `event`). Solves are
 // kept on the device, or in the account when signed in, as soon as they
 // stop.
 /** Where the developer cube's CFOP solve stops for each goal. */
 const SOLVE_UNTIL = { solved: 'solved', cross: 'cross', f2l: 'f2l' } as const;
-
-/**
- * On a large window, the room at the top of a solve's scramble and timer
- * screens (--solve-room, globals.css): the scramble's panel and the status
- * line under it, or the timer's digits with their name and the line under
- * them; and the line at the foot (--solve-tail), as tall as the DNF button
- * that comes in it. Both less than a practice's, whose controls have a row
- * of their own and whose foot holds the recognition's figure, so a solve
- * grows a little more.
- */
-const SOLVE_ROOM = 'large:[--solve-room:11.25rem] large:[--solve-tail:2.25rem]';
 
 export function ModeSolve({ mode }: { mode: SolveMode }) {
   // Its screens take the solve's sizes on a tall wide window.
@@ -107,7 +94,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const mounted = useMounted();
   // Behind its records or one solve of them (see KeptScreen).
   const hidden = useScreenHidden();
-  // The scramble and timer screens' 3D cube: its code loads while the scramble is made.
+  // The 3D cube: its code loads while the scramble is made.
   useWarmCube(!hidden);
   const settings = useSolveSettings(mode);
   const inspectionOn = mounted && settings.inspection;
@@ -121,6 +108,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const solves = useSolves(mode);
   // Developer mode's sample fills Full Solve's records, so they open without a solve of the viewer's own.
   const sampled = useSampleData() !== null && mode === 'cfop';
+  const lapMs = useLapMs(solves.solves);
   // The inspection before a solve without the cube (performance.now() it began).
   const [inspecting, setInspecting] = useState<number | null>(null);
   // The attempt being timed, by the on-screen timer or by the cube.
@@ -166,6 +154,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
       mode, smart_cube: solve.timer === 'cube', penalty: solve.penalty ?? 'none', stages: (modeRecordStages(solve)?.length ?? 0) > 0,
       ...cubeKind(solve.timer === 'cube'),
     });
+    // The result's buttons come where the timer was pressed.
+    pressesSettle(stoppedAt.current);
     setLatest(solve);
     setTimer(null);
     setInspecting(null);
@@ -214,14 +204,6 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     { kind: 'scramble', alg: screen?.phase === 'scramble' ? remainingGuide(screen.tokens, screen) : '', grip: settings.frame },
     { kind: 'unscramble', alg: invertAlg(scramble), grip: settings.frame },
   ], { until: SOLVE_UNTIL[SOLVE_MODE[mode].goal], frame: settings.frame, cross: FACE_COLOUR[settings.frame.U] });
-  // A DNF from the timer screen: the solve stops (before the first turn, with no time).
-  const dnf = (at: number) => {
-    if (timer) stopByHand(at, 'dnf');
-    else if (scramble) {
-      const since = cubeInspectionSince ?? inspecting;
-      record(modeHandSolve(mode, scramble, 0, { penalty: 'dnf', ...(since !== null ? { inspectionMs: handTime(since, at, performance.now()) } : {}) }));
-    }
-  };
 
   // Without one: a tap starts the inspection (when on); then hold, let go, press to stop.
   const tapToInspect = mounted && !byCube && inspectionOn && result === null && inspecting === null && timer === null && scramble !== null;
@@ -298,17 +280,13 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   }, [goNext]);
   useSpacebar(nextBySpace, on === 'result');
 
-  // One 3D cube for the scramble and timer screens: the scrambled cube
+  // The 3D cube until a result has it: the scrambled cube
   // without a smart cube; with one, the cube as it is, turning the next
   // move of the guide while scrambling.
   const scrambled = useMemo(() => (scramble ? scrambleState(scramble, settings.frame) : null), [scramble, settings.frame]);
   const guide = byCube && cube.state
     ? { state: cube.state, move: on === 'scramble' && screen ? screen.nextMove : { frame: settings.frame, alg: '' } }
     : scrambled && { state: scrambled, move: { frame: settings.frame, alg: '' } };
-  const cubeView = mounted && guide && (
-    <VirtualCube practice={null} holding={null} guide={guide} still className="h-full w-full" />
-  );
-
   const rerouted = byCube && screen?.routeKind === 'reroute';
   const tokens = rerouted ? screen!.tokens : scramble?.split(' ') ?? [];
   const done = !byCube || !screen ? null : screen.phase === 'ready' ? tokens.length : screen.routeKind === null ? null : screen.doneTokens;
@@ -319,100 +297,73 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const records = !hidden && <SolveRecordsButton mode={mode} show={sampled || solves.offer > 0 || hasSolves(solves)} />;
   const strip = useSideStrip();
 
-  if (on === 'result' && result) {
-    const nextLabel = t('trainer.noScramble.next');
-    return (
-      <>
-        {records}
-        {/* iPhone Duo's side strip: Next, the result's primary button, at its foot. */}
-        {strip && (
-          <StripPortal primary>
-            <button type="button" onClick={goNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
-          </StripPortal>
-        )}
-        <SolveResult
-          record={result}
-          label={t('solve.result.title')}
-          cube={cubeView}
-          lead={<RecordLead record={result} />}
-          // At the top right as on the solve's page: Share acts on the solve, not on the scramble or Next.
-          corner={<ShareButton record={result} from="result" pb={pb} />}
-          history={solves.status === 'loading' ? undefined : solves.solves}
-          arrive
-          penalty={result.timer === 'hand' && <PenaltyButtons record={result} />}
-          scrambleAction={(
-            <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary')}>{t('solve.tryAgain')}</button>
-          )}
-          actions={!strip && (
-            <button type="button" onClick={goNext} className={buttonClass('primary')}>
-              {t('trainer.noScramble.next')}
-              <KeyHint>Space</KeyHint>
-            </button>
-          )}
-        />
-      </>
-    );
-  }
+  // What the smart cube is waited for, and the scramble's panel.
+  const said = status === 'solve.cube.syncing' || status === 'solve.cube.routing' ? <Loader label={t(status)} /> : status && t(status);
+  const scrambleHead = (
+    <ScrambleHead
+      action={mounted && <SolveToolbar settings={settings} onNewScramble={next} newDisabled={!scramble} />}
+      scramble={scramble}
+      failed={failed}
+      tokens={tokens}
+      done={done}
+      undo={byCube && screen?.phase === 'scramble' ? screen.undo : ''}
+      rerouted={rerouted}
+      lines={3}
+      title={t('solve.scramble.section')}
+    />
+  );
+  const tryAgain = <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary')}>{t('solve.tryAgain')}</button>;
+  const nextButton = (
+    <button type="button" onClick={goNext} className={buttonClass('primary')}>
+      {t('trainer.noScramble.next')}
+      <KeyHint>Space</KeyHint>
+    </button>
+  );
 
-  if (on === 'timer') {
-    const face = timerFaceOf({ inspectionSince: flow.inspectionSince, hold: flow.hold, timingSince: timer?.since ?? null });
-    const withCube = byCube || cubeRunning;
-    // With a cube, the cube stops the solve (a press only once it cannot,
-    // see pressStopsCube). Without one, the press held starts it (the hold
-    // timer listens on the window once held, and stops the solve on any
-    // press while it runs).
-    const press = withCube ? (pressStopsCube ? (event: ReactPointerEvent) => { onlyStops(event.nativeEvent); stopByHand(pressMoment(event.nativeEvent)); } : undefined)
-      : timer === null ? hold.pressProps.onPointerDown : undefined;
-    const label = timer !== null && (!withCube || pressStopsCube) ? t('trainer.tapToStopAria')
-      : withCube ? t('solve.cube.timerAria')
-        : inspecting !== null ? t('solve.inspection.aria') : t('trainer.hold.aria');
-    return (
-      <>
-        {records}
-        <SolveFrame
-          label={label}
-          onPress={press}
-          pressNear={!withCube && 'parts'}
-          cube={cubeView}
-          cubeSize="large"
-          className={SOLVE_ROOM}
-          head={<TimerHead face={face} inspectionSince={flow.inspectionSince} inspectionSeconds={inspectionSeconds}
-            shown={timer?.by === 'cube' ? cubeSolve.shownElapsed : undefined} />}
-          tail={withCube && <DnfButton onDnf={dnf} />}
-        />
-      </>
-    );
-  }
-
-  // The scramble screen: without a cube, pressing the scramble or the
-  // cube (not the background) starts the inspection (when on) or the press held that starts the timer.
-  const press = !mounted || byCube || !scramble ? undefined
-    : tapToInspect ? (event: ReactPointerEvent) => { event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); }
-      : hold.pressProps.onPointerDown;
+  const withCube = byCube || cubeRunning;
+  const since = flow.inspectionSince;
+  const nextLabel = t('trainer.noScramble.next');
+  const label = result ? t('solve.result.title') : timer !== null && (!withCube || pressStopsCube) ? t('trainer.tapToStopAria')
+    : withCube ? t(on === 'timer' ? 'solve.cube.timerAria' : rerouted ? 'solve.cube.routeTitle' : 'solve.scramble')
+      : since !== null ? t('solve.inspection.aria') : on === 'timer' ? t('trainer.hold.aria') : t('solve.scramble');
   return (
     <>
       {records}
-      <SolveFrame
-        label={t(rerouted ? 'solve.cube.routeTitle' : 'solve.scramble')}
-        onPress={press}
-        pressNear="parts"
-        cube={cubeView}
-        cubeSize="large"
-        className={SOLVE_ROOM}
-        head={(
-          <ScrambleHead
-            action={mounted && <SolveToolbar settings={settings} onNewScramble={next} newDisabled={!scramble} />}
-            scramble={scramble}
-            failed={failed}
-            tokens={tokens}
-            done={done}
-            undo={byCube && screen?.phase === 'scramble' ? screen.undo : ''}
-            rerouted={rerouted}
-            status={status === 'solve.cube.syncing' || status === 'solve.cube.routing' ? <Loader label={t(status)} /> : status && t(status)}
-            lines={3}
-            title={t('solve.scramble.section')}
-          />
-        )}
+      {strip && result && (
+        <StripPortal primary>
+          <button type="button" onClick={goNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
+        </StripPortal>
+      )}
+      <SolveTimer
+        by={result?.timer ?? (withCube ? 'cube' : 'hand')}
+        status={said}
+        onStop={pressStopsCube ? (event) => { onlyStops(event.nativeEvent); stopByHand(pressMoment(event.nativeEvent)); } : undefined}
+        shownMs={timer?.by === 'cube' ? cubeSolve.shownElapsed : undefined}
+        label={label}
+        ready={withCube ? cubeReady : scramble !== null}
+        inspectionOn={inspectionOn}
+        inspectionSince={since}
+        inspectionSeconds={inspectionSeconds}
+        timingSince={timer?.since ?? null}
+        hold={flow.hold}
+        // While it runs, the hold timer stops it on a press anywhere.
+        onPress={withCube || !scramble || timer !== null ? undefined
+          : tapToInspect ? (event) => { if (!event.isPrimary) return; event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); }
+            : hold.pressProps.onPointerDown}
+        head={result ? <ScrambleHead scramble={result.scramble} tokens={result.scramble.split(' ')} done={null} lines={3} title={t('solve.scramble.section')} action={tryAgain} /> : scrambleHead}
+        scramble={scramble}
+        guide={guide || null}
+        lapMs={lapMs}
+        history={solves.status === 'loading' ? undefined : solves.solves}
+        // From the first turn on: until then its place says how to start.
+        dnf={withCube && timer !== null && <DnfButton onDnf={(at) => stopByHand(at, 'dnf')} />}
+        result={result && {
+          record: result,
+          lead: <RecordLead record={result} />,
+          corner: <ShareButton record={result} from="result" pb={pb} />,
+          penalty: result.timer === 'hand' && <PenaltyButtons record={result} />,
+          actions: !strip && nextButton,
+        }}
       />
     </>
   );

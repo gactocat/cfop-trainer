@@ -227,9 +227,6 @@ for (const [i, f] of facts.entries()) {
   ok(!!f.cases?.oll && !!f.cases?.pll, 'its OLL and PLL cases');
   const crossMoves = f.stages!.find((s) => s.stage === 'cross')!.moves;
   ok(f.crossFewest !== undefined && f.crossFewest <= crossMoves, 'the fewest cross moves are no more than its own');
-  for (const [stage, fewest] of Object.entries(f.pairFewest ?? {})) {
-    ok(fewest <= f.stages!.find((s) => s.stage === stage)!.moves, `${stage}: the fewest no more than its own`);
-  }
 }
 eq(recordFacts(recent[3], 'figures'), { id: recent[3].id }, 'nothing to read of a solve by hand');
 
@@ -396,7 +393,6 @@ eq(stats.cross!.colours, [{ colour: 'white', count: 3, share: 1 }], 'the cross c
     for (const [kind, card] of [['oll', oll], ['pll', pll]] as const) eq(card!.means, stages.find((s) => s.stage === kind), `${asked}: ${kind}'s card is its row`);
     const rows = stages.filter((s) => PAIRS.includes(s.stage));
     for (const key of ['ms', 'moves', 'recognitionMs', 'executionMs'] as const) near(f2l!.means[key], rows.reduce((sum, row) => sum + row[key]!, 0), `${asked}: with no skip F2L's ${key} is its four rows added up`);
-    near(f2l!.means.moves, f2l!.pairMoves! * 4, `${asked}: and its moves four times Pair Moves`);
     checkF2L(f2l!.means, latest, `F2L, ${asked}`);
     return [f2l, oll, pll].map((card) => card!.means.ms);
   });
@@ -413,13 +409,10 @@ eq(stats.cross!.colours, [{ colour: 'white', count: 3, share: 1 }], 'the cross c
     ok(whole.length > 0 && whole.length < latest.length, `${asked}: some with a pair skipped`);
     const { f2l } = stageStatsOf(latest)!;
     checkF2L(f2l!.means, whole, `F2L with an XCross and a skip, ${asked}`);
-    const pairs = latest.flatMap(pairsOf).filter((p) => !p.skip);
-    near(f2l!.pairMoves, total(pairs, 'moves') / pairs.length, `${asked}: Pair Moves still counts the pairs made in those solves`);
   }
   const none = { ms: null, moves: null, tps: null, recognitionMs: null, executionMs: null };
   const everyX = stageStatsOf(made(({ stage }) => (stage === 'cross' ? { kind: 'XCross' } : stage === 'f2l1' ? NOTHING : {})))!;
   eq(everyX.f2l!.means, none, 'an XCross every time: no whole F2L');
-  ok(everyX.f2l!.pairMoves! > 0, 'but a mean pair');
 
   // Skipped OLLs and PLLs (a PLL's AUF took time) and a ZBLL's OLL are out of the card as they are out of the row.
   const lastLayer = made(({ stage }, i) => (stage === 'oll' && i % 9 === 2 ? NOTHING : stage === 'oll' && i % 9 === 5 ? { kind: 'ZBLL T' }
@@ -430,7 +423,7 @@ eq(stats.cross!.colours, [{ colour: 'white', count: 3, share: 1 }], 'the cross c
     for (const [kind, card] of [['oll', oll], ['pll', pll]] as const) {
       eq(card!.means, stages.find((s) => s.stage === kind), `${asked}: ${kind}'s card is its row, with skips`);
       const own = latest.map((s) => s.facts!.stages!.find((st) => st.stage === kind)!).filter((s) => !s.skip && !s.kind);
-      ok(own.length < latest.length && card!.skips > 0, `${asked}: some ${kind} skipped`);
+      ok(own.length < latest.length && card!.means.skips > 0, `${asked}: some ${kind} skipped`);
       near(card!.means.ms, meanOf(own.map((s) => s.ms)), `${asked}: ${kind}'s time without the skips`);
       near(card!.means.moves, meanOf(own.map((s) => s.moves)), `${asked}: ${kind}'s moves too`);
     }
@@ -448,15 +441,14 @@ eq(stats.cross!.colours, [{ colour: 'white', count: 3, share: 1 }], 'the cross c
   near(both.lbl, 0.5, 'half of them LBL');
   const layers = stageStatsOf(plain.map(layered))!.f2l!;
   eq(layers.means, none, 'layers alone: no F2L means');
-  eq(layers.pairMoves, null, 'nor a mean pair');
 
   // The cube solves as they are read, and none.
   checkF2L(stats.f2l!.means, stagedSolves(mixed).filter((s) => pairsOf(s).every((p) => !p.skip)), 'F2L of the cube solves');
   eq(stageStatsOf([]), null, 'no solves: no cards');
 }
-ok(stats.cross!.overFewest! >= 0 && stats.f2l!.overFewest! >= 0, 'moves over the fewest are never fewer');
-eq(stats.oll!.met, 3, 'OLL met in each');
-eq(stats.oll!.cases.reduce((s, c) => s + c.count, 0) + stats.oll!.skips, 3, 'each OLL a case or a skip');
+ok(stats.cross!.overFewest! >= 0, 'moves over the fewest are never fewer');
+eq(stats.oll!.means.count, 3, 'OLL met in each');
+eq(stats.oll!.cases.reduce((s, c) => s + c.count, 0) + stats.oll!.means.skips, 3, 'each OLL a case or a skip');
 ok(stats.oll!.cases.every((c, i, all) => i === 0 || all[i - 1].ms >= c.ms), 'the slowest case first');
 eq(stats.f2l!.lbl + stats.f2l!.m2l, 0, 'pairs, not layers');
 eq(stageStatsOf(recent.map((record) => ({ record }))), null, 'no stages by hand');
