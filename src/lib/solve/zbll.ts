@@ -32,9 +32,6 @@ export const isZbll = (id: string): id is ZbllId => id.startsWith('ZBLL ');
 
 const SETS = new Map<OLLId, EdgesUpSet>(EDGES_UP_SETS.map((set, i) => [`OLL-${21 + i}` as OLLId, set]));
 
-/** The OLL case a ZBLL began as. */
-export const zbllOll = (zbll: ZbllId): OLLId => `OLL-${21 + EDGES_UP_SETS.indexOf(zbll.slice(5) as EdgesUpSet)}` as OLLId;
-
 /**
  * The ZBLL an OLL stage was: `id` the OLL case it began as, `turns` its
  * turns and `states` the cube after each, with the cross on cube face

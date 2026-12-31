@@ -269,10 +269,8 @@ eq(plainShortNames({ stage: 'cmll', id: 'Sune Left Bar' }), { lettered: 'S Left 
   eq(row(both, 'cross').skips + row(both, 'oll').skips, row(alone, 'cross').skips + row(alone, 'oll').skips + (recordStageCases(xRecords[0]).oll && 'skip' in recordStageCases(xRecords[0]).oll! ? 1 : 0), 'and no skip');
   const crossMs = [...plain, zRecords[0]].map((r) => modeRecordStages(r)![0].ms);
   eq(Math.round(row(both, 'cross').ms!), Math.round(crossMs.reduce((a, b) => a + b, 0) / crossMs.length), "the Cross's mean is of crosses alone");
-  // The first ZBLL is of H, OLL 21: met, though not among the cases' times.
   const only = stageStatsOf([factsOf(zRecords[0])])!.oll!;
-  eq([only.cases.length, only.seen], [0, 1], "a ZBLL's OLL is no case's time, but met");
-  eq(factsOf(zRecords[0]).facts.cases!.oll, 'OLL-21', 'and known by its number');
+  eq(only.cases.length, 0, "a ZBLL's OLL is no case's time");
   eq(both.oll!.cases, stageStatsOf([...some, factsOf(xRecords[0])])!.oll!.cases, 'nothing of it among the OLL cases');
   const sum = both.stages.reduce((total, s) => total + s.share, 0);
   ok(Math.abs(sum - both.totalMs) < 1e-6, 'the shares still make the whole solve');

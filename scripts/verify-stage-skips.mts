@@ -120,7 +120,7 @@ const pll = stats.stages.find((s) => s.stage === 'pll')!;
 const ordinary = cfop.map(pllOf);
 assert.equal(pll.bestMs, Math.min(...ordinary.map((s) => s.ms)), 'PLL\'s best is an ordinary one\'s');
 assert.equal(pll.skips, skips.length, 'the skips counted');
-assert.equal(stats.pll!.skips, skips.length, 'the PLL card\'s skips');
+assert.equal(stats.pll!.means.skips, skips.length, 'the PLL card\'s skips');
 const ordinaryMean = (of: (s: (typeof ordinary)[number]) => number) => ordinary.reduce((n, x) => n + of(x), 0) / ordinary.length;
 const close = (a: number | null, b: number, what: string) => assert.ok(a !== null && Math.abs(a - b) < 1e-9, `${what}: ${a} vs ${b}`);
 close(pll.ms, ordinaryMean((x) => x.ms), 'Time: the ordinary PLLs\'');

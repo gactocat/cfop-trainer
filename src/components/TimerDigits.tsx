@@ -59,7 +59,6 @@ function textParts(text: string): { whole: string; fraction: string } {
 // `size` 'md', a step smaller, where it heads a card (a session's mean).
 // `figure` is a time already written as the figures write it (the Stats
 // page's Best Time, at `size` 'sm'), split before its fraction the same way.
-// It is one of the parts a press near which starts the timer (SolveFrame's pressNear).
 export function TimerDigits({ ms, text, figure, suffix, tone = 'plain', mean = false, size = 'lg' }: {
   ms?: number;
   text?: string;
@@ -72,7 +71,7 @@ export function TimerDigits({ ms, text, figure, suffix, tone = 'plain', mean = f
   const parts = figure !== undefined ? textParts(figure)
     : ms === undefined ? null : mean ? textParts(formatSolveTime(ms, { average: true })) : timerParts(ms);
   return (
-    <div data-ui="TimerDigits" data-press-near aria-live="off" translate="no" className={`inline-flex transition-colors ${TONE[tone]}`}>
+    <div data-ui="TimerDigits" aria-live="off" translate="no" className={`inline-flex transition-colors ${TONE[tone]}`}>
       <span className={`leading-none tabular-nums ${segments.className} ${SIZE[size]}`}>
         {/* The point sits in the gap before the thousandths, as on a display. */}
         {parts ? <>{parts.whole}<span className="ml-[0.1em] text-[0.7em]">{parts.fraction}</span></> : text}

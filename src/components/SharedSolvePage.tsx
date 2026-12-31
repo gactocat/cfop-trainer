@@ -10,11 +10,9 @@ import { sharedResult, SHOWN_HOLDING } from '@/lib/practice-share';
 import { setOpenedLink } from '@/lib/share-link/opened-link';
 import { decodeSolveLink } from '@/lib/solve/solve-link';
 import { AccountGate } from './AccountBoundary';
-import { PracticeResultView } from './PracticeResult';
-import { SolveFrame } from './SolveScreens';
-import { SolveScale } from './SolveScale';
+import { PracticeResultPage } from './PracticeTimer';
 import { TryAgain } from './SolveRecordPage';
-import { SolveResult } from './SolveScreens';
+import { SolveResult } from './SolveTimer';
 import { buttonClass } from './ui';
 
 /**
@@ -86,11 +84,8 @@ function SharedPracticeAttempt({ attempt }: { attempt: SharedAttempt }) {
   const result = useMemo(() => sharedResult(attempt), [attempt]);
   return (
     <div data-ui="SharedPracticePage" className="contents">
-      <SolveScale value>
-        <SolveFrame label={t('practice.link.name')} className="wide:max-w-6xl" cube={null} cubeSize="hidden"
-          head={<PracticeResultView practice={attempt.practice} holding={SHOWN_HOLDING} result={result}
-            actions={<Link href={`/${attempt.practice}/${encodeURIComponent(attempt.caseId)}`} className={buttonClass('primary')}>{t('practice.link.practise')}</Link>} />} />
-      </SolveScale>
+      <PracticeResultPage label={t('practice.link.name')} practice={attempt.practice} holding={SHOWN_HOLDING} result={result}
+        actions={<Link href={`/${attempt.practice}/${encodeURIComponent(attempt.caseId)}`} className={buttonClass('primary')}>{t('practice.link.practise')}</Link>} />
     </div>
   );
 }

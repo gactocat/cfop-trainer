@@ -264,7 +264,7 @@ and PLL:
    half-done step shows on the 3D cube, which turns it part of the way; turns
    that take wrong ones back take the next token's place, in red, so no line
    comes and goes. What the cube needs first (step 1) and why it is not
-   connected go in one line under the setup whose height is always kept.
+   connected go on the line of the timer's ring.
 3. When the cube reaches the setup's state the case is ready. The first
    turn after that starts the timer. When recognition is timed (see below),
    it counts under the cube from ready and ready to first turn is kept as
@@ -275,11 +275,10 @@ and PLL:
    count.
 
 With setup and a cube connected (`smart-setup` in `lib/practice-mode.ts`),
-the practice runs on the three screens every practice has
-(`PracticeScreens`, built from the solve's parts): the case screen with the
-guide over a 3D cube and the recognition under it once the case is ready,
-the timer screen from the first turn with the cube as it was (the same
-size, in the same place), and the result,
+the practice runs in the one frame every practice has
+(`PracticeScreens`, `PracticeTimer`): the setup with the
+guide over the 3D cube, the timer under it with the recognition once the case
+is ready, the time from the first turn with the cube where it was, and the result,
 recorded as the goal stops it, with the same case again, Next and the
 automatic next case as below (`useSmartSetupPractice`). Space still starts
 the timer by hand; a press or Space stops it only while the cube's link is

@@ -24,7 +24,7 @@ import { useGoUp } from './AppHeader';
 import { HeaderPageLink } from './HeaderPageLink';
 import { SampleSwitch } from './SampleSwitch';
 import { RecordLead, SolveNeighbours } from './SolveRecords';
-import { SolveResult } from './SolveScreens';
+import { SolveResult } from './SolveTimer';
 import { ShareButton } from './SolveShare';
 import { buttonClass, DeleteIcon, GUIDE, iconButtonClass, LoaderArea } from './ui';
 
