@@ -97,10 +97,12 @@
   [data-sample="1"][data-by="cube"] .tc-table { flex: 1; }
   [data-sample="1"][data-by="cube"] .tc-row { flex: none; width: 10rem; }
 }
-@container (min-width: 34rem) {
-  [data-sample="1"][data-by="hand"] .tc-lines { flex-direction: row; align-items: center; gap: var(--spacing-area); }
-  [data-sample="1"][data-by="hand"] .tc-table { flex: 1; }
-  [data-sample="1"][data-by="hand"] .tc-row { flex: none; width: 16rem; }
+@media (orientation: landscape) {
+  @container (min-width: 34rem) {
+    [data-sample="1"][data-by="hand"] .tc-lines { flex-direction: row; align-items: center; gap: var(--spacing-area); }
+    [data-sample="1"][data-by="hand"] .tc-table { flex: 1; }
+    [data-sample="1"][data-by="hand"] .tc-row { flex: none; width: 16rem; }
+  }
 }
 .tc-date { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-item); margin-top: calc(var(--spacing-part) - var(--tc-gap)); min-height: var(--spacing-control); }
 .tc-date > :first-child { margin-left: calc(-1 * var(--spacing-item)); }
@@ -124,7 +126,7 @@
   .tc-replay { position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + var(--tc-cube) - 1px); margin-block: calc(-1 * var(--spacing-item)); padding-block: var(--spacing-item); }
 }
 @media (orientation: portrait) and (min-width: 620px) and (min-height: 880px) {
-  .tc[data-sample="1"] { --tc-foot: var(--tc-table); }
+  .tc[data-sample="1"][data-by="cube"] { --tc-foot: var(--tc-table); }
   .tc[data-replay] > .tc-cube { background: var(--background); }
 }
 
