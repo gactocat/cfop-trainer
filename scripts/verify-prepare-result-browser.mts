@@ -155,14 +155,14 @@ for (const type of [chromium, webkit]) {
     await page.waitForFunction(() => (window as unknown as Hooks).__pieces.length > 2, null, { timeout: 20_000 })
       .catch(() => assert.fail(`${name}: with no idle moment, nothing is made ahead`));
     // A finger comes down in the middle, and stays: a hold.
-    const place = (await page.locator('main [data-press-near]').first().boundingBox())!;
+    const place = (await page.locator('main [data-ui="TimerRing.area"]').first().boundingBox())!;
     await page.mouse.move(place.x + place.width / 2, place.y + place.height / 2);
     await page.mouse.down();
     await page.waitForTimeout(QUIET);
     const [held, down] = await page.evaluate(() => { const w = window as unknown as Hooks; return [w.__pieces.filter(({ at }) => at > w.__down).length, w.__down]; });
     assert.ok(down > 0 && held === 0, `${name}: with no idle moment, ${held} pieces while a finger is down`);
     await page.mouse.up();
-    await page.locator('[data-ui="TimerHead.label"]').waitFor();
+    await page.locator('main [data-ui="SolveFrame"][data-stage="inspection"]').waitFor();
     await page.waitForTimeout(QUIET);
     assert.equal(await page.evaluate(() => { const w = window as unknown as Hooks; return w.__pieces.filter(({ at }) => at > w.__down).length; }), 0, `${name}: nor in the inspection`);
     await page.reload();
