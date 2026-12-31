@@ -11,7 +11,9 @@
 // connected (a GoCube stood in for Web Bluetooth; on a phone from there on); the panel and the cube also on
 // the result, but for that one. No page is wider than the window, and none scrolls
 // until its result. The cube is never smaller in a wider window as tall, and a
-// window resized while it waits, times or shows a result keeps all of it.
+// window resized while it waits, times or shows a result keeps all of it. Moves of up
+// to 24 characters stand on one line and longer ones on two (three on the narrowest
+// phone), 12px under their title's row, in the same panel, also while a cube follows them.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { expectWorkingBrowser } from './browser-state.mts';
@@ -33,6 +35,11 @@ const twoForStages = (size: Size) => twoColumns(size) || (size[0] >= 900 && size
 /** A cube's sizes are compared over these, at each of the heights. */
 const WIDTHS = [480, 540, 599, 600, 720, 819, 899, 900, 1024, 1180, 1261, 1440, 1920] as const;
 const HEIGHTS = [640, 719, 720, 800, 900, 975, 1080, 1180] as const;
+/** Where the lines of moves are counted, and the longest moves on one line and the shortest on two: 24 and 25 characters. */
+const LINE_SIZES: readonly Size[] = [[1720, 1080], [1024, 900], [720, 975], [844, 390], [390, 844], [320, 568]];
+const LONGEST_ON_ONE = "R2 U2 F2 L2 D2 B2 R2 U F", SHORTEST_ON_TWO = "R2 U2 F2 L2 D2 B2 R2 U F'";
+/** An algorithm's practice whose setup is three moves. */
+const SHORT = '/f2l/F2L-1/practice?alg=preset-F2L-1-URUiRi';
 /** How far a box may be off for rounding, and the digits' middle for their size, px. */
 const SAME = 1, LEVEL = 3;
 
@@ -71,8 +78,8 @@ const places = (page: Page, still = true) => page.evaluate(async (still) => {
   }
 }, still) as Promise<Places>;
 
-async function open(browser: Browser, [width, height]: Size, path: string): Promise<Page> {
-  const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', locale: 'en-US' });
+async function open(browser: Browser, [width, height]: Size, path: string, touch = false): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, serviceWorkers: 'block', locale: 'en-US' });
   await context.addInitScript(fakeBluetooth);
   await context.addInitScript(() => {
     localStorage.setItem('cfop:smart-cube:v1', JSON.stringify({ webBrand: 'gocube', verified: true }));
@@ -84,6 +91,17 @@ async function open(browser: Browser, [width, height]: Size, path: string): Prom
   await page.locator('main [data-ui="ResultCube"] twisty-player').waitFor({ timeout: LONG });
   return page;
 }
+
+/** The line each move stands on, from 0: as shown, and as written under a cube's dimmed ones (the same without a cube); and the room over the first, in px of the frame's own. */
+const lines = (page: Page) => page.locator('main [data-ui="ScrambleMoves"]').evaluate((moves) => {
+  const height = parseFloat(getComputedStyle(moves).lineHeight), grown = moves.getBoundingClientRect().height / (moves as HTMLElement).offsetHeight;
+  const top = moves.getBoundingClientRect().top;
+  const of = (part: Element) => [...part.querySelectorAll('span')].filter((move) => !move.children.length).map((move) => Math.floor((move.getBoundingClientRect().top - top) / grown / height + 0.1));
+  const written = moves.querySelector('[aria-hidden]');
+  const title = moves.closest('[data-ui="Panel"]')!.querySelector('h2')!.closest('[data-ui="Panel"] > *')!;
+  return { shown: of(written?.nextElementSibling ?? moves), written: of(written ?? moves), over: (top - title.getBoundingClientRect().bottom) / grown };
+});
+const count = (tokens: readonly number[]) => new Set(tokens).size;
 
 /** Two columns: `part` beside the cube; one: under it, in one middle. */
 const beside = (cube: Box, part: Box) => cube[2] <= part[0] + SAME;
@@ -116,6 +134,10 @@ async function byHand(browser: Browser, size: Size, path: string) {
   const first = await places(page);
   const same = against(where, size, first);
   same('waiting', first);
+  if (path === '/solve/cfop') {
+    const { shown } = await lines(page);
+    check(count(shown) >= 2, `${where}: a scramble of ${shown.length} moves on one line`);
+  }
   if (path === '/solve/cfop') {
     await beginInspection(page);
     same('inspection', await places(page));
@@ -168,7 +190,11 @@ async function withCube(browser: Browser, size: Size) {
     }
   }, moves);
   const moves = (await page.locator('main [data-ui="ScrambleMoves"] [aria-hidden]').textContent())!.match(/[RLUDFB][2']?/g)!;
-  await turn(moves);
+  await turn(moves.slice(0, 3));
+  await page.waitForFunction(() => document.querySelectorAll('main [data-ui="ScrambleMoves"] .opacity-35').length === 3, null, { timeout: LONG });
+  const { shown, written } = await lines(page);
+  check(shown.join() === written.join(), `${where}: the moves break into lines at ${shown}, as written at ${written}`);
+  await turn(moves.slice(3));
   await page.locator('main [data-ui="SolveFrame"][data-stage="inspection"]').waitFor({ timeout: LONG });
   same('inspection', await places(page));
   const back = moves.toReversed().map((move) => (move[1] === '2' ? move : move[1] === "'" ? move[0] : `${move}'`));
@@ -179,6 +205,38 @@ async function withCube(browser: Browser, size: Size) {
   await page.locator('main [data-ui="ResultTime"]').waitFor({ timeout: LONG });
   same('the result', await places(page), true);
   await page.context().close();
+}
+
+/** A short setup on one line and a longer one on two, in one panel, by hand and as a smart cube follows it. A tablet's is touched: its moves are larger. */
+async function shortMoves(browser: Browser, size: Size) {
+  const where = `${browser.browserType().name()}, ${size.join('x')}, a short setup`;
+  const page = await open(browser, size, SHORT, size[0] === 720);
+  const first = await places(page);
+  const short = await lines(page);
+  check(count(short.shown) === 1, `${where}: ${short.shown.length} moves on ${count(short.shown)} lines`);
+  check(Math.abs(short.over - 12) <= SAME, `${where}: ${short.over} px under its title's row`);
+  await page.locator('main [data-ui="CubeConnection"]').first().click();
+  await page.locator('main [data-ui="ScrambleMoves"] [aria-hidden]').waitFor({ state: 'attached', timeout: LONG });
+  const move = (await page.locator('main [data-ui="ScrambleMoves"] [aria-hidden]').textContent())!.split(' ')[0];
+  await page.evaluate((move) => (window as unknown as { __fakeCube: { turn(move: string): void } }).__fakeCube.turn(move), move);
+  await page.locator('main [data-ui="ScrambleMoves"] .opacity-35').first().waitFor({ timeout: LONG });
+  const guided = await lines(page);
+  check(count(guided.shown) === 1 && count(guided.written) === 1, `${where}, a move made on a cube: on ${count(guided.shown)} lines, written on ${count(guided.written)}`);
+  await page.context().close();
+
+  // The longest on one line and the shortest on two, put in the place of the page's own.
+  const other = await open(browser, size, SHORT, size[0] === 720);
+  for (const [moves, on] of [[LONGEST_ON_ONE, 1], [SHORTEST_ON_TWO, 2]] as const) {
+    await other.locator('main [data-ui="ScrambleMoves"]').evaluate((part, moves) => {
+      (part as HTMLElement).style.setProperty('--moves', String(moves.length));
+      part.innerHTML = moves.split(' ').map((move) => `<span>${move}</span>`).join(' ');
+    }, moves);
+    const now = await lines(other);
+    check(count(now.shown) === on, `${where}: ${moves} on ${count(now.shown)} lines, not ${on}`);
+    const all = await places(other);
+    check(close(first.panel, all.panel) && close(first.cube, all.cube) && close(first.ring, all.ring), `${where}: ${moves} moves the panel, the cube or the ring`);
+  }
+  await other.context().close();
 }
 
 /** The cube by hand in one page made wider and wider, at one height. */
@@ -231,11 +289,11 @@ for (const type of [chromium, webkit]) {
   if (only && type.name() !== only) continue;
   const browser = await type.launch();
   await expectWorkingBrowser(browser);
-  const runs = [() => resized(browser), ...HEIGHTS.map((height) => () => wider(browser, height)), ...SIZES.flatMap((size) => [() => byHand(browser, size, '/solve/cfop'), () => withCube(browser, size), () => byHand(browser, size, '/pll/random')])];
+  const runs = [() => resized(browser), ...HEIGHTS.map((height) => () => wider(browser, height)), ...LINE_SIZES.map((size) => () => shortMoves(browser, size)), ...SIZES.flatMap((size) => [() => byHand(browser, size, '/solve/cfop'), () => withCube(browser, size), () => byHand(browser, size, '/pll/random')])];
   await Promise.all([0, 1, 2, 3].map(async () => {
     for (let run = runs.shift(); run; run = runs.shift()) await run().catch((error: Error) => { failures.push(error.message); console.error(`FAILED ${error.message}`); });
   }));
   await browser.close();
 }
 assert.equal(failures.length, 0, `${failures.length} failed`);
-console.log(`ok: one column but in low windows, and the ring and the cube keep their places from waiting to the result (${checks} checks)`);
+console.log(`ok: one column but in low windows, and the ring and the cube keep their places from waiting to the result, short moves on one line (${checks} checks)`);
