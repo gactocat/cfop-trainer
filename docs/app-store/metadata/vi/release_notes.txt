@@ -1,12 +1,5 @@
-• Kết nối thêm nhiều smart cube: GAN Gen2 và Gen3, MoYu, QiYi, Giiker và GoCube. Ứng dụng cũng hiện địa chỉ MAC của cube.
-• Đăng nhập bằng Google hoặc Apple.
-• Trang thống kê mới: trung bình đến ao10000, tiến bộ của bạn và thời gian từng giai đoạn.
-• Kết quả lượt giải được làm lại: xem lại trên cube 3D, biết số bước ít nhất của một giai đoạn và so với các lượt giải gần đây.
-• Chia sẻ lượt giải bằng ảnh hoặc liên kết.
-• Gắn nhãn “Đang học”, “Đã thuộc” hoặc nhãn của riêng bạn cho các trường hợp, rồi chỉ luyện những trường hợp đó.
-• Thời gian khi luyện ngẫu nhiên giờ được lưu theo từng trường hợp.
-• Luyện tập ngoại tuyến cả khi đã đăng nhập.
-• Có thêm tiếng Việt, tiếng Đức, tiếng Tây Ban Nha, tiếng Pháp, tiếng Thái, tiếng Trung giản thể và phồn thể.
-• Gửi tin nhắn cho chúng tôi ngay trong ứng dụng.
-• Đã sửa: công thức gõ bằng bàn phím iPhone hoặc iPad không phát và không luyện được.
-• Giao diện được làm mới và nhiều bản sửa lỗi.
+• Đồng hồ bấm giờ mới. Khi bấm giờ bằng tay, giữ nút tròn lớn rồi thả ra để bắt đầu, chạm vào bất kỳ đâu để dừng. Kết quả hiện ngay tại chỗ đó.
+• Kéo cube 3D ở màn hình bấm giờ để xem từ góc khác, giờ đây cả trước khi giải.
+• Thống kê: biểu đồ Cross của bạn theo số bước và thời gian, cùng số liệu trung bình của F2L, OLL và PLL, từ các lượt giải bằng smart cube.
+• Luyện ngẫu nhiên không còn lặp lại các setup gần đây của một trường hợp.
+• Kết quả đầu tiên sau khi mở ứng dụng hiện nhanh hơn. Nếu Bluetooth chưa được cho phép, màn hình smart cube giờ có nút mở Cài đặt.

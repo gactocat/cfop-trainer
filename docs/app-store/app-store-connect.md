@@ -105,8 +105,9 @@ is lost.
 - Every write passes one list of allowed calls (`WRITES`), and names only the
   version asked for, once it is seen to be editable, and what belongs to it.
   A released version is only read. A dry run cannot write at all.
-- App Store Connect starts a new version as a copy of the last one, without
-  What's New. Until it is made, the plan compares with the last one.
+- App Store Connect starts a new version as a copy of the last one. The draft of
+  1.2 had 1.1's What's New in it too on December 31, 2026, so every release has to
+  replace it. Until the version is made, the plan compares with the last one.
 - Images go to the App Asset Library and are placed from there, as Apple asks
   since API 4.5.1; the older screenshot sets are deprecated and have no iPhone
   Duo. An image's file name in the library carries its checksum

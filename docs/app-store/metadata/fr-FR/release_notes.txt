@@ -1,12 +1,5 @@
-• Plus de cubes connectés : GAN Gen2 et Gen3, MoYu, QiYi, Giiker et GoCube. L’app affiche aussi l’adresse MAC de votre cube.
-• Connexion avec Google ou Apple.
-• Nouvelle page de statistiques : des moyennes jusqu’à ao10000, votre progression et votre temps pour chaque étape.
-• Résultats repensés : revoyez la résolution sur un cube 3D, découvrez le minimum de mouvements pour une étape et comparez-la à vos résolutions récentes.
-• Partagez une résolution sous forme d’image ou de lien.
-• Donnez aux cas l’étiquette « En cours », « Appris » ou une étiquette à vous, et ne travaillez que ceux-là.
-• Les temps de l’entraînement aléatoire sont désormais enregistrés avec chaque cas.
-• Entraînez-vous hors ligne, même connecté à votre compte.
-• L’app est maintenant aussi en français, allemand, espagnol, vietnamien, thaï, chinois simplifié et chinois traditionnel.
-• Écrivez-nous depuis l’app.
-• Corrigé : les algorithmes saisis au clavier d’un iPhone ou d’un iPad ne pouvaient être ni lus ni travaillés.
-• Un design rafraîchi et de nombreuses corrections.
+• Un nouveau chronomètre. Pour chronométrer à la main, maintenez le grand bouton rond et relâchez pour commencer, puis touchez n’importe où pour arrêter. Le résultat s’affiche au même endroit.
+• Faites glisser le cube 3D du chronomètre pour le voir sous d’autres angles, désormais aussi avant la résolution.
+• Statistiques : un graphique de vos Cross selon les mouvements et le temps, et vos moyennes pour F2L, OLL et PLL, d’après vos résolutions avec un cube connecté.
+• L’entraînement aléatoire ne répète plus les derniers setups d’un cas.
+• Le premier résultat après l’ouverture de l’app s’affiche plus vite. Si le Bluetooth n’est pas autorisé, l’écran du cube connecté propose maintenant un bouton vers Réglages.

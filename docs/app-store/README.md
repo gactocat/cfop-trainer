@@ -7,7 +7,8 @@ steps of its submission are in [submit-1.1.md](submit-1.1.md), its privacy
 answers in [1.1-privacy.md](1.1-privacy.md). The first version, 1.0 (build 7),
 was live from [December 28, 2026](#approved-on-december-28-2026). App Store
 Connect is filled in from the files here by a script, for this and later
-releases: [app-store-connect.md](app-store-connect.md).
+releases: [app-store-connect.md](app-store-connect.md). The next version is
+1.2 (build 9): [submit-1.2.md](submit-1.2.md).
 
 ## Registration
 
@@ -35,13 +36,9 @@ releases: [app-store-connect.md](app-store-connect.md).
 - The Japanese promotional text of 1.1 was changed on December 30, 2026 (タイム in
   place of ソルブ), as Apple lets this field alone change without a review; the
   draft of 1.2 has the same
-- Version 1.2 is there as a draft since then: a copy of 1.1 without What's New,
-  with the new names; the next release fills in the rest
-- New in the app since 1.1, for What's New of 1.2: while Bluetooth is not
-  allowed, the smart cube dialog's main button is Open Settings
-- Also new in the app since 1.1, not worth a line in What's New: the Licenses page
-  (`/licenses`, from the foot of the support page), with the licences of the open
-  source code and fonts in the app ([licenses.md](../licenses.md))
+- Version 1.2 is there as a draft since then: a copy of 1.1, What's New
+  included, with the new names. Build 9 is prepared: what is new for What's New,
+  what the script changes and all steps are in [submit-1.2.md](submit-1.2.md)
 - Apple app ID: `6814041928`
 - Bundle ID: `com.gactocat.cfoptrainer`
 - SKU: `cfop-trainer-ios`
@@ -164,7 +161,7 @@ Build 2 screenshots and the dedicated review account remain unchanged.
 - Build 7, 1.0 as released, still has the Haptics switch in the top page's
   settings; build 8 (1.1) has none (haptics always on).
   `review-notes.txt` was 1.0's then (`git show d9544922:docs/app-store/review-notes.txt`);
-  now it is 1.1's.
+  1.1's is at `f0ed30e8`, and now it is 1.2's.
 
 ## Resubmission of 1.0 (build 7)
 
