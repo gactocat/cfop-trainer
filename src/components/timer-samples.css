@@ -19,6 +19,7 @@
   --to-used: var(--color-zinc-500);
   --to-warn: var(--color-amber-500);
   --to-green: var(--color-emerald-600);
+  --tc-behind: var(--surface);
   --tc-pad: 0.75rem;
   --tc-gap: var(--spacing-area);
   /* The panel: its name's row and three lines of moves. */
@@ -51,6 +52,8 @@
 @media (max-width: 359.98px) { .tc { --tc-pad: 0.5rem; } }
 @media (min-width: 40rem) and (min-height: 30rem) { .tc { --tc-time: 6rem; } }
 @media (min-width: 40rem) { .tc { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 3rem); } }
+/* A tall tablet's result with a smart cube has its figures and Next in one line (below), and the time no larger than a phone's before the card is grown, so the cube has the room. */
+@media (orientation: portrait) and (min-width: 40rem) and (min-height: 45rem) { .tc[data-by="cube"]:not([data-practice]) { --tc-time: 4rem; --tc-buttons: 0px; } }
 /* A practice's panel: its setup, then its case's figure with the algorithm's two lines beside it, as tall at every width. */
 .tc[data-practice] { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 4.5rem); }
 /* On a low window the date and Share are under the window's foot, a scroll away. */
@@ -135,18 +138,18 @@
 .tc-come { animation: tc-come 160ms ease-out; }
 
 /* A smart cube's result: the cube and the replay's buttons under it stay in view as the stages pass under them. The cube's last few pixels are clear, as a Best over the time reaches there; the buttons' ground goes up as far. */
-.tc[data-replay] > .tc-cube { position: sticky; z-index: 3; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1)); --tc-behind: var(--surface); background: linear-gradient(var(--tc-behind) calc(100% - var(--spacing-item)), transparent 0); }
+.tc[data-replay] > .tc-cube { position: sticky; z-index: 3; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1)); background: linear-gradient(var(--tc-behind) calc(100% - var(--spacing-item)), transparent 0); }
 .tc-replay { width: 100%; display: flex; justify-content: center; }
 .tc-replay > * { max-width: none; }
 
 @media (orientation: portrait) {
-  .tc-replay { position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + var(--tc-cube) - 1px); margin-block: calc(-1 * var(--spacing-item)); padding-block: var(--spacing-item); box-shadow: 0 calc(-1 * var(--spacing-item)) 0 var(--surface); }
+  .tc-replay { position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + var(--tc-cube) - 1px); margin-block: calc(-1 * var(--spacing-item)); padding-block: var(--spacing-item); box-shadow: 0 calc(-1 * var(--spacing-item)) 0 var(--tc-behind); }
 }
 /* In the timer's room, over the time. */
 @media (orientation: portrait) and (min-height: 45rem) { .tc:not([data-practice][data-by="cube"]) > .tc-side > .tc-replay { order: 2; } }
 @media (orientation: portrait) and (min-height: 56rem) { .tc-side > .tc-replay { order: 2; } }
 @media (orientation: portrait) and (min-width: 620px) and (min-height: 880px) {
-  .tc[data-replay] > .tc-cube { --tc-behind: var(--background); }
+  .tc { --tc-behind: var(--background); }
 }
 /* `1` there: its rows a little closer, so Next lies where the ring was, under the same thumb. */
 @media (orientation: portrait) and (min-height: 38rem) and (max-height: 44.99rem) { .tc[data-sample="1"]:not(.tc-page) .tc-result { padding-bottom: 1.75rem; } }
