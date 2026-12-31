@@ -2,8 +2,8 @@
 // npx playwright install webkit   # once
 // node scripts/verify-solve-header.mts [base URL, default http://localhost:3000]
 //
-// The records icon in a solve page's header (SolveRecordsButton), for each
-// kind (Full, Cross, F2L, LL), as a guest at the iPhone app's size:
+// The records icon in a solve page's header (SolveRecordsButton; Full Solve's is
+// Stats'), for each kind (Full, Cross, F2L, LL), as a guest at the iPhone app's size:
 // - no solves: no icon, and no place kept for it once that is known;
 // - a solve timed: the icon, opened directly, and again after going back to
 //   the top page and in, twice, all moves in the app (the top page has no
@@ -27,7 +27,9 @@ const VIEWPORT = { width: 466, height: 678 };
 // copies under /ja (lib/locale-path.ts).
 const JA = '/ja';
 
-const icon = (page: Page, mode: string) => page.locator(`#header-actions a[href="${JA}/solve/${mode}/records"]`);
+/** Stats has one URL in every language. */
+const target = (mode: string) => (mode === 'cfop' ? '/stats?from=solve' : `${JA}/solve/${mode}/records`);
+const icon = (page: Page, mode: string) => page.locator(`#header-actions a[href="${target(mode)}"]`);
 const kept = (page: Page) => page.locator('#header-actions span[aria-hidden].invisible');
 
 async function expectIcon(page: Page, mode: string, where: string) {

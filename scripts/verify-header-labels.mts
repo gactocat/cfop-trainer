@@ -23,15 +23,14 @@ const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000'
 const LANGUAGES = ['en', 'ja', 'de', 'es', 'fr', 'vi', 'th', 'zh-Hans', 'zh-Hant'];
 /** Pages with such a link, and where it leads. */
 const PAGES = [
-  ['/solve/cfop', '/solve/cfop/records'], ['/solve/cross', '/solve/cross/records'], ['/solve/f2l', '/solve/f2l/records'], ['/solve/ll', '/solve/ll/records'],
-  ['/solve/cfop/records', '/stats'],
+  ['/solve/cfop', '/stats?from=solve'], ['/solve/cross', '/solve/cross/records'], ['/solve/f2l', '/solve/f2l/records'], ['/solve/ll', '/solve/ll/records'],
   ['/pll/T', '/pll/T/times'], ['/oll/OLL-27', '/oll/OLL-27/times'], ['/f2l/F2L-1', '/f2l/F2L-1/times'],
   ['/pll/random', '/pll/random/session'], ['/oll/random', '/oll/random/session'], ['/f2l/random', '/f2l/random/session'],
   ['/pll/T/practice?alg=pll', '/pll/T/practice/session'],
 ] as const;
 /** The other languages than these are looked at on one page of each kind: what differs is the length of the words. */
 const EVERY_PAGE = ['en', 'de'];
-const ONE_OF_EACH = ['/solve/cfop', '/solve/cfop/records', '/pll/T', '/pll/random'];
+const ONE_OF_EACH = ['/solve/cfop', '/solve/cross', '/pll/T', '/pll/random'];
 const NARROWEST = 320, WIDEST = 1240;
 
 let checked = 0;
@@ -191,7 +190,7 @@ async function moves(browser: Browser, width: number) {
   await page.setViewportSize({ width, height: 800 });
   const engine = browser.browserType().name();
   // From the top page, which has no header, between pages with one, and back.
-  for (const [path, target, from] of [['/solve/cfop', '/solve/cfop/records', '/'], ['/pll/T', '/pll/T/times', '/pll']] as const) {
+  for (const [path, target, from] of [['/solve/cfop', '/stats?from=solve', '/'], ['/solve/cross', '/solve/cross/records', '/'], ['/pll/T', '/pll/T/times', '/pll']] as const) {
     const where = `${engine} ${path} ${width}px`;
     const steady = async (how: string) => {
       await page.locator(linkTo(target)).waitFor();

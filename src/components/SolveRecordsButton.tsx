@@ -1,10 +1,13 @@
 'use client';
 
 import { useT } from '@/hooks/useT';
+import { useStatsMerged } from '@/hooks/useStatsMerged';
 import { solveRecordsPath } from '@/lib/solve/solve-pages';
 import type { SolveMode } from '@/lib/solve/solve-modes';
+import { statsPath } from '@/lib/stats-pages';
 import { HeaderPageLink } from './HeaderPageLink';
 import { InfoTip } from './InfoTip';
+import { StatsIcon } from './StatsIcon';
 import { Icon } from './ui';
 
 export function RecordsIcon() {
@@ -14,9 +17,12 @@ export function RecordsIcon() {
 // A solve page's records (its kind's), behind a link in the app header:
 // a page of their own (SolveRecordsPage), the solve kept as it was behind it.
 // No link until there is a solve to list; its place kept while that is not
-// known (hasSolves). The page's (i) goes after its title.
+// known (hasSolves). The page's (i) goes after its title. Full Solve's opens
+// Stats, which shows its solves and leads to all of them.
 export function SolveRecordsButton({ mode, show }: { mode: SolveMode; show: boolean | null }) {
   const { t } = useT();
-  return <HeaderPageLink label={t('solve.records.title')} icon={<RecordsIcon />} href={solveRecordsPath(mode)} show={show}
+  const stats = useStatsMerged() && mode === 'cfop';
+  return <HeaderPageLink label={t(stats ? 'stats.title' : 'solve.records.title')} icon={stats ? <StatsIcon /> : <RecordsIcon />}
+    href={stats ? statsPath('solve') : solveRecordsPath(mode)} show={show}
     lead={<InfoTip help={`solve.screen.${mode}`} className="shrink-0" />} />;
 }

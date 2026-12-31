@@ -228,16 +228,16 @@ async function language(browser: Browser, locale: PathLocale) {
   await page.context().close();
 
   // A solve stays behind its records (KeptScreen): timed with the keyboard,
-  // its result is there again on the way back.
-  page = await open(browser, TAG[locale], `${own}/solve/cfop`);
+  // its result is there again on the way back. (Full Solve's button leads to Stats, which is no page under it.)
+  page = await open(browser, TAG[locale], `${own}/solve/cross`);
   await mark(page);
-  const records = page.locator(`#header-actions a[href="${own}/solve/cfop/records"]`);
+  const records = page.locator(`#header-actions a[href="${own}/solve/cross/records"]`);
   await timeSolve(page);
   const result = await page.locator('main').innerText();
   await records.click();
-  await page.waitForURL(`${BASE}${own}/solve/cfop/records`);
+  await page.waitForURL(`${BASE}${own}/solve/cross/records`);
   await page.goBack();
-  await page.waitForURL(`${BASE}${own}/solve/cfop`);
+  await page.waitForURL(`${BASE}${own}/solve/cross`);
   // The URL is there a moment before its page is.
   await page.locator('[data-ui="SolveRecords"]').waitFor({ state: 'hidden' });
   await page.locator('[data-ui="ResultTime"]').waitFor();
