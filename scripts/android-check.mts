@@ -249,6 +249,9 @@ await part('back while a solve is timed', async () => {
   await until(CUBE); await sleep(1500);
   shot('timer');
   const waiting = await inSight('waiting', ['panel', 'cube', 'ring']);
+  // An older WebView can work the sizes out otherwise (solve-timer.css, --tc-even).
+  const size = (box: Box | null | undefined) => (box ? box[3] - box[1] : 0);
+  check('the cube is about as large as the button', size(waiting?.cube) > 0.8 * size(waiting?.ring), [size(waiting?.cube), size(waiting?.ring)]);
   check('no key is named', (await keysNamed())?.length === 0, await keysNamed());
   // The round button alone starts.
   await hold('held-on-the-cube', undefined, 'main [data-ui="ResultCube"]');
