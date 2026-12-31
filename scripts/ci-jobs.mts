@@ -193,6 +193,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-share-cube.mts <site>',
           'verify-case-labels.mts <site>',
           'verify-result-first-view.mts <site>',
+          'verify-cube-start-browser.mts <site>',
         ],
       },
     ],

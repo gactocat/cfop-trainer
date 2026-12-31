@@ -788,7 +788,7 @@ export const zhHant: TranslatedMessages = {
   "timer.release": "放開開始",
   "timer.scramble": "照轉亂轉動",
   "timer.setup": "擺出情況",
-  "timer.turn": "轉動即開始",
+  "timer.turn": "轉動方塊開始",
   "practice.algorithm.later": "還原後公式會顯示在這裡",
   "timer.howToStart": "照轉亂轉好後，按住圓形按鈕（或空白鍵），放開後開始；點任何地方停止。開啟觀察時間時，請先點一下圓形按鈕來開始觀察。",
   "timer.howToHold": "按住圓形按鈕（或空白鍵），放開後開始；點任何地方停止。",

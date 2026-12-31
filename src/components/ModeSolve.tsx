@@ -204,14 +204,6 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     { kind: 'scramble', alg: screen?.phase === 'scramble' ? remainingGuide(screen.tokens, screen) : '', grip: settings.frame },
     { kind: 'unscramble', alg: invertAlg(scramble), grip: settings.frame },
   ], { until: SOLVE_UNTIL[SOLVE_MODE[mode].goal], frame: settings.frame, cross: FACE_COLOUR[settings.frame.U] });
-  // A DNF from the timer screen: the solve stops (before the first turn, with no time).
-  const dnf = (at: number) => {
-    if (timer) stopByHand(at, 'dnf');
-    else if (scramble) {
-      const since = cubeInspectionSince ?? inspecting;
-      record(modeHandSolve(mode, scramble, 0, { penalty: 'dnf', ...(since !== null ? { inspectionMs: handTime(since, at, performance.now()) } : {}) }));
-    }
-  };
 
   // Without one: a tap starts the inspection (when on); then hold, let go, press to stop.
   const tapToInspect = mounted && !byCube && inspectionOn && result === null && inspecting === null && timer === null && scramble !== null;
@@ -363,7 +355,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
         guide={guide || null}
         lapMs={lapMs}
         history={solves.status === 'loading' ? undefined : solves.solves}
-        dnf={withCube && on === 'timer' && <DnfButton onDnf={dnf} />}
+        // From the first turn on: until then its place says how to start.
+        dnf={withCube && timer !== null && <DnfButton onDnf={(at) => stopByHand(at, 'dnf')} />}
         result={result && {
           record: result,
           lead: <RecordLead record={result} />,

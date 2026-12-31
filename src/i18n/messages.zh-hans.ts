@@ -796,7 +796,7 @@ export const zhHans: TranslatedMessages = {
   "timer.release": "松开开始",
   "timer.scramble": "照打乱转动",
   "timer.setup": "照步骤转动",
-  "timer.turn": "转动即开始",
+  "timer.turn": "转动魔方开始",
   "practice.algorithm.later": "还原后公式显示在这里",
   "timer.howToStart": "做完打乱后，按住圆形按钮（或空格键）再松开开始，点按屏幕任意处停止。开启观察时，先点按一次圆形按钮开始观察。",
   "timer.howToHold": "按住圆形按钮（或空格键）再松开开始，点按屏幕任意处停止。",

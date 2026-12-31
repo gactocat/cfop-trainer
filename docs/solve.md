@@ -49,8 +49,11 @@ screen is on and what the timer shows are worked out in
   inspection counts up (when on), or 0.000 waits; the first turn starts the
   timer and solving the cube stops it, on the cube's clock. The cube stays
   in the place it had on the scramble
-  screen, the cube as it is with each turn played; a quiet DNF button under the digits ends the solve as a DNF (before the first turn with
-  no time). A press on the screen or Space does not stop it: only the cube
+  screen, the cube as it is with each turn played. Under the digits it says
+  "Turn the cube to start" from the end of the scramble until the first turn,
+  with the inspection or without; from that turn on a quiet DNF button is
+  there, which ends the solve as a DNF. Before the first turn a solve is left
+  with back, which saves nothing (`scripts/verify-cube-start-browser.mts`). A press on the screen or Space does not stop it: only the cube
   (or DNF) does, so touching the screen mid-solve cannot end it. While the
   cube's link is down or gone mid-solve, a press or Space stops it by hand
   (recorded as an on-screen time, `pressStops` in `solve-screen.ts`), so it

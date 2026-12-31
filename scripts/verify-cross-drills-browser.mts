@@ -163,6 +163,7 @@ async function scrambleAndReady(page: Page): Promise<string> {
   const scramble = invertAlg((await back.getAttribute('title'))!);
   await hint(page, 'scramble').click();
   await page.waitForSelector(INSPECTION, { timeout: 30_000 });
+  await page.locator('[data-ui="TimerRing.next"]').getByText(m()['timer.turn'], { exact: true }).waitFor({ timeout: 5_000 });
   return scramble;
 }
 
