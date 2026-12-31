@@ -8,7 +8,7 @@ answers in [1.1-privacy.md](1.1-privacy.md). The first version, 1.0 (build 7),
 was live from [December 28, 2026](#approved-on-december-28-2026). App Store
 Connect is filled in from the files here by a script, for this and later
 releases: [app-store-connect.md](app-store-connect.md). The next version is
-1.2 (build 9): [submit-1.2.md](submit-1.2.md).
+1.2 (build 10): [submit-1.2.md](submit-1.2.md).
 
 ## Registration
 

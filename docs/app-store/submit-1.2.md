@@ -1,6 +1,6 @@
-# CFOP Trainer 1.2 (ビルド 9) の提出の手順
+# CFOP Trainer 1.2 (ビルド 10) の提出の手順
 
-1.1 (ビルド 8) は 2026-12-30 に公開された。この文書は、新しいタイマーを載せる 1.2 (ビルド 9) の手順をまとめたもの。App Store Connect への入力はスクリプトがする。オーナーが手でするのは、Xcode へのサインイン、TestFlight での確認、「審査へ提出」の 3 つ。「アプリのプライバシー」と年齢制限指定の答えは、1.1 から変えない。
+1.1 (ビルド 8) は 2026-12-30 に公開された。この文書は、新しいタイマーを載せる 1.2 (ビルド 10) の手順をまとめたもの。App Store Connect への入力はスクリプトがする。オーナーが手でするのは、Xcode へのサインイン、TestFlight での確認、「審査へ提出」の 3 つ。「アプリのプライバシー」と年齢制限指定の答えは、1.1 から変えない。
 
 しくみは [app-store-connect.md](app-store-connect.md)、画像は [promo.md](promo.md)、1.1 のときの記録は [submit-1.1.md](submit-1.1.md) にある。
 
@@ -11,14 +11,16 @@
 1. 新しいタイマーが `main` に入り、CI が通る。
 2. `main` をこのブランチ (`gactocat/ios-1-2`) に取り込み、「文が合っているかを見る」のとおり比べる。
 3. 日本語の 9 枚を試しに撮り、1 枚ずつ原寸で見る。
-4. ビルド 1.2 (9) を作り、検査をすべて通して、アップロードする。TestFlight に出る。
+4. ビルド 1.2 (10) を作り、検査をすべて通して、アップロードする。TestFlight に出る。
 5. Apple がビルドを処理している間に、162 枚の画像を作る。
 6. CI が動いていないときに、このブランチを `main` に入れる。
 7. スクリプトで App Store Connect に入れる。何も変えない実行、`--apply`、もう一度何も変えない実行の順で、最後に残りがないことを見る。
 8. オーナーが TestFlight で確かめ、「審査へ提出」を押す。
 9. 公開されたら `app-config.json` を変える。
 
-3、4、5 は同じコミットで作る。途中で画面を変えるコミットを取り込んだら、3 からやり直す。TestFlight で直すところが見つかったら、ビルドは 10 にする。
+3、4、5 は同じコミットで作る。途中で画面を変えるコミットを取り込んだら、3 からやり直す。TestFlight で直すところが見つかったら、ビルドの番号を 1 つ上げる。
+
+ビルド 9 は 2026-12-31 19:32 にアップロードしたが、審査には出さない。練習の短いセットアップ (「L U L'」など) が 1 行に収まるのに 2 行に折り返され、その直しを 1.2 に入れるとオーナーが決めたため。TestFlight で試すためだけに使う。
 
 ## 文が合っているかを見る
 
@@ -58,7 +60,7 @@ iOS アプリで見えるものだけを、大事な順に並べる。Web だけ
 | サブタイトル | 日本語 | 「ソルブ計測」が「タイム計測」になる |
 | 画像 01 | 日本語、3 つの端末 | 「タイム計測」と書いた画像に替わる。画像を作り直すと、替わる枚数は増える |
 | 審査メモ | | [review-notes.txt](review-notes.txt) の 1.2 の文と、動画のリンク |
-| ビルド | | 1.2 (9)。アップロードして処理が終わってから |
+| ビルド | | 1.2 (10)。アップロードして処理が終わってから |
 
 名前 (`CFOP Trainer App`)、プロモーション用テキスト、URL、年齢制限指定、公開の方法 (承認されたら自動、段階的リリースなし) は、もうファイルのとおりになっている。
 
@@ -158,13 +160,13 @@ mise exec node@24 -- npm run ios:sync
 mise exec node@24 -- node scripts/verify-ios-release.mts
 ```
 
-最後に `verify-ios-release: ok` と出なければ、先へ進まない。アーカイブは [コマンドで作る](app-store-connect.md#the-build-from-the-command-line) か、`npm run ios:open` で Xcode を開いて [1.1 と同じ手順](submit-1.1.md#アーカイブを作る) で作る。「Version」は 1.2、「Build」は 9。
+最後に `verify-ios-release: ok` と出なければ、先へ進まない。アーカイブは [コマンドで作る](app-store-connect.md#the-build-from-the-command-line) か、`npm run ios:open` で Xcode を開いて [1.1 と同じ手順](submit-1.1.md#アーカイブを作る) で作る。「Version」は 1.2、「Build」は 10。
 
 書き出したファイルは、`xcrun altool` の `--validate-app` で確かめてから `--upload-package` で送る。送ると、処理のあとで TestFlight に出る。
 
 ## iPhone と iPad で確かめる
 
-「審査へ提出」を押す前に、TestFlight の 1.2 (9) を iPhone と iPad の両方で見る。画像を作る作業は、この確認を待たない。どちらにも App Store の 1.1 が入っていて、記録がある状態から始める。アプリは消さない。消すと、ログインしていないときの記録も消える。
+「審査へ提出」を押す前に、TestFlight の 1.2 (10) を iPhone と iPad の両方で見る。画像を作る作業は、この確認を待たない。どちらにも App Store の 1.1 が入っていて、記録がある状態から始める。アプリは消さない。消すと、ログインしていないときの記録も消える。
 
 ### 1.2 を入れる前 (1.1 で)
 
@@ -173,7 +175,7 @@ mise exec node@24 -- node scripts/verify-ios-release.mts
 
 ### 記録が残っている
 
-1. TestFlight アプリの「CFOP Trainer App」で「インストール」を押し、1.1 の上に 1.2 (9) を入れて開く。
+1. TestFlight アプリの「CFOP Trainer App」で「インストール」を押し、1.1 の上に 1.2 (10) を入れて開く。
 2. 「統計」の Solves と Best Time が、書き留めた数字と同じ。
 3. 「統計」の「ソルブ」の「すべて見る」で一覧が開き、1.1 のソルブを 1 つ開ける。
 4. 「PLL」のスターとラベルが残っている。
@@ -238,7 +240,7 @@ mise exec node@24 -- node scripts/verify-ios-release.mts
    mise exec node@24 -- npm run store:connect
    ```
 
-3. 入れる。最後に「Everything of 1.2 (9) is as in the files.」と出ればよい。`build` だけが `DIFFERS` なら、処理が終わってからもう一度実行する。
+3. 入れる。最後に「Everything of 1.2 (10) is as in the files.」と出ればよい。`build` だけが `DIFFERS` なら、処理が終わってからもう一度実行する。
 
    ```sh
    mise exec node@24 -- npm run store:connect -- --apply
@@ -283,7 +285,7 @@ git diff e6035521..main --stat -- src/lib/native-error-tracking.ts ios package-l
 
 ## 提出する
 
-1. [App Store Connect](https://appstoreconnect.apple.com/apps/6814041928/distribution) の 1.2 のページで、日本語と英語の文と画像、「ビルド」の 1.2 (9)、「メモ」の 1 行目の動画が再生できることを見る。
+1. [App Store Connect](https://appstoreconnect.apple.com/apps/6814041928/distribution) の 1.2 のページで、日本語と英語の文と画像、「ビルド」の 1.2 (10)、「メモ」の 1 行目の動画が再生できることを見る。
 2. 審査用アカウントで https://cfop.app にログインできることを確かめる。
 3. 「審査用に追加」→「審査へ提出」。状態が「審査待ち」になる。
 
