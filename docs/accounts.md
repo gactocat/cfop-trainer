@@ -692,7 +692,9 @@ language and in the sitemap, and only the support page and the policy link to
 it. A change of what deletion removes, or of what stays (`privacy.retention.body`),
 changes this page too. Someone who cannot sign in is told to write from the
 account's address: such an account is deleted by hand in Supabase
-(**Authentication** → **Users**), which takes its data with it as above.
+(**Authentication** → **Users**), which takes its data with it as above. Apple is
+not asked to withdraw the app's access then: tell someone who signed in with Apple
+to remove CFOP Trainer in Apple's own settings (Sign in with Apple).
 
 Run `node --import ./scripts/register-src-alias.mjs scripts/verify-account-deletion.mts`
 for local authentication, isolation, CORS and failure-path checks, and for the
