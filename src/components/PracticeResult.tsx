@@ -90,7 +90,7 @@ export interface Player {
   current: number;
 }
 
-function usePlayer(replay: PracticeReplay): Player {
+export function usePlayer(replay: PracticeReplay): Player {
   const moves = useMemo(() => replay.moves.map((m) => m.play ?? m.move), [replay]);
   const { step, last, go: turnTo, guide } = useCubeSteps(replay.points, moves, false);
   const [live, setLive] = useState<number | null>(null);
@@ -174,7 +174,7 @@ export function moveTone(player: Player, i: number): string {
 // --- Shared parts
 
 /** The case as its list draws it: the last layer from above, an F2L case as a still cube. */
-function CaseFigure({ practice, holding, solution, className = 'size-16' }: { practice: TrainerPractice; holding: CubeHolding; solution: string; className?: string }) {
+export function CaseFigure({ practice, holding, solution, className = 'size-16' }: { practice: TrainerPractice; holding: CubeHolding; solution: string; className?: string }) {
   const setup = invertAlg(rotationNeutral(solution));
   if (practice === 'f2l') {
     return (
@@ -189,17 +189,16 @@ function CaseFigure({ practice, holding, solution, className = 'size-16' }: { pr
 /**
  * The algorithm as written, quiet, its moves a little closer (a PLL's fourteen in a line on a phone) and none left alone on a second line. Without a smart cube's moves on the timeline, the one the cube is at is lit when `follow`.
  */
-function AlgorithmMoves({ player, follow = false, className = '' }: { player: Player; follow?: boolean; className?: string }) {
-  const { replay, step } = player;
+export function AlgorithmMoves({ replay, at, follow = false, className = '' }: { replay: PracticeReplay; /** The moves made, -1 before the replay is used. */ at: number; follow?: boolean; className?: string }) {
   // Which of the algorithm's moves the cube has passed (extra moves do not count).
   let made = 0;
-  for (let i = 0; i < step; i++) if (!replay.moves[i].extra) made++;
+  for (let i = 0; i < at; i++) if (!replay.moves[i].extra) made++;
   return (
     <p translate="no" className={`font-mono text-note leading-5 text-pretty break-words [word-spacing:-0.1em] text-faint ${className}`}>
       {replay.expected.map((move, i) => (
         <span key={i}>
           {i > 0 && ' '}
-          <span className={follow && player.current >= 0 && i === made - 1 ? 'text-body transition-colors' : 'transition-colors'}>{move}</span>
+          <span className={follow && at > 0 && i === made - 1 ? 'text-body transition-colors' : 'transition-colors'}>{move}</span>
         </span>
       ))}
     </p>
@@ -235,7 +234,7 @@ function PlayButton({ player }: { player: Player }) {
 }
 
 /** The solve's row of controls: the pace, to the start, a move back, play, a move on, to the end, where it is. */
-function Controls({ player }: { player: Player }) {
+export function Controls({ player }: { player: Player }) {
   const { t } = useT();
   const { step, last } = player;
   const end = (to: number, disabled: boolean, name: string, icon: ReactNode) => (
@@ -266,7 +265,7 @@ function BigTime({ player, ms, pb }: { player: Player; ms: number; pb: boolean }
 }
 
 /** A personal best judged as a solve's is: its time the best of all. */
-const PERSONAL_BEST: TimeJudgement = { look: 'best', rank: 1, of: 1 };
+export const PERSONAL_BEST: TimeJudgement = { look: 'best', rank: 1, of: 1 };
 
 /**
  * The time at the big timer's size; a personal best as a solve's result
@@ -296,7 +295,7 @@ function ResultFigures({ result }: { result: PracticeResult }) {
   );
 }
 
-const ALGORITHM_ICON = <Icon><path d="M4 7h16M4 12h16M4 17h10" /></Icon>;
+export const ALGORITHM_ICON = <Icon><path d="M4 7h16M4 12h16M4 17h10" /></Icon>;
 
 
 export interface PracticeResultViewProps {
@@ -366,7 +365,7 @@ export function useLineProgress(player: Player) {
 }
 
 /** The line from the first move to the last (no smart cube timed them, so no move is drawn on it): lit in the case's colour up to where the replay is, the solve's knob there; pressed and dragged as a solve's, over a finger's 44 px of height. */
-function Timeline({ player, practice }: { player: Player; practice: TrainerPractice }) {
+export function Timeline({ player, practice }: { player: Player; practice: TrainerPractice }) {
   const { t } = useT();
   const { step, last } = player;
   const colour = PRACTICE_COLOUR[practice];
@@ -393,7 +392,7 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
 
 
 /** The case's name over its moves: words alone, no fill, as nothing happens on a press (the result screens show what can be pressed by its shape). */
-const CaseName = ({ name }: { name: string }) => <p data-ui="PracticeResult.case" className="text-read leading-5 font-semibold text-body">{name}</p>;
+export const CaseName = ({ name }: { name: string }) => <p data-ui="PracticeResult.case" className="text-read leading-5 font-semibold text-body">{name}</p>;
 
 /**
  * The result's cube as a solve's result's (RESULT_CUBE in SolveScreens.tsx):
@@ -419,7 +418,7 @@ function ResultBody({ practice, holding, result, replay, actions, lead, corner, 
             <div className="min-w-0 flex-1">
               <CaseName name={result.name} />
               {/* A smart cube's timeline has the moves made in order, the one the cube is at lit; without one, it is lit here. */}
-              <AlgorithmMoves player={player} follow={!replay.timed} className="mt-pair" />
+              <AlgorithmMoves replay={replay} at={player.current < 0 ? -1 : player.step} follow={!replay.timed} className="mt-pair" />
             </div>
           </div>
         </Panel>

@@ -281,6 +281,7 @@ export function LastLayerRandomTrainer<Id extends string>({
       caseStats={caseTimes && caseTimes.count > 0
         ? t('detail.caseStats', { best: formatSeconds(caseTimes.best), ao5: formatSeconds(caseTimes.ao5), solves: tn('common.solves', caseTimes.count) })
         : undefined}
+      caseTimes={caseTimes}
       progress={position && t('practice.round.progress', position)}
       some={selected.size < ids.length}
       recognition={recognitionOn}

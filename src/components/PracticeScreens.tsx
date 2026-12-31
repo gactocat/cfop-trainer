@@ -2,7 +2,7 @@
 
 import Link from '@/components/LocaleLink';
 import { usePathname } from '@/hooks/useAppNavigation';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useAutoNext } from '@/hooks/useAutoNext';
 import { useCaseLabels } from '@/hooks/useCaseLabels';
 import type { useHoldTimer } from '@/hooks/useHoldTimer';
@@ -13,6 +13,7 @@ import { useF2LSlot, usePracticeHolding, usePracticeSettings } from '@/hooks/use
 import { useCubeLinkUp, useSmartCube } from '@/hooks/useSmartCube';
 import type { SmartTrainerView } from '@/hooks/useSmartCubeTrainer';
 import { useT } from '@/hooks/useT';
+import { useTimerSample } from '@/hooks/useTimerSample';
 import type { HelpId } from '@/i18n/help';
 import { track } from '@/lib/analytics';
 import { labelSort } from '@/lib/case-labels';
@@ -21,8 +22,9 @@ import { aufStartOf } from '@/lib/auf-start';
 import { autoNextOf } from '@/lib/practice-settings-store';
 import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { pressMoment, toneOf } from '@/lib/hold-timer';
-import { onlyStops } from '@/lib/stop-press';
-import type { PracticeResult } from '@/lib/practice-log';
+import { onlyStops, pressesSettle } from '@/lib/stop-press';
+import type { CaseTimes, PracticeResult } from '@/lib/practice-log';
+import { summarizeSession } from '@/lib/session-stats';
 import { pbLabel } from '@/lib/personal-best';
 import { usePbHaptic } from '@/hooks/usePersonalBest';
 import { useReviewRequest } from '@/hooks/useReviewRequest';
@@ -40,7 +42,9 @@ import { HeaderPageLink } from './HeaderPageLink';
 import { PractisedLabel } from './CaseLabelMarks';
 import { InfoTip } from './InfoTip';
 import { PracticeResultView } from './PracticeResult';
+import { LaterPanel, NextAttempt, PracticeSample, type PracticeStats } from './PracticeSamples';
 import { PracticeShareButton } from './SolveShare';
+import { TimerSampleSwitch } from './TimerSamples';
 import { useScreenHidden } from './KeptScreen';
 import { PracticeSettingsButton, type PracticeScope } from './PracticeSettings';
 import { SessionStats } from './SessionStats';
@@ -208,6 +212,8 @@ export interface PracticeScreensProps {
   results: readonly PracticeResult[];
   /** Case practice: the algorithm's best and ao5, under the result's time. */
   caseStats?: string;
+  /** The same as numbers, for the samples' figures. */
+  caseTimes?: CaseTimes;
   /** Which case of a round is on screen, e.g. 3/21. */
   progress?: string;
   /** Recognition is timed apart from the solve (only ever with a cube, see timesRecognition). */
@@ -254,10 +260,12 @@ export function PracticeScreens(props: PracticeScreensProps) {
 function PracticeScreensIn(props: PracticeScreensProps) {
   const {
     practice, scope, flavor, state, hold, elapsed, setup, caseSetup, virtual, guided, results,
-    caseStats, progress, some, recognition, empty, roundDone, onNext, onRetry, onStopByHand, onReset,
+    caseStats, caseTimes, progress, some, recognition, empty, roundDone, onNext, onRetry, onStopByHand, onReset,
   } = props;
   const { t } = useT();
   const mounted = useMounted();
+  const sample = useTimerSample();
+  const strip = useSideStrip();
   const holding = usePracticeHolding(practice);
   // An F2L slot at the back or left: its faces are floated whole beside the cube.
   const slotPlace = useF2LSlot().slot.place;
@@ -325,6 +333,19 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   useEffect(() => { setTimerFocus(screen === 'timer' && !hidden); }, [screen, hold.phase, hidden]);
   useEffect(() => () => setTimerFocus(false), []);
 
+  // The samples' figures: the case's own times, or the session's.
+  const stats = useMemo<PracticeStats>(() => {
+    if (scope === 'case') return { kind: 'ao5', average: caseTimes?.ao5 ?? null, best: caseTimes?.best ?? null, count: caseTimes?.count ?? 0 };
+    const { meanSeconds, count } = summarizeSession(results);
+    return { kind: 'mean', average: meanSeconds, best: count > 0 ? Math.min(...results.map((result) => result.seconds)) : null, count };
+  }, [scope, caseTimes, results]);
+  // Theirs: the result's buttons come under the finger that stopped the time.
+  const ran = useRef(false);
+  useLayoutEffect(() => {
+    if (ran.current && state === 'stopped' && sample !== 'today') pressesSettle();
+    ran.current = state === 'running';
+  }, [state, sample]);
+
   // The session's page, under this one (the algorithm practised goes with it in the query).
   const page = practicePageOf(usePathname() ?? '');
   const header = !hidden && page && (
@@ -335,6 +356,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
       // Only once the session has a solve to show.
       show={results.length > 0}
       lead={<InfoTip help={hintOf(practice, flavor, scope)} className="shrink-0" />}
+      action={<TimerSampleSwitch />}
     />
   );
 
@@ -397,6 +419,64 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   ) : caseSetup !== null && (
     <VirtualCube key={`${flavor}:${holding}:${wholeSides}`} wholeSides={wholeSides} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${caseSetup}`.trim()} still className="h-full w-full" />
   );
+
+  // The samples of this branch: one frame from the case to its result (PracticeSamples.tsx).
+  if (sample !== 'today' && mounted) {
+    const shown = screen === 'result' ? results[0] ?? null : null;
+    const id = `${flavor}:${holding}:${wholeSides}`;
+    const of = flavor === 'no-scramble' ? virtual && { id: `${flavor}:${virtual.holding}:${wholeSides}`, wholeSides, practice: virtual.practice, holding: virtual.holding, setupAlg: virtual.setupAlg, moves: virtual.moves, resetKey: virtual.resetKey }
+      : flavor === 'smart-setup' ? guided && { id, wholeSides, practice, holding, setupAlg: `${displayRotation(holding)} ${done}`.trim(), moves: guided.moves }
+        : (setup ?? caseSetup) !== null && { id, wholeSides, practice, holding, setupAlg: `${displayRotation(holding)} ${setup ?? caseSetup}`.trim(), still: true };
+    const steps = flavor === 'inverse' ? setup : flavor === 'smart-setup' ? guided?.plan.tokens.join(' ') ?? setup : undefined;
+    const statusKey = flavor === 'smart-setup' && guided ? setupStatusKey(guided, practice) : null;
+    const ready = withCube ? (flavor === 'no-scramble' ? virtual !== null : guided?.phase === 'ready') : !!of;
+    const recognitionMs = (flavor === 'no-scramble' ? virtual : guided)?.recognitionMs ?? null;
+    const shownAt = flavor === 'no-scramble' ? virtual?.shownAt ?? null : guided?.phase === 'ready' ? guided.readySince : null;
+    const running = state === 'running';
+    const nextLabel = t(scope === 'case' ? 'solve.result.retry' : 'trainer.noScramble.next');
+    const autoNextIs = { seconds: withCube ? autoNext : null, armed: connected, paused: hidden };
+    return (
+      <>
+        {header}
+        {strip && shown && (
+          <StripPortal primary>
+            <button type="button" onClick={onNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}>{scope === 'case' ? <ReplayIcon /> : <NextIcon />}</button>
+          </StripPortal>
+        )}
+        <PracticeSample
+          way={sample}
+          practice={practice}
+          holding={holding}
+          by={withCube ? 'cube' : 'hand'}
+          label={t(shown ? 'practice.screen.result' : running && (!withCube || pressStopsCube) ? 'trainer.tapToStopAria' : withCube ? 'practice.screen.case' : 'trainer.hold.aria')}
+          of={of || null}
+          guide={flavor === 'smart-setup' && guided && cubeState && (guided.phase === 'setup' || guided.phase === 'need-base')
+            ? { state: cubeState, move: guided.phase === 'setup' ? guided.nextMove : { frame: holdingFrame(holding), alg: '' } } : null}
+          head={steps === undefined ? <LaterPanel action={toolbar} /> : (
+            <ScrambleHead action={toolbar} scramble={steps} tokens={guided ? guided.plan.tokens : steps?.split(' ') ?? []} done={flavor === 'smart-setup' && guided ? guided.doneTokens : null}
+              undo={flavor === 'smart-setup' && guided?.phase === 'setup' ? guided.undo : ''} lines={3} title={t('practice.setup.section')} />
+          )}
+          ready={ready}
+          running={running}
+          elapsed={elapsed}
+          hold={withCube ? 'idle' : hold.phase}
+          onPress={withCube || !ready || running ? undefined : hold.pressProps.onPointerDown}
+          onStop={running && pressStopsCube ? (event) => { onlyStops(event.nativeEvent); onStopByHand(pressMoment(event.nativeEvent)); } : undefined}
+          recognition={recognition && !shown ? { since: running ? null : shownAt, ms: running ? recognitionMs : null } : null}
+          row={running ? flavor === 'no-scramble' && <button type="button" onClick={onReset} className={buttonClass('secondary')}>{t('trainer.noScramble.reset')}</button>
+            : hold.phase === 'idle' && (statusKey ? <p className="text-center text-read text-secondary">{t(statusKey)}</p> : lead)}
+          stats={stats}
+          result={shown && {
+            result: shown,
+            pb: latestPb !== null,
+            again: scope === 'random' && <button type="button" onClick={onRetry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>,
+            corner: <ResultCorner result={shown} practice={practice} holding={holding} pb={latestPb} />,
+            actions: !strip && <NextAttempt label={nextLabel} autoNext={autoNextIs} onNext={onNext} />,
+          }}
+        />
+      </>
+    );
+  }
 
   if (screen === 'result') {
     const actions = (

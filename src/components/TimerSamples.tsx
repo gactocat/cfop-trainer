@@ -12,7 +12,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { NO_EVALUATION, type Average, type SolveEvaluation } from '@/lib/solve/solve-evaluation';
 import { countedMs, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
 import { setTimerSample, TIMER_SAMPLES, type TimerSampleId, type TimerWay } from '@/lib/timer-sample';
-import { CubeBoxContext, CubeSlotContext, SlotCube, useCubeSlot } from './CubeSlot';
+import { CubeBoxContext, CubeSlotContext, SlotCube, useCubeSlot, type CaseCube } from './CubeSlot';
 import { Figure, Figures } from './Figure';
 import { BestValue, EvaluationFreshContext, StageEvaluationContext, useEvalPreview, useSolveEvaluation } from './SolveEvaluation';
 import { SolveInside, SolveMeter } from './SolveMark';
@@ -53,7 +53,7 @@ const SWITCH = {
 };
 
 // Short, for one line in the ring. In English and Japanese until a way is chosen; then these go to messages.<locale>.ts.
-const WORDS = {
+export const WORDS = {
   en: { inspect: 'Tap to inspect', hold: 'Hold to start', inspectKey: 'Space to inspect', holdKey: 'Hold Space to start', release: 'Release to start', scramble: 'Scramble it', turn: 'First turn starts' },
   ja: { inspect: 'タップで開始', hold: '長押しでスタート', inspectKey: 'Space で開始', holdKey: 'Space 長押しでスタート', release: '離すとスタート', scramble: 'キューブを回す', turn: '回すとスタート' },
 };
@@ -108,7 +108,7 @@ function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, sh
  * `over` (a record's neighbours, when it was made), the panel with the moves
  * (`head`), the one cube, and `children` (the ring with its rows, what follows).
  */
-function SampleFrame({ way, by, stage, label, className = '', replay = false, over, head, away = false, guide, onStop, children }: {
+export function SampleFrame({ way, by, stage, label, className = '', replay = false, over, head, away = false, guide, of, onStop, children }: {
   way: TimerWay;
   by: 'hand' | 'cube';
   stage: string;
@@ -121,6 +121,8 @@ function SampleFrame({ way, by, stage, label, className = '', replay = false, ov
   /** The scramble leaves while a solve is under way, as today. */
   away?: boolean;
   guide: CubeGuide | null;
+  /** A practice's case, on its cube. */
+  of?: CaseCube | null;
   onStop?: (event: ReactPointerEvent) => void;
   children: ReactNode;
 }) {
@@ -130,11 +132,11 @@ function SampleFrame({ way, by, stage, label, className = '', replay = false, ov
   return (
     <CubeSlotContext.Provider value={slot}>
     <CubeBoxContext.Provider value={box}>
-      <section data-ui="SolveFrame" data-sample={way} data-by={by} data-stage={stage} data-replay={replay || undefined} data-solve-scaled data-solve-fit="set" aria-label={label}
+      <section data-ui="SolveFrame" data-sample={way} data-by={by} data-stage={stage} data-replay={replay || undefined} data-practice={of !== undefined || undefined} data-solve-scaled data-solve-fit="set" aria-label={label}
         onPointerDown={onStop} onContextMenu={still ? (event) => event.preventDefault() : undefined}
         className={`${CARD} tc relative mx-auto w-full max-w-3xl p-surface max-[360px]:p-item landscape:max-w-6xl large:max-w-none large:border-transparent large:bg-transparent large:px-0 large:[zoom:var(--solve-zoom)] ${still ? 'select-none touch-none [-webkit-touch-callout:none]' : ''} ${className}`}>
         {over && <div className="tc-over-all">{over}</div>}
-        <SlotCube slot={slot} box={box} guide={guide} />
+        <SlotCube slot={slot} box={box} guide={guide} of={of} />
         <div className={`tc-head ${away ? 'tc-gone' : ''}`} aria-hidden={away || undefined}>{head}</div>
         <div className="tc-side">{children}</div>
       </section>

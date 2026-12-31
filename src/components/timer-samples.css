@@ -47,6 +47,8 @@
 .tc:has(> .tc-over-all) { --tc-more: 7.5rem; }
 @media (max-width: 359.98px) { .tc { --tc-pad: 0.5rem; } }
 @media (min-width: 40rem) { .tc { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 3rem); } }
+/* A practice's panel: its setup, then its case's figure with the algorithm's two lines beside it, as tall at every width. */
+.tc[data-practice] { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 4.5rem); }
 /* On a low window the date and Share are under the window's foot, a scroll away. */
 @media (max-height: 44.99rem) { .tc { --tc-gap: var(--spacing-part); --tc-date: 0px; } }
 @media (max-height: 37.99rem) { .tc { --tc-gap: var(--spacing-item); } .tc[data-by="hand"] { --to-width: 7rem; } }
@@ -86,6 +88,8 @@
 .tc-buttons button { width: 100%; height: var(--spacing-row); }
 .tc-buttons [data-ui="PenaltyButtons"] { display: contents; }
 .tc-buttons [data-ui="PenaltyButtons"] ~ button { grid-column: span 2; }
+/* A practice's own: its average, the best, how many; then the average, Moves, TPS (and Recog). */
+.tc-buttons > button:only-child { grid-column: auto; }
 /* `2`: the averages at one edge, Next at the other. */
 .tc-spread { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-item); min-height: var(--spacing-control); }
 /* Two lines close together: a Best tag stands after its average, not over it. */

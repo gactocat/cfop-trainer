@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from 'react';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
 // SAMPLE, this branch only: the one 3D cube of a solve's screen, from the
@@ -13,6 +13,8 @@ interface Shown {
   guide: CubeGuide;
   /** A tap on the cube (not a drag turning it). */
   onTap?: () => void;
+  /** The step it is at, and whether its replay was used (a practice's algorithm lights its move). */
+  step?: number;
 }
 
 export interface CubeSlot {
@@ -43,16 +45,31 @@ export const CubeSlotContext = createContext<CubeSlot | null>(null);
 export const CubeBoxContext = createContext<RefObject<HTMLDivElement | null> | null>(null);
 
 /** Shows `guide` on the slot's cube while the caller is on screen; nothing outside a slot. */
-export function useSlotGuide(guide: CubeGuide | null, onTap?: () => void) {
+export function useSlotGuide(guide: CubeGuide | null, onTap?: () => void, step?: number) {
   const slot = useContext(CubeSlotContext);
-  useLayoutEffect(() => { slot?.set(guide && { guide, onTap }); });
+  useLayoutEffect(() => { slot?.set(guide && { guide, onTap, step }); });
   useEffect(() => () => slot?.set(null), [slot]);
 }
 
 const nothing = () => null;
+const noChange = () => () => {};
 
-/** The slot's cube: what a result hands it, else `guide` (the cube as it is scrambled or solved), then not turned by dragging. */
-export function SlotCube({ slot, box, guide }: { slot: CubeSlot; box: RefObject<HTMLDivElement | null>; guide: CubeGuide | null }) {
+/** The step a result's cube is at while its replay is used, for what lies outside the result; -1 before. */
+export function useSlotStep(): number {
+  const slot = useContext(CubeSlotContext);
+  return useSyncExternalStore(slot?.subscribe ?? noChange, slot?.get ?? nothing, nothing)?.step ?? -1;
+}
+
+/** A practice's cube until a result has it: the case with its greys, held as practised. `id`: another player for each. */
+export type CaseCube = { id: string } & Pick<ComponentProps<typeof VirtualCube>, 'practice' | 'holding' | 'setupAlg' | 'moves' | 'resetKey' | 'wholeSides' | 'still'>;
+
+function PracticeCube({ of, shown, guide }: { of: CaseCube; shown: boolean; guide: CubeGuide | null }) {
+  const { practice, holding, setupAlg, moves, resetKey, wholeSides, still } = of;
+  return <VirtualCube practice={practice} holding={holding} setupAlg={setupAlg} moves={moves} resetKey={resetKey} wholeSides={wholeSides} guide={guide} still={still && !shown} className="h-full w-full" />;
+}
+
+/** The slot's cube: what a result hands it, else `guide` (the cube as it is scrambled or solved), then not turned by dragging. `of`: a practice's case. */
+export function SlotCube({ slot, box, guide, of }: { slot: CubeSlot; box: RefObject<HTMLDivElement | null>; guide: CubeGuide | null; of?: CaseCube | null }) {
   const shown = useSyncExternalStore(slot.subscribe, slot.get, nothing);
   const down = useRef<{ x: number; y: number } | null>(null);
   const onTap = shown?.onTap;
@@ -65,7 +82,7 @@ export function SlotCube({ slot, box, guide }: { slot: CubeSlot; box: RefObject<
           const from = down.current;
           if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) < 8) onTap();
         })}>
-        {on && <VirtualCube practice={null} holding={null} guide={on} still={!shown} className="h-full w-full" />}
+        {of ? <PracticeCube key={of.id} of={of} guide={on} shown={!!shown} /> : on && <VirtualCube practice={null} holding={null} guide={on} still={!shown} className="h-full w-full" />}
       </div>
     </div>
   );

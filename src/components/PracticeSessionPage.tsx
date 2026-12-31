@@ -11,10 +11,8 @@ import type { PracticeResult } from '@/lib/practice-log';
 import { practicePageOf, type PracticePage } from '@/lib/practice-pages';
 import { formatTimerTime } from '@/lib/solve/solve-stats';
 import { usePracticeSession } from './KeptScreen';
-import { PracticeResultView } from './PracticeResult';
+import { PracticeResultPage } from './PracticeSamples';
 import { SessionStats } from './SessionStats';
-import { SolveFrame } from './SolveScreens';
-import { SolveScale } from './SolveScale';
 import { PracticeShareButton } from './SolveShare';
 import { CARD, ChevronIcon, LABEL, RECORD_ROW } from './ui';
 import { formatTps } from '@/lib/shown-time';
@@ -65,11 +63,8 @@ function SessionAttempt({ page, result }: { page: PracticePage; result: Practice
     track('practice_attempt_viewed', { practice: page.practice, scope: page.kind });
   }, [page.practice, page.kind]);
   return (
-    <SolveScale value>
-      <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={null} cubeSize="hidden"
-        head={<PracticeResultView practice={page.practice} holding={holding} result={result}
-          corner={<PracticeShareButton result={result} practice={page.practice} holding={holding} from="session" />} />} />
-    </SolveScale>
+    <PracticeResultPage label={t('practice.screen.result')} practice={page.practice} holding={holding} result={result}
+      corner={<PracticeShareButton result={result} practice={page.practice} holding={holding} from="session" />} />
   );
 }
 
