@@ -22,7 +22,7 @@
 
 ## 文が合っているかを見る
 
-「このバージョンの新機能」は、2026-12-31 の `gactocat/timer-redesign` (`bce8c7e5`) を見て書いた。`main` に入った形が次のどれかと違っていたら、9 言語の `metadata/<言語>/release_notes.txt` を直し、`node scripts/verify-store-listing.mts` を通す。
+「このバージョンの新機能」は、2026-12-31 に `main` に入った画面 (`57a32f7c`) と合っている。このあと画面を変えて次のどれかと違ってきたら、9 言語の `metadata/<言語>/release_notes.txt` を直し、`node scripts/verify-store-listing.mts` を通す。
 
 - スマートキューブなしでは大きな丸いボタンで開始し、画面のどこを押しても停止する。最初の 1 回は、インスペクションありなら押すとインスペクションが始まり、なしなら長押しして離すと計測が始まる
 - 結果が、タイマーと同じ場所に出る
@@ -89,7 +89,7 @@ iOS アプリで見えるものだけを、大事な順に並べる。Web だけ
 
 91 枚になり、iPhone Duo の `02` も入れると 100 枚なので、162 枚をまとめて作り直すのを勧める。どの画面も同じビルドになり、足りないものも出ない。作る前に、日本語の 9 枚で新しい画面の写り方を見る。
 
-撮影のスクリプトは、タイマーのブランチで新しい配置に合わせてある (`bd8dc3f0`)。コードで確かめたところ、押す部品はどれも新しい画面にあり、「Space」はどの端末にも写らない。`08-timing` は 3 つの端末ともスクロールなしで「次へ」まで収まる計算で、iPhone Duo だけのスクロールはなくなった。実際に撮るのは、この試しが初めて。
+撮影のスクリプトは、新しい配置に合わせてある (`57a32f7c`)。コードで確かめたところ、押す部品はどれも新しい画面にあり、「Space」はどの端末にも写らない。`08-timing` は 3 つの端末ともスクロールなしで「次へ」まで収まる計算で、iPhone Duo だけのスクロールはなくなった。実際に撮るのは、この試しが初めて。
 
 最初に今の画像を残す。`store:images` は `final/` を消してから作る。
 
@@ -114,7 +114,7 @@ mise exec node@24 -- npm run store:images -- --out "$STORE" --wait "$IDLE"
 - `02-stages` の iPhone: キューブが小さくなりすぎていない
 - `02-stages` の iPad: 2 列になり、左にキューブ、右に段階の表が並ぶ。スクロールはしない。下の 3 割ほどが空くかもしれない
 - `08-timing`: タイム、ao5 と ao12、「+2」「DNF」「次へ」が切れない。iPhone Duo の「次へ」は横の帯に出る
-- `03-stats`: 下の端が数字の行を切らない。統計の変更 (`stats-remove-ll`) が入ると、F2L、OLL、PLL の枠の高さが変わる
+- `03-stats`: 下の端が数字の行を切らない。2026-12-31 の統計の変更 (`bf46aca4`) で、F2L、OLL、PLL の枠の高さが変わった
 
 直すときは、スクロールなら `scripts/store-screenshots.mts`、下の端なら `scripts/store-promo-layout.mts` の `screen` を変える。
 
@@ -145,7 +145,7 @@ mise exec node@24 -- npm run store:images -- --out "$STORE" --keep-shots --wait 
 cp ~/.appstoreconnect/cfop-trainer-build.env.local .env.local
 ```
 
-書き出しには、Xcode にサインインした Apple Developer のアカウントが要る。2026-12-31 の時点では入っていないので、先にオーナーが「Xcode」→「Settings」→「Accounts」の左下の「+」からサインインする。次のコマンドに `identifier` の行が出れば入っている。
+書き出しには、Xcode にサインインした Apple Developer のアカウントが要る。入っていなければ、オーナーが「Xcode」→「Settings」→「Accounts」の左下の「+」からサインインする (2026-12-31 18:08 に済み)。次のコマンドが 1 以上なら入っている。
 
 ```sh
 defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists | grep -c identifier
@@ -265,7 +265,7 @@ mise exec node@24 -- node scripts/verify-ios-release.mts
 
 ### アプリのプライバシー
 
-変えない。1.1 と今の `main` とタイマーのブランチを比べた。
+変えない。1.1 とタイマーが入った `main` (`57a32f7c`) を比べた。
 
 - 送る中身を決める `src/lib/native-error-tracking.ts`、`ios/` (`PrivacyInfo.xcprivacy` も)、ライブラリ (`package-lock.json`)、サーバー (`supabase/`、共有リンク、問い合わせ) に変更はない
 - アプリが新しく端末に置くのは、ランダム練習で最近出したセットアップ (`cfop:practice-setups:v1`) だけで、どこにも送らない
