@@ -45,7 +45,7 @@
   --tc-result: calc(var(--tc-over) + var(--tc-time) + var(--tc-average) + var(--tc-table) + var(--tc-buttons) + var(--tc-date) + 3 * var(--tc-gap));
   --tc-under: max(var(--tc-timing), var(--tc-replay) + var(--tc-result));
   /* It reaches half a gap into the gaps round it, which the player's own margin keeps clear. */
-  --tc-cube: max(4rem, calc(var(--tc-in) - var(--tc-top) - var(--tc-under) - 2 * var(--tc-gap) + 2 * var(--spacing-item)));
+  --tc-cube: max(var(--tc-cube-least, 4rem), calc(var(--tc-in) - var(--tc-top) - var(--tc-under) - 2 * var(--tc-gap) + 2 * var(--spacing-item)));
 }
 [data-theme="dark"] :is(.tc, .tc-ring) {
   --to-track: var(--color-zinc-700);
@@ -58,9 +58,11 @@
 /* A solve's page has nothing to press, and over the panel its neighbours, its date and Share. */
 .tc.tc-page { --tc-buttons: 0px; --tc-date: 0px; --tc-timing: 0px; }
 .tc:has(> .tc-over-all) { --tc-more: 7.5rem; }
+/* On its side and low, that page scrolls instead: the cube keeps its size. */
+@media (orientation: landscape) and (max-height: 37.99rem) { .tc:has(> .tc-over-all) { --tc-more: 0px; } }
 /* A drill: no result in the timer's room but a word on how it went; its guide band and controls over the panel take from the ring and the cube, and a low window scrolls. */
 .tc.tc-drill { --tc-more: 2rem; --tc-replay: 0px; --tc-result: 0px; --to-width: clamp(8rem, min(57vw, 0.285 * var(--solve-page-room)) / var(--solve-zoom, 1), 22rem); --tc-timing: calc(var(--to-width) + var(--tc-gap) + 2.5rem); touch-action: pan-y; }
-.tc.tc-drill-over { --tc-more: 13rem; --to-width: clamp(8rem, 0.23 * var(--solve-page-room) / var(--solve-zoom, 1), 14rem); }
+.tc.tc-drill-over { --tc-more: 13rem; --tc-cube-least: 6rem; --to-width: clamp(8rem, 0.23 * var(--solve-page-room) / var(--solve-zoom, 1), 14rem); }
 /* What is asked after it, from edge to edge as a result's buttons. */
 .tc-drill [data-ui="CrossDrill.report"] { width: 100%; }
 .tc-drill [data-ui="CrossDrill.report"] > button { flex: 1 1 auto; width: auto; }
@@ -180,7 +182,7 @@
  */
 @media (orientation: landscape) {
   .tc {
-    --tc-cube: max(4rem, calc(var(--tc-in) - var(--tc-top) - var(--tc-gap) + 2 * var(--spacing-item)));
+    --tc-cube: max(var(--tc-cube-least, 4rem), calc(var(--tc-in) - var(--tc-top) - var(--tc-gap) + 2 * var(--spacing-item)));
     --to-width: clamp(7rem, min(33vw / var(--solve-zoom, 1), var(--tc-in) - var(--spacing-area)), 24rem);
     display: grid;
     grid-template: auto minmax(var(--tc-in), auto) / repeat(2, minmax(0, 30rem));
