@@ -12,7 +12,9 @@ import { byCase, casesMet, caseTimes, inRange, stagedSolves, stageRanges, stageS
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { formatSplit } from '@/lib/solve/solve-stats';
-import { caseSolvesIn, caseSolvesPath, fromCaseSolves, rangeIn, statsCasesPath, statsPageOf, statsPath } from '@/lib/stats-pages';
+import { caseSolvesIn, caseSolvesPath, fromCaseSolves, fromStats, rangeIn, statsCasesPath, statsOrderIn, statsPageOf, statsPath, statsPathWith } from '@/lib/stats-pages';
+import { countedPage } from '@/lib/counted-page';
+import { noteSolvePage, statsBehind } from '@/lib/stats-behind';
 
 const KINDS: readonly CaseKind[] = ['f2l', 'oll', 'pll'];
 const stage = (name: StageFacts['stage'], recognitionMs: number, executionMs: number, more: Partial<StageFacts> = {}): StageFacts =>
@@ -99,8 +101,23 @@ for (const none of [[], [solve(undefined)], [solve([stage('oll', 1, 1)], { oll: 
 
 const query = (path: string) => new URL(path, 'https://cfop.app').searchParams;
 assert.equal(statsPath(), '/stats');
-assert.equal(statsPath('records'), '/stats?from=records');
-assert.equal(statsPath('records', '12'), '/stats?from=records&range=12');
+assert.equal(statsPath('home', '12'), '/stats?range=12');
+assert.equal(statsPath('solve', '12', 'tps'), '/solve/cfop/stats?range=12&order=tps');
+assert.equal(statsPathWith('/solve/cfop/stats', query('/x?range=12&order=tps'), { order: 'date' }), '/solve/cfop/stats?range=12');
+assert.equal(statsPathWith('/stats', query('/x?from=solve&order=x'), { range: '100' }), '/stats?range=100');
+// Full Solve's list leads back to the Stats it was opened from, until a page outside the solve is shown.
+const behind = (...pages: string[]) => { pages.forEach(noteSolvePage); return statsBehind(); };
+assert.equal(behind('/solve/cfop/records'), '/stats', 'opened by its address');
+assert.equal(behind('/solve/cfop', '/solve/cfop/stats', '/solve/cfop/records', '/solve/cfop/records/detail', '/solve/cfop/records'), '/solve/cfop/stats');
+assert.equal(statsBehind('moves', '12'), '/solve/cfop/stats?range=12&order=moves');
+for (const page of ['/stats', '/', '/solve/cross/records']) assert.equal(behind('/solve/cfop/stats', page, '/solve/cfop/records'), '/stats', page);
+// Counted as Stats, whichever its address.
+for (const [address, page] of [['/solve/cfop/stats', '/stats'], ['/ja/solve/cfop/stats/', '/stats'], ['https://cfop.app/zh-hans/solve/cfop/stats?order=time', 'https://cfop.app/stats?order=time'],
+  ['https://cfop.app/ja/solve/cfop/records', 'https://cfop.app/ja/solve/cfop/records'], ['/solve/cfop/statsx', '/solve/cfop/statsx'], ['/s/abc', '/s'], ['/stats', '/stats']]) assert.equal(countedPage(address), page);
+assert.equal(fromStats('/solve/cfop/records/detail?id=a', 'date'), '/solve/cfop/records/detail?id=a&from=stats');
+for (const order of ['date', 'time', 'moves', 'tps'] as const) assert.equal(statsOrderIn(query(fromStats('/x?id=a', order))), order);
+assert.equal(statsOrderIn(query('/x?id=a&order=time')), null);
+assert.equal(caseSolvesIn(query(fromStats('/x?id=a', 'time'))), null);
 assert.equal(statsCasesPath('oll', 'all'), '/stats/oll');
 assert.equal(rangeIn(query(statsCasesPath('oll', '100'))), '100');
 assert.equal(rangeIn(query('/stats?range=7')), 'all');

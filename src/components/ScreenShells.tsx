@@ -13,7 +13,7 @@ import type { PracticeScope } from './PracticeSettings';
 // The layouts' part in the browser: which screen stays behind which pages
 // (see KeptScreen).
 
-/** A kind of solve, kept behind its records and one solve of them. */
+/** A kind of solve, kept behind its records and one solve of them, and Full Solve behind Stats. */
 export function SolveShell({ mode, children }: { mode: SolveMode; children: ReactNode }) {
   const hidden = solvePageOf(usePathname() ?? '')?.kind !== 'solve';
   return <KeptScreen hidden={hidden} screen={<ModeSolve mode={mode} />}>{children}</KeptScreen>;

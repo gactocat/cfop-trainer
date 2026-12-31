@@ -84,8 +84,9 @@ const PARTS: Part[] = [
   { what: 'a list’s menu', path: '/ja/oll', find: '[data-ui="ShowLabelMenu.button"]' },
   { what: 'the header’s button', path: '/stats', find: '[data-ui="SampleSwitch"] button, button[data-ui="SampleSwitch"]', top: 700 },
   { what: 'a choice far down', path: '/stats', find: '[data-ui="Panel"] [role="radiogroup"] [role="radio"][aria-checked="false"] >> nth=-1', top: 150 },
-  { what: 'a row far down, as the window shrinks', path: '/stats', find: '[data-ui="Panel"] a[href*="/records/detail"] >> nth=2', top: 372, shrinks: true },
-  { what: 'an area far down', path: '/stats', find: '[data-ui="Panel"] a[href*="/records/detail"] >> nth=1', top: 200, area: true },
+  // At the end of the page: the row could not be as near the window's top as this.
+  { what: 'a row far down, as the window shrinks', path: '/solve/cfop/records', find: '[data-ui="SolveRow"] a >> nth=-2', top: 200, shrinks: true },
+  { what: 'an area far down', path: '/solve/cfop/records', find: '[data-ui="SolveRow"] a >> nth=-8', top: 200, area: true },
   {
     what: 'a dialog’s button', path: '/ja/f2l/F2L-1', find: 'dialog[open] button:not([data-dev-layer] *) >> nth=-2',
     before: async (page) => {

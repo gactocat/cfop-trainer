@@ -263,9 +263,9 @@ const cases: Record<string, (d: Device) => Promise<void>> = {
     answer();
     await d.page.waitForTimeout(800);
     assert.equal(await d.page.locator(RESULT).count(), 1, 'the result stays');
-    await d.page.locator('a[href*="/solve/cfop/records"]').first().click();
+    await d.page.locator('#header-actions a[href*="/stats"]').click();
     await d.page.locator(ROW).waitFor();
-    assert.equal(await d.page.locator(ROW).count(), 1, 'and the records have it');
+    assert.equal(await d.page.locator(ROW).count(), 1, 'and Stats has it');
   },
   async 'the list turned away twice, then loaded by itself'(d) {
     d.account(ANN).solves = [left(1)];
@@ -429,7 +429,7 @@ const cases: Record<string, (d: Device) => Promise<void>> = {
       assert.equal(await d.page.locator(ROW).count(), 0, 'nothing is added by itself');
     }
     await d.visit('/solve/cfop');
-    await d.page.locator('a[href*="/solve/cfop/records"]').first().click();
+    await d.page.locator('#header-actions a[href*="/stats"]').click();
     assert.equal(await offered(d), 3, 'reached from the solve page, though the account has no solves');
     if (process.env.OFFER_SHOTS) await offerShots(d, process.env.OFFER_SHOTS);
     d.answers.save = 'no';

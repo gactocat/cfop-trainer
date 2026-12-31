@@ -24,6 +24,7 @@ import { PAGE_WORDS } from '@/i18n/page-words';
 import { PATH_LOCALES, PATH_SEGMENTS, type PathLocale } from '@/i18n/path-locales';
 import { localePath, UNLISTED_LOCALE_PATHS } from '@/lib/locale-path';
 import { indexedPaths } from '@/lib/site-pages';
+import { SOLVE_STATS_PATH } from '@/lib/solve/solve-pages';
 import { F2L_IDS } from '@/types/f2l';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';
@@ -128,7 +129,7 @@ for (const locale of PATH_LOCALES) {
     const { status } = await fetch(`${BASE}/${PATH_SEGMENTS[locale]}${path}`);
     if (status !== 404) problems.push(`/${PATH_SEGMENTS[locale]}${path}: ${status}, not 404`);
   }
-  // A solve's records have a copy, so the solve stays behind them, but unlisted.
+  // A solve's records and Stats under Full Solve have a copy, so the solve stays behind them, but unlisted.
   for (const path of UNLISTED_LOCALE_PATHS) {
     const page = localePath(path, locale);
     const response = await fetch(`${BASE}${page}`);
@@ -136,7 +137,9 @@ for (const locale of PATH_LOCALES) {
     const head = (await response.text()).split('</head>')[0];
     if (!head.includes('<meta name="robots" content="noindex, follow"/>')) problems.push(`${page}: not noindex`);
     if (head.includes('hrefLang')) problems.push(`${page}: hreflang on an unlisted page`);
-    if (!head.includes(`<link rel="canonical" href="${url(page)}"/>`)) problems.push(`${page}: canonical is not itself`);
+    // Stats under the solve is Stats, which has one URL.
+    const canonical = path === SOLVE_STATS_PATH ? '/stats' : page;
+    if (!head.includes(`<link rel="canonical" href="${url(canonical)}"/>`)) problems.push(`${page}: canonical is not ${canonical}`);
   }
 }
 // A Mac's disk takes /zh-Hans for /zh-hans (and /JA for /ja); Vercel's and CI's do not.
@@ -227,22 +230,30 @@ async function language(browser: Browser, locale: PathLocale) {
   await page.waitForURL(`${BASE}${own}/f2l`);
   await page.context().close();
 
-  // A solve stays behind its records (KeptScreen): timed with the keyboard,
-  // its result is there again on the way back.
-  page = await open(browser, TAG[locale], `${own}/solve/cfop`);
-  await mark(page);
-  const records = page.locator(`#header-actions a[href="${own}/solve/cfop/records"]`);
-  await timeSolve(page);
-  const result = await page.locator('main').innerText();
-  await records.click();
-  await page.waitForURL(`${BASE}${own}/solve/cfop/records`);
-  await page.goBack();
-  await page.waitForURL(`${BASE}${own}/solve/cfop`);
-  // The URL is there a moment before its page is.
-  await page.locator('[data-ui="SolveRecords"]').waitFor({ state: 'hidden' });
-  await page.locator('[data-ui="ResultTime"]').waitFor();
-  assert.ok(await marked(page), 'the records loaded the page again');
-  assert.equal(await page.locator('main').innerText(), result, 'the solve was not kept behind its records');
+  // A solve stays behind the page its header's button opens (KeptScreen): timed with the keyboard,
+  // its result is there again on the way back. Full Solve's is Stats, the others' their records.
+  for (const [mode, under] of [['cfop', 'stats'], ['cross', 'records']] as const) {
+    const solve = `${own}/solve/${mode}`;
+    page = await open(browser, TAG[locale], solve);
+    await mark(page);
+    await timeSolve(page);
+    // The shortest crosses are worked out after the result shows: the same words only once they are here.
+    if (mode === 'cross') await page.locator('[data-ui="OptimalCross"][aria-busy="false"]').waitFor();
+    const result = await page.locator('main').innerText();
+    await page.locator('#header-actions [data-ui="HeaderPageLink"][href]').click();
+    const front = page.locator('[data-ui="StatsPage"], [data-ui="SolveRecords"]');
+    await front.waitFor();
+    const there = at(page);
+    await page.goBack();
+    await page.waitForURL(`${BASE}${solve}`);
+    // The URL is there a moment before its page is.
+    await front.waitFor({ state: 'hidden' });
+    await page.locator('main').filter({ hasText: /\S/ }).waitFor();
+    assert.ok(await marked(page), `${solve}: ${under} loaded the page again`);
+    assert.equal(await page.locator('main').innerText(), result, `${solve}: the solve was not kept behind its ${under}`);
+    assert.equal(there, `${solve}/${under}`);
+    if (mode === 'cfop') await page.context().close();
+  }
   await page.context().close();
 }
 
