@@ -69,7 +69,11 @@ const isIdle = () => {
 const idle = (page: Page) => page.evaluate(isIdle);
 /** The timer's round button, where the build has it: its middle and a point near its left, right, top and foot. */
 const roundButton = async (page: Page): Promise<{ middle: Point; ends: [string, Point][] } | null> => {
-  const box = await page.locator('[data-ui="TimerRing.area"]').boundingBox({ timeout: 100 }).catch(() => null);
+  // Asked of the page itself, however long it takes to answer: whether it is there is settled once the scramble is.
+  const box = await page.evaluate(() => {
+    const rect = document.querySelector('[data-ui="TimerRing.area"]')?.getBoundingClientRect();
+    return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
+  });
   if (!box) return null;
   const at = (u: number, v: number): Point => [box.x + box.width * u, box.y + box.height * v];
   return { middle: at(0.5, 0.5), ends: [['left', at(0.03, 0.5)], ['right', at(0.97, 0.5)], ['top', at(0.5, 0.03)], ['foot', at(0.5, 0.97)]] };
