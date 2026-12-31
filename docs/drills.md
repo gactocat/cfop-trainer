@@ -322,6 +322,17 @@ Exec, then the moves over the fewest and the time (plan and exec stacked)
 per attempt, numbered 1 to 10, and for Color Neutral the average time and
 moves over the fewest by colour.
 
+## The round button (samples)
+
+On the branch `gactocat/timer-redesign` only (`docs/solve.md`, The round
+button): algorithm repeat, F2L 4 slots, Cross planning and Color Neutral start
+by hand on the solve's round button (`DrillRing`, `DrillSample`), and the last
+three keep their panel and cube in place from the setup to the stop, by hand and
+with a smart cube. One lap is the mean of the latest dozen attempts of the kind.
+By hand, a cross's Solved / Not solved come in the button's place. What a drill
+shows as its result is as before. F2L lookahead, PLL two-side and AUF have no
+timer to start by hand, so nothing changed there.
+
 ## Checks
 
 `scripts/verify-drills-weakness.mts` (CI): every F2L case set up in every

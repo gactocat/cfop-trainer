@@ -53,11 +53,14 @@ const SWITCH = {
   ja: { name: '結果', 1: '1', 2: '2', today: 'いまの画面' },
 };
 
-// Short, for one line in the ring. In English and Japanese until a way is chosen; then these go to messages.<locale>.ts.
-export const WORDS = {
-  en: { inspect: 'Tap to inspect', hold: 'Hold to start', inspectKey: 'Space to inspect', holdKey: 'Hold Space to start', release: 'Release to start', scramble: 'Scramble it', turn: 'First turn starts' },
-  ja: { inspect: 'タップで開始', hold: '長押しでスタート', inspectKey: 'Space で開始', holdKey: 'Space 長押しでスタート', release: '離すとスタート', scramble: 'キューブを回す', turn: '回すとスタート' },
-};
+/** The next action, in one line on the disc: by touch, and where a keyboard is likely (`key`). Its words are messages' `timer.…`. */
+export function NextAction({ touch, keys = touch }: { touch: string; keys?: string }) {
+  return (
+    <p data-ui="TimerSample.next" className={`tc-next ${GUIDE}`}>
+      <span className="keyboard:hidden">{touch}</span><span className="hidden keyboard:inline">{keys}</span>
+    </p>
+  );
+}
 
 /** The branch's switch in the header: what stands under the ring once a solve is over, or today's screen; away while timing, as the header's icons are. */
 export function TimerSampleSwitch() {
@@ -109,7 +112,7 @@ function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, sh
  * `over` (a record's neighbours, when it was made), the panel with the moves
  * (`head`), the one cube, and `children` (the ring with its rows, what follows).
  */
-export function SampleFrame({ way, by, stage, label, className = '', replay = false, over, head, away = false, guide, of, onStop, children }: {
+export function SampleFrame({ way, by, stage, label, className = '', replay = false, over, head, away = false, guide, of, cover, onStop, children }: {
   way: TimerWay;
   by: 'hand' | 'cube';
   stage: string;
@@ -124,6 +127,8 @@ export function SampleFrame({ way, by, stage, label, className = '', replay = fa
   guide: CubeGuide | null;
   /** A practice's case, on its cube. */
   of?: CaseCube | null;
+  /** In the cube's place, which stays under it out of sight. */
+  cover?: ReactNode;
   onStop?: (event: ReactPointerEvent) => void;
   children: ReactNode;
 }) {
@@ -137,7 +142,7 @@ export function SampleFrame({ way, by, stage, label, className = '', replay = fa
         onPointerDown={onStop} onContextMenu={still ? (event) => event.preventDefault() : undefined}
         className={`${CARD} tc relative mx-auto w-full max-w-3xl p-surface max-[360px]:p-item landscape:max-w-6xl large:max-w-none large:border-transparent large:bg-transparent large:px-0 large:[zoom:var(--solve-zoom)] ${still ? 'select-none touch-none [-webkit-touch-callout:none]' : ''} ${className}`}>
         {over && <div className="tc-over-all">{over}</div>}
-        <SlotCube slot={slot} box={box} guide={guide} of={of} />
+        <SlotCube slot={slot} box={box} guide={guide} of={of} cover={cover} />
         <div className={`tc-head ${away ? 'tc-gone' : ''}`} aria-hidden={away || undefined}>{head}</div>
         <div className="tc-side">{children}</div>
       </section>
@@ -376,16 +381,15 @@ export function TimerSample({ way, className, by, status, onStop, shownMs, label
   /** The solve just made, until Next or Try again. */
   result: { record: SolveRecord; lead: ReactNode; corner: ReactNode; penalty?: ReactNode; actions?: ReactNode } | null;
 }) {
-  const { locale } = useT();
-  const words = WORDS[locale === 'ja' ? 'ja' : 'en'];
+  const { t } = useT();
   const replay = useReplays(result?.record ?? null);
   const tone = toneOf(hold);
   const inspecting = inspectionSince !== null && timingSince === null;
   const cubed = by === 'cube';
   const stage = result ? 'result' : timingSince !== null ? 'timing' : tone !== 'plain' ? tone : inspecting ? 'inspection' : cubed && ready ? 'armed' : 'rest';
   const away = stage !== 'rest' && stage !== 'result';
-  const next = cubed ? (stage === 'timing' ? null : ready ? [words.turn, words.turn] : [words.scramble, words.scramble])
-    : !ready ? null : stage === 'rest' && inspectionOn ? [words.inspect, words.inspectKey] : stage === 'rest' || stage === 'inspection' ? [words.hold, words.holdKey] : stage === 'ready' ? [words.release, words.release] : null;
+  const next = cubed ? (stage === 'timing' ? null : ready ? [t('timer.turn'), t('timer.turn')] : [t('timer.scramble'), t('timer.scramble')])
+    : !ready ? null : stage === 'rest' && inspectionOn ? [t('timer.inspect'), t('timer.inspect.key')] : stage === 'rest' || stage === 'inspection' ? [t('timer.hold'), t('timer.hold.key')] : stage === 'ready' ? [t('timer.release'), t('timer.release')] : null;
   const meter = useMemo(() => (
     <>
       {inspecting && <OutlineFill ms={inspectionSeconds * 1000} since={inspectionSince ?? undefined} lateMs={inspectionCalls(inspectionSeconds)[1]} steps={inspectionSeconds} className={stage === 'inspection' ? '' : 'invisible'} />}
@@ -402,11 +406,7 @@ export function TimerSample({ way, className, by, status, onStop, shownMs, label
             onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}>
             <AttemptTime timingSince={timingSince} inspectionSince={inspectionSince} inspectionSeconds={inspectionSeconds} hold={hold} shownMs={shownMs} />
             <div className="tc-line">
-              {next && (
-                <p key={next[0]} data-ui="TimerSample.next" className={`tc-next ${GUIDE}`}>
-                  <span className="keyboard:hidden">{next[0]}</span><span className="hidden keyboard:inline">{next[1]}</span>
-                </p>
-              )}
+              {next && <NextAction key={next[0]} touch={next[0]} keys={next[1]} />}
             </div>
           </TimerRing>
           <WaitingFoot solves={history} away={away} row={dnf || (!away && status && <span className="text-read font-medium text-secondary">{status}</span>)} />

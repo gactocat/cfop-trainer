@@ -30,9 +30,10 @@ export function HelpBody({ text }: { text: string }) {
 }
 
 /** The text of a help id, with its placeholders filled (or its sample values). */
-export function helpText(t: Translator['t'], id: HelpId, params?: Record<string, string | number>): string {
+/** `button`: the samples' timer, started on its round button (a solve's own (i) says how to start). */
+export function helpText(t: Translator['t'], id: HelpId, params?: Record<string, string | number>, button = false): string {
   const entry: HelpEntry = HELP[id];
-  return t(helpKey(id), params ?? entry.sample);
+  return t(helpKey(id), { start: t(button ? 'timer.howToStart.button' : 'timer.howToStart'), ...(params ?? entry.sample) });
 }
 
 /** The bubble's look, shared by the (i) and the developers' list of help texts. */

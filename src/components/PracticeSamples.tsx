@@ -22,7 +22,7 @@ import { SolveScale } from './SolveScale';
 import { SolveFrame, useNow } from './SolveScreens';
 import { TimerDigits, timerDigitsEm } from './TimerDigits';
 import { OutlineFill, OutlineWhole, TimerRing } from './TimerOutline';
-import { Averages, ResultRows, SampleFrame, SampleTime, WaitingRow, WORDS } from './TimerSamples';
+import { Averages, NextAction, ResultRows, SampleFrame, SampleTime, WaitingRow } from './TimerSamples';
 import { buttonClass, GUIDE, KeyHint, Panel } from './ui';
 import type { CubeGuide } from './VirtualCube';
 
@@ -41,18 +41,12 @@ export interface PracticeStats { kind: 'ao5' | 'mean'; average: number | null; b
 const FIRST_LAP_MS = 10_000;
 const lapOf = ({ average }: PracticeStats) => (average !== null && average > 0 ? average * 1000 : FIRST_LAP_MS);
 
-// In English and Japanese until a way is chosen, as the solve's (WORDS).
-const LATER = {
-  en: 'The algorithm comes here after the solve',
-  ja: '解いたあとに手順がここに出ます',
-};
-
 /** The panel of a practice without a setup, before its result: its controls, and what will be in it. */
 export function LaterPanel({ action, foot }: { action?: ReactNode; foot?: ReactNode }) {
-  const { t, locale } = useT();
+  const { t } = useT();
   return (
     <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 items-center">{action}</div>} className="@container w-full">
-      <p data-ui="PracticeSample.later" className={`flex min-h-12 items-center justify-center text-center ${GUIDE}`}>{LATER[locale === 'ja' ? 'ja' : 'en']}</p>
+      <p data-ui="PracticeSample.later" className={`flex min-h-12 items-center justify-center text-center ${GUIDE}`}>{t('practice.algorithm.later')}</p>
       {foot}
     </Panel>
   );
@@ -197,14 +191,13 @@ export function PracticeSample({ way, practice, holding, by, label, of, guide = 
   stats: PracticeStats;
   result: { result: PracticeResult; pb: boolean; again?: ReactNode; corner: ReactNode; actions?: ReactNode } | null;
 }) {
-  const { t, locale } = useT();
-  const words = WORDS[locale === 'ja' ? 'ja' : 'en'];
+  const { t } = useT();
   const replay = useReplayOf(result?.result ?? null, holding);
   const tone = toneOf(hold);
   const stage = result ? 'result' : running ? 'timing' : tone !== 'plain' ? tone : by === 'cube' && ready ? 'armed' : 'rest';
   const away = stage === 'timing' || stage === 'held' || stage === 'ready';
-  const next = by === 'cube' ? (stage === 'timing' ? null : ready ? [words.turn, words.turn] : [words.scramble, words.scramble])
-    : !ready ? null : stage === 'rest' ? [words.hold, words.holdKey] : stage === 'ready' ? [words.release, words.release] : null;
+  const next = by === 'cube' ? (stage === 'timing' ? null : ready ? [t('timer.turn'), t('timer.turn')] : [t('timer.setup'), t('timer.setup')])
+    : !ready ? null : stage === 'rest' ? [t('timer.hold'), t('timer.hold.key')] : stage === 'ready' ? [t('timer.release'), t('timer.release')] : null;
   return (
     <SampleFrame way={way} by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} of={of} onStop={onStop}
       head={result ? <AlgorithmPanel practice={practice} holding={holding} result={result.result} replay={replay} action={result.again} /> : head}>
@@ -225,11 +218,7 @@ export function PracticeSample({ way, practice, holding, by, label, of, guide = 
             <div className="tc-over">{recognition && <Recognition key={recognition.since} {...recognition} />}</div>
             <div className="tc-digits"><TimerDigits size="inherit" tone={tone} ms={running ? elapsed * 1000 : 0} /></div>
             <div className="tc-line">
-              {next && (
-                <p key={next[0]} data-ui="TimerSample.next" className={`tc-next ${GUIDE}`}>
-                  <span className="keyboard:hidden">{next[0]}</span><span className="hidden keyboard:inline">{next[1]}</span>
-                </p>
-              )}
+              {next && <NextAction key={next[0]} touch={next[0]} keys={next[1]} />}
             </div>
           </TimerRing>
           <WaitingRow away={away} row={row}>

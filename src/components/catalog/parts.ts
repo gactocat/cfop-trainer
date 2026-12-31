@@ -578,6 +578,16 @@ export const PARTS = {
     pairs: true,
     wide: true,
   },
+  'timer-button': {
+    group: 'records', name: ['タイマーの丸いボタン', 'Timer’s round button'],
+    code: ['TimerRing', 'OutlineFill', 'OutlineWhole', 'NextAction'], ui: ['TimerRing', 'TimerRing.disc', 'TimerRing.area', 'TimerSample.next'], file: 'src/components/TimerOutline.tsx',
+    use: ['手で計るときに始めるボタン。スマートキューブでは円だけで、押すものはない。', 'What starts a timer by hand; with a smart cube the ring alone, nothing to press.'],
+    rule: ['始まるのは円の中を押したときだけ。止めるのはどこでも。線は 1 色で、結果には出さない。', 'Only a press in it starts; any press stops. The ring has one colour, and no result has it.'],
+    where: ['solve', 'random', 'reps', 'slots'],
+    variants: { rest: '待機', held: '押している', ready: '離すと開始', timing: '計測中', cube: 'スマートキューブ' },
+    pairs: true,
+    wide: true,
+  },
   'judged-time': {
     group: 'records', name: ['結果の時間', 'Judged time'],
     code: ['JudgedTime', 'AverageLine', 'BestValue'], ui: ['ResultTime.judged', 'ResultTime.averages'], file: 'src/components/SolveEvaluation.tsx',
@@ -756,6 +766,9 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   PracticeScreens: 'a random or a case’s practice, a whole screen',
   LastLayerRandomTrainer: 'OLL’s and PLL’s random practice, a whole screen',
   CaseDetail: 'a case’s whole page: figure, algorithm-row, neighbours',
+  SampleFrame: 'the frame of the sampled timer’s and result’s whole screen',
+  PracticeResultPage: 'a practice attempt’s whole page: figures, moves, timeline',
+  DrillSample: 'a drill’s whole screen up to its result; its button is timer-button',
   SolveResult: 'a whole result: judged-time, figures, stages, timeline',
   PracticeResultView: 'a whole result: figures, moves, timeline',
   // Drawn only where they are.
@@ -763,6 +776,9 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   CaseLabelDialog: 'opens from label-menu’s and picking-bar’s specimens',
   ListHeaderActions: 'goes into the page’s own header; seen in header’s list',
   MarkSolvedButton: 'only with a smart cube connected: a secondary button or a link',
+  SampleTime: 'sets the size of judged-time in the sampled result’s row, drawing nothing of its own',
+  TimerSampleSwitch: 'the timer samples’ own, on this branch only',
+  DrillSampleSwitch: 'puts timer samples’ switch in a drill’s header, on this branch only',
   SampleSwitch: 'developer mode’s own, beside a title while it is on',
   // Developers’ reports.
   Change: 'a report’s own figure, on /reports only',

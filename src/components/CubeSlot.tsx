@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
 // SAMPLE, this branch only: the one 3D cube of a solve's screen, from the
@@ -69,20 +69,21 @@ function PracticeCube({ of, shown, guide }: { of: CaseCube; shown: boolean; guid
 }
 
 /** The slot's cube: what a result hands it, else `guide` (the cube as it is scrambled or solved), then not turned by dragging. `of`: a practice's case. */
-export function SlotCube({ slot, box, guide, of }: { slot: CubeSlot; box: RefObject<HTMLDivElement | null>; guide: CubeGuide | null; of?: CaseCube | null }) {
+export function SlotCube({ slot, box, guide, of, cover }: { slot: CubeSlot; box: RefObject<HTMLDivElement | null>; guide: CubeGuide | null; of?: CaseCube | null; cover?: ReactNode }) {
   const shown = useSyncExternalStore(slot.subscribe, slot.get, nothing);
   const down = useRef<{ x: number; y: number } | null>(null);
   const onTap = shown?.onTap;
   const on = shown?.guide ?? guide;
   return (
     <div ref={box} className="tc-cube">
-      <div data-ui="ResultCube" className={`tc-cube-box [--cube-fill:1] ${onTap ? 'cursor-pointer' : ''}`}
+      <div data-ui="ResultCube" className={`tc-cube-box [--cube-fill:1] ${onTap ? 'cursor-pointer' : ''} ${cover ? 'relative invisible' : ''}`}
         onPointerDown={onTap && ((event) => { down.current = { x: event.clientX, y: event.clientY }; })}
         onClick={onTap && ((event) => {
           const from = down.current;
           if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) < 8) onTap();
         })}>
         {of ? <PracticeCube key={of.id} of={of} guide={on} shown={!!shown} /> : on && <VirtualCube practice={null} holding={null} guide={on} still={!shown} className="h-full w-full" />}
+        {cover && <div className="visible absolute inset-0">{cover}</div>}
       </div>
     </div>
   );

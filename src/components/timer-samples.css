@@ -14,11 +14,15 @@
  * In a card grown by --solve-zoom (a large window) the window's sizes are
  * divided by it.
  */
-.tc {
+.tc, .tc-ring {
   --to-track: var(--color-zinc-300);
   --to-used: var(--color-zinc-500);
   --to-warn: var(--color-amber-500);
   --to-green: var(--color-emerald-600);
+}
+/* The ring alone, in a card of its own (a drill without a cube). */
+.tc-ring { --to-width: 12rem; touch-action: pan-y; }
+.tc {
   --tc-behind: var(--surface);
   --tc-pad: 0.75rem;
   --tc-gap: var(--spacing-area);
@@ -40,7 +44,7 @@
   /* It reaches half a gap into the gaps round it, which the player's own margin keeps clear. */
   --tc-cube: max(4rem, calc(var(--tc-in) - var(--tc-top) - var(--tc-under) - 2 * var(--tc-gap) + 2 * var(--spacing-item)));
 }
-[data-theme="dark"] .tc {
+[data-theme="dark"] :is(.tc, .tc-ring) {
   --to-track: var(--color-zinc-700);
   --to-used: var(--color-zinc-400);
   --to-warn: var(--color-amber-400);
@@ -49,6 +53,9 @@
 /* A solve's page has nothing to press, and over the panel its neighbours, its date and Share. */
 .tc.tc-page { --tc-buttons: 0px; --tc-date: 0px; --tc-timing: 0px; }
 .tc:has(> .tc-over-all) { --tc-more: 7.5rem; }
+/* A drill: no result in the timer's room but a word on how it went; its guide band and controls over the panel take from the ring and the cube, and a low window scrolls. */
+.tc.tc-drill { --tc-replay: 0px; --tc-table: var(--spacing-control); --tc-result: 0px; touch-action: pan-y; }
+.tc.tc-drill-over { --tc-more: 11.5rem; --to-width: clamp(8rem, 0.2 * var(--solve-page-room) / var(--solve-zoom, 1), 14rem); }
 @media (max-width: 359.98px) { .tc { --tc-pad: 0.5rem; } }
 @media (min-width: 40rem) and (min-height: 30rem) { .tc { --tc-time: 6rem; } }
 @media (min-width: 40rem) { .tc { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 3rem); } }

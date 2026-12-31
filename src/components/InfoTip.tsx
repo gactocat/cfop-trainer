@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom';
 import { placeFloating, useDismiss } from '@/hooks/useFloating';
 import { useT } from '@/hooks/useT';
+import { useTimerSample } from '@/hooks/useTimerSample';
 import type { HelpId } from '@/i18n/help';
 import { helpHtml } from '@/lib/help-markup';
 import { HELP_BUBBLE, HelpBody, helpText } from './HelpText';
@@ -25,37 +26,38 @@ export function InfoTip({ help, params, className = '' }: {
   className?: string;
 }) {
   const { t } = useT();
+  const button = useTimerSample() !== 'today';
   const id = useId();
-  const button = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
   // How it was opened, and where its bubble goes.
   const [open, setOpen] = useState<{ by: 'hover' | 'pin'; host: HTMLElement } | null>(null);
   const hide = useCallback(() => setOpen(null), []);
   const show = (by: 'hover' | 'pin') => {
-    const host = button.current?.closest('dialog') ?? document.body;
+    const host = trigger.current?.closest('dialog') ?? document.body;
     setOpen({ by, host });
   };
 
   useLayoutEffect(() => {
-    if (open && bubble.current && button.current) placeFloating(bubble.current, button.current);
+    if (open && bubble.current && trigger.current) placeFloating(bubble.current, trigger.current);
   }, [open]);
 
   // Find in page reaching this (i)'s text written into the page (InfoTipText) opens it.
   useEffect(() => {
     const reveal = (event: Event) => {
       if ((event as CustomEvent<HelpId>).detail !== help) return;
-      setOpen({ by: 'pin', host: button.current?.closest('dialog') ?? document.body });
+      setOpen({ by: 'pin', host: trigger.current?.closest('dialog') ?? document.body });
     };
     window.addEventListener(OPEN_EVENT, reveal);
     return () => window.removeEventListener(OPEN_EVENT, reveal);
   }, [help]);
 
   // A tap that closes an open bubble does only that; another (i) still opens at once.
-  useDismiss(!!open, [button, bubble], button, hide, (target) => open?.by === 'pin' && !target.closest?.('[data-ui="InfoTip"]'));
+  useDismiss(!!open, [trigger, bubble], trigger, hide, (target) => open?.by === 'pin' && !target.closest?.('[data-ui="InfoTip"]'));
 
   return (
     <span data-ui="InfoTip" data-help={help} className={`inline-flex align-middle ${className}`}>
-      <button ref={button} type="button" data-readonly-allowed
+      <button ref={trigger} type="button" data-readonly-allowed
         aria-label={t('common.moreInfo')} aria-expanded={!!open}
         aria-describedby={open ? id : undefined}
         onPointerEnter={(event) => { if (event.pointerType === 'mouse' && !open) show('hover'); }}
@@ -72,7 +74,7 @@ export function InfoTip({ help, params, className = '' }: {
         <div ref={bubble} id={id} role="tooltip" data-ui="InfoTip.bubble" data-help={help}
           style={{ left: 0, top: 0, visibility: 'hidden' }}
           className={`fixed z-[70] w-max max-w-[min(22rem,calc(100vw-1rem))] ${FLOATING} ${HELP_BUBBLE}`}>
-          <HelpBody text={helpText(t, help, params)} />
+          <HelpBody text={helpText(t, help, params, button)} />
         </div>,
         open.host,
       )}
@@ -91,6 +93,7 @@ export function InfoTip({ help, params, className = '' }: {
  */
 export function InfoTipText({ help }: { help: HelpId }) {
   const { t } = useT();
+  const button = useTimerSample() !== 'today';
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current;
@@ -105,6 +108,6 @@ export function InfoTipText({ help }: { help: HelpId }) {
   }, [help]);
   return (
     <div ref={box} data-ui="InfoTip.text" data-help={help} className="sr-only"
-      dangerouslySetInnerHTML={{ __html: `<div hidden="until-found">${helpHtml(helpText(t, help))}</div>` }} />
+      dangerouslySetInnerHTML={{ __html: `<div hidden="until-found">${helpHtml(helpText(t, help, undefined, button))}</div>` }} />
   );
 }

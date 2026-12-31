@@ -328,6 +328,12 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
 - `scripts/` — Node scripts run outside the app. They import app modules through
   the `@/` alias via `scripts/register-src-alias.mjs` and Node's built-in type
   stripping, so they need Node 24.
+- `components/TimerSamples.tsx`, `PracticeSamples.tsx`, `drills/DrillSample.tsx`,
+  `TimerOutline.tsx`, `CubeSlot.tsx`, `timer-samples.css`, `lib/timer-sample.ts` —
+  on the branch `gactocat/timer-redesign` only: the timer as a round button and
+  the result in the same frame, behind the header's switch (`docs/solve.md`, The
+  round button). `NEXT_PUBLIC_TIMER_SAMPLE=today` builds today's screens as the
+  default, for the checks that press them.
 - `src/fonts/` — the big timer's face (`TimerDigits`), a subset of DSEG made
   by `scripts/timer-font.py` (Python, fontTools); commit the output, never
   edit it.
