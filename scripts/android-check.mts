@@ -170,6 +170,10 @@ await part('back through menus and pages', async () => {
     const mode = shell('settings get secure navigation_mode');
     shell('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural');
     await sleep(3000);
+    // Android 12 makes the app's window anew for this change, and with it the page: the debugging port is another then.
+    await attach();
+    note('its window made anew', shell('logcat -d -b events | grep -E "(am|wm)_relaunch.*cfoptrainer" | tail -1').slice(0, 200) || 'no');
+    check('the page is there with the system\'s gestures', await until(TOP, 25_000), await path());
     await follow('/pll', LIST);
     const [width, height] = (shell('wm size').match(/\d+/g) ?? []).map(Number);
     const swipe = async () => { shell(`input swipe 2 ${Math.round(height / 2)} ${Math.round(width * 0.45)} ${Math.round(height / 2)} 220`); await sleep(1500); };
@@ -321,6 +325,9 @@ await part('a practice', async () => {
   check('two touches within half a second', gap < 500, gap);
   check('the second presses nothing of the result', await stage() === 'result' && await isShown(NEXT), await stage());
   shot('practice-touched-twice');
+  // An emulator can say it hovers, as with a mouse, and then draws a finger's last place as hovered; a phone says it does not.
+  const look = await evaluate<{ pressed: boolean; hovers: boolean; hovered: boolean }>(`(() => { const next = document.querySelector(${JSON.stringify(NEXT)}); return { pressed: next.hasAttribute('data-pressed'), hovers: matchMedia('(hover: hover)').matches, hovered: next.matches(':hover') }; })()`);
+  check('and it does not stay pressed', look && !look.pressed, look);
   await tap(NEXT); await sleep(1200);
   check('later the same place is Next', await stage() === 'rest', await stage());
   await toTop();
@@ -345,7 +352,14 @@ async function chooseTheme(nth: 1 | 2 | 3) {
     return !!it;
   })()`);
   if (!mark) throw new Error('the theme\'s choice is not found');
+  // Whether the finger reached the page, and what it was on: a touch the system loses is told from a choice not made.
+  await evaluate(`(() => {
+    window.__fingers = [];
+    const note = (event) => { if (event.isTrusted) window.__fingers.push(event.type + ' on ' + (event.target.closest?.('[data-check]')?.dataset.check ?? event.target.nodeName)); };
+    for (const type of ['pointerdown', 'pointercancel', 'click']) addEventListener(type, note, { capture: true, once: true });
+  })()`);
   await tap(`[data-check="theme${nth}"]`); await sleep(1500);
+  note('the finger on the theme', await evaluate<string[]>('window.__fingers') ?? 'no page');
 }
 
 await part('the bars and the theme', async () => {
@@ -357,7 +371,8 @@ await part('the bars and the theme', async () => {
   await restart('restarted in the dark');
   check('dark is kept over a restart', await theme() === 'dark', await theme());
   checkBars('dark in the app after a restart', true);
-  shell('cmd uimode night yes'); await sleep(1500);
+  // The system's own parts take their new colours too: pressed once they have, as uiautomator waits for that.
+  shell('cmd uimode night yes'); await sleep(1500); shell('uiautomator dump /sdcard/view.xml');
   await chooseTheme(2);
   shot('theme-light-in-dark');
   checkBars('light in the app, the system dark', false);
