@@ -105,10 +105,12 @@ await part('the form', async () => {
   stop(); await sleep(500);
   const value = JSON.stringify({ [PLL]: OWN }).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const file = Buffer.from(`<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map><string name="cfop:guest:v1">${value}</string></map>\n`).toString('base64');
-  shell(`echo ${file} | run-as ${APP} sh -c 'base64 -d > shared_prefs/CapacitorStorage.xml'`);
+  // An app ended in the middle of saving leaves a .bak, which Android takes back over the file at the next start.
+  const put = shell(`echo ${file} | run-as ${APP} sh -c 'cd shared_prefs && ls && rm -f CapacitorStorage.xml.bak && base64 -d > CapacitorStorage.xml && grep -c 1.22 CapacitorStorage.xml'`);
+  note('before it, and how many lines of the new file have it', put);
   await restart('with something of its own');
   const own = await evaluate<{ value: string | null }>(`Capacitor.nativePromise('Preferences', 'get', { key: 'cfop:guest:v1' })`);
-  check('the device has something of its own', own?.value?.includes('1.22'), own?.value?.slice(0, 200));
+  check('the device has something of its own', own?.value?.includes('1.22'), own?.value?.slice(0, 200) ?? `nothing: ${JSON.stringify(own) ?? 'the page did not answer'}`);
   await account();
   findView();
   shot('form');
