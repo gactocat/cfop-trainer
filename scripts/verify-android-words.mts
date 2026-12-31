@@ -90,9 +90,6 @@ function lost(root: Element) {
     if (!text || !parent.checkVisibility({ visibilityProperty: true }) || parent.closest('.sr-only, [aria-hidden="true"]')) continue;
     // Scrolled sideways by design and opened at the latest weeks: verify-activity-months.mts looks at it.
     if (parent.closest('[data-ui="ActivityGrid"] .overflow-x-auto')) continue;
-    // The period over a chart of Stats ends in … where its figures leave it no room (at 320 px, French and Spanish at 360 too),
-    // on the site and in both apps since Stats is there. Known, and not the Android app's own.
-    if (parent.matches('[data-ui="ProgressChart"] > p > .truncate')) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
     const lines = [...range.getClientRects()].filter(({ width }) => width > 0);
