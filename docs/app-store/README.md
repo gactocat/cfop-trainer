@@ -37,7 +37,7 @@ releases: [app-store-connect.md](app-store-connect.md). The next version is
   place of ソルブ), as Apple lets this field alone change without a review; the
   draft of 1.2 has the same
 - Version 1.2 is there as a draft since then: a copy of 1.1, What's New
-  included, with the new names. Build 9 is prepared: what is new for What's New,
+  included, with the new names. Build 10 is the one for review: what is new for What's New,
   what the script changes and all steps are in [submit-1.2.md](submit-1.2.md)
 - Apple app ID: `6814041928`
 - Bundle ID: `com.gactocat.cfoptrainer`
