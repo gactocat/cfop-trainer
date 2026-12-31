@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useAutoNext } from '@/hooks/useAutoNext';
 import { useT } from '@/hooks/useT';
 import { useTimerSample } from '@/hooks/useTimerSample';
@@ -20,25 +20,26 @@ import { ReplayClock, ReplayClockContext } from './ReplayClock';
 import { JudgedTime } from './SolveEvaluation';
 import { SolveScale } from './SolveScale';
 import { SolveFrame, useNow } from './SolveScreens';
-import { TimerDigits } from './TimerDigits';
+import { TimerDigits, timerDigitsEm } from './TimerDigits';
 import { OutlineFill, OutlineWhole, TimerRing } from './TimerOutline';
-import { SampleFrame, WORDS } from './TimerSamples';
+import { Averages, ResultRows, SampleFrame, SampleTime, WaitingRow, WORDS } from './TimerSamples';
 import { buttonClass, GUIDE, KeyHint, Panel } from './ui';
 import type { CubeGuide } from './VirtualCube';
 
 // SAMPLE, this branch only: a practice in the solve's new places
 // (TimerSamples.tsx): the panel, the case's 3D cube, whose player stays from
-// the case to its result, the ring and the rows under it. The panel has the
-// setup, or without one says what comes there, and after the attempt the case
-// with its algorithm. One lap of the ring is the practice's own average. The
-// replay every attempt has follows under what a solve's result has.
+// the case to its result, the timer's ring, and in its room the result's rows.
+// The panel has the setup, or without one says what comes there, and after the
+// attempt the case with its algorithm. One lap of the ring is the practice's own
+// average. The replay, which every attempt has, stands where a smart cube's solve
+// has its own.
 
 /** What a practice has to compare with: a case's own times (`ao5`), or the session's (`mean`); in seconds. */
 export interface PracticeStats { kind: 'ao5' | 'mean'; average: number | null; best: number | null; count: number }
 
 /** One lap without an average yet: a case takes seconds, not a solve's minute. */
 const FIRST_LAP_MS = 10_000;
-export const lapOf = ({ average }: PracticeStats) => (average !== null && average > 0 ? average * 1000 : FIRST_LAP_MS);
+const lapOf = ({ average }: PracticeStats) => (average !== null && average > 0 ? average * 1000 : FIRST_LAP_MS);
 
 // In English and Japanese until a way is chosen, as the solve's (WORDS).
 const LATER = {
@@ -47,11 +48,12 @@ const LATER = {
 };
 
 /** The panel of a practice without a setup, before its result: its controls, and what will be in it. */
-export function LaterPanel({ action }: { action?: ReactNode }) {
+export function LaterPanel({ action, foot }: { action?: ReactNode; foot?: ReactNode }) {
   const { t, locale } = useT();
   return (
     <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 items-center">{action}</div>} className="@container w-full">
-      <p data-ui="PracticeSample.later" className={`flex min-h-18 items-center justify-center text-center ${GUIDE}`}>{LATER[locale === 'ja' ? 'ja' : 'en']}</p>
+      <p data-ui="PracticeSample.later" className={`flex min-h-12 items-center justify-center text-center ${GUIDE}`}>{LATER[locale === 'ja' ? 'ja' : 'en']}</p>
+      {foot}
     </Panel>
   );
 }
@@ -81,18 +83,6 @@ function AlgorithmPanel({ practice, holding, result, replay, action }: { practic
   );
 }
 
-const noPlace = () => null;
-const noChange = () => () => {};
-
-/** The attempt on the ring: where it stood as the time stopped, filling again with its replay. */
-function AttemptMeter({ ms, lapMs }: { ms: number; lapMs: number }) {
-  const mode = useContext(ReplayClockContext) ?? { kind: 'final' as const };
-  const place = mode.kind === 'final' ? null : mode.held;
-  const held = useSyncExternalStore(place?.subscribe ?? noChange, place?.get ?? noPlace, noPlace);
-  return mode.kind === 'run' ? <OutlineFill ms={lapMs / mode.speed} since={mode.origin} steps={60} className="to-solved" />
-    : <OutlineFill ms={lapMs} at={mode.kind === 'at' ? held ?? mode.ms : ms} className="to-solved" />;
-}
-
 /** The ring filling while the attempt runs, from when the trainer began to count. */
 function RunningMeter({ elapsed, lapMs }: { elapsed: number; lapMs: number }) {
   const [since] = useState(() => performance.now() - elapsed * 1000);
@@ -108,55 +98,6 @@ function Recognition({ since, ms }: { since: number | null; ms: number | null })
 }
 
 const seconds = (value: number | null, average = false) => formatSolveTime(value === null ? null : value * 1000, { average });
-
-/** The rows under the ring (TimerSamples' Foot, with a practice's figures). */
-function Foot({ way, stats, result, actions, row, away = false }: { way: TimerWay; stats: PracticeStats | null; result?: PracticeResult; actions?: ReactNode; row?: ReactNode; away?: boolean }) {
-  const { t } = useT();
-  const fade = `tc-fade ${away ? 'tc-gone' : ''}`;
-  const come = result ? 'tc-come' : '';
-  const name = stats && (stats.kind === 'ao5' ? 'ao5' : t('trainer.session.meanTime'));
-  const average = stats && seconds(stats.average, true);
-  const own = result && [
-    <Figure key="moves" label={t('solve.moves')} value={result.moveCount ?? '-'} />,
-    <Figure key="tps" label="TPS" value={formatTps(result.tps)} />,
-    ...(result.recognitionMs != null ? [<Figure key="recog" label={t('trainer.cube.recognition')} value={formatTimerTime(result.recognitionMs, { recog: true })} />] : []),
-  ];
-  const pair = (label: ReactNode, value: ReactNode) => (
-    <><span className="font-medium text-faint">{label}</span><span className="font-mono tabular-nums text-body">{value}</span></>
-  );
-  if (way === '2' && stats) {
-    return (
-      <div data-ui="TimerSample.foot" className="tc-foot">
-        <div className="tc-lines">
-          <div className={`tc-spread ${fade}`} aria-hidden={away || undefined}>
-            <span translate="no" className="grid grid-cols-[auto_auto] items-baseline gap-x-item text-note">
-              {pair(name, average)}
-              {pair(t('solve.records.best'), seconds(stats.best))}
-            </span>
-            {result && <span className={`tc-ends ${come}`}>{actions}</span>}
-          </div>
-          {own ? <div className={come}><Figures fill>{own}</Figures></div> : <div className="tc-row">{row}</div>}
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div data-ui="TimerSample.foot" className="tc-foot">
-      <div className="tc-lines">
-        <div className={`tc-table ${fade}`} aria-hidden={away || undefined}>
-          <Figures fill>
-            {stats && <Figure label={name} value={average} />}
-            {own ?? (stats && [
-              <Figure key="best" label={t('solve.records.best')} value={seconds(stats.best)} />,
-              <Figure key="count" label="Solves" value={stats.count} />,
-            ])}
-          </Figures>
-        </div>
-        {result ? actions && <div className={`tc-row tc-buttons ${come}`}>{actions}</div> : <div className="tc-row">{row}</div>}
-      </div>
-    </div>
-  );
-}
 
 /** Next (Retry with one case), as wide as its row; with a cube and "Next case by itself" a line fills along its foot. */
 export function NextAttempt({ label, autoNext, onNext }: { label: string; autoNext: { seconds: number | null; armed: boolean; paused: boolean }; onNext: () => void }) {
@@ -177,29 +118,32 @@ export function NextAttempt({ label, autoNext, onNext }: { label: string; autoNe
 
 interface AttemptProps {
   way: TimerWay;
-  label: string;
   practice: TrainerPractice;
   result: PracticeResult;
   stats: PracticeStats | null;
-  lapMs: number;
   pb: boolean;
   corner?: ReactNode;
   actions?: ReactNode;
 }
 
-/** The time in its ring, the rows, Share: an attempt in the timer's places. */
-function AttemptTime({ way, label, result, stats, lapMs, pb, corner, actions }: AttemptProps) {
+/** The attempt's time, figures and buttons, and Share. */
+function AttemptRows({ way, result, stats, pb, corner, actions }: AttemptProps) {
+  const { t } = useT();
+  const name = stats?.kind === 'ao5' ? 'ao5' : t('trainer.session.meanTime');
+  const average = stats && seconds(stats.average, true);
+  const ms = result.seconds * 1000;
   return (
-    <div data-ui="PracticeResult.time" className="tc-timer">
-      <TimerRing label={label} track meter={<AttemptMeter ms={result.seconds * 1000} lapMs={lapMs} />}>
-        <div className="tc-over" />
-        <div className="tc-digits" data-ui="ResultTime">
-          <JudgedTime judgement={pb ? PERSONAL_BEST : null} fresh><ReplayClock ms={result.seconds * 1000} size="inherit" /></JudgedTime>
-        </div>
-      </TimerRing>
-      <Foot way={way} stats={stats} result={result} actions={actions} />
-      {corner && <div data-ui="PracticeResult.head" className="tc-date tc-come"><span />{corner}</div>}
-    </div>
+    <ResultRows way={way} buttons={actions} corner={corner}
+      time={<SampleTime em={timerDigitsEm({ ms })}><JudgedTime judgement={pb ? PERSONAL_BEST : null} fresh><ReplayClock ms={ms} size="inherit" /></JudgedTime></SampleTime>}
+      averages={stats && <Averages lines={[[stats.kind === 'ao5' ? name : t('trainer.session.mean'), average], [t('solve.records.best'), seconds(stats.best)]]} />}
+      table={(
+        <Figures fill>
+          {way === '1' && stats && <Figure label={name} value={average} />}
+          <Figure label={t('solve.moves')} value={result.moveCount ?? '-'} />
+          <Figure label="TPS" value={formatTps(result.tps)} />
+          {result.recognitionMs != null && <Figure label={t('trainer.cube.recognition')} value={formatTimerTime(result.recognitionMs, { recog: true })} />}
+        </Figures>
+      )} />
   );
 }
 
@@ -208,7 +152,7 @@ function PlayedAttempt({ replay, ...props }: AttemptProps & { replay: PracticeRe
   useSlotGuide(player.guide, player.toggle, player.current < 0 ? -1 : player.step);
   return (
     <ReplayClockContext.Provider value={player.clock}>
-      <AttemptTime {...props} />
+      <AttemptRows {...props} />
       <div className="tc-replay tc-come">
         <div className="flex w-full flex-col items-center gap-item">
           {replay.timed ? <PracticeRuns player={player} practice={props.practice} /> : <Timeline player={player} practice={props.practice} />}
@@ -248,17 +192,14 @@ export function PracticeSample({ way, practice, holding, by, label, of, guide = 
   onStop?: (event: ReactPointerEvent) => void;
   /** Recognition, where it is timed: counting since then, or as it was. */
   recognition?: { since: number | null; ms: number | null } | null;
-  /** In the buttons' place before the result. */
+  /** In the figures' place before the result. */
   row?: ReactNode;
   stats: PracticeStats;
   result: { result: PracticeResult; pb: boolean; again?: ReactNode; corner: ReactNode; actions?: ReactNode } | null;
 }) {
-  const { locale } = useT();
+  const { t, locale } = useT();
   const words = WORDS[locale === 'ja' ? 'ja' : 'en'];
   const replay = useReplayOf(result?.result ?? null, holding);
-  // The lap stays the attempt's own while its result is on: the average before it.
-  const [lapMs, setLapMs] = useState(() => lapOf(stats));
-  if (!result && lapMs !== lapOf(stats)) setLapMs(lapOf(stats));
   const tone = toneOf(hold);
   const stage = result ? 'result' : running ? 'timing' : tone !== 'plain' ? tone : by === 'cube' && ready ? 'armed' : 'rest';
   const away = stage === 'timing' || stage === 'held' || stage === 'ready';
@@ -268,8 +209,8 @@ export function PracticeSample({ way, practice, holding, by, label, of, guide = 
     <SampleFrame way={way} by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} of={of} onStop={onStop}
       head={result ? <AlgorithmPanel practice={practice} holding={holding} result={result.result} replay={replay} action={result.again} /> : head}>
       {result ? (() => {
-        const props = { way, label, practice, stats, lapMs, ...result };
-        return replay ? <PlayedAttempt key={result.result.key} {...props} replay={replay} /> : <AttemptTime key={result.result.key} {...props} />;
+        const props = { way, practice, stats, ...result };
+        return replay ? <PlayedAttempt key={result.result.key} {...props} replay={replay} /> : <AttemptRows key={result.result.key} {...props} />;
       })() : (
         <div className="tc-timer">
           <TimerRing label={next ? next[1] : label} track down={stage === 'held' || stage === 'ready'}
@@ -278,7 +219,7 @@ export function PracticeSample({ way, practice, holding, by, label, of, guide = 
               <>
                 {stage === 'held' && <OutlineFill ms={HOLD_MS} className="to-held" />}
                 {stage === 'ready' && <OutlineWhole className="to-ready" />}
-                {stage === 'timing' && <RunningMeter elapsed={elapsed} lapMs={lapMs} />}
+                {stage === 'timing' && <RunningMeter elapsed={elapsed} lapMs={lapOf(stats)} />}
               </>
             )}>
             <div className="tc-over">{recognition && <Recognition key={recognition.since} {...recognition} />}</div>
@@ -291,7 +232,11 @@ export function PracticeSample({ way, practice, holding, by, label, of, guide = 
               )}
             </div>
           </TimerRing>
-          <Foot way={way} stats={stats} away={away} row={row} />
+          <WaitingRow away={away} row={row}>
+            <Figure label={stats.kind === 'ao5' ? 'ao5' : t('trainer.session.meanTime')} value={seconds(stats.average, true)} />
+            <Figure label={t('solve.records.best')} value={seconds(stats.best)} />
+            <Figure label={t('trainer.session.solves')} value={stats.count} />
+          </WaitingRow>
         </div>
       )}
     </SampleFrame>
@@ -308,12 +253,12 @@ function PracticeSamplePage({ way, label, practice, holding, result, actions, le
       {(lead || corner) && <div data-ui="PracticeResult.head" className="flex min-h-control items-center justify-between gap-item">{lead ?? <span />}{corner}</div>}
     </div>
   );
-  const props = { way, label, practice, result, stats: null, lapMs: result.seconds * 1000, pb: false, actions };
+  const props = { way, practice, result, stats: null, pb: false, actions };
   return (
     <SampleFrame way={way} by={result.cube ? 'cube' : 'hand'} stage="result" className={actions ? '' : 'tc-page'} label={label} replay={!!replay} over={over} guide={null}
       of={{ id: `${practice}:${held}`, practice, holding: held }}
       head={<AlgorithmPanel practice={practice} holding={holding} result={result} replay={replay} />}>
-      {replay ? <PlayedAttempt key={result.key} {...props} replay={replay} /> : <AttemptTime {...props} />}
+      {replay ? <PlayedAttempt key={result.key} {...props} replay={replay} /> : <AttemptRows {...props} />}
     </SampleFrame>
   );
 }

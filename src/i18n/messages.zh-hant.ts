@@ -592,6 +592,8 @@ export const zhHant: TranslatedMessages = {
   "trainer.hold.aria": "按住，放開後開始計時",
   "trainer.session.meanRecognition": "Mean Recog",
   "trainer.session.meanTime": "Mean Time",
+  'trainer.session.mean': 'Mean',
+  'trainer.session.solves': 'Solves',
   "trainer.session.meanMoves": "Mean Moves",
   "trainer.session.meanTps": "Mean TPS",
   "trainer.session.moves": "Moves",

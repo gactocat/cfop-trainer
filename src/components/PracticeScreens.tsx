@@ -434,6 +434,8 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     const shownAt = flavor === 'no-scramble' ? virtual?.shownAt ?? null : guided?.phase === 'ready' ? guided.readySince : null;
     const running = state === 'running';
     const nextLabel = t(scope === 'case' ? 'solve.result.retry' : 'trainer.noScramble.next');
+    // Where a round is and what it deals from, in the panel's last line.
+    const foot = <div className="mt-pair flex h-5 items-center justify-center">{lead}</div>;
     const autoNextIs = { seconds: withCube ? autoNext : null, armed: connected, paused: hidden };
     return (
       <>
@@ -452,9 +454,9 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           of={of || null}
           guide={flavor === 'smart-setup' && guided && cubeState && (guided.phase === 'setup' || guided.phase === 'need-base')
             ? { state: cubeState, move: guided.phase === 'setup' ? guided.nextMove : { frame: holdingFrame(holding), alg: '' } } : null}
-          head={steps === undefined ? <LaterPanel action={toolbar} /> : (
+          head={steps === undefined ? <LaterPanel action={toolbar} foot={foot} /> : (
             <ScrambleHead action={toolbar} scramble={steps} tokens={guided ? guided.plan.tokens : steps?.split(' ') ?? []} done={flavor === 'smart-setup' && guided ? guided.doneTokens : null}
-              undo={flavor === 'smart-setup' && guided?.phase === 'setup' ? guided.undo : ''} lines={3} title={t('practice.setup.section')} />
+              undo={flavor === 'smart-setup' && guided?.phase === 'setup' ? guided.undo : ''} foot={foot} title={t('practice.setup.section')} />
           )}
           ready={ready}
           running={running}
@@ -464,7 +466,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           onStop={running && pressStopsCube ? (event) => { onlyStops(event.nativeEvent); onStopByHand(pressMoment(event.nativeEvent)); } : undefined}
           recognition={recognition && !shown ? { since: running ? null : shownAt, ms: running ? recognitionMs : null } : null}
           row={running ? flavor === 'no-scramble' && <button type="button" onClick={onReset} className={buttonClass('secondary')}>{t('trainer.noScramble.reset')}</button>
-            : hold.phase === 'idle' && (statusKey ? <p className="text-center text-read text-secondary">{t(statusKey)}</p> : lead)}
+            : statusKey && <p className="text-center text-read text-secondary">{t(statusKey)}</p>}
           stats={stats}
           result={shown && {
             result: shown,

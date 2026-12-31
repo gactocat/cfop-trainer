@@ -592,6 +592,8 @@ export const vi: TranslatedMessages = {
   "trainer.hold.aria": "Giữ, rồi thả ra để bắt đầu đồng hồ",
   "trainer.session.meanRecognition": "Mean Recog",
   "trainer.session.meanTime": "Mean Time",
+  'trainer.session.mean': 'Mean',
+  'trainer.session.solves': 'Solves',
   "trainer.session.meanMoves": "Mean Moves",
   "trainer.session.meanTps": "Mean TPS",
   "trainer.session.moves": "Moves",

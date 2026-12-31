@@ -402,7 +402,7 @@ function MovesPanel({ title, action, className = '', children }: { title: ReactN
  * before the page knows what goes in it (the controls come in the browser,
  * the scramble from its worker).
  */
-export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, scramble, failed = false, tokens, done, undo, rerouted = false, status, lines = 2, title }: {
+export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, scramble, failed = false, tokens, done, undo, rerouted = false, status, lines = 2, title, foot }: {
   /** Controls in a row above the panel. */
   toolbar?: ReactNode;
   /** On a large window, what the controls' row is as wide as (TOOLBAR_WIDTH). */
@@ -424,6 +424,8 @@ export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, sc
   lines?: 2 | 3;
   /** The name of the panel the moves go in: a solve's Scramble, a practice's Setup. */
   title?: string;
+  /** A line in the panel under the moves (the samples' practice: where a round is). */
+  foot?: ReactNode;
 }) {
   const { t } = useT();
   // On a tall wide window, the panel as wide as the column the cube is in (SolveScale); the controls over it as wide as it or what is under them (TOOLBAR_WIDTH).
@@ -461,6 +463,7 @@ export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, sc
                 : <LoaderArea loader="size-6 text-[#43bd89]" label={t('solve.scramble.making')} />
             )}
           </div>
+          {foot}
         </MovesPanel>
       )}
       <StatusLine>{status}</StatusLine>

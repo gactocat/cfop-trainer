@@ -594,6 +594,8 @@ export const zhHans: TranslatedMessages = {
   'trainer.hold.aria': '长按后松开开始计时',
   'trainer.session.meanRecognition': 'Mean Recog',
   'trainer.session.meanTime': 'Mean Time',
+  'trainer.session.mean': 'Mean',
+  'trainer.session.solves': 'Solves',
   'trainer.session.meanMoves': 'Mean Moves',
   'trainer.session.meanTps': 'Mean TPS',
   'trainer.session.moves': 'Moves',

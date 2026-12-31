@@ -1,49 +1,50 @@
 'use client';
 
-import { useMemo, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useShownSolve } from '@/hooks/useSolves';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
-import { useLapMs, useTimerSample } from '@/hooks/useTimerSample';
+import { useTimerSample } from '@/hooks/useTimerSample';
 import { HOLD_MS, toneOf, type HoldPhase } from '@/lib/hold-timer';
 import { inspectionCall, inspectionCalls, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
-import { modeRecordStages, recordReplay } from '@/lib/solve/mode-record';
+import { recordReplay } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { NO_EVALUATION, type Average, type SolveEvaluation } from '@/lib/solve/solve-evaluation';
-import { countedMs, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
+import { NO_EVALUATION, type Average } from '@/lib/solve/solve-evaluation';
+import { countedMs, formatSolveTime, formatTimerTime, solveStats } from '@/lib/solve/solve-stats';
 import { setTimerSample, TIMER_SAMPLES, type TimerSampleId, type TimerWay } from '@/lib/timer-sample';
 import { CubeBoxContext, CubeSlotContext, SlotCube, useCubeSlot, type CaseCube } from './CubeSlot';
 import { Figure, Figures } from './Figure';
-import { BestValue, EvaluationFreshContext, StageEvaluationContext, useEvalPreview, useSolveEvaluation } from './SolveEvaluation';
-import { SolveInside, SolveMeter } from './SolveMark';
-import { ResultBody, ScrambleHead, SolveFigures, StatusLine, useNow, useSolveFigures, type SolveFigureName } from './SolveScreens';
+import { BestValue, EvaluationFreshContext, JudgedTime, StageEvaluationContext, useEvalPreview, useSolveEvaluation } from './SolveEvaluation';
+import { ResultBody, ScrambleHead, SolveFigures, useNow, useSolveFigures, type SolveFigureName } from './SolveScreens';
 import { SolveScale } from './SolveScale';
-import { TimerDigits } from './TimerDigits';
+import { ReplayClock } from './ReplayClock';
+import { TimerDigits, timerDigitsEm } from './TimerDigits';
 import { OutlineFill, OutlineWhole, TimerRing } from './TimerOutline';
 import { CARD, GUIDE, NOTICE_TEXT } from './ui';
 import type { CubeGuide } from './VirtualCube';
 import './timer-samples.css';
 
 // SAMPLE, this branch only: a solve's screen with the timer as a round button
-// under today's scramble and its 3D cube, and the result in the same places.
+// under today's scramble and its 3D cube, and the result in the same frame.
 // The card, the scramble's panel (ScrambleHead) and the 3D cube are today's;
-// new are the button in its ring and the rows under it, each as wide as the
-// panel over it.
+// new are the button in its ring and the rows under the cube.
 //
-// One frame (SampleFrame) from the scramble to the result: the panel, the cube,
-// whose player stays (CubeSlot), the ring and the rows keep their places, and
-// only what differs comes or goes. By hand the timer is a button (TimerRing):
-// its disc is the area that starts (nothing outside it does; a running timer
-// stops anywhere). The ring round it is the only meter: the inspection used up,
-// the hold filling, then the solve, one lap as long as the solver's own average
-// (useLapMs); past it the ring stays whole and quiet. One line on the disc says
-// the next action. As it stops the disc is gone, and the ring keeps what it
-// showed, the time in it. With a smart cube nothing is pressed: the ring has no
-// disc and is smaller, the cube larger, and the result's ring is cut where the
-// stages ended; its replay and stages follow under what every result has.
+// One frame (SampleFrame) from the scramble to the result: the panel and the
+// cube, whose player stays (CubeSlot), keep their places, and only what differs
+// comes or goes. By hand the timer is a button (TimerRing): its disc is the area
+// that starts (nothing outside it does; a running timer stops anywhere). The
+// ring round it is the only meter: the inspection used up, the hold filling,
+// then the solve, one lap as long as the solver's own average (useLapMs); past
+// it the ring stays whole and quiet. One line on the disc says the next action.
+// With a smart cube nothing is pressed, so the ring has no disc.
 //
-// The rows (Foot), two ways. `1`: a table of figures, then +2, DNF and Next.
-// `2`: the averages at one edge and the buttons at the other, then the table.
+// The round thing is the timer's alone: as it stops it goes, and its room holds
+// the time, the figures and what can be done with the solve, each row as wide as
+// the panel, Next where the thumb was. Two ways. `1`: the time in the middle, a
+// table of figures, then +2, DNF and Next. `2`: the time beside the averages,
+// the buttons, then the table. With a smart cube the replay stands over the time
+// as today where the window has room for it, else after the rows; the stages
+// follow.
 //
 // What starts, stops and counts is ModeSolve's and its hooks', as today.
 
@@ -151,87 +152,89 @@ function AverageValue({ name, evaluated, ms }: { name: 'ao5' | 'ao12'; evaluated
   return evaluated?.best ? <BestValue ui={`ResultTime.${name}Best`}>{value}</BestValue> : value;
 }
 
-/** The solver's averages in two small lines (`2`), a dash while there are too few solves. */
-function AverageLines({ ao5, ao12 }: { ao5: ReactNode; ao12: ReactNode }) {
+/** The time beside the averages (`2`). */
+export function Averages({ lines }: { lines: readonly (readonly [name: ReactNode, value: ReactNode])[] }) {
   return (
-    <span data-ui="ResultTime.averages" translate="no" className="grid grid-cols-[auto_auto] items-baseline gap-x-item text-note">
-      <span className="font-medium text-faint">ao5</span><span className="font-mono tabular-nums text-body">{ao5}</span>
-      <span className="font-medium text-faint">ao12</span><span className="font-mono tabular-nums text-body">{ao12}</span>
-    </span>
+    <dl data-ui="ResultTime.averages" translate="no" className="tc-averages">
+      {lines.map(([name, value], i) => (
+        <div key={i} className="contents">
+          <dt className="text-note font-medium text-faint">{name}</dt>
+          <dd className="text-right font-mono text-lead font-semibold tabular-nums text-body">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** A result's time, as large as today's, or as its row has room for (`em`: its width at 1em). */
+export function SampleTime({ em, over, children }: { em: number; over?: ReactNode; children: ReactNode }) {
+  return (
+    <div data-ui="TimerSample.last" className="tc-time" style={{ '--digits-em': em } as CSSProperties}>
+      {over && <span className="tc-time-over font-mono text-note tabular-nums text-faint">{over}</span>}
+      {children}
+    </div>
   );
 }
 
 const MOVE_FIGURES: readonly SolveFigureName[] = ['moves', 'tps'];
 const MORE_FIGURES: readonly SolveFigureName[] = ['inspection', 'cross'];
 
-/**
- * The rows under the ring. Before a solve and while it runs, the solver's
- * averages and best; `record`: the solve shown, with its own figures and what
- * can be done with it (`penalty`, `actions`), in the same places. `row` is
- * what stands in the buttons' place before that (a smart cube's DNF, what it
- * is waited for).
- */
-function Foot({ way, solves, record, evaluation, penalty, actions, row, away = false }: {
-  way: TimerWay;
-  solves?: readonly SolveRecord[];
-  record?: SolveRecord;
-  evaluation?: SolveEvaluation | null;
-  penalty?: ReactNode;
-  actions?: ReactNode;
-  row?: ReactNode;
-  /** While timing the figures leave, as the scramble does. */
-  away?: boolean;
-}) {
+/** Under the ring: the solver's averages and best, or in their place `row` (a smart cube's DNF, what it is waited for). */
+function WaitingFoot({ solves, row, away }: { solves?: readonly SolveRecord[]; row?: ReactNode; away: boolean }) {
   const { t } = useT();
-  const stats = useMemo(() => solveStats((solves ?? []).map(countedMs)), [solves]);
-  const best = formatSolveTime(stats.best);
-  const judged = (name: 'ao5' | 'ao12') => <AverageValue name={name} evaluated={record && evaluation ? evaluation[name] : undefined} ms={stats[name]} />;
-  // A shared solve's page has no solves to average.
-  const averaged = !record || !!evaluation;
-  const fade = `tc-fade ${away ? 'tc-gone' : ''}`;
-  const buttons = !!(penalty || actions);
-  const come = record ? 'tc-come' : '';
-  if (way === '2' && averaged && (buttons || !record)) {
-    return (
-      <div data-ui="TimerSample.foot" className="tc-foot">
-        <div className="tc-lines">
-          <div className={`tc-spread ${fade}`} aria-hidden={away || undefined}>
-            <AverageLines ao5={judged('ao5')} ao12={judged('ao12')} />
-            {record ? <span className={`tc-ends ${come}`}>{penalty}{actions}</span> : (
-              <span translate="no" className="flex items-baseline gap-item text-note">
-                <span className="font-medium text-faint">{t('solve.records.best')}</span><span className="font-mono tabular-nums text-body">{best}</span>
-              </span>
-            )}
-          </div>
-          {record ? <div className={come}><SpreadFigures record={record} best={best} /></div> : <div className="tc-row">{row}</div>}
-        </div>
-      </div>
-    );
-  }
+  const { ao5, ao12, best } = useMemo(() => solveStats((solves ?? []).map(countedMs)), [solves]);
+  return (
+    <WaitingRow row={row} away={away}>
+      <Figure label="ao5" value={<AverageValue name="ao5" ms={ao5} />} />
+      <Figure label="ao12" value={<AverageValue name="ao12" ms={ao12} />} />
+      <Figure label={t('solve.records.best')} value={formatSolveTime(best)} />
+    </WaitingRow>
+  );
+}
+
+/** One row of figures under the ring; while timing they leave, as the scramble does, and `row` has their place. */
+export function WaitingRow({ row, away, children }: { row?: ReactNode; away: boolean; children: ReactNode }) {
+  const gone = away || !!row;
   return (
     <div data-ui="TimerSample.foot" className="tc-foot">
-      <div className="tc-lines">
-        <div className={`tc-table ${fade}`} aria-hidden={away || undefined}>
-          <Figures fill>
-            {averaged && <Figure label="ao5" value={judged('ao5')} />}
-            {averaged && <Figure label="ao12" value={judged('ao12')} />}
-            {record ? <OwnFigures record={record} best={averaged ? best : null} /> : <Figure label={t('solve.records.best')} value={best} />}
-          </Figures>
-        </div>
-        {record ? buttons && <div className={`tc-row tc-buttons ${come}`}>{penalty}{actions}</div> : <div className="tc-row">{row}</div>}
-      </div>
+      <div className={`tc-table tc-fade ${gone ? 'tc-gone' : ''}`} aria-hidden={gone || undefined}><Figures fill>{children}</Figures></div>
+      {row && <div className="tc-row">{row}</div>}
     </div>
   );
 }
 
-/** The table under the averages and the buttons (`2`): a smart cube's figures, or by hand the best single beside the inspection; without one no table. */
-function SpreadFigures({ record, best }: { record: SolveRecord; best: string }) {
+/**
+ * A result's rows from edge to edge, in the timer's room: the time, its
+ * figures and the buttons (`1`), or the time with the averages beside it, the
+ * buttons and the figures (`2`), then when it was made and Share.
+ */
+export function ResultRows({ way, time, averages, table, buttons, lead, corner }: {
+  way: TimerWay;
+  time: ReactNode;
+  averages: ReactNode;
+  table: ReactNode;
+  buttons?: ReactNode;
+  lead?: ReactNode;
+  corner?: ReactNode;
+}) {
+  const row = buttons && <div data-ui="TimerSample.buttons" className="tc-buttons">{buttons}</div>;
+  const figures = table && <div className="tc-table">{table}</div>;
+  return (
+    <div data-ui="ResultTime" className="tc-timer tc-result">
+      {way === '2' && averages ? <div className="tc-beside">{time}{averages}</div> : time}
+      {way === '2' ? <>{row}{figures}</> : row && figures ? <div className="tc-lines">{figures}{row}</div> : figures || row}
+      {(lead || corner) && <div data-ui="ResultHead" className="tc-date">{lead ?? <span />}{corner}</div>}
+    </div>
+  );
+}
+
+/** The table without the averages (`2`): a smart cube's figures, or by hand the best single and the inspection. */
+function OtherFigures({ record, best }: { record: SolveRecord; best: string | null }) {
   const { t } = useT();
   const figures = useSolveFigures(record);
-  if (figures.length === 0) return null;
   return (
     <Figures fill>
-      {record.timer === 'hand' && <Figure label={t('solve.records.best')} value={best} />}
+      {record.timer === 'hand' && best && <Figure label={t('solve.records.best')} value={best} />}
       {figures}
     </Figures>
   );
@@ -248,15 +251,14 @@ function OwnFigures({ record, best }: { record: SolveRecord; best: string | null
   return inspection.length > 0 ? inspection : best && <Figure label={t('solve.records.best')} value={best} />;
 }
 
-/** A finished solve in the frame: its time in the ring, its rows, then what a smart cube's has besides. */
-function ResultSide({ way, label, record: measured, history, arrive, lead, corner, penalty, actions }: {
+/** A finished solve in the frame: its time and rows, then what a smart cube's has besides. */
+function ResultSide({ way, record: measured, history, arrive, lead, corner, penalty, actions }: {
   way: TimerWay;
-  label: string;
   record: SolveRecord;
   history?: readonly SolveRecord[];
   /** Just stopped: its marks play their moment, its Best tags are as of the solve. */
   arrive: boolean;
-  /** When it was made and its star, and what can be done with it (Share): under the rows. */
+  /** When it was made and its star, and what can be done with it (Share): the last row. */
   lead?: ReactNode;
   corner?: ReactNode;
   penalty?: ReactNode;
@@ -267,25 +269,34 @@ function ResultSide({ way, label, record: measured, history, arrive, lead, corne
   const preview = useEvalPreview();
   const fresh = arrive || preview !== 'none';
   const { frame } = useSolveSettings(record.event);
-  // The lap the ring had: the solves before this one.
-  const before = useMemo(() => {
-    const at = history?.findIndex((solve) => solve.id === record.id) ?? -1;
-    return history && at >= 0 ? history.slice(at + 1) : history ?? [];
-  }, [history, record.id]);
-  const lapMs = useLapMs(before);
-  const cut = (modeRecordStages(record) ?? []).length > 0;
+  const stats = useMemo(() => solveStats((history ?? []).map(countedMs)), [history]);
+  // A shared solve's page has no solves to average.
+  const averaged = !!evaluation;
+  const best = averaged ? formatSolveTime(stats.best) : null;
+  const average = (name: 'ao5' | 'ao12') => <AverageValue name={name} evaluated={evaluation?.[name]} ms={stats[name]} />;
+  const digits = record.penalty === 'dnf' ? { text: 'DNF' } : record.penalty === 'plus2' ? { ms: record.ms + 2000, suffix: '+' as const } : { ms: record.ms };
+  const buttons = penalty || actions ? <>{penalty}{actions}</> : null;
   return (
     <StageEvaluationContext.Provider value={evaluation ?? NO_EVALUATION}>
       <EvaluationFreshContext.Provider value={fresh}>
         <ResultBody record={record} fallback={frame} flat={false}>
-          <div data-ui="ResultTime" className="tc-timer">
-            <TimerRing label={label} track={!cut || record.penalty === 'dnf'} meter={<SolveMeter record={record} lapMs={history ? lapMs : record.ms} />}>
-              <SolveInside record={record} evaluation={evaluation} fresh={fresh} />
-            </TimerRing>
-            <Foot way={way} solves={history} record={record} evaluation={evaluation} penalty={penalty} actions={actions} />
-            {(lead || corner) && <div data-ui="ResultHead" className="tc-date tc-come">{lead ?? <span />}{corner}</div>}
-          </div>
-          {(way === '1' || !actions) && <MoreFigures record={record} />}
+          <ResultRows way={way} buttons={buttons} lead={lead} corner={corner}
+            time={(
+              <SampleTime em={timerDigitsEm(digits)} over={record.penalty === 'dnf' && record.ms > 0 && `(${formatTimerTime(record.ms)})`}>
+                <JudgedTime judgement={evaluation?.time ?? null} fresh={fresh}>
+                  {record.penalty ? <TimerDigits size="inherit" {...digits} /> : <ReplayClock size="inherit" ms={record.ms} />}
+                </JudgedTime>
+              </SampleTime>
+            )}
+            averages={averaged && <Averages lines={[['ao5', average('ao5')], ['ao12', average('ao12')]]} />}
+            table={way === '2' ? <OtherFigures record={record} best={best} /> : (
+              <Figures fill>
+                {averaged && <Figure label="ao5" value={average('ao5')} />}
+                {averaged && <Figure label="ao12" value={average('ao12')} />}
+                <OwnFigures record={record} best={best} />
+              </Figures>
+            )} />
+          {way === '1' && <MoreFigures record={record} />}
         </ResultBody>
       </EvaluationFreshContext.Provider>
     </StageEvaluationContext.Provider>
@@ -327,7 +338,7 @@ export function SampleSolve({ way, record, history, label, lead, corner, nav, pe
     <SolveScale value>
       <SampleFrame way={way} by={record.timer} stage="result" className={actions || penalty ? '' : 'tc-page'} label={label} replay={replay} over={over} guide={null}
         head={<ScrambleHead scramble={record.scramble} tokens={record.scramble.split(' ')} done={null} lines={3} title={t('solve.scramble.section')} action={scrambleAction} />}>
-        <ResultSide key={record.id} way={way} label={label} record={record} history={history} arrive={arrive} penalty={penalty} actions={actions} />
+        <ResultSide key={record.id} way={way} record={record} history={history} arrive={arrive} penalty={penalty} actions={actions} />
       </SampleFrame>
     </SolveScale>
   );
@@ -385,7 +396,7 @@ export function TimerSample({ way, className, by, status, onStop, shownMs, label
   ), [inspecting, inspectionSeconds, inspectionSince, stage, timingSince, lapMs]);
   return (
     <SampleFrame way={way} by={by} stage={stage} label={label} className={className} replay={replay} head={head} away={away} guide={guide} onStop={onStop}>
-      {result ? <ResultSide key={result.record.id} way={way} label={label} history={history} arrive {...result} /> : (
+      {result ? <ResultSide key={result.record.id} way={way} history={history} arrive {...result} /> : (
         <div className="tc-timer">
           <TimerRing label={next ? next[1] : label} meter={meter} track down={stage === 'held' || stage === 'ready'}
             onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}>
@@ -398,7 +409,7 @@ export function TimerSample({ way, className, by, status, onStop, shownMs, label
               )}
             </div>
           </TimerRing>
-          <Foot way={way} solves={history} away={away} row={dnf || (!away && <StatusLine>{status}</StatusLine>)} />
+          <WaitingFoot solves={history} away={away} row={dnf || (!away && status && <span className="text-read font-medium text-secondary">{status}</span>)} />
         </div>
       )}
     </SampleFrame>

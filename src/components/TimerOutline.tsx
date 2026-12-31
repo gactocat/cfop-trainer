@@ -29,57 +29,31 @@ function run(edge: HTMLElement, second: boolean, timing: KeyframeAnimationOption
 
 /**
  * The ring filling, clockwise from its top, over `ms`; from `since`
- * (performance.now()), when it began, or standing still at `at`. From
+ * (performance.now()), when it began. From
  * `lateMs` on in the colour of a warning. Without motion, in `steps`, or
- * full at once. `drawing` is what comes into sight, the line itself without
- * one; it may change while the meter runs.
+ * full at once.
  */
-export function OutlineFill({ ms, since, at, lateMs, steps, className, drawing }: { ms: number; since?: number; at?: number; lateMs?: number; steps?: number; className: string; drawing?: ReactNode }) {
+export function OutlineFill({ ms, since, lateMs, steps, className }: { ms: number; since?: number; lateMs?: number; steps?: number; className: string }) {
   const host = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const timing: KeyframeAnimationOptions = { duration: ms, fill: 'both', ...(still() ? { easing: steps ? `steps(${steps})` : 'step-start' } : {}) };
     const running = [...host.current!.querySelectorAll<HTMLElement>('.to-edge')].flatMap((edge, i) => run(edge, i === 1, timing));
     for (const animation of running) {
-      if (at !== undefined) {
-        animation.pause();
-        animation.currentTime = Math.min(ms, Math.max(0, at));
-      } else if (since !== undefined) animation.currentTime = performance.now() - since;
+      if (since !== undefined) animation.currentTime = performance.now() - since;
     }
     return () => running.forEach((animation) => animation.cancel());
-  }, [ms, since, at, steps]);
-  const seen = drawing ?? <Path />;
+  }, [ms, since, steps]);
   return (
     <span ref={host} aria-hidden data-ui="TimerRing.fill" className={`to-meter ${lateMs === undefined ? '' : 'to-late'} ${className}`} style={{ '--to-late': `${lateMs}ms` } as CSSProperties}>
-      <span className="to-half to-right"><span className="to-edge"><span className="to-back">{seen}</span></span></span>
-      <span className="to-half to-left"><span className="to-edge"><span className="to-back">{seen}</span></span></span>
+      <span className="to-half to-right"><span className="to-edge"><span className="to-back"><Path /></span></span></span>
+      <span className="to-half to-left"><span className="to-edge"><span className="to-back"><Path /></span></span></span>
     </span>
   );
 }
 
-/** A stretch of the ring: `from` and `to` as shares of its length. */
-export interface OutlinePart { key: string; from: number; to: number }
-
-/** The cut between two stretches, in shares of the length: seen, and no part of a time. */
-const CUT = 0.018;
-
-/** A part without half a cut at each end; never less than a mark. */
-function dash({ from, to }: OutlinePart) {
-  const [a, b] = to - from > 1.5 * CUT ? [from + CUT / 2, to - CUT / 2] : [from + CUT / 4, Math.max(to - CUT / 4, from + CUT * 0.75)];
-  return { strokeDasharray: `${(b - a).toFixed(4)} 2`, strokeDashoffset: (-a).toFixed(4) };
-}
-
-/** The ring cut into stretches, as a drawing: for a meter to bring into sight, or whole. */
-export function OutlineParts({ parts }: { parts: readonly OutlinePart[] }) {
-  return (
-    <svg viewBox="0 0 100 100" className="to-path to-stretches" aria-hidden>
-      {parts.map((part) => <path key={part.key} data-part={part.key} d={RING} pathLength={1} style={dash(part)} />)}
-    </svg>
-  );
-}
-
-/** The whole ring in the meter's place, or its stretches. */
-export function OutlineWhole({ className = '', parts }: { className?: string; parts?: readonly OutlinePart[] }) {
-  return <span aria-hidden className={`to-meter ${className}`}>{parts ? <OutlineParts parts={parts} /> : <Path />}</span>;
+/** The whole ring in the meter's place. */
+export function OutlineWhole({ className = '' }: { className?: string }) {
+  return <span aria-hidden className={`to-meter ${className}`}><Path /></span>;
 }
 
 /**
