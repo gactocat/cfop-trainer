@@ -96,9 +96,10 @@
       var(--tc-both) - (min(100vw - 2rem, 35.5rem) - 2 * var(--tc-pad) - 2px) / 1.16)), 24rem);
   }
 }
-/* The cube has 0.52 of it as the window's height alone has it, so it is no smaller in a wider window whose card is grown more. */
+/* The cube has 0.52 of it as the window's height alone has it, so it is no smaller in a wider window whose card is grown more.
+   Written out as a plain sum: Chrome 145, and so a phone's or a tablet's WebView of then, takes the wrong sign for a difference inside a difference that is multiplied, and the cube was tiny. */
 @media (min-width: 30rem) {
-  .tc:not(.tc-drill) { --tc-even: calc(var(--tc-both) - 0.52 * (var(--solve-page-room) - (var(--tc-room) - var(--tc-both)) * var(--tc-grown)) / var(--solve-zoom, 1)); }
+  .tc:not(.tc-drill) { --tc-even: calc(var(--tc-both) - 0.52 * var(--solve-page-room) / var(--solve-zoom, 1) + 0.52 * (var(--tc-room) - var(--tc-both)) * var(--tc-grown) / var(--solve-zoom, 1)); }
 }
 /* On a low window the date and Share are under the window's foot, a scroll away. */
 @media (max-height: 44.99rem) {
