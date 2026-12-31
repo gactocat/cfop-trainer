@@ -134,10 +134,10 @@ jobs:
           path: apk
           retention-days: 14
 
-  # At most six jobs at once with those of `sign-in`. "only: sign-in" in the commit's message leaves these out.
+  # At most six jobs at once with those of `sign-in`. "only:sign-in" in the commit's message leaves these out.
   look:
     needs: build
-    if: ${{ !cancelled() && needs.build.result != 'failure' && !contains(github.event.head_commit.message, 'only: sign-in') }}
+    if: ${{ !cancelled() && needs.build.result != 'failure' && !contains(github.event.head_commit.message, 'only:sign-in') }}
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
