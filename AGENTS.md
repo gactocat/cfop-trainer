@@ -109,7 +109,9 @@ swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
 under the pointer), `verify-guide-text.mts` (guiding text has one look on
 the screens a guest comes to), `verify-hold-area-browser.mts` (a solve timed by hand
 starts from a hold on the cube as drawn or on the scramble, never on the
-background, and stops anywhere, in Chromium and WebKit), `verify-prepare-result-browser.mts`
+background, and stops anywhere, in Chromium and WebKit), `verify-turn-cube-browser.mts`
+(on this branch: the round button's cube turned by dragging, which starts nothing, and back in the
+standard view before the time starts, in Chromium and WebKit), `verify-prepare-result-browser.mts`
 (what the first result works out is made ahead on the scramble screen, and stops for a turn of the cube until
 that solve's result is over, in Chromium and WebKit), `verify-stats-records.mts`
 (the Stats page's Records with 0 to 10,000 solves: the averages there are solves
@@ -331,7 +333,7 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   the `@/` alias via `scripts/register-src-alias.mjs` and Node's built-in type
   stripping, so they need Node 24.
 - `components/TimerSamples.tsx`, `PracticeSamples.tsx`, `drills/DrillSample.tsx`,
-  `TimerOutline.tsx`, `CubeSlot.tsx`, `timer-samples.css`, `lib/timer-sample.ts` —
+  `TimerOutline.tsx`, `CubeSlot.tsx`, `timer-samples.css`, `lib/timer-sample.ts`, `lib/cube-view.ts` —
   on the branch `gactocat/timer-redesign` only: the timer as a round button and
   the result in the same frame, behind the header's switch (`docs/solve.md`, The
   round button). `NEXT_PUBLIC_TIMER_SAMPLE=today` builds today's screens as the

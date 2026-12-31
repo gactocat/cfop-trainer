@@ -719,6 +719,18 @@ loaded again.
   there is no table: the inspection is a small line over the time (under the
   averages it read as a third one), and +2, DNF and Next follow. On a wide row
   a smart cube's figures and Next share a line, so no button is a long bar.
+- The moves stand 12 px under their title's row, and the panel is as low as two
+  lines of them: longer scrambles are kept to two by the text's width, measured
+  from its length (`--moves`). Only below 360 px has a solve's panel three. The
+  practices name the case in the title's row, not on a row of its own, so the
+  setup's panel, as tall as the result's, has no hole under the setup.
+- The cube is turned by dragging while waiting, in the inspection and on the
+  result, with cubing.js's own drag as elsewhere in the app, so a press on it
+  starts nothing. `lib/cube-view.ts` turns it back to the standard view (white on
+  top, green in front) in one short turn as a hold begins, at a new scramble, at
+  the stop and at Next, since a scramble is read from that view. It draws nothing
+  for a cube nobody dragged. While the time runs a press stops and turns nothing
+  (`scripts/verify-turn-cube-browser.mts`). A cube drawn flat does not turn.
 - A window under 45rem tall has the date, Share and the replay after the rows.
 - The buttons come where the timer was pressed, so a press within half a second
   of the stop does nothing (`pressesSettle`, `lib/stop-press.ts`), and the
