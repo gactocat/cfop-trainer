@@ -5,6 +5,9 @@ def uploadKey = System.getenv('ANDROID_UPLOAD_KEYSTORE')
 // -PcfopInternalTest: a release for the internal test, the only one with the smart cube's trial log.
 def internalTest = hasProperty('cfopInternalTest')
 def buildNumber = findProperty('cfopVersionCode')
+// What people see of a release, and what public/app-config.json is compared with. Raise it for each
+// release that is new to anybody outside the internal test (docs/android.md, For the closed test).
+def releaseVersion = '1.0'
 
 android {
     namespace = "com.gactocat.cfoptrainer"
@@ -16,7 +19,7 @@ android {
         // -PcfopVersionCode: the same app as a later version, to try an update with.
         versionCode((buildNumber ?: 1) as Integer)
         // An internal test's name is no version ("1.0-internal.1201"), so it is told apart in Play Console and never asked to update.
-        versionName internalTest ? "1.0-internal.${buildNumber ?: 1}" : "1.0"
+        versionName internalTest ? "${releaseVersion}-internal.${buildNumber ?: 1}" : releaseVersion
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61

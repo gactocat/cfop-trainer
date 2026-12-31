@@ -133,8 +133,11 @@ for (const [what, how, says] of stops) {
 }
 
 // What is wrong from the start is said before anybody is asked for anything. No argument leads to another track.
+// A release for the closed test has a name of its own, and is not taken.
+const release = join(folder, 'cfop-trainer-1.0-release.901.aab');
+writeFileSync(release, 'a bundle');
 for (const [args, env] of [
-  [['upload', file, '902', sha256], {}], [['upload', file, '901', sha256.replace(/^./, 'x')], {}], [UPLOAD, { RELEASE_NOTES: ' ' }], [UPLOAD, { RELEASE_NOTES: 'x'.repeat(501) }],
+  [['upload', file, '902', sha256], {}], [['upload', release, '901', sha256], {}], [['upload', file, '901', sha256.replace(/^./, 'x')], {}], [UPLOAD, { RELEASE_NOTES: ' ' }], [UPLOAD, { RELEASE_NOTES: 'x'.repeat(501) }],
   [['look', 'production'], {}], [['upload', '--track=production'], {}], [[], {}], [UPLOAD, { GOOGLE_PLAY_PROVIDER: '' }], [UPLOAD, { GOOGLE_PLAY_SERVICE_ACCOUNT: 'someone@example.test' }],
 ] as [string[], Record<string, string>][]) {
   one = await play({ args, env });
@@ -167,7 +170,7 @@ for (const name of readdirSync(WORKFLOWS)) {
 assert.deepEqual(holders.sort(), ['android-internal.yml: upload', 'android-play-look.yml: look']);
 const internal = readFileSync(join(WORKFLOWS, 'android-internal.yml'), 'utf8'), upload = jobsOf(internal).get('upload')!;
 assert.match(upload, /^ {4}needs: \[bundle, try\]$/m);
-assert.match(upload, /^ {4}if: \$\{\{ inputs\.upload && !inputs\.again \}\}$/m);
+assert.match(upload, /^ {4}if: \$\{\{ inputs\.upload && !inputs\.again && !inputs\.release \}\}$/m, 'a release is uploaded by no job');
 assert.doesNotMatch(upload, /run-id|always\(\)|cancelled\(\)|continue-on-error/, 'only what this run has built and checked');
 assert.match(internal, /^on:\n {2}workflow_dispatch:\n/m);
 assert.doesNotMatch(internal, /^ {2}(?:push|schedule|pull_request|workflow_call|repository_dispatch)\b/m);

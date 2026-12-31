@@ -1,5 +1,5 @@
 // Run with Node 24, Java and an emulator running, by android-internal.yml:
-// node scripts/android-play-check.mts <folder with two sets of APKs, <versionCode>.apks> <folder for the pictures>
+// node scripts/android-play-check.mts <folder with two sets of APKs, <versionCode>.apks> <folder for the pictures> --internal|--release
 //
 // The app as Google Play hands it out, from its bundle (docs/android.md, A
 // build for Google Play): installed, one solve timed, closed, the solve among
@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { bundletool } from './bundletool.mts';
 
-const [SETS, OUT] = process.argv.slice(2);
+const [SETS, OUT, option] = process.argv.slice(2);
 const APP = 'com.gactocat.cfoptrainer';
 mkdirSync(OUT, { recursive: true });
 const [first, later] = readdirSync(SETS).flatMap((name) => name.match(/^(\d+)\.apks$/)?.[1] ?? []).map(Number).sort((a, b) => a - b);
@@ -77,7 +77,8 @@ try {
   const files = shell(`pm path ${APP}`).split('\n').map((line) => line.trim().split('/').at(-1));
   check('installed as a set of APKs, those for this device', files.length > 1, files);
   const is = installed();
-  check('its number and name', is.includes(`versionCode=${first} minSdk=29 targetSdk=36`) && is.includes(`versionName=1.0-internal.${first}`), is.match(/version(Code|Name)=[^\n]*/g));
+  const named = option === '--release' ? /versionName=\d+(\.\d+){1,2}\s/ : new RegExp(`versionName=\\d+(\\.\\d+){1,2}-internal\\.${first}\\s`);
+  check('its number and name', is.includes(`versionCode=${first} minSdk=29 targetSdk=36`) && named.test(is), is.match(/version(Code|Name)=[^\n]*/g));
   check('it cannot be debugged', !/flags=\[[^\]]*DEBUGGABLE/.test(is), is.match(/ flags=\[[^\]]*\]/)?.[0]);
 
   open();

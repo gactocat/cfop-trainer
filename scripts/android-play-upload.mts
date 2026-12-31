@@ -86,14 +86,16 @@ export async function run(args: string[], outside: Outside): Promise<void> {
   const { env, log, summary } = outside;
   const [task, ...rest] = args;
   // Everything that can be wrong here is looked at before Google is asked for anything.
-  let bundle: { bytes: Buffer<ArrayBuffer>; code: string; sha256: string; notes: string } | null = null;
+  let bundle: { bytes: Buffer<ArrayBuffer>; name: string; code: string; sha256: string; notes: string } | null = null;
   if (task === 'upload') {
     const [path, code, sha256] = rest;
-    assert.ok(path?.endsWith(`-internal.${code}.aab`) && /^[1-9]\d*$/.test(code), 'the bundle of an internal test, its number in its name');
+    // An internal test's alone: a release for others is named -release and stops here.
+    const name = /^[1-9]\d*$/.test(code ?? '') ? path?.match(/(?:^|\/)cfop-trainer-(\d+(?:\.\d+){1,2}-internal\.(\d+))\.aab$/) : null;
+    assert.ok(name && name[2] === code, 'the bundle of an internal test, its number in its name');
     const bytes = readFileSync(path), notes = (env.RELEASE_NOTES ?? '').trim();
     assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256, 'the bundle is not the one that was checked');
     assert.ok(notes && [...notes].length <= NOTES_LIMIT, `release notes of 1 to ${NOTES_LIMIT} characters, not ${[...notes].length}`);
-    bundle = { bytes, code, sha256, notes };
+    bundle = { bytes, name: name[1], code, sha256, notes };
   } else assert.ok(task === 'look' && !rest.length, 'look, or upload <bundle> <versionCode> <SHA-256>');
 
   const authorization = `Bearer ${await signIn(outside)}`;
@@ -136,7 +138,7 @@ export async function run(args: string[], outside: Outside): Promise<void> {
 
     const send = async (status: 'completed' | 'draft') => {
       assert.ok(bundle);
-      await put(edit, [{ name: `1.0-internal.${bundle.code}`, versionCodes: [bundle.code], status, releaseNotes: [{ language: 'en-US', text: bundle.notes }] }]);
+      await put(edit, [{ name: bundle.name, versionCodes: [bundle.code], status, releaseNotes: [{ language: 'en-US', text: bundle.notes }] }]);
       assert.deepEqual(others(await tracksOf(edit)), others(before), 'another track than the internal test would change');
       // Not the default, which takes back what is being reviewed.
       await play('committing the edit', `${edit}:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW`, { method: 'POST' });

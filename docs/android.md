@@ -130,8 +130,8 @@ secret key.
   build of the check, never uploaded.
 - An internal test's name is `1.0-internal.<versionCode>`, and it alone has the smart cube's
   trial log (`-PcfopInternalTest`). Never promote one to the closed test or to
-  production: make a release without it. Its name is no version, so the app never
-  asks it to update; Google Play does that.
+  production: make a release without it (For the closed test, below). Its name is no version, so the
+  app never asks it to update; Google Play does that.
 - Signing: Gradle reads `ANDROID_UPLOAD_KEYSTORE` (a file), `ANDROID_UPLOAD_PASSWORD`
   and `ANDROID_UPLOAD_KEY_ALIAS` (`upload` when unset) from the environment. Without
   them, or without `-PcfopVersionCode`, a release stops and says so.
@@ -177,6 +177,31 @@ run's bundle to the internal test, for its testers at once.
   Play Console is left.
 - Renaming the repository ends it until Google Cloud is told: the name is in what
   GitHub's token says.
+
+### For the closed test
+
+```sh
+gh workflow run android-internal.yml --ref gactocat/android -F release=true
+```
+
+A release for people outside the internal test: the same app, checks and emulators,
+without the trial log. No job uploads it: `upload` and `release` together stop the run
+at once, the upload's job is left out for a release, and the script refuses its file's name.
+The signed bundle is the run's artifact, `cfop-trainer-<version>-release.<versionCode>.aab`,
+kept for one day. `again` with a release's run needs `-F release=true` too.
+
+- Its number comes from the same count as the internal builds' (above), so no two
+  builds ever share one, whichever kind they are, and the newest build is the highest. Whoever
+  changes from one test to the other gets the newer build as an update and keeps
+  their records; to an older one they would have to remove the app first.
+- Its name is a version, `releaseVersion` in `android/app/build.gradle`, and internal
+  builds are named after it too. Raise it (`1.0`, `1.0.1`, `1.1`) before each release that
+  people who have the one before will get.
+- `public/app-config.json` counts it apart from the iOS app's versions
+  ([updates.md](app-store/updates.md)). Raise the Android `latestVersion` only once that
+  version is out for everybody it asks, `minimumVersion` later still. Its first
+  version is asked for nothing at `1.0`. `verify-app-update.mts` fails when the file asks
+  for a version above `releaseVersion`.
 
 ## The checks
 

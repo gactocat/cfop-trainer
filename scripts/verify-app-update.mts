@@ -36,6 +36,9 @@ for (const platform of ['ios', 'android'] as const) {
   assert.notEqual(updateNotice('1.0', shipped, null)?.kind, 'required', `the shipped config closes ${platform}'s 1.0 off`);
   assert.equal(updateNotice(shipped.latestVersion, shipped, null), null, `the shipped config tells ${platform}'s latest version of an update`);
 }
+// Nor asks for a version of the Android app that was never made (docs/android.md, For the closed test).
+const made = readFileSync('android/app/build.gradle', 'utf8').match(/^def releaseVersion = '([^']*)'$/m)?.[1] ?? '';
+assert.ok(versionAtLeast(made, parseAppConfig(JSON.parse(readFileSync('public/app-config.json', 'utf8')), 'android')!.latestVersion), `the Android app is at ${made}`);
 
 // What shows.
 assert.deepEqual(updateNotice('1.0', { minimumVersion: '1.1', latestVersion: '1.1' }, null), { kind: 'required' });

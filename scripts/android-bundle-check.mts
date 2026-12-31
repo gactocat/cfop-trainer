@@ -1,5 +1,5 @@
 // Run with Node 24 and Java, after a release build (docs/android.md, A build for Google Play):
-// node scripts/android-bundle-check.mts <the bundle, .aab> <its versionCode> [--internal]
+// node scripts/android-bundle-check.mts <the bundle, .aab> <its versionCode> [--internal | --release]
 //
 // What Google Play reads in the app bundle, and what must not be in it: the
 // package, its number and name, the Android versions, that a device without
@@ -7,7 +7,9 @@
 // signature, and no address or key of a server but the site's public ones the
 // build was given (the NEXT_PUBLIC_ variables of accounts, set here too).
 // `--internal`: a build for the internal test, signed with the upload key and
-// with the smart cube's trial log.
+// with the smart cube's trial log. `--release`: one for people outside it, signed
+// with the same key, without the log and named by its version alone. Without either:
+// a release made to look at, signed with any other key.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,7 +17,10 @@ import { join } from 'node:path';
 import { bundletool } from './bundletool.mts';
 
 const [bundle, code, option] = process.argv.slice(2);
-const internal = option === '--internal';
+if (option && !['--internal', '--release'].includes(option)) throw new Error(`${option}: --internal, --release or neither`);
+const internal = option === '--internal', signed = !!option;
+/** The version as people see it, from where it is set. */
+const VERSION = readFileSync(join(import.meta.dirname, '../android/app/build.gradle'), 'utf8').match(/^def releaseVersion = '(\d+(?:\.\d+){1,2})'$/m)![1];
 /** The upload key's certificate, as Play Console shows it (App signing). Not a secret. */
 const UPLOAD_CERTIFICATE = 'BC:AD:32:24:9D:74:09:02:25:98:47:73:57:5C:99:22:EA:A2:06:8E:32:DD:78:65:64:1E:E6:CD:33:28:9A:FA';
 
@@ -31,7 +36,7 @@ const manifest = await bundletool('dump', 'manifest', `--bundle=${bundle}`);
 const is = (name: string, value: string) => check(`${name} is ${value}`, manifest.includes(`${name}="${value}"`), manifest.match(new RegExp(`[^:\\s]*${name.split(':').at(-1)}="[^"]*"`))?.[0] ?? 'missing');
 is('package', 'com.gactocat.cfoptrainer');
 is('android:versionCode', code);
-is('android:versionName', internal ? `1.0-internal.${code}` : '1.0');
+is('android:versionName', internal ? `${VERSION}-internal.${code}` : VERSION);
 is('android:minSdkVersion', '29');
 is('android:targetSdkVersion', '36');
 check('it cannot be debugged', !/android:debuggable="true"/.test(manifest));
@@ -44,7 +49,7 @@ check('it asks for these permissions and no other', permissions.every((permissio
 
 check('the signature holds', /jar verified/.test(run('jarsigner', '-verify', bundle)));
 const certificate = run('keytool', '-printcert', '-jarfile', bundle).match(/SHA256: ([0-9A-F:]+)/)?.[1];
-check(internal ? 'it is signed with the upload key' : 'it is not signed with the upload key', (certificate === UPLOAD_CERTIFICATE) === internal, certificate);
+check(signed ? 'it is signed with the upload key' : 'it is not signed with the upload key', (certificate === UPLOAD_CERTIFICATE) === signed, certificate);
 
 // --- What is in its files
 const folder = mkdtempSync(join(tmpdir(), 'bundle-'));

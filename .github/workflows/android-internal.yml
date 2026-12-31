@@ -3,7 +3,10 @@
 #   gh workflow run android-internal.yml --ref gactocat/android
 # and, once it has passed everything, to Google Play's internal test by itself:
 #   gh workflow run android-internal.yml --ref gactocat/android -F upload=true -f notes='What is new, in English'
-# Keep this file's name: versionCode counts its runs.
+# With `-F release=true` it makes a release for people outside the internal test instead: no trial
+# log, and a version for its name. No job here sends that one anywhere (docs/android.md, For the
+# closed test).
+# Keep this file's name: versionCode counts its runs, of both kinds.
 name: Android internal test
 
 on:
@@ -19,6 +22,10 @@ on:
       notes:
         description: What is new, in English (500 characters at most), for an upload
         default: ''
+      release:
+        description: A release for the closed test, without the trial log. It is made and tried, and uploaded by no job
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,6 +50,9 @@ jobs:
     timeout-minutes: 25
     steps:
       # Said now, not once all is built.
+      - if: ${{ inputs.upload && inputs.release }}
+        run: |
+          echo '::error::A release is not uploaded from here (docs/android.md, For the closed test)'; exit 1
       - if: ${{ inputs.upload }}
         env:
           NOTES: ${{ inputs.notes }}
@@ -54,7 +64,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --prefer-offline --no-audit --no-fund
-      - run: NEXT_PUBLIC_CUBE_TRIAL=1 npm run build:ios:web && node scripts/verify-no-cube-trial.mts out --there
+      - if: ${{ !inputs.release }}
+        run: NEXT_PUBLIC_CUBE_TRIAL=1 npm run build:ios:web && node scripts/verify-no-cube-trial.mts out --there
+      - if: ${{ inputs.release }}
+        run: npm run build:ios:web && node scripts/verify-no-cube-trial.mts out
       - uses: actions/upload-artifact@v4
         with:
           name: web
@@ -70,6 +83,7 @@ jobs:
     outputs:
       code: ${{ steps.checked.outputs.code }}
       sha256: ${{ steps.checked.outputs.sha256 }}
+      file: ${{ steps.checked.outputs.file }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -87,32 +101,36 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           ANDROID_UPLOAD_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
           ANDROID_UPLOAD_KEYSTORE: ${{ runner.temp }}/upload.jks
+          RELEASE: ${{ inputs.release }}
         run: |
           code=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT)); later=$((GITHUB_RUN_NUMBER * 100 + 99))
-          echo "CODE=$code" >> "$GITHUB_ENV"; echo "LATER=$later" >> "$GITHUB_ENV"
+          version=$(sed -n "s/^def releaseVersion = '\([0-9.]*\)'$/\1/p" android/app/build.gradle); [ -n "$version" ]
+          if [ "$RELEASE" = true ]; then kind=--release; name=$version-release; flags=(); else kind=--internal; name=$version-internal; flags=(-PcfopInternalTest); fi
+          { echo "CODE=$code"; echo "LATER=$later"; echo "KIND=$kind"; echo "NAME=cfop-trainer-$name"; } >> "$GITHUB_ENV"
           trap 'rm -f "$ANDROID_UPLOAD_KEYSTORE"' EXIT
           (umask 077; echo "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_UPLOAD_KEYSTORE"); unset KEYSTORE_BASE64
           mkdir bundle
           cd android
           for number in $code $later; do
-            ./gradlew --no-daemon bundleRelease -PcfopInternalTest -PcfopVersionCode=$number
-            mv app/build/outputs/bundle/release/app-release.aab "../bundle/cfop-trainer-1.0-internal.$number.aab"
+            ./gradlew --no-daemon bundleRelease "${flags[@]}" -PcfopVersionCode=$number
+            mv app/build/outputs/bundle/release/app-release.aab "../bundle/cfop-trainer-$name.$number.aab"
           done
       - name: What is in it
         id: checked
         run: |
-          node scripts/android-bundle-check.mts "bundle/cfop-trainer-1.0-internal.$CODE.aab" "$CODE" --internal
-          (cd bundle && sha256sum "cfop-trainer-1.0-internal.$CODE.aab" | tee SHA256SUMS)
+          node scripts/android-bundle-check.mts "bundle/$NAME.$CODE.aab" "$CODE" "$KIND"
+          (cd bundle && sha256sum "$NAME.$CODE.aab" | tee SHA256SUMS)
+          echo "file=$NAME.$CODE.aab" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"; echo "sha256=$(cut -d' ' -f1 bundle/SHA256SUMS)" >> "$GITHUB_OUTPUT"
       # As Google Play makes them: signed with another key than the bundle, here one of this run's own.
       - name: The APKs of both
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/run.jks" -alias run -keyalg RSA -dname CN=Run -storepass of-this-run 2>&1
-          for number in $CODE $LATER; do node scripts/android-apks.mts "bundle/cfop-trainer-1.0-internal.$number.aab" "apks/$number.apks" "$RUNNER_TEMP/run.jks" & done
+          for number in $CODE $LATER; do node scripts/android-apks.mts "bundle/$NAME.$number.aab" "apks/$number.apks" "$RUNNER_TEMP/run.jks" & done
           wait
           ls -l apks bundle
           # The later one is for the check alone, never for Google Play.
-          rm "bundle/cfop-trainer-1.0-internal.$LATER.aab"
+          rm "bundle/$NAME.$LATER.aab"
       - uses: actions/upload-artifact@v4
         with:
           name: bundle
@@ -157,9 +175,11 @@ jobs:
           density: ${{ matrix.density }}
           webview: ${{ matrix.webview }}
       - name: Install, solve, close, update
+        env:
+          KIND: ${{ inputs.release && '--release' || '--internal' }}
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          node scripts/android-play-check.mts apks shots/${{ matrix.name }}
+          node scripts/android-play-check.mts apks shots/${{ matrix.name }} "$KIND"
       - if: always()
         run: |
           mkdir -p shots/${{ matrix.name }}
@@ -177,7 +197,7 @@ jobs:
   # (docs/android.md, To Google Play). Nothing but the script runs beside the token.
   upload:
     needs: [bundle, try]
-    if: ${{ inputs.upload && !inputs.again }}
+    if: ${{ inputs.upload && !inputs.again && !inputs.release }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: google-play-upload
@@ -195,6 +215,7 @@ jobs:
           GOOGLE_PLAY_PROVIDER: ${{ vars.GOOGLE_PLAY_PROVIDER }}
           GOOGLE_PLAY_SERVICE_ACCOUNT: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
           CODE: ${{ needs.bundle.outputs.code }}
+          FILE: ${{ needs.bundle.outputs.file }}
           SHA256: ${{ needs.bundle.outputs.sha256 }}
           RELEASE_NOTES: ${{ inputs.notes }}
-        run: node scripts/android-play-upload.mts upload "bundle/cfop-trainer-1.0-internal.$CODE.aab" "$CODE" "$SHA256"
+        run: node scripts/android-play-upload.mts upload "bundle/$FILE" "$CODE" "$SHA256"
