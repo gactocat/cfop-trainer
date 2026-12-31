@@ -67,7 +67,7 @@
   /* A smart cube's moves on their line take more: with the room for it alone. */
   .tc[data-practice][data-by="cube"] { --tc-replay: 0px; }
 }
-@media (orientation: portrait) and (min-height: 56rem) { .tc[data-practice][data-by="cube"] { --tc-replay: calc(8.625rem + var(--tc-gap)); } }
+@media (orientation: portrait) and (min-height: 56rem) and (max-width: 39.99rem) { .tc[data-practice][data-by="cube"] { --tc-replay: calc(8.625rem + var(--tc-gap)); } }
 
 .tc { min-height: var(--tc-room); display: flex; flex-direction: column; align-items: center; gap: var(--tc-gap); }
 .tc > * { order: 3; }
@@ -150,7 +150,7 @@
 }
 /* In the timer's room, over the time. */
 @media (orientation: portrait) and (min-height: 45rem) { .tc:not([data-practice][data-by="cube"]) > .tc-side > .tc-replay { order: 2; } }
-@media (orientation: portrait) and (min-height: 56rem) { .tc-side > .tc-replay { order: 2; } }
+@media (orientation: portrait) and (min-height: 56rem) and (max-width: 39.99rem) { .tc-side > .tc-replay { order: 2; } }
 @media (orientation: portrait) and (min-width: 620px) and (min-height: 880px) {
   .tc { --tc-behind: var(--background); }
 }
