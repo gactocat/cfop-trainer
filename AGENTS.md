@@ -69,7 +69,8 @@ holding Random alone, and the row above the list what it shows and how it is
 drawn, opened directly and from the top page),
 `verify-result-first-view.mts` (right after a solve, by hand and with a smart cube, and a
 practice attempt: the figures and Next in a phone's first view, the timer's cube still the
-result's in its place, and no row to the solve before, in Chromium and WebKit),
+result's in its place, and no row to the solve before; with a cube the row with Share whole over the
+replay, in Chromium and WebKit),
 `verify-cube-start-browser.mts` (a smart cube's start: how to start under the time until the first
 turn, DNF from it on, an inspection too long, leaving before it with nothing saved, and all the ring
 says inside it in every language, in Chromium and WebKit),
