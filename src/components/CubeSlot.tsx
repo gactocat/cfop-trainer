@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
-// The one 3D cube of a solve's, a practice's or a drill's screen, from the
+// SAMPLE, this branch only: the one 3D cube of a solve's screen, from the
 // scramble to the result. Its player stays in its place in the page
 // (SlotCube); a result (ReplaySteps, ResultBody) hands it what to show
 // (useSlotGuide) in place of a player of its own, so nothing is loaded or

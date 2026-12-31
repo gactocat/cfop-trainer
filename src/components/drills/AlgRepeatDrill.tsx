@@ -19,6 +19,7 @@ import { usePracticeHolding } from '@/hooks/usePracticeSettings';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useT } from '@/hooks/useT';
+import { useTimerSample } from '@/hooks/useTimerSample';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import {
   goOnTrack, planRep, readReps, REP_COUNTS, type RepCount, startTrack, trackDone, trackQuarter, type RepReading, type RepTrack,
@@ -33,19 +34,20 @@ import { formatTps } from '@/lib/shown-time';
 import { holdingFrame } from '@/lib/smart-cube/holding';
 import { guideView } from '@/lib/smart-cube/setup-guide';
 import { subscribeTurns } from '@/lib/smart-cube-store';
+import { timerFaceOf } from '@/lib/solve/solve-screen';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
 import type { TimeRecord } from '@/types/pll';
 import { F2L_IDS } from '@/types/f2l';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';
 import { Figure, Figures } from '../Figure';
-import { ScrambleMoves } from '../SolveScreens';
+import { ScrambleMoves, TimerHead } from '../SolveScreens';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, KeyHint, NextIcon, Panel, primaryIconButtonClass, Segmented, Select, NOTICE_TEXT } from '../ui';
 import { DrillBars, Swatch } from './DrillBars';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
-import { DrillRing, drillLapMs } from './DrillTimer';
+import { DrillRing, drillLapMs, DrillSampleSwitch } from './DrillSample';
 import { useDevOnly } from './F2LLookaheadDrill';
 
 // The algorithm repeat drill (developer mode only for now, docs/drills.md):
@@ -203,12 +205,13 @@ function RepeatScreens() {
 
   // --- Without a cube: the hold timer, all the repetitions in one time.
   const [timing, setTiming] = useState<number | null>(null);
+  const sample = useTimerSample();
   const byTimer = mounted && way === 'timer' && result === null;
   const stopTimer = (at: number) => {
     if (timing === null) return;
     const ms = handTime(timing, at, performance.now());
     setTiming(null);
-    pressesSettle(at);
+    if (sample !== 'today') pressesSettle(at);
     save({ ms, repMs: evenParts(ms, reps) }, null);
   };
   const hold = useHoldTimer({
@@ -303,6 +306,7 @@ function RepeatScreens() {
   const view = track ? guideView(track.plan, track.progress) : null;
   return (
     <div className="mx-auto w-full max-w-xl space-y-area">
+      <DrillSampleSwitch />
       <DrillUseGuide guide={way === 'cube' ? USE_GUIDES.repsCube : USE_GUIDES.repsTimer} params={{ count: reps }} hidden={busy} />
       <section data-ui="RepeatDrill" className={`${CARD} mx-auto flex w-full max-w-xl flex-col items-center gap-area p-surface`}>
         {controls}
@@ -322,11 +326,17 @@ function RepeatScreens() {
           ) : track ? (
             <CubeProgress track={track} onGoOn={() => setTrack(goOnTrack(track))} onRestart={() => setTrack(startTrack(target.algorithm, frame, reps))} />
           ) : <p className={`text-read ${ERROR_TEXT}`}>{t('drills.reps.unreadable')}</p>
-        ) : (
+        ) : sample !== 'today' ? (
           <div data-ui="RepeatDrill.timer" onContextMenu={hold.pressProps.onContextMenu} className="tc-ring flex w-full flex-col items-center gap-item select-none">
             <DrillRing by="hand" label={t('trainer.hold.aria')} ready timingSince={timing} hold={hold.phase} onPress={timing === null ? hold.pressProps.onPointerDown : undefined}
               lapMs={drillLapMs(data.reps.filter((a) => a.reps === reps && a.set === set).map((a) => a.ms))} />
-            {/* How to start is on the button; the line keeps its place for how to stop. */}
+            <p className={`h-5 text-center ${GUIDE}`}>{timing !== null && t('drills.reps.stop')}</p>
+          </div>
+        ) : (
+          <div data-ui="RepeatDrill.timer" onPointerDown={hold.pressProps.onPointerDown} onContextMenu={hold.pressProps.onContextMenu}
+            className="flex w-full cursor-pointer touch-none flex-col items-center gap-pair select-none">
+            <TimerHead face={timerFaceOf({ inspectionSince: null, hold: hold.phase, timingSince: timing })} inspectionSince={null} inspectionSeconds={15} />
+            {/* How to start is the guide band's; the line keeps its place for how to stop. */}
             <p className={`h-5 text-center ${GUIDE}`}>{timing !== null && t('drills.reps.stop')}</p>
           </div>
         )}

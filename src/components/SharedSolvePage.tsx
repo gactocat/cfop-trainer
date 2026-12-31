@@ -10,9 +10,9 @@ import { sharedResult, SHOWN_HOLDING } from '@/lib/practice-share';
 import { setOpenedLink } from '@/lib/share-link/opened-link';
 import { decodeSolveLink } from '@/lib/solve/solve-link';
 import { AccountGate } from './AccountBoundary';
-import { PracticeResultPage } from './PracticeTimer';
+import { PracticeResultPage } from './PracticeSamples';
 import { TryAgain } from './SolveRecordPage';
-import { SolveResult } from './SolveTimer';
+import { SolveResult } from './SolveScreens';
 import { buttonClass } from './ui';
 
 /**

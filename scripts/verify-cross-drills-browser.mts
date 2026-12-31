@@ -41,8 +41,8 @@ let lang: 'ja' | 'en' = 'ja';
 const m = () => MESSAGES[lang];
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const FRAME = holdingFrame('white-green');
-/** The inspection's count. */
-const INSPECTION = '[data-ui="SolveFrame"][data-stage="inspection"]';
+/** The inspection's count: today's digits, or the samples' frame at that moment. */
+const INSPECTION = '[data-ui="DigitsArea"], [data-sample][data-stage="inspection"]';
 
 // --- A stand-in Supabase (as verify-drills-browser)
 
@@ -276,15 +276,15 @@ async function planCube(browser: Browser, width: number, scheme: 'light' | 'dark
 
 // --- By hand
 
-/** The timer's round button (docs/drills.md). */
+/** The timer's round button, in the samples (docs/drills.md). */
 const RING = '[data-ui="TimerRing"]';
-/** The tap that starts the inspection. */
+/** The tap that starts the inspection: on that button, else on the scramble. */
 async function inspect(page: Page) {
-  await page.locator(RING).click();
+  await page.locator(await page.locator(RING).count() ? RING : '[data-ui="ScrambleMoves"]').click();
   await page.waitForSelector(INSPECTION);
 }
 async function holdAndGo(page: Page) {
-  const box = (await page.locator(RING).boundingBox())!;
+  const box = (await page.locator(await page.locator(RING).count() ? RING : '[data-ui="SolveFrame"]').boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(500);

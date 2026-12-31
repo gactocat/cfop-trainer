@@ -116,7 +116,7 @@ const SHOTS: Shot[] = [
       await end('[data-ui="SolveStages"]', device === 'ipad-13' ? 200 : 30);
       // The stages' panel begins right under the replay, which stays in view: no row of figures between them without its names.
       const panel = (await see('[data-ui="SolveStages"]')).closest('[data-ui="Panel"]')!;
-      window.scrollBy({ top: panel.getBoundingClientRect().top - (await see('[data-ui="ReplayControls"]')).getBoundingClientRect().bottom - 12, behavior: 'instant' });
+      window.scrollBy({ top: panel.getBoundingClientRect().top - (await see('[data-ui="ReplayCube"]')).getBoundingClientRect().bottom - 12, behavior: 'instant' });
     },
   },
   { name: '03-stats', path: '/stats' },
@@ -141,7 +141,7 @@ const SHOTS: Shot[] = [
   },
   {
     name: '08-timing', path: '/solve/cfop', records: 'before',
-    act: async ({ space, sleep, date }) => {
+    act: async ({ device, space, see, sleep, date }) => {
       space('keydown'); space('keyup');
       await sleep(6000);
       space('keydown'); await sleep(600);
@@ -150,6 +150,12 @@ const SHOTS: Shot[] = [
       date();
       space('keydown', from + 9_856); space('keyup');
       await sleep(4000);
+      if (device !== 'iphone-duo-inner') return;
+      // iPhone Duo's window ends right under the inspection. Down until the button for the next solve is whole: a scramble
+      // of one line leaves room for the row with the date under the header, one of two lines only from its panel on.
+      const moves = await see('[data-ui="ScramblePanel"]');
+      const first = moves.getBoundingClientRect().height < 40 ? await see('[data-ui="ResultHead"]') : moves.closest('[data-ui="Panel"]')!;
+      window.scrollBy({ top: first.getBoundingClientRect().top - (await see('[data-ui="AppHeader"]')).getBoundingClientRect().bottom - 12, behavior: 'instant' });
     },
   },
 ];

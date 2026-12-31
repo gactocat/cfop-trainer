@@ -4,28 +4,31 @@ import { useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerE
 import { useShownSolve } from '@/hooks/useSolves';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
+import { useTimerSample } from '@/hooks/useTimerSample';
 import { HOLD_MS, toneOf, type HoldPhase } from '@/lib/hold-timer';
 import { inspectionCall, inspectionCalls, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
 import { recordReplay } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { timerStageOf } from '@/lib/solve/solve-screen';
 import { NO_EVALUATION } from '@/lib/solve/solve-evaluation';
 import { formatInspection, formatTimerTime } from '@/lib/solve/solve-stats';
+import { setTimerSample, TIMER_SAMPLES, type TimerSampleId } from '@/lib/timer-sample';
 import { CubeBoxContext, CubeSlotContext, SlotCube, useCubeSlot, type CaseCube } from './CubeSlot';
 import { AverageLine, EvaluationFreshContext, JudgedTime, StageEvaluationContext, useEvalPreview, useSolveEvaluation } from './SolveEvaluation';
-import { ResultBody, ScrambleHead, SolveFigures, useCubeProblem, useNow } from './SolveScreens';
+import { ResultBody, ScrambleHead, SolveFigures, useNow } from './SolveScreens';
 import { SolveScale } from './SolveScale';
 import { ReplayClock } from './ReplayClock';
 import { TimerDigits, timerDigitsEm } from './TimerDigits';
-import { RingFill, RingWhole, TimerRing } from './TimerRing';
+import { OutlineFill, OutlineWhole, TimerRing } from './TimerOutline';
 import { CARD, GUIDE, NOTICE_TEXT } from './ui';
 import type { CubeGuide } from './VirtualCube';
-import './solve-timer.css';
+import './timer-samples.css';
 
-// A solve's screen: the scramble in its panel, the 3D cube, and under it the
-// timer as a round button, then the result in the same frame.
+// SAMPLE, this branch only: a solve's screen with the timer as a round button
+// under today's scramble and its 3D cube, and the result in the same frame.
+// The card, the scramble's panel (ScrambleHead) and the 3D cube are today's;
+// new are the button in its ring and the rows under the cube.
 //
-// One frame (TimerFrame) from the scramble to the result: the panel and the
+// One frame (SampleFrame) from the scramble to the result: the panel and the
 // cube, whose player stays (CubeSlot), keep their places, and only what differs
 // comes or goes. By hand the timer is a button (TimerRing): its disc is the area
 // that starts (nothing outside it does; a running timer stops anywhere). The
@@ -35,28 +38,41 @@ import './solve-timer.css';
 // With a smart cube nothing is pressed, so the ring has no disc.
 //
 // The round thing is the timer's alone: as it stops it goes, and its room holds
-// the result, each row as wide as the panel: the time with the averages under
-// it, a smart cube's figures (by hand the inspection alone, small over the
-// time), then +2, DNF and Next where the thumb was. With a smart cube the replay
-// stands over the time where the window has room for it, else after the rows;
-// the stages follow. A solve's page in the records and a shared solve's are the
-// same frame (SolveResult), as are a practice (PracticeTimer.tsx) and the drills
-// with a timer (drills/DrillTimer.tsx).
+// the result, each row as wide as the panel: the time with the averages under it
+// as today's result has them, a smart cube's figures (by hand the inspection
+// alone, small over the time), then +2, DNF and Next where the thumb was. With a
+// smart cube the replay stands over the time as today where the window has room
+// for it, else after the rows; the stages follow.
 //
-// What starts, stops and counts is ModeSolve's and its hooks'.
+// What starts, stops and counts is ModeSolve's and its hooks', as today.
+
+const SWITCH = {
+  en: { name: 'Timer', new: 'New', today: "Today's screen" },
+  ja: { name: 'タイマー', new: '新しい形', today: 'いまの画面' },
+};
 
 /** The next action, in one line on the disc: by touch, and where a keyboard is likely (`key`). Its words are messages' `timer.…`. */
 export function NextAction({ touch, keys = touch }: { touch: string; keys?: string }) {
   return (
-    <p data-ui="TimerRing.next" className={`tc-next ${GUIDE}`}>
+    <p data-ui="TimerSample.next" className={`tc-next ${GUIDE}`}>
       <span className="keyboard:hidden">{touch}</span><span className="hidden keyboard:inline">{keys}</span>
     </p>
   );
 }
 
-/** Why the smart cube is not connected, on the ring's line in place of the next action: two lines at most, the whole of it in its tooltip and in the smart cube dialog. */
-export function RingProblem({ text }: { text: string }) {
-  return <p data-ui="TimerRing.problem" role="alert" title={text} className={`line-clamp-2 text-read leading-5 ${NOTICE_TEXT}`}>{text}</p>;
+/** The branch's switch in the header: the new form or today's screen; away while timing, as the header's icons are. */
+export function TimerSampleSwitch() {
+  const sample = useTimerSample();
+  const { locale } = useT();
+  const words = SWITCH[locale === 'ja' ? 'ja' : 'en'];
+  return (
+    <span data-ui="TimerSampleSwitch" className="relative inline-flex h-control items-center justify-center rounded-control border border-dashed border-zinc-400 px-item text-note font-medium text-body dark:border-zinc-500">
+      {words.name}
+      <select aria-label={words.name} value={sample} className="absolute -inset-y-1.5 inset-x-0 w-full cursor-pointer text-lead opacity-0" onChange={({ target }) => setTimerSample(target.value as TimerSampleId)}>
+        {TIMER_SAMPLES.map((id) => <option key={id} value={id}>{words[id]}</option>)}
+      </select>
+    </span>
+  );
 }
 
 /** The digits of an attempt, the inspection's name over them: the one part drawn again for each frame. */
@@ -76,7 +92,7 @@ function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, sh
   const late = inspected !== null && inspected >= inspectionCalls(inspectionSeconds)[1];
   return (
     <>
-      <div data-ui="TimerRing.label" className="tc-over">
+      <div data-ui="TimerHead.label" data-running={timingSince !== null || undefined} className="tc-over">
         {shown && <span className={`text-note font-medium ${late ? NOTICE_TEXT : 'text-faint'}`}>{t('solve.inspection')}</span>}
         <span className="sr-only" aria-live="polite">{call !== null && t('solve.inspection.call', { seconds: call })}</span>
       </div>
@@ -94,7 +110,7 @@ function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, sh
  * `over` (a record's neighbours, when it was made), the panel with the moves
  * (`head`), the one cube, and `children` (the ring with its rows, what follows).
  */
-export function TimerFrame({ by, stage, label, className = '', replay = false, over, head, away = false, guide, view = '', of, cover, onStop, children }: {
+export function SampleFrame({ by, stage, label, className = '', replay = false, over, head, away = false, guide, view = '', of, cover, onStop, children }: {
   by: 'hand' | 'cube';
   stage: string;
   label: string;
@@ -103,7 +119,7 @@ export function TimerFrame({ by, stage, label, className = '', replay = false, o
   replay?: boolean;
   over?: ReactNode;
   head: ReactNode;
-  /** The scramble leaves while a solve is under way. */
+  /** The scramble leaves while a solve is under way, as today. */
   away?: boolean;
   guide: CubeGuide | null;
   /** What the cube shows, the scramble or the case: a view turned by dragging goes back as it changes. */
@@ -121,7 +137,7 @@ export function TimerFrame({ by, stage, label, className = '', replay = false, o
   return (
     <CubeSlotContext.Provider value={slot}>
     <CubeBoxContext.Provider value={box}>
-      <section data-ui="SolveFrame" data-by={by} data-stage={stage} data-replay={replay || undefined} data-practice={of !== undefined || undefined} data-solve-scaled data-solve-fit="set" aria-label={label}
+      <section data-ui="SolveFrame" data-sample="new" data-by={by} data-stage={stage} data-replay={replay || undefined} data-practice={of !== undefined || undefined} data-solve-scaled data-solve-fit="set" aria-label={label}
         onPointerDown={onStop} onContextMenu={still ? (event) => event.preventDefault() : undefined}
         className={`${CARD} tc relative mx-auto w-full max-w-3xl p-surface max-[360px]:p-item landscape:max-w-6xl large:max-w-none large:border-transparent large:bg-transparent large:px-0 large:[zoom:var(--solve-zoom)] ${still ? 'select-none touch-none [-webkit-touch-callout:none]' : ''} ${className}`}>
         {over && <div className="tc-over-all">{over}</div>}
@@ -134,9 +150,9 @@ export function TimerFrame({ by, stage, label, className = '', replay = false, o
   );
 }
 
-/** A result's time, as large as its row has room for (`em`: its width at 1em). */
-export function ResultDigits({ em, children }: { em: number; children: ReactNode }) {
-  return <div data-ui="ResultTime.digits" className="tc-time" style={{ '--digits-em': em } as CSSProperties}>{children}</div>;
+/** A result's time, as large as today's, or as its row has room for (`em`: its width at 1em). */
+export function SampleTime({ em, children }: { em: number; children: ReactNode }) {
+  return <div data-ui="TimerSample.last" className="tc-time" style={{ '--digits-em': em } as CSSProperties}>{children}</div>;
 }
 
 /**
@@ -164,7 +180,7 @@ export function ResultRows({ over, time, averages, table, buttons, lead, corner 
       {(table || buttons) && (
         <div className="tc-lines">
           {table && <div className="tc-table">{table}</div>}
-          {buttons && <div data-ui="ResultTime.buttons" className="tc-buttons">{buttons}</div>}
+          {buttons && <div data-ui="TimerSample.buttons" className="tc-buttons">{buttons}</div>}
         </div>
       )}
       {(lead || corner) && <div data-ui="ResultHead" className="tc-date">{lead ?? <span />}{corner}</div>}
@@ -172,7 +188,7 @@ export function ResultRows({ over, time, averages, table, buttons, lead, corner 
   );
 }
 
-/** The averages under the time. */
+/** The averages under the time, as today's result has them. */
 export function UnderTime({ children }: { children: ReactNode }) {
   return <div className="tc-average text-read font-medium empty:hidden">{children}</div>;
 }
@@ -202,15 +218,15 @@ function ResultSide({ record: measured, history, arrive, lead, corner, penalty, 
   return (
     <StageEvaluationContext.Provider value={evaluation ?? NO_EVALUATION}>
       <EvaluationFreshContext.Provider value={fresh}>
-        <ResultBody record={record} fallback={frame}>
+        <ResultBody record={record} fallback={frame} flat={false}>
           <ResultRows buttons={(penalty || actions) && <>{penalty}{actions}</>} lead={lead} corner={corner}
             over={(inspection || measuredTime) && <>{inspection}{inspection && measuredTime && ' '}{measuredTime}</>}
             time={(
-              <ResultDigits em={timerDigitsEm(digits)}>
+              <SampleTime em={timerDigitsEm(digits)}>
                 <JudgedTime judgement={evaluation?.time ?? null} fresh={fresh}>
                   {record.penalty ? <TimerDigits size="inherit" {...digits} /> : <ReplayClock size="inherit" ms={record.ms} />}
                 </JudgedTime>
-              </ResultDigits>
+              </SampleTime>
             )}
             averages={evaluation && <UnderTime><AverageLine ao5={evaluation.ao5} ao12={evaluation.ao12} /></UnderTime>}
             table={!byHand && <SolveFigures record={record} />} />
@@ -223,7 +239,7 @@ function ResultSide({ record: measured, history, arrive, lead, corner, penalty, 
 const useReplays = (record: SolveRecord | null) => useMemo(() => record !== null && recordReplay(record) !== null, [record]);
 
 /** A solve's page in the records, and a shared solve's: the same frame, what goes with the page over it. */
-export function SolveResult({ record, history, label, lead, corner, nav, penalty, actions, scrambleAction, arrive = false }: {
+export function SampleSolve({ record, history, label, lead, corner, nav, penalty, actions, scrambleAction, arrive = false }: {
   record: SolveRecord;
   history?: readonly SolveRecord[];
   label: string;
@@ -245,16 +261,16 @@ export function SolveResult({ record, history, label, lead, corner, nav, penalty
   );
   return (
     <SolveScale value>
-      <TimerFrame by={record.timer} stage="result" className={actions || penalty ? '' : 'tc-page'} label={label} replay={replay} over={over} guide={null}
+      <SampleFrame by={record.timer} stage="result" className={actions || penalty ? '' : 'tc-page'} label={label} replay={replay} over={over} guide={null}
         head={<ScrambleHead scramble={record.scramble} tokens={record.scramble.split(' ')} done={null} lines={3} title={t('solve.scramble.section')} action={scrambleAction} />}>
         <ResultSide key={record.id} record={record} history={history} arrive={arrive} penalty={penalty} actions={actions} />
-      </TimerFrame>
+      </SampleFrame>
     </SolveScale>
   );
 }
 
-export function SolveTimer({ className, by, status, onStop, shownMs, label, ready, inspectionOn, inspectionSince, inspectionSeconds, timingSince, hold, onPress, head, guide, scramble, history, lapMs, dnf, result }: {
-  /** The room its parts take on a large window (--solve-room, globals.css). */
+export function TimerSample({ className, by, status, onStop, shownMs, label, ready, inspectionOn, inspectionSince, inspectionSeconds, timingSince, hold, onPress, head, guide, scramble, history, lapMs, dnf, result }: {
+  /** The room its parts take on a large window, as today's frame has it. */
   className: string;
   /** What starts and stops it. */
   by: 'hand' | 'cube';
@@ -286,35 +302,35 @@ export function SolveTimer({ className, by, status, onStop, shownMs, label, read
   result: { record: SolveRecord; lead: ReactNode; corner: ReactNode; penalty?: ReactNode; actions?: ReactNode } | null;
 }) {
   const { t } = useT();
-  const problem = useCubeProblem();
   const replay = useReplays(result?.record ?? null);
+  const tone = toneOf(hold);
   const inspecting = inspectionSince !== null && timingSince === null;
   const cubed = by === 'cube';
-  const stage = timerStageOf({ result: result !== null, timing: timingSince !== null, inspecting, hold, cubeReady: cubed && ready });
+  const stage = result ? 'result' : timingSince !== null ? 'timing' : tone !== 'plain' ? tone : inspecting ? 'inspection' : cubed && ready ? 'armed' : 'rest';
   const away = stage !== 'rest' && stage !== 'result';
   const next = cubed ? (stage === 'timing' ? null : ready ? [t('timer.turn'), t('timer.turn')] : [t('timer.scramble'), t('timer.scramble')])
     : !ready ? null : stage === 'rest' && inspectionOn ? [t('timer.inspect'), t('timer.inspect.key')] : stage === 'rest' || stage === 'inspection' ? [t('timer.hold'), t('timer.hold.key')] : stage === 'ready' ? [t('timer.release'), t('timer.release')] : null;
   const meter = useMemo(() => (
     <>
-      {inspecting && <RingFill ms={inspectionSeconds * 1000} since={inspectionSince ?? undefined} lateMs={inspectionCalls(inspectionSeconds)[1]} steps={inspectionSeconds} className={stage === 'inspection' ? '' : 'invisible'} />}
-      {stage === 'held' && <RingFill ms={HOLD_MS} className="to-held" />}
-      {stage === 'ready' && <RingWhole className="to-ready" />}
-      {stage === 'timing' && <RingFill ms={lapMs} since={timingSince ?? undefined} steps={60} className="to-running" />}
+      {inspecting && <OutlineFill ms={inspectionSeconds * 1000} since={inspectionSince ?? undefined} lateMs={inspectionCalls(inspectionSeconds)[1]} steps={inspectionSeconds} className={stage === 'inspection' ? '' : 'invisible'} />}
+      {stage === 'held' && <OutlineFill ms={HOLD_MS} className="to-held" />}
+      {stage === 'ready' && <OutlineWhole className="to-ready" />}
+      {stage === 'timing' && <OutlineFill ms={lapMs} since={timingSince ?? undefined} steps={60} className="to-running" />}
     </>
   ), [inspecting, inspectionSeconds, inspectionSince, stage, timingSince, lapMs]);
   return (
-    <TimerFrame by={by} stage={stage} label={label} className={className} replay={replay} head={head} away={away} guide={guide} view={scramble ?? ''} onStop={onStop}>
+    <SampleFrame by={by} stage={stage} label={label} className={className} replay={replay} head={head} away={away} guide={guide} view={scramble ?? ''} onStop={onStop}>
       {result ? <ResultSide key={result.record.id} history={history} arrive {...result} /> : (
         <div className="tc-timer">
           <TimerRing label={next ? next[1] : label} meter={meter} track down={stage === 'held' || stage === 'ready'}
             onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}>
             <AttemptTime timingSince={timingSince} inspectionSince={inspectionSince} inspectionSeconds={inspectionSeconds} hold={hold} shownMs={shownMs} />
             <div className="tc-line">
-              {dnf || (stage === 'rest' && problem ? <RingProblem text={problem} /> : !away && status ? <span className="text-read font-medium text-secondary">{status}</span> : next && <NextAction key={next[0]} touch={next[0]} keys={next[1]} />)}
+              {dnf || (!away && status ? <span className="text-read font-medium text-secondary">{status}</span> : next && <NextAction key={next[0]} touch={next[0]} keys={next[1]} />)}
             </div>
           </TimerRing>
         </div>
       )}
-    </TimerFrame>
+    </SampleFrame>
   );
 }

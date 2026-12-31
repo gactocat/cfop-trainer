@@ -17,7 +17,7 @@ import { deletePracticeSolve } from '@/lib/solve-store';
 import type { Practice } from '@/types/practice';
 import { AppModal } from './AppModal';
 import { useGoUp } from './AppHeader';
-import { PracticeResultPage } from './PracticeTimer';
+import { PracticeResultPage } from './PracticeSamples';
 import { TimerBadge } from './SolveRecords';
 import { PracticeShareButton } from './SolveShare';
 import { buttonClass, DeleteIcon, GUIDE, iconButtonClass, LoaderArea } from './ui';
@@ -142,7 +142,7 @@ interface CaseTimePageProps<R extends CaseAlgorithm> {
 }
 
 // One of a case's times, a page under them (/pll/T/times/detail?id=…): the
-// attempt as the practice's result showed it (PracticeResultPage: the
+// attempt as the practice's result showed it (PracticeResultView: the
 // algorithm, the cube through the attempt, the big time, Moves, TPS and
 // Recog), with when it was recorded and how it was timed. Timed by a smart
 // cube, its moves are replayed at the pace they were made; timed by hand

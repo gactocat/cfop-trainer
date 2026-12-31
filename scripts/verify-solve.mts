@@ -29,7 +29,7 @@ import {
 import { cfopLevel, cfopMoveCount, cfopStages, crossFace, splitCfop, splitOnFace, type TimedTurn } from '@/lib/solve/cfop-split';
 import { applyMoves, generateScramble, inverseState, movesInHolding, routeBetween, scrambleState, SCRAMBLE_MAX_MOVES } from '@/lib/solve/scramble';
 import { inspectionCall, inspectionPenalty, inspectionShown } from '@/lib/solve/inspection';
-import { pressStops, solveScreenOf, timerStageOf, type SolveFlow } from '@/lib/solve/solve-screen';
+import { pressStops, solveScreenOf, timerFaceOf, type SolveFlow } from '@/lib/solve/solve-screen';
 import { holdStep, toneOf, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
 import {
   applyOutbox, createSolveLibrary, hasSolves, isMissingOnServer, type LeftBehind, type LeftNote,
@@ -255,12 +255,6 @@ eq([12_000, 37_999, 38_000, 41_999, 42_000, 44_999, 45_000].map((ms) => inspecti
 {
   const idle: SolveFlow = { result: false, timing: false, inspectionSince: null, hold: 'idle', cubeReady: false };
   const screenAfter = (changes: Partial<SolveFlow>) => solveScreenOf({ ...idle, ...changes });
-  // What the frame shows then (its data-stage), with the digits in the colour of the press held.
-  const shown = (changes: Partial<SolveFlow>) => {
-    const flow = { ...idle, ...changes };
-    return [timerStageOf({ ...flow, inspecting: flow.inspectionSince !== null }), toneOf(flow.hold)];
-  };
-  eq(shown({}), ['rest', 'plain'], '0.00 waiting for a press');
   eq(screenAfter({}), 'scramble', 'nothing to time: the scramble');
   // Without a cube, inspection off: hold (red), held long enough (green), let go (running), press (result).
   let phase: HoldPhase = 'idle';
@@ -273,26 +267,24 @@ eq([12_000, 37_999, 38_000, 41_999, 42_000, 44_999, 45_000].map((ms) => inspecti
     phase = holdStep(phase, input).phase;
     eq([phase, solveScreenOf({ ...idle, hold: phase, timing: phase === 'running' })], [expected, screen], what);
   }
-  eq(shown({ hold: 'pressed' }), ['held', 'held'], 'red 0.00 while held');
-  eq(shown({ hold: 'armed' }), ['ready', 'ready'], 'green 0.00 once letting go starts');
-  eq(shown({ hold: 'running', timing: true }), ['timing', 'plain'], 'running in the plain colour');
+  eq(timerFaceOf({ inspectionSince: null, hold: 'pressed', timingSince: null }), { kind: 'zero', tone: 'held' }, 'red 0.00 while held');
+  eq(timerFaceOf({ inspectionSince: null, hold: 'armed', timingSince: null }), { kind: 'zero', tone: 'ready' }, 'green 0.00 once letting go starts');
+  eq(timerFaceOf({ inspectionSince: null, hold: 'running', timingSince: 5 }), { kind: 'running', since: 5 }, 'running in the plain colour');
   eq([toneOf('pressed'), toneOf('armed'), toneOf('running'), toneOf('idle')], ['held', 'ready', 'plain', 'plain'], 'red, green, then plain');
   eq(holdStep('pressed', 'release').phase, 'idle', 'let go too soon...');
   eq(screenAfter({ hold: 'idle' }), 'scramble', '...and back to the scramble');
   eq(screenAfter({ result: true }), 'result', 'stopped: the result');
-  // Inspection on: a tap starts it on the timer screen; a press held there turns the count its colour.
+  // Inspection on: a tap starts it on the timer screen; a press held there shows 0.00 in its colour, the count going on below.
   eq(screenAfter({ inspectionSince: 100 }), 'timer', 'the inspection is on the timer screen');
-  eq(shown({ inspectionSince: 100 }), ['inspection', 'plain'], 'it counts up');
-  eq(shown({ inspectionSince: 100, hold: 'pressed' }), ['held', 'held'], 'held during it: red');
-  eq(shown({ inspectionSince: 100, hold: 'armed' }), ['ready', 'ready'], 'then green');
+  eq(timerFaceOf({ inspectionSince: 100, hold: 'idle', timingSince: null }), { kind: 'inspection', since: 100 }, 'it counts up');
+  eq(timerFaceOf({ inspectionSince: 100, hold: 'pressed', timingSince: null }), { kind: 'zero', tone: 'held' }, 'held during it: red 0.00');
+  eq(timerFaceOf({ inspectionSince: 100, hold: 'armed', timingSince: null }), { kind: 'zero', tone: 'ready' }, 'then green');
   // With a smart cube: scrambled, it is the timer screen by itself; the first turn times; solved, the result.
   eq(screenAfter({ cubeReady: true }), 'timer', 'the cube scrambled: the timer');
-  eq(shown({ cubeReady: true }), ['armed', 'plain'], 'inspection off: 0.00 waiting for the first turn');
+  eq(timerFaceOf({ inspectionSince: null, hold: 'idle', timingSince: null }), { kind: 'zero', tone: 'plain' }, 'inspection off: 0.00 waiting for the first turn');
   eq(screenAfter({ cubeReady: true, inspectionSince: 50 }), 'timer', 'inspection on: counting up');
-  eq(shown({ cubeReady: true, inspectionSince: 50 }), ['inspection', 'plain'], 'the count, with the cube too');
   eq(screenAfter({ timing: true }), 'timer', 'the first turn: running');
   eq(screenAfter({ result: true, cubeReady: true, timing: true }), 'result', 'the result stays until Retry or Next');
-  eq(shown({ result: true, cubeReady: true, timing: true }), ['result', 'plain'], 'and the frame shows it');
   // What a press (tap, click, Space) stops: a hand-timed solve, never one the cube is timing, and the cube's again once it stops timing.
   eq(pressStops('hand', false), true, 'by hand: a press stops it');
   eq(pressStops('cube', true), false, 'the cube timing: a press does not stop it');

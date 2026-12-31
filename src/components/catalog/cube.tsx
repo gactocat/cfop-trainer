@@ -14,7 +14,7 @@ import { F2L3DPlayer } from '../F2L3DPlayer';
 import { OLLLLView } from '../OLLLLView';
 import { PllLLView } from '../PllLLView';
 import { RecordNeighbours } from '../RecordNeighbours';
-import { ScrambleHead, ScrambleMoves } from '../SolveScreens';
+import { ScrambleHead, ScrambleMoves, ScramblePanel } from '../SolveScreens';
 import { CARD, GUIDE } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { LiveCube, Still, useSay } from './frame';
@@ -45,7 +45,7 @@ const SLIPPED = ['R', "U'", "R'", 'F'];
 const SLIPS: MarkedMoves = { slips: [null, ['U', 'U', 'U'], null, null], dropped: [[], [], [], ['U', "U'"], []] };
 const Moves = ({ children }: { children: ReactNode }) => <p translate="no" className="font-mono text-lead leading-6 break-words">{children}</p>;
 
-function Scramble({ kind }: { kind: 'ready' | 'following' | 'loading' | 'failed' | 'result' }) {
+function Scramble({ kind }: { kind: 'ready' | 'following' | 'loading' | 'failed' }) {
   const say = useSay();
   const scramble = kind === 'loading' || kind === 'failed' ? null : SCRAMBLE;
   const status = kind === 'following' ? say(['印の手から続けて回してください。', 'Carry on from the marked move.']) : kind === 'ready' ? say(['スクランブルどおりに回してください。', 'Turn the cube as the scramble says.']) : undefined;
@@ -75,7 +75,7 @@ export const CUBE: Specimens<'cube', ReactNode> = {
     plain: <div className="w-full"><ScrambleMoves tokens={SCRAMBLE_TOKENS} /></div>, playing: <Moves><Tokens tokens={T_PERM.split(' ')} done={5} /></Moves>, undo: <Moves><Tokens tokens={T_PERM.split(' ')} done={5} undo="F'" /></Moves>, slip: <Moves><Tokens tokens={SLIPPED} done={null} slips={SLIPS} /></Moves>,
   },
   scramble: {
-    ready: <Scramble kind="ready" />, following: <Scramble kind="following" />, loading: <Scramble kind="loading" />, failed: <Scramble kind="failed" />, result: <Scramble kind="result" />,
+    ready: <Scramble kind="ready" />, following: <Scramble kind="following" />, loading: <Scramble kind="loading" />, failed: <Scramble kind="failed" />, result: <div className="w-full max-w-xl"><ScramblePanel scramble={SCRAMBLE} /></div>,
   },
   'algorithm-row': { starred: <Row record={STARRED_ALGORITHM} />, plain: <Row record={PLAIN_ALGORITHM} />, playing: <Row record={STARRED_ALGORITHM} playing />, long: <Row record={LONG_ALGORITHM} /> },
   neighbours: {

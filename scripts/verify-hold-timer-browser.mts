@@ -65,8 +65,8 @@ const BLOCK_MS = 600;
 const CLOCK_MS = 100;
 const RESULT = '[data-ui="ResultTime"], [data-ui="PracticeResult.time"], [data-ui="RepeatDrill.result"]';
 
-/** The timer's round button (docs/solve.md), what a hold starts on. */
-const PRESS = '[data-ui="TimerRing"]:visible';
+/** The timer's round button (the samples, docs/solve.md), else what a hold starts on. */
+const PRESS = '[data-ui="TimerRing"]:visible, [data-ui="SolveFrame"]:not([data-sample]) [data-press-near]:visible';
 const PLACES = [
   { name: 'solve', path: '/solve/cfop', press: PRESS },
   { name: 'practice', path: '/pll/T/practice?alg=alg-t', press: PRESS },

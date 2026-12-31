@@ -1,17 +1,19 @@
 'use client';
 
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useHeaderSlot } from '@/hooks/useHeaderSlot';
 import { useT } from '@/hooks/useT';
+import { HEADER_ACTIONS_ID } from '@/lib/header-slots';
 import { HOLD_MS, toneOf, type HoldPhase } from '@/lib/hold-timer';
-import { timerStageOf } from '@/lib/solve/solve-screen';
-import { useCubeProblem, useNow } from '../SolveScreens';
+import { useNow } from '../SolveScreens';
 import { TimerDigits } from '../TimerDigits';
-import { RingFill, RingWhole, TimerRing } from '../TimerRing';
-import { NextAction, RingProblem, TimerFrame } from '../SolveTimer';
+import { OutlineFill, OutlineWhole, TimerRing } from '../TimerOutline';
+import { NextAction, SampleFrame, TimerSampleSwitch } from '../TimerSamples';
 import type { CubeGuide } from '../VirtualCube';
 
-// The drills with a timer in the solve's places
-// (SolveTimer.tsx): the setup's or the scramble's panel, the 3D cube, and the
+// SAMPLE, this branch only: the drills with a timer in the solve's new places
+// (TimerSamples.tsx): the setup's or the scramble's panel, the 3D cube, and the
 // round button that starts. A drill's own result stays as it is.
 
 /** One lap of the ring without earlier attempts to average. */
@@ -20,6 +22,12 @@ const FIRST_LAP_MS = 10_000;
 export function drillLapMs(times: readonly number[]): number {
   const latest = times.filter((ms) => ms > 0).slice(-12);
   return latest.length ? latest.reduce((sum, ms) => sum + ms, 0) / latest.length : FIRST_LAP_MS;
+}
+
+/** The branch's switch, in a drill's header. */
+export function DrillSampleSwitch() {
+  const actions = useHeaderSlot(HEADER_ACTIONS_ID);
+  return actions && createPortal(<div className="ml-auto flex shrink-0 items-center"><TimerSampleSwitch /></div>, actions);
 }
 
 function Digits({ timingSince, inspectionSince, limitMs, hold }: { timingSince: number | null; inspectionSince: number | null; limitMs: number; hold: HoldPhase }) {
@@ -67,10 +75,10 @@ export function DrillRing({ by, label, ready, setUp = false, inspect = false, in
     <TimerRing label={next?.[1] ?? next?.[0] ?? label} track down={held || armed} onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}
       meter={(
         <>
-          {inspectionSince !== null && limitMs > 0 && !timing && <RingFill ms={limitMs} since={inspectionSince} steps={limitMs / 1000} className={held || armed ? 'invisible' : ''} />}
-          {held && <RingFill ms={HOLD_MS} className="to-held" />}
-          {armed && <RingWhole className="to-ready" />}
-          {timing && <RingFill ms={lapMs} since={timingSince} steps={60} className="to-running" />}
+          {inspectionSince !== null && limitMs > 0 && !timing && <OutlineFill ms={limitMs} since={inspectionSince} steps={limitMs / 1000} className={held || armed ? 'invisible' : ''} />}
+          {held && <OutlineFill ms={HOLD_MS} className="to-held" />}
+          {armed && <OutlineWhole className="to-ready" />}
+          {timing && <OutlineFill ms={lapMs} since={timingSince} steps={60} className="to-running" />}
         </>
       )}>
       <div className="tc-over" />
@@ -81,7 +89,7 @@ export function DrillRing({ by, label, ready, setUp = false, inspect = false, in
 }
 
 /** A drill's screen from its setup to the stop. `over`: its guide band and its controls, over the panel; `result`: what is asked after it (ResultRows), in the timer's place. */
-export function DrillTimer({ frame, over, head, guide, view, cover, onStop, row, result, ...ring }: RingProps & {
+export function DrillSample({ frame, over, head, guide, view, cover, onStop, row, result, ...ring }: RingProps & {
   /** What the frame is called. */
   frame: string;
   over?: ReactNode;
@@ -95,18 +103,18 @@ export function DrillTimer({ frame, over, head, guide, view, cover, onStop, row,
   row?: ReactNode;
   result?: ReactNode;
 }) {
-  const problem = useCubeProblem();
+  const tone = toneOf(ring.hold);
   const timing = ring.timingSince !== null;
-  const stage = timerStageOf({ result: Boolean(result), timing, inspecting: ring.inspectionSince != null, hold: ring.hold, cubeReady: ring.by === 'cube' && ring.ready });
+  const stage = result ? 'result' : timing ? 'timing' : tone !== 'plain' ? tone : ring.inspectionSince != null ? 'inspection' : ring.by === 'cube' && ring.ready ? 'armed' : 'rest';
   return (
-    <TimerFrame by={ring.by} stage={stage} label={frame} className={`tc-drill ${over ? 'tc-drill-over' : ''}`} over={over} head={head}
-      away={stage === 'timing' || stage === 'held' || stage === 'ready'} guide={guide} view={view} cover={cover} onStop={onStop}>
+    <SampleFrame by={ring.by} stage={stage} label={frame} className={`tc-drill ${over ? 'tc-drill-over' : ''}`} over={over} head={head}
+      away={timing || tone !== 'plain'} guide={guide} view={view} cover={cover} onStop={onStop}>
       {result || (
         <div className="tc-timer">
           <DrillRing {...ring} />
-          <div className="flex min-h-10 w-full items-center justify-center text-center">{stage === 'rest' && problem ? <RingProblem text={problem} /> : row}</div>
+          <div className="flex min-h-10 w-full items-center justify-center text-center">{row}</div>
         </div>
       )}
-    </TimerFrame>
+    </SampleFrame>
   );
 }

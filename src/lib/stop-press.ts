@@ -53,7 +53,7 @@ export function onlyStops({ type, pointerId, timeStamp }: PointerEvent) {
 }
 
 /**
- * The result's buttons come under the finger that
+ * SAMPLE, this branch only: the result's buttons come under the finger that
  * stopped the time, in the places the timer had, so a press begun this soon
  * after the stop (the second of a double tap, a palm that comes down late)
  * is no choice either: it and its click are dropped. Beside `onlyStops`,
