@@ -158,16 +158,17 @@ export function ProgressChart({ points, better, format, axis, period, label, fil
   }, [width, points, better, CHART_H]);
 
   return (
-    <div data-ui="ProgressChart" className={`w-full ${fill ? 'lg:flex lg:flex-1 lg:flex-col' : ''}`}>
-      {/* The period shown: its name, mean, best and count, in a line kept for it. */}
-      <p className="flex h-5 items-baseline justify-between gap-part text-note text-faint" aria-live="polite">
+    <div data-ui="ProgressChart" className={`@container w-full ${fill ? 'lg:flex lg:flex-1 lg:flex-col' : ''}`}>
+      {/* The period shown: its name, mean, best and count, in a line kept for it; in two where they never all fit
+          (a phone), the count beside the name. */}
+      <p className="flex h-9 flex-wrap content-start items-baseline justify-between gap-x-part text-note text-faint @md:h-5 @md:flex-nowrap" aria-live="polite">
         {point && (
           <>
-            <span className="truncate font-medium text-body">{name(point.start)}</span>
-            <span className="flex shrink-0 items-baseline gap-item font-mono tabular-nums">
+            <span className="font-medium text-body">{name(point.start)}</span>
+            <span className="tabular-nums @md:order-last">{tn('common.solves', point.count)}</span>
+            <span className="flex basis-full items-baseline gap-item font-mono tabular-nums @md:ml-auto @md:basis-auto">
               <span><span className="font-sans">{t('stats.mean')}</span> <span className="font-semibold text-body">{format(point.mean)}</span></span>
               <span><span className="font-sans">{t('stats.bestShort')}</span> <span className="font-semibold text-body">{format(point.best)}</span></span>
-              <span className="font-sans">{tn('common.solves', point.count)}</span>
             </span>
           </>
         )}

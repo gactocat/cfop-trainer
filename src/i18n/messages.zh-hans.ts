@@ -862,7 +862,7 @@ export const zhHans: TranslatedMessages = {
   "stats.day": "日",
   "stats.week": "周",
   "stats.month": "月",
-  "stats.weekOf": "{date} 那周",
+  "stats.weekOf": "{date}那周",
   "stats.better": "更好",
   "stats.progress.none": "这个周期还没有记录。",
   "stats.crossChart": "{count} 次复原的 Cross，按步数和时间分布。平均 {moves} 步，{time} 秒。",
