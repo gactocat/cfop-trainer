@@ -904,19 +904,20 @@ what the records say of the account: an import on offer, or a load that failed.
   inspection. Then a card each for the cross, F2L, OLL and PLL
   (`StageFigures`): Time, Moves, TPS, Recog and Exec as means, times to the
   thousandth with Recog and Exec adding up to Time, then the card's own
-  figures; one row in a card 480 px or wider inside, else Time alone at the
-  top, the other four, its own. The cross's, OLL's and PLL's means are their
+  figures, if it has any; one row in a card 480 px or wider inside, else Time
+  alone at the top, the other four, its own. The cross's, OLL's and PLL's means are their
   rows of the table (`means`, the same summary). F2L's are the four pairs
   together, of the solves that made all four: one with a pair skipped, an
   XCross's too, is no whole F2L, and a layer at a time has no pairs; so
   without those they are the four rows added up, and TPS is the mean of each
   F2L's moves over its execution. Where four figures have no room for a time
   of 10 s or more (a 320 px phone) they go two by two, in all three of F2L,
-  OLL and PLL, which keep their rows in line side by side. The cards' own:
-  the cross's colours, moves over the fewest (`crossDistances`) and share in
-  8 moves or fewer, and its chart (below); a pair's moves, those over the fewest (`shortestPairs`)
-  and LBL / M2L shares; OLL and PLL skips and cases not met yet; the five
-  slowest cases of each of the last three
+  OLL and PLL, which keep their rows in line side by side, their slowest
+  cases too where F2L alone has a row of its own (a subgrid, `inLine`). The
+  cards' own: the cross's colours, moves over the fewest (`crossDistances`) and
+  share in 8 moves or fewer, and its chart (below); F2L's LBL and M2L shares,
+  each only where there is one; none for OLL and PLL. Then the five slowest
+  cases of each of the last three
   (Stats' cases, below). The range is in the query (`?range=100`), so it is
   kept on the way back. A stage's share, and its bar, are of its own method's
   mean solve: Roux's stages beside CFOP's change none of CFOP's figures.
@@ -967,7 +968,7 @@ back in history wherever the entry before is the page it leads to
 What the page needs of a solve is read from its turns in a worker
 (`record-facts.ts`, `stats-worker.ts`, `stats-client.ts`), a level at a
 time for every solve: the figures (moves, stages), then the cases, then
-the fewest moves. The page waits for the figures; the cases and the
+the cross's fewest moves. The page waits for the figures; the cases and the
 fewest moves show a loader in their places. Kept in memory for the page's
 life. Naming OLL and PLL cases is remembered by the last layer's stickers
 (stage-case.ts) and the algorithms tried are planned once

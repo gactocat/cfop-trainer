@@ -10,8 +10,6 @@ import { inRange, recognitionSeries, stagedSolves, stageRanges, stageStatsOf, ty
 import { caseSolvesPath, rangeIn, statsCasesPath, statsPathWith } from '@/lib/stats-pages';
 import { renamePage } from '@/lib/page-motion';
 import { formatSolveTime, formatSplit, formatStageTime } from '@/lib/solve/solve-stats';
-import { OLL_IDS } from '@/types/oll';
-import { PLL_IDS } from '@/types/pll';
 import { CaseRows } from './CaseRows';
 import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
@@ -29,15 +27,20 @@ const pct = (share: number) => (share > 0 && share < 0.005 ? '<1%' : `${Math.rou
 /** A loader in a figure's place while it is worked out (the fewest moves), as tall as the value. */
 const Waiting = () => <Loader className="my-pair size-4 text-[#43bd89]" />;
 
-/** A part of the stages (the cross, F2L, OLL...) as a card, its stage's colour before its name. */
-function StageCard({ title, mark, children, ui, className = '' }: { title: ReactNode; mark: Parameters<typeof StageMark>[0]['stage']; children: ReactNode; ui: string; className?: string }) {
+/**
+ * A part of the stages (the cross, F2L, OLL...) as a card, its stage's colour
+ * before its name. `inLine`: one of the cards side by side on a wide screen,
+ * where its name, figures and cases stand in rows with the others' (F2L's
+ * figures are a row more with LBL or M2L).
+ */
+function StageCard({ title, mark, children, ui, inLine = false, className = '' }: { title: ReactNode; mark: Parameters<typeof StageMark>[0]['stage']; children: ReactNode; ui: string; inLine?: boolean; className?: string }) {
   return (
-    <section data-ui={ui} className={`${CARD} p-surface ${className}`}>
+    <section data-ui={ui} className={`${CARD} p-surface ${inLine ? 'lg:row-span-3 lg:grid lg:grid-cols-1 lg:grid-rows-subgrid' : ''} ${className}`}>
       <h3 lang="en" className="mb-part flex items-center gap-pair text-read font-semibold text-body">
         <StageMark stage={mark} />
         {title}
       </h3>
-      <div className="space-y-part">{children}</div>
+      <div className={`space-y-part ${inLine ? 'lg:contents' : ''}`}>{children}</div>
     </section>
   );
 }
@@ -130,23 +133,23 @@ const pairedUnder = (length: number) => (length <= 5 ? ''
   : length <= 6 ? '@max-[17rem]:grid-flow-row @max-[17rem]:grid-cols-2 @max-[17rem]:gap-y-part'
   : '@max-[22rem]:grid-flow-row @max-[22rem]:grid-cols-2 @max-[22rem]:gap-y-part');
 
-/** Every figure in one row of equal columns, by how many the card has of its own: from the width that holds a time under a minute, or a longer one. */
+/** Every figure in one row of equal columns, by how many the card has of its own: from the width that holds a time under a minute, or a longer one (with none of its own too, so the cards turn to one row together). */
 const ONE_ROW = {
-  under: { 1: '@min-[30rem]:gap-0 @min-[30rem]:grid-cols-[1fr_4fr_1fr]', 2: '@min-[30rem]:gap-0 @min-[30rem]:grid-cols-[1fr_4fr_2fr]' },
-  over: { 1: '@min-[39rem]:gap-0 @min-[39rem]:grid-cols-[1fr_4fr_1fr]', 2: '@min-[39rem]:gap-0 @min-[39rem]:grid-cols-[1fr_4fr_2fr]' },
+  under: { 0: '@min-[30rem]:gap-0 @min-[30rem]:grid-cols-[1fr_4fr]', 1: '@min-[30rem]:gap-0 @min-[30rem]:grid-cols-[1fr_4fr_1fr]', 2: '@min-[30rem]:gap-0 @min-[30rem]:grid-cols-[1fr_4fr_2fr]' },
+  over: { 0: '@min-[39rem]:gap-0 @min-[39rem]:grid-cols-[1fr_4fr]', 1: '@min-[39rem]:gap-0 @min-[39rem]:grid-cols-[1fr_4fr_1fr]', 2: '@min-[39rem]:gap-0 @min-[39rem]:grid-cols-[1fr_4fr_2fr]' },
 };
 
 /**
  * A stage's figures on its card: its means in the table's order, then the
- * card's `own` (one, or more). In a wide card one row of equal columns
- * (1 + 4 + 2; not with more than two of its own); in a narrow one Time by
- * itself, as the lead, then the rest of the means, then its own. `beside`:
+ * card's `own`, if any. In a wide card one row of equal columns (1 + 4, and
+ * its own: two at most); in a narrow one Time by itself, as the lead, then
+ * the rest of the means, then its own. `beside`:
  * the means of the cards next to it, so all of them take the same rows.
  */
-function StageFigures({ means, own, beside = [means] }: { means: StageMeans; own: ReactNode[]; beside?: readonly StageMeans[] }) {
+function StageFigures({ means, own = [], beside = [means] }: { means: StageMeans; own?: ReactNode[]; beside?: readonly StageMeans[] }) {
   const { t } = useT();
   const split = splitOf(means);
-  const oneRow = own.length === 1 || own.length === 2 ? ONE_ROW[longest(beside, true) <= 6 ? 'under' : 'over'][own.length] : '';
+  const oneRow = ONE_ROW[longest(beside, true) <= 6 ? 'under' : 'over'][own.length as 0 | 1 | 2];
   return (
     <div className="@container">
       <div className={`grid gap-part ${oneRow}`}>
@@ -159,7 +162,7 @@ function StageFigures({ means, own, beside = [means] }: { means: StageMeans; own
           <Figure label={t('solve.stage.recognition')} value={split?.recognition ?? NONE} />
           <Figure label={t('solve.stage.execution')} value={split?.execution ?? NONE} />
         </Figures>
-        <Figures fill>{own}</Figures>
+        {own.length > 0 && <Figures fill>{own}</Figures>}
       </div>
     </div>
   );
@@ -189,10 +192,9 @@ function RecogTrend({ solves }: { solves: readonly Solve[] }) {
 // stages table's figures as means, with each stage's share, best and
 // skips), recognition's share and how it went over time, the inspection,
 // then the cross, F2L (the four pairs together), OLL and PLL, each with its
-// means and then its own: the cross's colours, its moves against the fewest
-// and how often in 8 or fewer, and each one by its moves and time
-// (CrossChart), a pair's moves against the fewest, LBL and
-// M2L, skips and cases not met yet; each of the last three with its
+// means, the cross with its colours, its moves against the fewest, how often
+// in 8 or fewer, and each one by its moves and time (CrossChart), F2L with
+// the shares made LBL and M2L, if any; each of the last three with its
 // slowest cases (CaseRows), which open the solves they came up in, and the
 // way to every case met (StatsCases). Each part only where the kind of solve
 // has its stages; the cases and the fewest moves show a loader in their
@@ -221,8 +223,6 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
     stats.stages.length > 1 && <Figure key="mean" label={t('stats.meanTime')} value={formatSolveTime(stats.totalMs, { average: true })} />,
     stats.inspectionMs !== null && <Figure key="inspection" label={t('solve.inspection')} value={`${formatSolveTime(stats.inspectionMs, { average: true, asIs: true })}s`} />,
   ].filter(Boolean);
-  /** Moves over the fewest: its loader while they are looked for, none where no fewest is known. */
-  const over = (mean: number | null) => (!fewest || mean !== null) && <Figure key="over" label={t('stats.overFewest')} value={fewest ? `+${mean!.toFixed(1)}` : <Waiting />} />;
   const beside = [stats.f2l, stats.oll, stats.pll].flatMap((kind) => (kind ? [kind.means] : []));
 
   return (
@@ -262,7 +262,8 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
                   ))}
                 </div>
                 <StageFigures means={stats.cross.means} own={[
-                  over(stats.cross.overFewest),
+                  // Its loader while the fewest are looked for, none where no fewest is known.
+                  (!fewest || stats.cross.overFewest !== null) && <Figure key="over" label={t('stats.overFewest')} value={fewest ? `+${stats.cross.overFewest!.toFixed(1)}` : <Waiting />} />,
                   <Figure key="eight" label={t('stats.withinEight')} value={stats.cross.withinEight === null ? NONE : pct(stats.cross.withinEight)} />,
                 ].filter(Boolean)} />
               </div>
@@ -273,12 +274,10 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           </StageCard>
         )}
         {/* The kinds with cases: side by side where each has the room for its rows, else one under the other. */}
-        <div className="grid gap-area empty:hidden lg:col-span-2 lg:grid-cols-3">
+        <div className="grid gap-area empty:hidden lg:col-span-2 lg:grid-cols-3 lg:gap-y-0">
           {stats.f2l && (
-            <StageCard ui="StatsStages.f2l" title="F2L" mark="f2l1">
+            <StageCard ui="StatsStages.f2l" title="F2L" mark="f2l1" inLine>
               <StageFigures means={stats.f2l.means} beside={beside} own={[
-                <Figure key="pair" label={t('stats.pairMoves')} value={stats.f2l.pairMoves?.toFixed(1) ?? NONE} />,
-                over(stats.f2l.overFewest),
                 stats.f2l.lbl > 0 && <Figure key="lbl" label={t('solve.stage.lbl')} value={pct(stats.f2l.lbl)} />,
                 stats.f2l.m2l > 0 && <Figure key="m2l" label={t('solve.stage.m2l')} value={pct(stats.f2l.m2l)} />,
               ].filter(Boolean)} />
@@ -286,20 +285,14 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
             </StageCard>
           )}
           {stats.oll && (
-            <StageCard ui="StatsStages.oll" title="OLL" mark="oll">
-              <StageFigures means={stats.oll.means} beside={beside} own={[
-                <Figure key="skip" label={t('solve.stage.skip')} value={pct(stats.oll.skips / stats.oll.met)} />,
-                <Figure key="unseen" label={t('stats.unseen')} value={cases ? String(OLL_IDS.length - stats.oll.seen) : <Waiting />} />,
-              ]} />
+            <StageCard ui="StatsStages.oll" title="OLL" mark="oll" inLine>
+              <StageFigures means={stats.oll.means} beside={beside} />
               {cases ? <SlowestCases kind="oll" cases={stats.oll.cases} range={range} /> : <CasesWaiting />}
             </StageCard>
           )}
           {stats.pll && (
-            <StageCard ui="StatsStages.pll" title="PLL" mark="pll">
-              <StageFigures means={stats.pll.means} beside={beside} own={[
-                <Figure key="skip" label={t('solve.stage.skip')} value={pct(stats.pll.skips / stats.pll.met)} />,
-                <Figure key="unseen" label={t('stats.unseen')} value={cases ? String(PLL_IDS.length - stats.pll.seen) : <Waiting />} />,
-              ]} />
+            <StageCard ui="StatsStages.pll" title="PLL" mark="pll" inLine>
+              <StageFigures means={stats.pll.means} beside={beside} />
               {cases ? <SlowestCases kind="pll" cases={stats.pll.cases} range={range} /> : <CasesWaiting />}
             </StageCard>
           )}
