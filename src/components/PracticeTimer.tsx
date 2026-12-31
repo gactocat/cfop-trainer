@@ -21,7 +21,7 @@ import { SolveScale } from './SolveScale';
 import { useCubeProblem, useNow } from './SolveScreens';
 import { TimerDigits, timerDigitsEm } from './TimerDigits';
 import { RingFill, RingWhole, TimerRing } from './TimerRing';
-import { NextAction, ResultDigits, ResultRows, RingProblem, TimerFrame, UnderTime } from './SolveTimer';
+import { NextAction, ResultDigits, ResultRows, RingProblem, TimerFrame, UnderTime, useNextLabel } from './SolveTimer';
 import { buttonClass, GUIDE, KeyHint, Panel } from './ui';
 import type { CubeGuide } from './VirtualCube';
 
@@ -190,6 +190,7 @@ export function PracticeTimer({ practice, holding, by, label, of, view, guide = 
   const away = stage === 'timing' || stage === 'held' || stage === 'ready';
   const next = by === 'cube' ? (stage === 'timing' ? null : ready ? [t('timer.turn'), t('timer.turn')] : [t('timer.setup'), t('timer.setup')])
     : !ready ? null : stage === 'rest' ? [t('timer.hold'), t('timer.hold.key')] : stage === 'ready' ? [t('timer.release'), t('timer.release')] : null;
+  const nextLabel = useNextLabel(next, label);
   return (
     <TimerFrame by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} view={view} of={of} onStop={onStop}
       head={result ? <AlgorithmPanel practice={practice} holding={holding} result={result.result} replay={replay} action={result.again} /> : head}>
@@ -198,7 +199,7 @@ export function PracticeTimer({ practice, holding, by, label, of, view, guide = 
         return replay ? <PlayedAttempt key={result.result.key} {...props} replay={replay} /> : <AttemptRows key={result.result.key} {...props} />;
       })() : (
         <div className="tc-timer">
-          <TimerRing label={next ? next[1] : label} track down={stage === 'held' || stage === 'ready'}
+          <TimerRing label={nextLabel} track down={stage === 'held' || stage === 'ready'}
             onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}
             meter={(
               <>

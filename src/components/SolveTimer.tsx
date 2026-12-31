@@ -1,10 +1,12 @@
 'use client';
 
 import { useContext, useLayoutEffect, useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useMounted } from '@/hooks/useMounted';
 import { useShownSolve } from '@/hooks/useSolves';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
 import { HOLD_MS, toneOf, type HoldPhase } from '@/lib/hold-timer';
+import { isAndroidApp } from '@/lib/native';
 import { trialResult } from '@/lib/solve-trial';
 import { inspectionCall, inspectionCalls, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
 import { recordReplay } from '@/lib/solve/mode-record';
@@ -53,6 +55,12 @@ export function NextAction({ touch, keys = touch }: { touch: string; keys?: stri
       <span className="keyboard:hidden">{touch}</span><span className="hidden keyboard:inline">{keys}</span>
     </p>
   );
+}
+
+/** The button's name for a screen reader, `next` by touch and with a keyboard: the latter, but in the Android app, on a phone without one. */
+export function useNextLabel(next: string[] | null, otherwise: string): string {
+  const touch = useMounted() && isAndroidApp();
+  return next ? (touch ? undefined : next[1]) ?? next[0] : otherwise;
 }
 
 /** Why the smart cube is not connected, on the ring's line in place of the next action: two lines at most, the whole of it in its tooltip and in the smart cube dialog. */
@@ -299,6 +307,7 @@ export function SolveTimer({ by, status, onStop, shownMs, label, ready, inspecti
   const away = stage !== 'rest' && stage !== 'result';
   const next = cubed ? (stage === 'timing' ? null : ready ? [t('timer.turn'), t('timer.turn')] : [t('timer.scramble'), t('timer.scramble')])
     : !ready ? null : stage === 'rest' && inspectionOn ? [t('timer.inspect'), t('timer.inspect.key')] : stage === 'rest' || stage === 'inspection' ? [t('timer.hold'), t('timer.hold.key')] : stage === 'ready' ? [t('timer.release'), t('timer.release')] : null;
+  const nextLabel = useNextLabel(next, label);
   const meter = useMemo(() => (
     <>
       {inspecting && <RingFill ms={inspectionSeconds * 1000} since={inspectionSince ?? undefined} lateMs={inspectionCalls(inspectionSeconds)[1]} steps={inspectionSeconds} className={stage === 'inspection' ? '' : 'invisible'} />}
@@ -311,7 +320,7 @@ export function SolveTimer({ by, status, onStop, shownMs, label, ready, inspecti
     <TimerFrame by={by} stage={stage} label={label} replay={replay} tall={result?.record.timer === 'cube'} head={head} away={away} guide={guide} view={scramble ?? ''} onStop={onStop}>
       {result ? <ResultSide key={result.record.id} history={history} arrive {...result} /> : (
         <div className="tc-timer">
-          <TimerRing label={next ? next[1] : label} meter={meter} track down={stage === 'held' || stage === 'ready'}
+          <TimerRing label={nextLabel} meter={meter} track down={stage === 'held' || stage === 'ready'}
             onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}>
             <AttemptTime timingSince={timingSince} inspectionSince={inspectionSince} inspectionSeconds={inspectionSeconds} hold={hold} shownMs={shownMs} />
             <div className="tc-line">

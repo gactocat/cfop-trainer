@@ -7,7 +7,7 @@ import { timerStageOf } from '@/lib/solve/solve-screen';
 import { useCubeProblem, useNow } from '../SolveScreens';
 import { TimerDigits } from '../TimerDigits';
 import { RingFill, RingWhole, TimerRing } from '../TimerRing';
-import { NextAction, RingProblem, TimerFrame } from '../SolveTimer';
+import { NextAction, RingProblem, TimerFrame, useNextLabel } from '../SolveTimer';
 import type { CubeGuide } from '../VirtualCube';
 
 // The drills with a timer in the solve's places
@@ -63,8 +63,9 @@ export function DrillRing({ by, label, ready, setUp = false, inspect = false, in
   const next: string[] | null = timing || held ? null
     : by === 'cube' ? (ready ? [t('timer.turn')] : [t(setUp ? 'timer.setup' : 'timer.scramble')])
       : !ready ? null : armed ? [t('timer.release')] : inspect ? [t('timer.inspect'), t('timer.inspect.key')] : [t('timer.hold'), t('timer.hold.key')];
+  const nextLabel = useNextLabel(next, label);
   return (
-    <TimerRing label={next?.[1] ?? next?.[0] ?? label} track down={held || armed} onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}
+    <TimerRing label={nextLabel} track down={held || armed} onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}
       meter={(
         <>
           {inspectionSince !== null && limitMs > 0 && !timing && <RingFill ms={limitMs} since={inspectionSince} steps={limitMs / 1000} className={held || armed ? 'invisible' : ''} />}
