@@ -273,6 +273,22 @@
   --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 16rem - 2 * var(--surface-room) - 2px), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
 }
 /*
+ * A result's cube in one column (a solve's RESULT_CUBE in SolveScreens.tsx, a
+ * practice's CUBE in PracticeResult.tsx): --result-most wide and high, but in
+ * a window held upright no more than the rest of the result (--result-rest:
+ * from the page's top to Next's foot, without the cube) leaves of the window
+ * between its bars, so that the time, the figures and Next are in the first
+ * view; 5rem at least.
+ */
+[data-result-cube] {
+  --result-cube: var(--result-most);
+}
+@media (orientation: portrait) {
+  [data-result-cube] {
+    --result-cube: max(5rem, min(var(--result-most), calc(100dvh - env(safe-area-inset-top) - max(var(--spacing-item), env(safe-area-inset-bottom)) - var(--result-rest))));
+  }
+}
+/*
  * A drill's guide band (DrillGuide) at the top of a SolveFrame's head: the
  * cube gives up the band's room and the gap under it (--guide-room: two
  * lines on a phone, one from sm, a row's height), so the frame stays as tall as the room

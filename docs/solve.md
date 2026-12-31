@@ -130,8 +130,9 @@ screen is on and what the timer shows are worked out in
   panel of its own as the stages are (`Panel`, named Scramble in both
   languages), with Try again beside its name (in both languages too), the scramble alone in a readable size, its lines balanced;
   under the panel, outside it, a 3D cube (smaller than the scramble
-  screen's: 40% of the window's width, a phone's 10rem to 22rem, within a
-  third of its height) showing the scrambled cube. With a cube (a smart
+  screen's: its player 40% of the window's width, a phone's 10rem to 22rem,
+  within a third of its height, and less where the window is low, see The
+  first view of a result) showing the scrambled cube. With a cube (a smart
   cube's solve that replays) it is held from the start as it was solved,
   the cross at the bottom (the record's `holding`, the scramble orientation
   turned over by `turnedDown` to the cross colour), so the replay never
@@ -186,6 +187,19 @@ screen is on and what the timer shows are worked out in
   hairline marks its foot. A practice's result is in two columns the same
   way: the algorithm, the cube, the timeline and the controls on the left,
   the time, the figures and the actions on the right.
+
+  The first view of a result. On a phone the time, the figures and Next are
+  in the window right after a solve or an attempt, without scrolling, from
+  360 x 660 (a scramble of two lines) up, in the iOS app above the home
+  indicator. So the cube fills its box, its player's margin lying over the
+  gaps round it (VirtualCube's `FILL`, as on the timer), and in a window held
+  upright it takes no more than the rest of the result leaves of the window,
+  5rem at least (`--result-cube` in `globals.css`; the rest is
+  `--result-rest`, in `RESULT_REST` and `CUBE_REST`: whoever adds a line over
+  Next, or takes one away, changes it there); the time, the averages, +2 and
+  DNF and the figures stand as rows of one group. Nothing leads to the solve
+  before from here: that is on a solve's own page.
+  `scripts/verify-result-first-view.mts` checks it.
 
   The screens around the cube (a solve's scramble, inspection and timer, a
   practice's case and timer) are in one column, as on a phone (the
@@ -834,7 +848,8 @@ A solve's page (`SolveRecordPage`) shows the solve as its result did
 (`SolveResult`: the scramble, the cube, the time, the figures and the
 stages), so the two read alike; only what can be done differs: when it was
 recorded and how it was timed sit at the top left after its star (as on
-the result), Share and Delete quietly at the top right, and there is no +2, DNF or Next. The page is there to look back at a solve, and Try
+the result), over them a row leads to the solves before and after it in the
+records (`SolveNeighbours`, on this page alone), Share and Delete quietly at the top right, and there is no +2, DNF or Next. The page is there to look back at a solve, and Try
 again to solve its scramble once more; a penalty is set on the result,
 right after it.
 

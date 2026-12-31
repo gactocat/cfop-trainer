@@ -761,7 +761,6 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   // Drawn only where they are.
   EmptyLabel: 'reads the list’s own chosen label; NoCases, in guide, has the same look',
   CaseLabelDialog: 'opens from label-menu’s and picking-bar’s specimens',
-  SolveNeighbours: 'neighbours of the saved solves; its look is RecordNeighbours, in neighbours',
   ListHeaderActions: 'goes into the page’s own header; seen in header’s list',
   MarkSolvedButton: 'only with a smart cube connected: a secondary button or a link',
   SampleSwitch: 'developer mode’s own, beside a title while it is on',
