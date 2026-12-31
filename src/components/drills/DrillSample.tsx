@@ -6,7 +6,6 @@ import { useHeaderSlot } from '@/hooks/useHeaderSlot';
 import { useT } from '@/hooks/useT';
 import { HEADER_ACTIONS_ID } from '@/lib/header-slots';
 import { HOLD_MS, toneOf, type HoldPhase } from '@/lib/hold-timer';
-import type { TimerWay } from '@/lib/timer-sample';
 import { useNow } from '../SolveScreens';
 import { TimerDigits } from '../TimerDigits';
 import { OutlineFill, OutlineWhole, TimerRing } from '../TimerOutline';
@@ -89,9 +88,8 @@ export function DrillRing({ by, label, ready, setUp = false, inspect = false, in
   );
 }
 
-/** A drill's screen from its setup to the stop. `over`: its guide band and its controls, over the panel; `result`: what is asked after it, in the timer's place. */
-export function DrillSample({ way, frame, over, head, guide, cover, onStop, row, result, ...ring }: RingProps & {
-  way: TimerWay;
+/** A drill's screen from its setup to the stop. `over`: its guide band and its controls, over the panel; `result`: what is asked after it (ResultRows), in the timer's place. */
+export function DrillSample({ frame, over, head, guide, cover, onStop, row, result, ...ring }: RingProps & {
   /** What the frame is called. */
   frame: string;
   over?: ReactNode;
@@ -107,16 +105,14 @@ export function DrillSample({ way, frame, over, head, guide, cover, onStop, row,
   const timing = ring.timingSince !== null;
   const stage = result ? 'result' : timing ? 'timing' : tone !== 'plain' ? tone : ring.inspectionSince != null ? 'inspection' : ring.by === 'cube' && ring.ready ? 'armed' : 'rest';
   return (
-    <SampleFrame way={way} by={ring.by} stage={stage} label={frame} className={`tc-drill ${over ? 'tc-drill-over' : ''}`} over={over} head={head}
+    <SampleFrame by={ring.by} stage={stage} label={frame} className={`tc-drill ${over ? 'tc-drill-over' : ''}`} over={over} head={head}
       away={timing || tone !== 'plain'} guide={guide} cover={cover} onStop={onStop}>
-      <div className={`tc-timer ${result ? 'tc-result' : ''}`}>
-        {result ?? (
-          <>
-            <DrillRing {...ring} />
-            <div className="flex min-h-10 w-full items-center justify-center text-center">{row}</div>
-          </>
-        )}
-      </div>
+      {result || (
+        <div className="tc-timer">
+          <DrillRing {...ring} />
+          <div className="flex min-h-10 w-full items-center justify-center text-center">{row}</div>
+        </div>
+      )}
     </SampleFrame>
   );
 }

@@ -43,7 +43,7 @@ import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { TimerDigits, timerDigitsEm } from '../TimerDigits';
-import { SampleTime } from '../TimerSamples';
+import { ResultRows, SampleTime } from '../TimerSamples';
 import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, iconButtonClass, KeyHint, Loader, NextIcon, Panel, PlayIcon, primaryIconButtonClass, Segmented, StopIcon, Switch, NOTICE_TEXT } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { ColumnChart, RowChart, type KeyItem, type Row } from './CrossDrillCharts';
@@ -415,7 +415,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
     return (
       <>
         <DrillSampleSwitch />
-        <DrillSample way={sample} by={connected && run?.by !== 'hand' ? 'cube' : 'hand'} frame={t(plan ? 'drills.cross.title' : 'drills.neutral.title')} label={t('drills.cross.planning')}
+        <DrillSample by={connected && run?.by !== 'hand' ? 'cube' : 'hand'} frame={t(plan ? 'drills.cross.title' : 'drills.neutral.title')} label={t('drills.cross.planning')}
           over={(
             <div className={`flex flex-col gap-part ${waiting ? '' : 'invisible'}`}>
               <DrillUseGuide guide={useGuide} />
@@ -437,10 +437,9 @@ function CrossScreens({ drill }: { drill: Drill }) {
               : target !== null && !run ? <span className="text-read text-faint">{t('drills.cross.target', { count: target })}</span>
                 : status && waiting && <span className={GUIDE}>{status}</span>}
           result={report && (
-            <>
-              <SampleTime em={timerDigitsEm({ ms: report.execMs })} over={report.planMs !== null && t('drills.cross.planned', { time: formatSolveTime(report.planMs) })}><TimerDigits size="inherit" ms={report.execMs} /></SampleTime>
-              <Report way={way} colours={wanted} onSay={(colour, solved) => record({ by: 'hand', colour, solved, planMs: report.planMs, execMs: report.execMs }, null)} />
-            </>
+            <ResultRows over={report.planMs !== null && t('drills.cross.planned', { time: formatSolveTime(report.planMs) })}
+              time={<SampleTime em={timerDigitsEm({ ms: report.execMs })}><TimerDigits size="inherit" ms={report.execMs} /></SampleTime>}
+              buttons={<Report way={way} colours={wanted} onSay={(colour, solved) => record({ by: 'hand', colour, solved, planMs: report.planMs, execMs: report.execMs }, null)} />} />
           )} />
       </>
     );

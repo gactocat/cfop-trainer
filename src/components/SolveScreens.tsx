@@ -558,26 +558,13 @@ export function DnfButton({ onDnf }: { onDnf: (at: number) => void }) {
  * A lone figure keeps its own width rather than drawing a rule across.
  * Judged, a best Moves or TPS has its Best tag.
  */
-export function SolveFigures({ record, only }: {
-  record: SolveRecord;
-  /** SAMPLE, this branch only: these alone, spread over the row's whole width even when one. */
-  only?: readonly SolveFigureName[];
-}) {
-  const figures = useSolveFigures(record).filter((figure) => !only || only.includes(figure.key as SolveFigureName));
-  if (figures.length === 0) return null;
-  return <Figures fill={figures.length > 1 || !!only}>{figures}</Figures>;
-}
-
-export type SolveFigureName = 'moves' | 'tps' | 'inspection' | 'cross';
-
-/** What is known of the solve (SolveFigures), a figure each, by its name (its key). */
-export function useSolveFigures(record: SolveRecord) {
+export function SolveFigures({ record }: { record: SolveRecord }) {
   const { t } = useT();
   const evaluation = useContext(StageEvaluationContext);
   const moves = modeMoveCount(record);
   const tps = moves === undefined ? null : solveTps(moves, record.ms);
   const crossColour = shownCross(record);
-  return [
+  const figures = [
     moves !== undefined && <Figure key="moves" label={t('solve.moves')} value={evaluation.moves ? (
       <BestValue ui="SolveFigures.movesBest">{moves}</BestValue>
     ) : String(moves)} />,
@@ -586,7 +573,9 @@ export function useSolveFigures(record: SolveRecord) {
     ) : formatTps(tps)} />,
     record.inspectionMs !== undefined && <Figure key="inspection" label={t('solve.inspection')} value={formatInspection(record.inspectionMs)} />,
     crossColour && <Figure key="cross" label={t('solve.stage.cross')} value={<CrossColourMark colour={crossColour} className="my-pair size-4" />} />,
-  ].filter((figure) => !!figure);
+  ].filter(Boolean);
+  if (figures.length === 0) return null;
+  return <Figures fill={figures.length > 1}>{figures}</Figures>;
 }
 
 const SCRAMBLE_ICON = (
@@ -1140,7 +1129,7 @@ export function ResultBody({ record, fallback, scrambleAction, flat, children }:
 export function SolveResult(props: Parameters<typeof SolveResultToday>[0]) {
   // The samples of this branch have it in the timer's places (TimerSamples.tsx).
   const sample = useTimerSample();
-  return sample === 'today' ? <SolveResultToday {...props} /> : <SampleSolve way={sample} {...props} />;
+  return sample === 'today' ? <SolveResultToday {...props} /> : <SampleSolve {...props} />;
 }
 
 function SolveResultToday({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, arrive = false, nav, history }: {

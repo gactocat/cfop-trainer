@@ -1,16 +1,14 @@
 // SAMPLES, this branch only: the solve's screen with the timer as a round
-// button under the 3D cube (TimerSamples.tsx), its result in the same places.
-// `1` and `2` differ in what stands under the ring; `today` is the app's own.
-// Chosen in the header's switch, or by ?timer=2 in the address, and kept on
-// this device.
+// button under the 3D cube (TimerSamples.tsx), its result in the same places
+// (`new`), or the app's own (`today`). Chosen in the header's switch, or by
+// ?timer=today in the address, and kept on this device.
 
-export type TimerWay = '1' | '2';
-export type TimerSampleId = TimerWay | 'today';
-export const TIMER_SAMPLES: readonly TimerSampleId[] = ['1', '2', 'today'];
+export type TimerSampleId = 'new' | 'today';
+export const TIMER_SAMPLES: readonly TimerSampleId[] = ['new', 'today'];
 /** Without a choice; a build for the checks of today's screens sets it. */
-const FIRST: TimerSampleId = process.env.NEXT_PUBLIC_TIMER_SAMPLE === 'today' ? 'today' : '1';
+const FIRST: TimerSampleId = process.env.NEXT_PUBLIC_TIMER_SAMPLE === 'today' ? 'today' : 'new';
 
-const STORAGE_KEY = 'cfop:timer-sample:v5';
+const STORAGE_KEY = 'cfop:timer-sample:v6';
 const known = (value: string | null | undefined): TimerSampleId | null => TIMER_SAMPLES.find((id) => id === value) ?? null;
 
 /** How long one lap of the ring takes while timing: the solver's own average, or a minute (?lap=minute, by address only). */

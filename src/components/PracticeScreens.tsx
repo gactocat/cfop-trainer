@@ -335,9 +335,9 @@ function PracticeScreensIn(props: PracticeScreensProps) {
 
   // The samples' figures: the case's own times, or the session's.
   const stats = useMemo<PracticeStats>(() => {
-    if (scope === 'case') return { kind: 'ao5', average: caseTimes?.ao5 ?? null, best: caseTimes?.best ?? null, count: caseTimes?.count ?? 0 };
+    if (scope === 'case') return { kind: 'ao5', average: caseTimes?.ao5 ?? null };
     const { meanSeconds, count } = summarizeSession(results);
-    return { kind: 'mean', average: meanSeconds, best: count > 0 ? Math.min(...results.map((result) => result.seconds)) : null, count };
+    return { kind: 'mean', average: count > 1 ? meanSeconds : null };
   }, [scope, caseTimes, results]);
   // Theirs: the result's buttons come under the finger that stopped the time.
   const ran = useRef(false);
@@ -446,7 +446,6 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           </StripPortal>
         )}
         <PracticeSample
-          way={sample}
           practice={practice}
           holding={holding}
           by={withCube ? 'cube' : 'hand'}
@@ -465,8 +464,8 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           onPress={withCube || !ready || running ? undefined : hold.pressProps.onPointerDown}
           onStop={running && pressStopsCube ? (event) => { onlyStops(event.nativeEvent); onStopByHand(pressMoment(event.nativeEvent)); } : undefined}
           recognition={recognition && !shown ? { since: running ? null : shownAt, ms: running ? recognitionMs : null } : null}
-          row={running ? flavor === 'no-scramble' && <button type="button" onClick={onReset} className={buttonClass('secondary')}>{t('trainer.noScramble.reset')}</button>
-            : statusKey && <p className="text-center text-read text-secondary">{t(statusKey)}</p>}
+          says={running ? flavor === 'no-scramble' && <button type="button" onClick={onReset} className={buttonClass('secondary')}>{t('trainer.noScramble.reset')}</button>
+            : statusKey && <p className="text-center text-read text-balance text-secondary">{t(statusKey)}</p>}
           stats={stats}
           result={shown && {
             result: shown,

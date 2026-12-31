@@ -11,18 +11,17 @@ import { formatTps } from '@/lib/shown-time';
 import type { CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { formatSolveTime, formatTimerTime } from '@/lib/solve/solve-stats';
-import type { TimerWay } from '@/lib/timer-sample';
 import { useSlotGuide, useSlotStep, type CaseCube } from './CubeSlot';
 import { Figure, Figures } from './Figure';
 import { PracticeRuns } from './PracticeRuns';
 import { ALGORITHM_ICON, AlgorithmMoves, CaseFigure, CaseName, Controls, PERSONAL_BEST, PracticeResultView, Timeline, usePlayer, type PracticeResultViewProps } from './PracticeResult';
 import { ReplayClock, ReplayClockContext } from './ReplayClock';
-import { JudgedTime } from './SolveEvaluation';
+import { AverageItems, JudgedTime } from './SolveEvaluation';
 import { SolveScale } from './SolveScale';
 import { SolveFrame, useNow } from './SolveScreens';
 import { TimerDigits, timerDigitsEm } from './TimerDigits';
 import { OutlineFill, OutlineWhole, TimerRing } from './TimerOutline';
-import { Averages, NextAction, ResultRows, SampleFrame, SampleTime, WaitingRow } from './TimerSamples';
+import { NextAction, ResultRows, SampleFrame, SampleTime, UnderTime } from './TimerSamples';
 import { buttonClass, GUIDE, KeyHint, Panel } from './ui';
 import type { CubeGuide } from './VirtualCube';
 
@@ -34,8 +33,8 @@ import type { CubeGuide } from './VirtualCube';
 // average. The replay, which every attempt has, stands where a smart cube's solve
 // has its own.
 
-/** What a practice has to compare with: a case's own times (`ao5`), or the session's (`mean`); in seconds. */
-export interface PracticeStats { kind: 'ao5' | 'mean'; average: number | null; best: number | null; count: number }
+/** What a practice has to compare with: a case's own ao5, or the session's mean; in seconds. */
+export interface PracticeStats { kind: 'ao5' | 'mean'; average: number | null }
 
 /** One lap without an average yet: a case takes seconds, not a solve's minute. */
 const FIRST_LAP_MS = 10_000;
@@ -91,8 +90,6 @@ function Recognition({ since, ms }: { since: number | null; ms: number | null })
   return <span className="text-note text-faint">{t('trainer.cube.recognition')} <span className="font-mono tabular-nums">{formatSolveTime(ms ?? Math.max(0, now - since!), { recog: true })}</span></span>;
 }
 
-const seconds = (value: number | null, average = false) => formatSolveTime(value === null ? null : value * 1000, { average });
-
 /** Next (Retry with one case), as wide as its row; with a cube and "Next case by itself" a line fills along its foot. */
 export function NextAttempt({ label, autoNext, onNext }: { label: string; autoNext: { seconds: number | null; armed: boolean; paused: boolean }; onNext: () => void }) {
   const bar = useRef<HTMLSpanElement>(null);
@@ -111,7 +108,6 @@ export function NextAttempt({ label, autoNext, onNext }: { label: string; autoNe
 }
 
 interface AttemptProps {
-  way: TimerWay;
   practice: TrainerPractice;
   result: PracticeResult;
   stats: PracticeStats | null;
@@ -120,19 +116,17 @@ interface AttemptProps {
   actions?: ReactNode;
 }
 
-/** The attempt's time, figures and buttons, and Share. */
-function AttemptRows({ way, result, stats, pb, corner, actions }: AttemptProps) {
+/** The attempt's time with the average under it, its figures and buttons, and Share. */
+function AttemptRows({ result, stats, pb, corner, actions }: AttemptProps) {
   const { t } = useT();
-  const name = stats?.kind === 'ao5' ? 'ao5' : t('trainer.session.meanTime');
-  const average = stats && seconds(stats.average, true);
   const ms = result.seconds * 1000;
+  const average = stats?.average != null ? { ms: stats.average * 1000, best: false, previous: null } : null;
   return (
-    <ResultRows way={way} buttons={actions} corner={corner}
+    <ResultRows buttons={actions} corner={corner}
       time={<SampleTime em={timerDigitsEm({ ms })}><JudgedTime judgement={pb ? PERSONAL_BEST : null} fresh><ReplayClock ms={ms} size="inherit" /></JudgedTime></SampleTime>}
-      averages={stats && <Averages lines={[[stats.kind === 'ao5' ? name : t('trainer.session.mean'), average], [t('solve.records.best'), seconds(stats.best)]]} />}
+      averages={average && <UnderTime><AverageItems items={[[stats!.kind === 'ao5' ? 'ao5' : t('trainer.session.mean'), average]]} /></UnderTime>}
       table={(
         <Figures fill>
-          {way === '1' && stats && <Figure label={name} value={average} />}
           <Figure label={t('solve.moves')} value={result.moveCount ?? '-'} />
           <Figure label="TPS" value={formatTps(result.tps)} />
           {result.recognitionMs != null && <Figure label={t('trainer.cube.recognition')} value={formatTimerTime(result.recognitionMs, { recog: true })} />}
@@ -162,8 +156,7 @@ function useReplayOf(result: PracticeResult | null, holding: CubeHolding) {
 }
 
 /** The practice's screen from the case to its result. */
-export function PracticeSample({ way, practice, holding, by, label, of, guide = null, head, ready, running, elapsed, hold, onPress, onStop, recognition = null, row, stats, result }: {
-  way: TimerWay;
+export function PracticeSample({ practice, holding, by, label, of, guide = null, head, ready, running, elapsed, hold, onPress, onStop, recognition = null, says, stats, result }: {
   practice: TrainerPractice;
   holding: CubeHolding;
   by: 'hand' | 'cube';
@@ -186,8 +179,8 @@ export function PracticeSample({ way, practice, holding, by, label, of, guide = 
   onStop?: (event: ReactPointerEvent) => void;
   /** Recognition, where it is timed: counting since then, or as it was. */
   recognition?: { since: number | null; ms: number | null } | null;
-  /** In the figures' place before the result. */
-  row?: ReactNode;
+  /** On the ring's line in place of the next action: what the cube is waited for, or a button that begins the case again. */
+  says?: ReactNode;
   stats: PracticeStats;
   result: { result: PracticeResult; pb: boolean; again?: ReactNode; corner: ReactNode; actions?: ReactNode } | null;
 }) {
@@ -199,10 +192,10 @@ export function PracticeSample({ way, practice, holding, by, label, of, guide = 
   const next = by === 'cube' ? (stage === 'timing' ? null : ready ? [t('timer.turn'), t('timer.turn')] : [t('timer.setup'), t('timer.setup')])
     : !ready ? null : stage === 'rest' ? [t('timer.hold'), t('timer.hold.key')] : stage === 'ready' ? [t('timer.release'), t('timer.release')] : null;
   return (
-    <SampleFrame way={way} by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} of={of} onStop={onStop}
+    <SampleFrame by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} of={of} onStop={onStop}
       head={result ? <AlgorithmPanel practice={practice} holding={holding} result={result.result} replay={replay} action={result.again} /> : head}>
       {result ? (() => {
-        const props = { way, practice, stats, ...result };
+        const props = { practice, stats, ...result };
         return replay ? <PlayedAttempt key={result.result.key} {...props} replay={replay} /> : <AttemptRows key={result.result.key} {...props} />;
       })() : (
         <div className="tc-timer">
@@ -217,15 +210,8 @@ export function PracticeSample({ way, practice, holding, by, label, of, guide = 
             )}>
             <div className="tc-over">{recognition && <Recognition key={recognition.since} {...recognition} />}</div>
             <div className="tc-digits"><TimerDigits size="inherit" tone={tone} ms={running ? elapsed * 1000 : 0} /></div>
-            <div className="tc-line">
-              {next && <NextAction key={next[0]} touch={next[0]} keys={next[1]} />}
-            </div>
+            <div className="tc-line">{says || (next && <NextAction key={next[0]} touch={next[0]} keys={next[1]} />)}</div>
           </TimerRing>
-          <WaitingRow away={away} row={row}>
-            <Figure label={stats.kind === 'ao5' ? 'ao5' : t('trainer.session.meanTime')} value={seconds(stats.average, true)} />
-            <Figure label={t('solve.records.best')} value={seconds(stats.best)} />
-            <Figure label={t('trainer.session.solves')} value={stats.count} />
-          </WaitingRow>
         </div>
       )}
     </SampleFrame>
@@ -233,7 +219,7 @@ export function PracticeSample({ way, practice, holding, by, label, of, guide = 
 }
 
 /** An attempt's page (a case's time, the session's, one shared): the same places, what goes with the page over them. */
-function PracticeSamplePage({ way, label, practice, holding, result, actions, lead, corner, nav }: PracticeResultViewProps & { way: TimerWay; label: string }) {
+function PracticeSamplePage({ label, practice, holding, result, actions, lead, corner, nav }: PracticeResultViewProps & { label: string }) {
   const replay = useReplayOf(result, holding);
   const held = result.cube?.holding ?? holding;
   const over = (nav || lead || corner) && (
@@ -242,9 +228,9 @@ function PracticeSamplePage({ way, label, practice, holding, result, actions, le
       {(lead || corner) && <div data-ui="PracticeResult.head" className="flex min-h-control items-center justify-between gap-item">{lead ?? <span />}{corner}</div>}
     </div>
   );
-  const props = { way, practice, result, stats: null, pb: false, actions };
+  const props = { practice, result, stats: null, pb: false, actions };
   return (
-    <SampleFrame way={way} by={result.cube ? 'cube' : 'hand'} stage="result" className={actions ? '' : 'tc-page'} label={label} replay={!!replay} over={over} guide={null}
+    <SampleFrame by={result.cube ? 'cube' : 'hand'} stage="result" className={actions ? '' : 'tc-page'} label={label} replay={!!replay} over={over} guide={null}
       of={{ id: `${practice}:${held}`, practice, holding: held }}
       head={<AlgorithmPanel practice={practice} holding={holding} result={result} replay={replay} />}>
       {replay ? <PlayedAttempt key={result.key} {...props} replay={replay} /> : <AttemptRows {...props} />}
@@ -257,7 +243,7 @@ export function PracticeResultPage({ label, ...props }: PracticeResultViewProps 
   const sample = useTimerSample();
   return (
     <SolveScale value>
-      {sample !== 'today' ? <PracticeSamplePage way={sample} label={label} {...props} />
+      {sample !== 'today' ? <PracticeSamplePage label={label} {...props} />
         : <SolveFrame label={label} className="wide:max-w-6xl" cube={null} cubeSize="hidden" head={<PracticeResultView {...props} />} />}
     </SolveScale>
   );

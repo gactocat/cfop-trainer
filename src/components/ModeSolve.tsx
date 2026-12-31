@@ -366,7 +366,6 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           </StripPortal>
         )}
         <TimerSample
-          way={sample}
           className={SOLVE_ROOM}
           by={result?.timer ?? (withCube ? 'cube' : 'hand')}
           status={said}
