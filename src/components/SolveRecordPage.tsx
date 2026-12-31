@@ -9,7 +9,6 @@ import { useMounted } from '@/hooks/useMounted';
 import { useModeScrambleSpec } from '@/hooks/useScramble';
 import { usePastSolves } from '@/hooks/usePastSolves';
 import { useT } from '@/hooks/useT';
-import { useTimerSample } from '@/hooks/useTimerSample';
 import { track } from '@/lib/analytics';
 import { scrambleFeed } from '@/lib/solve/scramble-client';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
@@ -23,7 +22,6 @@ import { useGoUp } from './AppHeader';
 import { HeaderPageLink } from './HeaderPageLink';
 import { SampleSwitch } from './SampleSwitch';
 import { RecordLead, SolveNeighbours } from './SolveRecords';
-import { PenaltyButtons } from './SolvePenalty';
 import { SolveResult } from './SolveScreens';
 import { ShareButton } from './SolveShare';
 import { buttonClass, DeleteIcon, GUIDE, iconButtonClass, LoaderArea } from './ui';
@@ -86,14 +84,12 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
 
 function RecordView({ mode, record, history, from, onDelete }: { mode: SolveMode; record: SolveRecord; history: readonly SolveRecord[]; from: CaseSolvesPage | null; onDelete: () => void }) {
   const { t } = useT();
-  const sample = useTimerSample();
   return (
     <SolveResult
       record={record}
       history={history}
       label={t('solve.detail.name')}
       scrambleAction={<TryAgain mode={mode} record={record} />}
-      penalty={sample !== 'today' && record.timer === 'hand' && <PenaltyButtons record={record} />}
       corner={(
         <div className="flex items-center gap-pair">
           <ShareButton record={record} from="record" />

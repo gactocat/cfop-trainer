@@ -51,3 +51,36 @@ export function onlyStops({ type, pointerId, timeStamp }: PointerEvent) {
     document.removeEventListener('visibilitychange', onHidden);
   };
 }
+
+/**
+ * SAMPLE, this branch only: the result's buttons come under the finger that
+ * stopped the time, in the places the timer had, so a press begun this soon
+ * after the stop (the second of a double tap, a palm that comes down late)
+ * is no choice either: it and its click are dropped. Beside `onlyStops`,
+ * which has the finger that stopped, however long it rests.
+ */
+const SETTLE_MS = 500;
+
+export function pressesSettle(stoppedAt = performance.now()) {
+  const dropped = new Set<number>();
+  const onDown = (event: PointerEvent) => {
+    if (event.timeStamp - stoppedAt >= SETTLE_MS) return end();
+    dropped.add(event.pointerId);
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const onClick = (event: MouseEvent) => {
+    // A key's click, or a script's, is no finger's.
+    if (event.detail === 0) return;
+    // With no press seen since the stop, it ends one from before it (a finger that lay on the screen as a smart cube stopped the time), or is a screen reader's, much later.
+    if (dropped.size === 0 && event.timeStamp - stoppedAt > SETTLE_MS + CLICK_MS) return end();
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const end = () => {
+    window.removeEventListener('pointerdown', onDown, true);
+    window.removeEventListener('click', onClick, true);
+  };
+  window.addEventListener('pointerdown', onDown, true);
+  window.addEventListener('click', onClick, true);
+}

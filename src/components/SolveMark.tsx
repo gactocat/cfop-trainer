@@ -1,19 +1,16 @@
 'use client';
 
-import { useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { useT } from '@/hooks/useT';
+import { useContext, useMemo, useSyncExternalStore } from 'react';
 import { modeRecordStages } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import type { Average, SolveEvaluation } from '@/lib/solve/solve-evaluation';
-import { countedMs, formatSolveTime, formatTimerTime, solveStats } from '@/lib/solve/solve-stats';
-import { Figure, Figures } from './Figure';
+import type { SolveEvaluation } from '@/lib/solve/solve-evaluation';
+import { formatTimerTime } from '@/lib/solve/solve-stats';
 import { ReplayClock, ReplayClockContext } from './ReplayClock';
-import { BestValue, JudgedTime } from './SolveEvaluation';
+import { JudgedTime } from './SolveEvaluation';
 import { TimerDigits } from './TimerDigits';
 import { OutlineFill, OutlineParts, OutlineWhole, type OutlinePart } from './TimerOutline';
 
-// SAMPLE, this branch only: a finished solve in the timer's ring, and the
-// solver's own figures under it. A smart cube's solve cuts the ring where each
+// SAMPLE, this branch only: a finished solve in the timer's ring. A smart cube's solve cuts the ring where each
 // stage ended, all of it in one colour: the stages' own colours are for
 // straight bars and tables alone, as in a circle they read as somebody's logo.
 
@@ -41,12 +38,12 @@ const noPlace = () => null;
 const noChange = () => () => {};
 
 /** A finished solve's ring. While its replay is used it fills again, as the solve did, the rest of it faint. */
-export function SolveMeter({ record }: { record: SolveRecord }) {
+export function SolveMeter({ record, lapMs }: { record: SolveRecord; lapMs: number }) {
   const solve = useMemo(() => solveParts(record), [record]);
   const mode = useContext(ReplayClockContext) ?? { kind: 'final' as const };
   const place = mode.kind === 'final' ? null : mode.held;
   const held = useSyncExternalStore(place?.subscribe ?? noChange, place?.get ?? noPlace, noPlace);
-  if (!solve) return record.penalty === 'dnf' ? null : <OutlineWhole className="to-solved" />;
+  if (!solve) return record.ms > 0 ? <OutlineFill ms={lapMs} at={record.ms} className="to-solved" /> : null;
   if (mode.kind === 'final') return <OutlineWhole key="whole" parts={solve.parts} className="to-solved" />;
   const speed = mode.kind === 'run' ? mode.speed : 1;
   return (
@@ -58,8 +55,8 @@ export function SolveMeter({ record }: { record: SolveRecord }) {
   );
 }
 
-/** What a finished solve has in its ring: its time, a DNF's own time over it, and `children` under it. */
-export function SolveInside({ record, evaluation, fresh, children }: { record: SolveRecord; evaluation: SolveEvaluation | null | undefined; fresh: boolean; children?: ReactNode }) {
+/** What a finished solve has in its ring: its time, a DNF's own time over it. */
+export function SolveInside({ record, evaluation, fresh }: { record: SolveRecord; evaluation: SolveEvaluation | null | undefined; fresh: boolean }) {
   return (
     <>
       <div className="tc-over">
@@ -72,28 +69,6 @@ export function SolveInside({ record, evaluation, fresh, children }: { record: S
               : <ReplayClock size="inherit" ms={record.ms} />}
         </JudgedTime>
       </div>
-      <div className="tc-line">{children}</div>
     </>
-  );
-}
-
-/**
- * The solver's own figures under the timer: ao5, ao12 and the best single,
- * as of `evaluation`'s solve (tagged where it made them the best yet), else
- * as they stand.
- */
-export function TimeFigures({ solves, evaluation }: { solves?: readonly SolveRecord[]; evaluation?: SolveEvaluation | null }) {
-  const { t } = useT();
-  const stats = useMemo(() => solveStats((solves ?? []).map(countedMs)), [solves]);
-  const average = (name: string, of: Average | null | undefined, ms: number | null) => {
-    const value = formatSolveTime(evaluation ? of?.ms ?? null : ms, { average: true });
-    return of?.best ? <BestValue ui={`ResultTime.${name}Best`}>{value}</BestValue> : value;
-  };
-  return (
-    <Figures fill>
-      <Figure label="ao5" value={average('ao5', evaluation?.ao5, stats.ao5)} />
-      <Figure label="ao12" value={average('ao12', evaluation?.ao12, stats.ao12)} />
-      <Figure label={t('solve.records.best')} value={formatSolveTime(stats.best)} />
-    </Figures>
   );
 }

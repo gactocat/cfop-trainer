@@ -26,6 +26,7 @@ type PlayerElement = HTMLElement & {
     setupTransformation: { set(transformation: unknown): void };
     timeRange: { get(): Promise<{ start: number; end: number }> };
     timestampRequest: { set(timestamp: number): void };
+    twistySceneModel: { orbitCoordinatesRequest: { set(orbit: 'auto'): void } };
   };
   jumpToStart(options?: { flash: boolean }): void;
   play(): void;
@@ -152,7 +153,7 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
   moves?: string[];
   resetKey?: number;
   guide?: CubeGuide | null;
-  /** Not turned by dragging: where a press on the screen does something else (the solve's timer). */
+  /** Not turned by dragging: where a press on the screen does something else (the solve's timer). Turned still again, it goes back to its own view. */
   still?: boolean;
   /** Float the back and left faces whole, not only their top rows: an F2L slot elsewhere than front-right. */
   wholeSides?: boolean;
@@ -217,9 +218,18 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
       unguard();
       element?.remove();
     };
-    // Created once (again only when found empty); `still` is fixed for a player's life.
+    // Created once (again only when found empty); a change of `still` is followed below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [generation]);
+
+  // The solve's player stays for its result, where it is turned by dragging.
+  const stillNow = useRef(still);
+  useEffect(() => {
+    if (!player || stillNow.current === still) return;
+    stillNow.current = still;
+    player.setAttribute('experimental-drag-input', still ? 'none' : 'auto');
+    if (still) player.experimentalModel.twistySceneModel.orbitCoordinatesRequest.set('auto');
+  }, [player, still]);
 
   // An OLL or PLL practice shows an algorithm's case, and with it the hidden
   // top rows; an F2L practice floats the back and left faces whole for a
