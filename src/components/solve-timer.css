@@ -303,7 +303,9 @@
     --to-width: var(--tc-c);
   }
   .tc[data-practice] { --tc-replay-room: 8.625rem; }
-  .tc.tc-drill { --tc-below: 0px; --to-width: calc(var(--tc-c) - 2 * (2.5rem + var(--spacing-pair))); }
+  /* Its cube is over the foot, where the player's margin needs a little room. */
+  .tc.tc-drill { --tc-below: var(--spacing-part); --to-width: calc(var(--tc-c) - 2 * (2.5rem + var(--spacing-pair))); }
+  .tc.tc-drill-over { --tc-below: 0px; }
   .tc.tc-drill .tc-timer > :not([data-ui="TimerRing"]):last-child:not(:first-child) { position: absolute; bottom: 0; }
   .tc:not(.tc-tall) > .tc-head { grid-column: 1 / -1; }
   .tc:not(.tc-tall, [data-practice]) > .tc-head [data-ui="Panel"] { min-height: 0; }
