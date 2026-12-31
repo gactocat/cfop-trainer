@@ -70,7 +70,10 @@ export async function startTimer(page: Page, hand = SPACE) {
 export async function stopTimer(page: Page, hand = SPACE) {
   await tap(page, hand);
   await comes(page, '[data-ui="ResultTime"]', 'the result');
+  await pressesCount(page);
 }
+/** No press counts for half a second after the stop (pressesSettle in lib/stop-press.ts; verify-hold-timer-browser.mts checks that): what is pressed next is pressed after it. */
+const pressesCount = async (page: Page) => page.waitForFunction((since) => performance.now() - since > 500, await page.evaluate(() => performance.now()), { timeout: LONG });
 /** An attempt of a practice, from its case to the running timer; it has no inspection. */
 export async function startAttempt(page: Page, hand = SPACE) {
   // React has the screen, and the case's setup, where one is made first, is there: a press before that does nothing.
@@ -87,6 +90,7 @@ export async function startAttempt(page: Page, hand = SPACE) {
 export async function stopAttempt(page: Page, hand = SPACE) {
   await tap(page, hand);
   await comes(page, 'main [data-ui="ResultTime"]', 'the result');
+  await pressesCount(page);
 }
 /** All of it, from the case to its result. */
 export async function timeAttempt(page: Page, hand = SPACE) {
