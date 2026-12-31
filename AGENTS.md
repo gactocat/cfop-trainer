@@ -149,7 +149,7 @@ chosen, and the outline stays on it, as the keyboard comes and goes, in Chromium
 and WebKit) and `verify-press-wins.mts` (a link pressed before the account's data, or
 whatever else the site moves for by itself, has come: its page opens, in Chromium
 and WebKit).
-The `cubes` job also runs `verify-app-sign-in.mts` on the apps' web files with every
+The `static` job also runs `verify-app-sign-in.mts` on the apps' web files with every
 sign-in on (the Android app's sign-in by email and Google with a stand-in for its
 native side and a made-up Supabase, in Chromium, and the iOS app's in WebKit; with
 `--off`, in `offline`, that a build without the settings offers none)

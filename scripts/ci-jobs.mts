@@ -50,8 +50,9 @@ export type Part = { build?: keyof typeof BUILDS; checks: string[] };
 
 export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
   // What needs no browser. A check of the sources or of quick pure code goes here.
+  // Then the account's copy and the sign-in in the apps, as this job has the time for their build.
   static: {
-    browsers: false,
+    browsers: true,
     parts: [
       {
         checks: [
@@ -114,10 +115,11 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-dev-reset.mts',
           'verify-oll.mts',
           'verify-last-layer-setup.mts',
-          // Last, as the development server writes types of its own that `typecheck` would read.
-          'verify-next-dev.mts',
         ],
       },
+      { build: 'app, accounts', checks: ['verify-offline-account.mts out', 'verify-app-sign-in.mts out', 'verify-android-words.mts out', 'verify-app-errors.mts out'] },
+      // Last, as the development server writes types of its own that `typecheck` would read.
+      { checks: ['verify-next-dev.mts'] },
     ],
   },
 
@@ -208,8 +210,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
     ],
   },
 
-  // The 3D cubes and the replay, and what is drawn or pressed beside them. Then
-  // the account's copy and the sign-in in the apps, as this job has the time for their build.
+  // The 3D cubes and the replay, and what is drawn or pressed beside them.
   cubes: {
     browsers: true,
     parts: [
@@ -224,7 +225,6 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-app-store-ways.mts <site>',
         ],
       },
-      { build: 'app, accounts', checks: ['verify-offline-account.mts out', 'verify-app-sign-in.mts out', 'verify-android-words.mts out', 'verify-app-errors.mts out'] },
     ],
   },
 
