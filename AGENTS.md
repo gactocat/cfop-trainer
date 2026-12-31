@@ -71,6 +71,8 @@ drawn, opened directly and from the top page),
 practice attempt: the figures and Next in a phone's first view, the timer's cube still the
 result's in its place, and no row to the solve before; with a cube the row with Share whole over the
 replay, in Chromium and WebKit),
+`verify-record-cube-browser.mts` (a solve's page and a practice time's, however come to: the cube is that
+record's, never missing, one player kept from a record to the one beside, in Chromium and WebKit),
 `verify-cube-start-browser.mts` (a smart cube's start: how to start under the time until the first
 turn, DNF from it on, an inspection too long, leaving before it with nothing saved, and all the ring
 says inside it in every language, in Chromium and WebKit),

@@ -221,7 +221,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
 
   // Google's sign-in on the web, with the switch off as the site is built
   // without the client ID, and on. Google, Supabase and PostHog are stand-ins
-  // in the browser's requests. Then moves between pages, and what is made ahead of a result.
+  // in the browser's requests. Then moves between pages, what is made ahead of a result, and the cube on a record's page.
   'sign-in': {
     browsers: true,
     parts: [
@@ -234,6 +234,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-link-press.mts <site>',
           'verify-flat-player.mts <site>',
           'verify-prepare-result-browser.mts <site>',
+          'verify-record-cube-browser.mts <site>',
         ],
       },
     ],
