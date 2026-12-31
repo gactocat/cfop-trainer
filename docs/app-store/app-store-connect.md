@@ -70,7 +70,9 @@ It cannot while the screen is locked:
 So use the account for the export alone, with the screen unlocked, and keep it
 awake meanwhile (about 35 s; `caffeinate -d -u -t 120`). `No` in the first
 line says that it is unlocked, and an identifier in the second that the account
-is there:
+is there. The first turned to `Yes` 300 s after the screen had gone to its lock
+(seen on December 31, 2026), so `No` may also mean that those five minutes are
+running: wake the screen before the export.
 
 ```bash
 ioreg -n Root -d1 | grep -o '"IOConsoleLocked" = [A-Za-z]*'
