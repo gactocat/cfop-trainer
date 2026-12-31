@@ -776,6 +776,7 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   CaseLabelDialog: 'opens from label-menu’s and picking-bar’s specimens',
   ListHeaderActions: 'goes into the page’s own header; seen in header’s list',
   MarkSolvedButton: 'only with a smart cube connected: a secondary button or a link',
+  ResultRows: 'the rows of a sample screen\'s result, only with its frame (the samples branch)',
   SampleTime: 'sets the size of judged-time in the sampled result’s row, drawing nothing of its own',
   TimerSampleSwitch: 'the timer samples’ own, on this branch only',
   DrillSampleSwitch: 'puts timer samples’ switch in a drill’s header, on this branch only',
