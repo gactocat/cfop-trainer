@@ -233,6 +233,8 @@ async function language(browser: Browser, locale: PathLocale) {
   await mark(page);
   const records = page.locator(`#header-actions a[href="${own}/solve/cross/records"]`);
   await timeSolve(page);
+  // The shortest crosses are worked out after the result shows: the same words only once they are here.
+  await page.locator('[data-ui="OptimalCross"][aria-busy="false"]').waitFor();
   const result = await page.locator('main').innerText();
   await records.click();
   await page.waitForURL(`${BASE}${own}/solve/cross/records`);
