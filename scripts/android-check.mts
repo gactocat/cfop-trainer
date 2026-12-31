@@ -4,12 +4,13 @@
 // Goes through the trial app as a finger would (adb's touches and the system's
 // own buttons) and checks what only Android does (docs/android.md): back in
 // every state, the bars' icons after a change of theme, the page for an old
-// WebView, what is kept over a restart and an update of the app, a permission
+// WebView, what is kept over a restart and an update of the app, the timer's round
+// button, all of it in sight and a second touch after the stop, a permission
 // refused and allowed, what the reports of errors would send. A picture of the whole screen beside each part, what
 // was seen in notes.txt. Fails at the end when any check did.
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { ALLOW, APP, DENY, TOP, adb, answer, api, asked, attach, check, evaluate, findView, finish, front, isLeft, lightness, logcat, note, open, part, path, place, press, restart, screen, seen, send, shell, shot, stop, tap, until, view } from './android-device.mts';
+import { ALLOW, APP, DENY, TOP, adb, answer, api, asked, attach, check, evaluate, findView, finish, front, isLeft, lightness, logcat, note, open, part, path, place, press, restart, screen, seen, send, shell, shot, stop, tap, touch, until, view } from './android-device.mts';
 
 const [APK, LATER] = process.argv.slice(2);
 
@@ -186,31 +187,76 @@ await part('back through menus and pages', async () => {
 const SCRAMBLED = `(document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5`;
 const digits = () => evaluate<string>(`document.querySelector('[data-ui="TimerDigits"]')?.textContent`);
 const inFocus = () => evaluate<boolean>(`document.documentElement.hasAttribute('data-timer-focus')`);
+/** Where the timer is: rest, inspection, held, ready, timing, result (lib/solve/solve-screen.ts, TimerStage). */
+const stage = () => evaluate<string>(`document.querySelector('main [data-ui="SolveFrame"]')?.dataset.stage`);
+const BUTTON = 'main [data-ui="TimerRing.area"]';
+const CUBE = `document.querySelector('main [data-ui="ResultCube"] twisty-player')`;
 const SOLVE = '/solve/cfop/';
-/** A finger held on the cube; `during` is done while it is down. */
-async function hold(name: string, during?: () => Promise<void>) {
-  const cube = await place('[data-ui="VirtualCube"]');
-  if (!cube) throw new Error(`no cube to hold (${name})`);
-  if (api >= 30) shell(`input motionevent DOWN ${cube[0]} ${cube[1]}`);
-  const swipe = api >= 30 ? null : spawn('adb', ['shell', `input swipe ${cube[0]} ${cube[1]} ${cube[0]} ${cube[1]} 4000`], { stdio: 'ignore' });
+/** A finger held on the timer's round button, or on `on`; `during` is done while it is down. */
+async function hold(name: string, during?: () => Promise<void>, on = BUTTON) {
+  const at = await place(on);
+  if (!at) throw new Error(`nothing to hold (${name}): ${on}`);
+  if (api >= 30) shell(`input motionevent DOWN ${at[0]} ${at[1]}`);
+  const swipe = api >= 30 ? null : spawn('adb', ['shell', `input swipe ${at[0]} ${at[1]} ${at[0]} ${at[1]} 4000`], { stdio: 'ignore' });
   await sleep(1100);
   shot(name);
   await during?.();
   if (swipe) await new Promise((done) => { swipe.on('exit', done); if (swipe.exitCode !== null) done(null); });
-  else shell(`input motionevent UP ${cube[0]} ${cube[1]}`);
+  else shell(`input motionevent UP ${at[0]} ${at[1]}`);
   await sleep(700);
 }
+type Box = [left: number, top: number, right: number, bottom: number];
+/** The timer's parts on the page, and the page's part that is clear of the system's bars, in CSS px. */
+const parts = () => evaluate<{ clear: Box; wide: number; panel: Box | null; cube: Box | null; ring: Box | null; time: Box | null; buttons: Box | null }>(`(() => {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.body.append(probe);
+  const [top, right, bottom, left] = ['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(getComputedStyle(probe)['padding' + side]));
+  probe.remove();
+  const box = (selector) => {
+    const part = [...document.querySelectorAll('main [data-ui="SolveFrame"] ' + selector)].find((one) => one.getClientRects().length > 0);
+    if (!part) return null;
+    const at = part.getBoundingClientRect();
+    return [at.left, at.top, at.right, at.bottom].map((n) => Math.round(n * 10) / 10);
+  };
+  return {
+    clear: [left, Math.max(top, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0), innerWidth - right, innerHeight - bottom], wide: document.documentElement.scrollWidth - innerWidth,
+    panel: box('.tc-head'), cube: box('[data-ui="ResultCube"]'), ring: box('[data-ui="TimerRing"]'), time: box('[data-ui="ResultTime.digits"]'), buttons: box('[data-ui="ResultTime.buttons"]'),
+  };
+})()`);
+/** All of the timer is to be seen: inside the window, under the header, clear of the system's bars, none over another; `names`: the parts it has now. */
+async function inSight(what: string, names: ('panel' | 'cube' | 'ring' | 'time' | 'buttons')[]) {
+  const now = await parts();
+  const inside = (box: Box | null | undefined) => !!now && !!box && box[0] >= now.clear[0] - 1 && box[1] >= now.clear[1] - 1 && box[2] <= now.clear[2] + 1 && box[3] <= now.clear[3] + 1;
+  const apart = (a: Box, b: Box) => a[2] <= b[0] + 1 || b[2] <= a[0] + 1 || a[3] <= b[1] + 1 || b[3] <= a[1] + 1;
+  const boxes = names.map((name) => now?.[name]);
+  // The cube's box reaches a little into the gaps round it (solve-timer.css), so it is not among those kept apart.
+  const kept = names.flatMap((name) => (name !== 'cube' && now?.[name] ? [now[name]] : []));
+  check(`${what}: all of it is in sight, clear of the system's bars`, now && now.wide <= 0 && boxes.every(inside) && kept.every((box, i) => kept.slice(i + 1).every((other) => apart(box, other))), now);
+  return now;
+}
+const same = (a: Box | null | undefined, b: Box | null | undefined) => !!a && !!b && a.every((n, i) => Math.abs(n - b[i]) <= 1);
+/** What names a key, on the screen or to a screen reader: a phone has none. */
+const keysNamed = () => evaluate<string[]>(`[document.querySelector('main').innerText, ...[...document.querySelectorAll('main [aria-label]')].map((one) => one.getAttribute('aria-label'))].filter((words) => /\\bSpace\\b/.test(words)).map((words) => words.slice(0, 80))`);
 
 await part('back while a solve is timed', async () => {
   await toTop();
   check('Full Solve opens, scrambled', await follow('/solve/cfop', SCRAMBLED));
-  await until(`document.querySelector('[data-ui="VirtualCube"] twisty-player')`); await sleep(1500);
+  await until(CUBE); await sleep(1500);
   shot('timer');
+  const waiting = await inSight('waiting', ['panel', 'cube', 'ring']);
+  check('no key is named', (await keysNamed())?.length === 0, await keysNamed());
+  // The round button alone starts.
+  await hold('held-on-the-cube', undefined, 'main [data-ui="ResultCube"]');
+  check('a finger held on the cube starts nothing', await stage() === 'rest', await stage());
+  await hold('held-on-the-scramble', undefined, 'main [data-ui="ScrambleMoves"]');
+  check('nor on the scramble', await stage() === 'rest', await stage());
   await hold('held-to-start', async () => {
     await press(400);
     check('back while a finger holds: nothing', await path() === SOLVE, await path());
   });
   note('after the first hold', [await digits(), await inFocus()]);
+  check('the round button starts the inspection', await stage() === 'inspection', await stage());
   await press();
   check('back in the inspection: nothing', await path() === SOLVE && await inFocus(), [await path(), await inFocus()]);
   await hold('held-in-inspection', async () => {
@@ -218,16 +264,66 @@ await part('back while a solve is timed', async () => {
     check('back while a finger holds in the inspection: nothing', await path() === SOLVE, await path());
   });
   const first = await digits();
-  check('the timer runs', await inFocus() && /\d\.\d/.test(first ?? ''), first);
+  check('the timer runs', await stage() === 'timing' && await inFocus() && /\d\.\d/.test(first ?? ''), first);
   await press(); await press();
   const later = await digits();
   shot('timer-running');
   check('back while the timer runs: nothing, and it runs on', await path() === SOLVE && await inFocus() && parseFloat(later ?? '') > parseFloat(first ?? ''), [first, later]);
+  const timing = await inSight('timing', ['cube', 'ring']);
+  check('the cube and the ring are where they were', same(waiting?.cube, timing?.cube) && same(waiting?.ring, timing?.ring), [waiting, timing]);
   shell(`input tap ${view.left + 300} ${view.top + 500}`); await sleep(1500);
   shot('result');
   check('a touch stops it', !await inFocus() && await isShown('[data-ui="SolveResult.tryAgain"]'), await inFocus());
+  const result = await inSight('the result', ['panel', 'cube', 'time', 'buttons']);
+  check('the scramble and the cube are where they were', same(waiting?.panel, result?.panel) && same(waiting?.cube, result?.cube), [waiting, result]);
+  check('no key is named on the result', (await keysNamed())?.length === 0, await keysNamed());
   await press();
   check('back from the result: the page before', await path() === '/', await path());
+});
+
+await part('a practice', async () => {
+  await toTop();
+  await follow('/pll', LIST);
+  check('Random opens a case', await follow('/pll/random', `document.querySelector(${JSON.stringify(BUTTON)})`), await path());
+  await until(CUBE); await sleep(1500);
+  shot('practice');
+  const waiting = await inSight('a practice, waiting', ['panel', 'cube', 'ring']);
+  check('no key is named in a practice', (await keysNamed())?.length === 0, await keysNamed());
+  await hold('practice-held');
+  check('the practice runs', await stage() === 'timing', await stage());
+  shot('practice-running');
+  const timing = await parts();
+  check('its cube and its ring are where they were', same(waiting?.cube, timing?.cube) && same(waiting?.ring, timing?.ring), [waiting, timing]);
+  shell(`input tap ${view.left + 300} ${view.top + 500}`); await sleep(1500);
+  await until(CUBE); await sleep(1500);
+  shot('practice-result');
+  check('a touch anywhere stops it', await stage() === 'result', await stage());
+  await inSight('a practice\'s result', ['panel', 'cube', 'time', 'buttons']);
+  const NEXT = 'main [data-ui="PracticeResult.next"]';
+  const at = await evaluate<[number, number]>(`(() => { const { left, right, top, bottom } = document.querySelector(${JSON.stringify(NEXT)}).getBoundingClientRect(); return [(left + right) / 2, (top + bottom) / 2]; })()`);
+  if (!at) throw new Error('no Next on the result');
+
+  // A second touch within half a second of the stop, on Next as it comes: two adb commands are further apart, so
+  // both touches are the WebView's debugging port's.
+  await evaluate(`(() => { window.__downs = []; addEventListener('pointerdown', (event) => { if (event.isTrusted) window.__downs.push(event.timeStamp); }, true); })()`);
+  let gap = Infinity;
+  for (let tries = 0; tries < 4 && gap >= 500; tries++) {
+    await tap(NEXT); await until(`document.querySelector(${JSON.stringify(BUTTON)})`); await sleep(1200);
+    check('Next brings the next case', await stage() === 'rest', await stage());
+    await hold('practice-again');
+    check('and it runs again', await stage() === 'timing', await stage());
+    await evaluate('window.__downs.length = 0');
+    touch(at); await sleep(140); touch(at); await sleep(1500);
+    const downs = await evaluate<number[]>('window.__downs') ?? [];
+    gap = downs.length === 2 ? downs[1] - downs[0] : Infinity;
+    note('the two touches', [downs.length, Math.round(gap)]);
+  }
+  check('two touches within half a second', gap < 500, gap);
+  check('the second presses nothing of the result', await stage() === 'result' && await isShown(NEXT), await stage());
+  shot('practice-touched-twice');
+  await tap(NEXT); await sleep(1200);
+  check('later the same place is Next', await stage() === 'rest', await stage());
+  await toTop();
 });
 
 const STATS = '/solve/cfop/stats';
@@ -515,7 +611,7 @@ await part('back from a solve through its list and Stats', async () => {
   })`);
   await restart('with six solves'); await toTop();
   await follow('/solve/cfop', SCRAMBLED);
-  await until(`document.querySelector('[data-ui="VirtualCube"] twisty-player')`); await sleep(1500);
+  await until(CUBE); await sleep(1500);
   await hold('list-inspection'); await hold('list-timer'); await sleep(1000);
   shell(`input tap ${view.left + 300} ${view.top + 500}`); await sleep(1500);
   const words = () => evaluate<string>(`document.querySelector('main')?.innerText`);

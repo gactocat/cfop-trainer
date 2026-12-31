@@ -233,8 +233,11 @@ Google's sheet comes by another way of the library's, which only a phone shows. 
 commit's message leaves out the other emulators.
 
 `scripts/android-check.mts` drives the app with touches and the system's own
-buttons on Android 10 and 17, a phone and a tablet each, and once with the old
-WebView of Android 10's own image. It fails when a check does, and leaves
+buttons on Android 10 and 17, a phone and a tablet each, on Android 12 at the size of
+the phone it is tried on (AQUOS sense4 basic), and once with the old WebView of Android
+10's own image. Of the timer (`docs/solve.md`) it checks what a phone could do otherwise: the
+round button alone starts, all of it is clear of the system's bars, and a second touch within half a
+second of the stop presses nothing. It fails when a check does, and leaves
 pictures and `notes.txt` in the run's artifacts. A commit with `apk-from: <run>`
 in its message checks that run's app again without building it.
 

@@ -89,14 +89,21 @@ try {
   if (!move) throw new Error('no scramble');
   await sleep(1500);
   shot('scramble');
-  const hold = () => shell(`input swipe ${move.at[0]} ${move.at[1]} ${move.at[0]} ${move.at[1]} 1200`);
-  hold(); await sleep(1500);
+  const hold = ({ at }: Part) => shell(`input swipe ${at[0]} ${at[1]} ${at[0]} ${at[1]} 1200`);
+  // The round button alone starts, and is where it was in the inspection.
+  hold(move); await sleep(1500);
+  const button = await find(/^Tap to inspect$/);
+  check('a finger held on the scramble starts nothing', button);
+  if (!button) throw new Error('no round button');
+  check('no key is named', !screen().some((one) => /\bSpace\b/.test(one.words)));
+  hold(button); await sleep(1500);
   shot('inspection');
-  hold(); await sleep(2500);
+  hold(button); await sleep(2500);
   shot('timed');
   shell(`input tap ${move.at[0]} ${move.at[1] + 300}`); await sleep(2000);
   shot('result');
   check('one solve is timed', await find(/\d*\.\d{3}/));
+  check('and its result is there', await find(/^Try again$/));
   shell('input keyevent KEYCODE_BACK'); await sleep(1500);
   await tap(/^Full( solve)?$/i);
   // Its scramble is there: the header is its own, not the top page's any more.

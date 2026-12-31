@@ -111,6 +111,10 @@ export async function tap(selector: string): Promise<boolean> {
 }
 /** Tells the page's debugging port, waiting for no answer. */
 export const send = (method: string) => { socket?.send(JSON.stringify({ id: ++id, method })); };
+/** A touch at a place of the page (CSS px), told to the debugging port and not waited for: closer to the next one than adb's. */
+export const touch = ([x, y]: Place) => {
+  for (const [type, touchPoints] of [['touchStart', [{ x, y }]], ['touchEnd', []]] as const) socket?.send(JSON.stringify({ id: ++id, method: 'Input.dispatchTouchEvent', params: { type, touchPoints } }));
+};
 export const path = async () => (await evaluate<string>('location.pathname')) ?? 'no page';
 
 // --- The system around the page

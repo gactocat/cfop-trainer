@@ -159,7 +159,7 @@ jobs:
       matrix:
         include:
           # Android 12, as the phone it is tried on (AQUOS sense4 basic), with a WebView as phones get from Google Play.
-          - { name: play-31, image: 'android-31;default', size: 1080x2280, density: 420, webview: true }
+          - { name: play-31, image: 'android-31;default', size: 1080x2280, density: 480, webview: true }
           - { name: play-37, image: 'android-37[^;]*;google_apis', size: 1080x2400, density: 420 }
     steps:
       - uses: actions/checkout@v4

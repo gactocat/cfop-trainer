@@ -139,6 +139,8 @@ jobs:
           # The lowest version proposed: as its image comes (WebView 74), and with a WebView as phones get from Play.
           - { name: phone-29-old-webview, api: 29, image: 'android-29;default', size: 720x1600, density: 320 }
           - { name: phone-29, api: 29, image: 'android-29;default', size: 720x1600, density: 320, webview: true }
+          # As the phone it is tried on (AQUOS sense4 basic, 1080x2280 at 360 dp wide): the shortest window of a phone here.
+          - { name: phone-31-aquos, api: 31, image: 'android-31;default', size: 1080x2280, density: 480, webview: true }
           - { name: tablet-29, api: 29, image: 'android-29;default', size: 1920x1200, density: 240, webview: true }
           - { name: phone-37, api: 37, image: 'android-37[^;]*;google_apis', size: 1080x2400, density: 420 }
           - { name: tablet-37, api: 37, image: 'android-37[^;]*;google_apis', size: 2560x1600, density: 320 }
