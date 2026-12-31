@@ -1,6 +1,8 @@
 # An app bundle for Google Play's internal test, signed with the upload key and
 # tried in emulators (docs/android.md, A build for Google Play). Started by hand:
 #   gh workflow run android-internal.yml --ref gactocat/android
+# and, once it has passed everything, to Google Play's internal test by itself:
+#   gh workflow run android-internal.yml --ref gactocat/android -F upload=true -f notes='What is new, in English'
 # Keep this file's name: versionCode counts its runs.
 name: Android internal test
 
@@ -9,6 +11,13 @@ on:
     inputs:
       again:
         description: A run whose bundle is tried again, without building one
+        default: ''
+      upload:
+        description: To Google Play's internal test, for its testers at once, when all checks have passed
+        type: boolean
+        default: false
+      notes:
+        description: What is new, in English (500 characters at most), for an upload
         default: ''
 
 permissions:
@@ -33,6 +42,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      # Said now, not once all is built.
+      - if: ${{ inputs.upload }}
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: |
+          [ -n "${NOTES//[[:space:]]/}" ] && [ "$(printf %s "$NOTES" | wc -m)" -le 500 ] || { echo '::error::An upload needs notes of 1 to 500 characters'; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -52,6 +67,9 @@ jobs:
     timeout-minutes: 25
     # Its secrets are given to main and gactocat/android alone, never to a pull request.
     environment: google-play-upload
+    outputs:
+      code: ${{ steps.checked.outputs.code }}
+      sha256: ${{ steps.checked.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,9 +99,11 @@ jobs:
             mv app/build/outputs/bundle/release/app-release.aab "../bundle/cfop-trainer-1.0-internal.$number.aab"
           done
       - name: What is in it
+        id: checked
         run: |
           node scripts/android-bundle-check.mts "bundle/cfop-trainer-1.0-internal.$CODE.aab" "$CODE" --internal
           (cd bundle && sha256sum "cfop-trainer-1.0-internal.$CODE.aab" | tee SHA256SUMS)
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"; echo "sha256=$(cut -d' ' -f1 bundle/SHA256SUMS)" >> "$GITHUB_OUTPUT"
       # As Google Play makes them: signed with another key than the bundle, here one of this run's own.
       - name: The APKs of both
         run: |
@@ -150,3 +170,31 @@ jobs:
           name: shots-${{ matrix.name }}
           path: shots
           retention-days: 7
+
+  # To Google Play's internal test and no other track (scripts/android-play-upload.mts), when
+  # asked for: the bundle this run has built, by its SHA-256, and only once the jobs above have
+  # passed. No key file: Google knows this repository's jobs in this environment
+  # (docs/android.md, To Google Play). Nothing but the script runs beside the token.
+  upload:
+    needs: [bundle, try]
+    if: ${{ inputs.upload && !inputs.again }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: google-play-upload
+    permissions: { contents: read, id-token: write }
+    concurrency: { group: google-play, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with: { name: bundle, path: bundle }
+      - name: To the internal test
+        env:
+          GOOGLE_PLAY_PROVIDER: ${{ vars.GOOGLE_PLAY_PROVIDER }}
+          GOOGLE_PLAY_SERVICE_ACCOUNT: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          CODE: ${{ needs.bundle.outputs.code }}
+          SHA256: ${{ needs.bundle.outputs.sha256 }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+        run: node scripts/android-play-upload.mts upload "bundle/cfop-trainer-1.0-internal.$CODE.aab" "$CODE" "$SHA256"

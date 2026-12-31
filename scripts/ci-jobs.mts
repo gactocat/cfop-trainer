@@ -103,6 +103,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-shader-marker.mts',
           'verify-catalog.mts',
           'verify-licenses.mts',
+          'verify-play-upload.mts',
           'verify-text-colours.mts',
           'verify-text-sizes.mts',
           'verify-shapes.mts',

@@ -1,0 +1,35 @@
+# A look at Google Play with the same settings as the upload (android-internal.yml),
+# publishing nothing: an edit is opened, its tracks are read, the internal test's
+# release is put in its place again, and the edit is thrown away (docs/android.md,
+# To Google Play). Started by hand:
+#   gh workflow run android-play-look.yml --ref gactocat/android
+# A file of its own, as versionCode counts the other one's runs.
+name: A look at Google Play
+
+on:
+  workflow_dispatch:
+  # Makes GitHub know this file, which it starts by hand only then or on main. The job is left out.
+  push:
+    branches: [gactocat/android]
+    paths: ['.github/workflows/android-play-look.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: google-play-upload
+    permissions: { contents: read, id-token: write }
+    concurrency: { group: google-play, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 24 }
+      - env:
+          GOOGLE_PLAY_PROVIDER: ${{ vars.GOOGLE_PLAY_PROVIDER }}
+          GOOGLE_PLAY_SERVICE_ACCOUNT: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+        run: node scripts/android-play-upload.mts look

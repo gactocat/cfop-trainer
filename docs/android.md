@@ -111,8 +111,8 @@ internal test, looks through it (`scripts/android-bundle-check.mts`) and tries i
 as Google Play hands it out (`scripts/android-play-check.mts`): bundletool's APKs
 on Android 12 and 17, a solve timed, the app closed, updated to a later build,
 the record still there. The bundle is the run's artifact `bundle`, kept for one
-day. `-f again=<run>` tries that run's bundle once more without building one. Nothing
-is uploaded to Google Play: that is done by hand. It has no error reports.
+day. `-f again=<run>` tries that run's bundle once more without building one. It goes to Google Play when
+asked for (below), or by hand. It has no error reports.
 
 Accounts are in it when the repository's variables (Settings, Secrets and variables,
 Actions, Variables) have the site's public settings, the same as in Vercel:
@@ -145,6 +145,37 @@ secret key.
 
 GitHub starts a workflow by hand only when it is on `main` or has run before, as
 this one has.
+
+### To Google Play
+
+```sh
+gh workflow run android-play-look.yml --ref gactocat/android
+gh workflow run android-internal.yml --ref gactocat/android -F upload=true -f notes='What is new, in English'
+```
+
+The first looks whether we may, and publishes nothing: it opens an edit, reads the
+tracks, puts the internal test's release in its place again and throws the edit
+away. The second builds, and once every check of the run has passed gives that
+run's bundle to the internal test, for its testers at once.
+
+- `scripts/android-play-upload.mts` does both, with plain requests and no action of
+  others. Its track is a constant: no input leads to the closed test or to
+  production. Before the edit is committed every other track must read as it did.
+  A change of the app that is being reviewed is not taken back; the upload stops.
+- No key file: Google Cloud knows this repository's jobs in the environment
+  `google-play-upload`, started by hand, by GitHub's own token (Workload Identity
+  Federation), and lets them be one service account for ten minutes. The
+  environment's variables `GOOGLE_PLAY_PROVIDER` and `GOOGLE_PLAY_SERVICE_ACCOUNT` name
+  both. In Play Console the account may see this app and release to its test
+  tracks, no more. Google has no permission for the internal test alone.
+- Beside the token runs the script and nothing from npm. Never give another job
+  `id-token: write`; `scripts/verify-play-upload.mts` fails on one, and tries the
+  script against stand-ins for GitHub and Google.
+- An app never published may take a draft alone. Google Play says so only when
+  asked; the release is then left as a draft, and the run warns that one press in
+  Play Console is left.
+- Renaming the repository ends it until Google Cloud is told: the name is in what
+  GitHub's token says.
 
 ## The checks
 
