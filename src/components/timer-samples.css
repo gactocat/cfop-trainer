@@ -28,10 +28,10 @@
   --tc-foot: calc(var(--tc-table) + var(--spacing-part) + var(--spacing-row));
   --tc-date: calc(var(--spacing-part) + var(--spacing-control));
   --tc-room: calc(var(--solve-page-room) / var(--solve-zoom, 1));
-  --tc-in: calc(var(--tc-room) - 2 * var(--tc-pad) - 2px);
+  --tc-in: calc(var(--tc-room) - 2 * var(--tc-pad) - 2px - var(--tc-more, 0px));
   --to-width: clamp(7rem, min(57vw, 0.285 * var(--solve-page-room)) / var(--solve-zoom, 1), 22rem);
   /* It reaches half a gap into the gaps round it, which the player's own margin keeps clear. */
-  --tc-cube: max(4rem, calc(var(--tc-in) - var(--tc-top) - var(--to-width) - var(--tc-foot) - var(--tc-date) - var(--tc-more, 0px) - 3 * var(--tc-gap) + 2 * var(--spacing-item)));
+  --tc-cube: max(4rem, calc(var(--tc-in) - var(--tc-top) - var(--to-width) - var(--tc-foot) - var(--tc-date) - 3 * var(--tc-gap) + 2 * var(--spacing-item)));
 }
 [data-theme="dark"] .tc {
   --to-track: var(--color-zinc-700);
@@ -42,6 +42,9 @@
 /* A smart cube's own 3D cube leads: the ring is smaller. */
 .tc[data-by="cube"] { --to-width: clamp(7rem, min(47vw, 0.24 * var(--solve-page-room)) / var(--solve-zoom, 1), 18rem); }
 .tc[data-sample="2"] { --tc-foot: calc(var(--spacing-control) + var(--spacing-part) + var(--tc-table)); }
+/* A solve's page has nothing to press under the ring, and over the panel its neighbours, its date and Share. */
+.tc.tc-page { --tc-foot: var(--tc-table); --tc-date: 0px; }
+.tc:has(> .tc-over-all) { --tc-more: 7.5rem; }
 @media (max-width: 359.98px) { .tc { --tc-pad: 0.5rem; } }
 @media (min-width: 40rem) { .tc { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 3rem); } }
 /* On a low window the date and Share are under the window's foot, a scroll away. */

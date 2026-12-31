@@ -323,7 +323,7 @@ export function SampleSolve({ way, record, history, label, lead, corner, nav, pe
   );
   return (
     <SolveScale value>
-      <SampleFrame way={way} by={record.timer} stage="result" label={label} replay={replay} over={over} guide={null}
+      <SampleFrame way={way} by={record.timer} stage="result" className={actions || penalty ? '' : 'tc-page'} label={label} replay={replay} over={over} guide={null}
         head={<ScrambleHead scramble={record.scramble} tokens={record.scramble.split(' ')} done={null} lines={3} title={t('solve.scramble.section')} action={scrambleAction} />}>
         <ResultSide key={record.id} way={way} label={label} record={record} history={history} arrive={arrive} penalty={penalty} actions={actions} />
       </SampleFrame>
