@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -62,6 +63,10 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(NativeBridge.class);
+        // The link of an email this was once opened by, its code used: opened again from the recent apps, or
+        // made anew, the activity would be told of it as of a new one.
+        Intent intent = getIntent();
+        if (savedInstanceState != null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) intent.setData(null);
         super.onCreate(savedInstanceState);
         // After Capacitor's own first setting of the bars, which waits on this thread too.
         getWindow().getDecorView().post(this::drawBars);

@@ -54,6 +54,7 @@ export const ja: Messages = {
   "licenses.group.cube": "3D キューブ",
   "licenses.group.app": "Web サイトとアプリ",
   "licenses.group.ios": "iPhone・iPad アプリ",
+  "licenses.group.android": "Android アプリ",
   "licenses.group.fonts": "フォントとアイコン",
   "licenses.texts": "ライセンス全文",
   "licenses.source": "ソースコード:",
@@ -118,6 +119,12 @@ export const ja: Messages = {
   "account.deleteReauth": "確認のため、{provider} でもう一度ログインしてください。",
   "account.deleteReauthDone": "確認できました。アカウントを削除できます。",
   "account.deleteReauthExpired": "確認の有効期限が切れました。もう一度ログインしてから削除してください。",
+  "account.googleClosed": "Google のログイン画面が、終わる前に閉じられました。",
+  "account.googleNoAccount": "この端末には、使える Google アカウントがありません。Android の設定で追加してから、もう一度お試しください。",
+  "account.googleUnavailable": "Google でのログインには Google Play 開発者サービスが必要です。この端末にないか、更新が必要です。",
+  "account.appleElsewhere": "Apple で作ったアカウントをお持ちですか？このアプリでは、まだ Apple でサインインできません。「{reset}」を押し、アカウントのメールアドレス（cfop.app の「アカウント」に表示されます）を入力してパスワードを設定すると、ここでログインできます。",
+  "account.deleteOnWebsite": "このアカウントは Apple のアカウントです。削除には Apple でのサインインが必要ですが、このアプリではまだできません。cfop.app を開いて Apple でサインインし、そこで削除してください。",
+  "account.openWebsite": "cfop.app を開く",
 
   // Account and persistence
   "account.title": "アカウント",

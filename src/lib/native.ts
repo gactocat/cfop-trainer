@@ -21,9 +21,12 @@ interface NativeBridgePlugin {
   // iPhone Duo's side strip (lib/side-strip.ts), null where there is none.
   sideStrip(): Promise<{ strip: unknown }>;
   addListener(event: 'sideStrip', listener: (event: { strip: unknown }) => void): Promise<PluginListenerHandle>;
-  // Rejected with code `canceled` when the person closes the sheet.
+  // Rejected with code `canceled` when the person closes the sheet; Android's Google sign-in also with
+  // `no-account` and `unavailable`, and what the system said in `data` (GoogleSignIn.java).
   signInWithApple({ nonce }: { nonce: string }): Promise<{ idToken: string; authorizationCode?: string }>;
   signInWithGoogle({ clientId, nonce }: { clientId: string; nonce: string }): Promise<{ idToken: string }>;
+  // Android only: signed out, Google's sheet asks which account again.
+  forgetGoogle(): Promise<void>;
   // Not in builds before 1.1 (lib/app-info.ts).
   appInfo(): Promise<NativeAppInfo>;
   requestReview(): Promise<void>;

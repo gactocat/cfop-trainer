@@ -14,10 +14,9 @@ let lastCode: string | null = null;
 let pendingCode: string | null = null;
 
 async function receiveUrl(raw: string) {
-  let url: URL;
-  try { url = new URL(raw); } catch { return; }
-  if (url.username || url.password) return;
-  if (`${url.protocol}//${url.host}${url.pathname}` !== NATIVE_AUTH_REDIRECT) return;
+  // Compared as it is written: a WebView before 130 reads no host in an address of a scheme it does not know.
+  if (raw.split(/[?#]/, 1)[0] !== NATIVE_AUTH_REDIRECT) return;
+  const url = new URL(raw);
   openAccountDialog();
   const code = url.searchParams.get('code');
   if (!code || code.length > 4096 || url.searchParams.has('error')) {

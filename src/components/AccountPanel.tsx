@@ -9,11 +9,12 @@ import {
   finishRecovery, getAccountProviders, getAccountProvidersServerSnapshot, getCallbackError, getCallbackErrorServerSnapshot,
   getReauth, getReauthServerSnapshot, getRecoveryServerSnapshot, getRecoverySnapshot, setReauth, signOutAccount, subscribeRecovery,
 } from '@/lib/account-session';
-import { deletionMethod, OAuthCanceled, oauthProviders, signInWithProvider, type OAuthProvider } from '@/lib/oauth';
+import { appleElsewhere, deletionMethod, OAuthCanceled, OAuthImpossible, oauthProviders, signInWithProvider, type OAuthProvider } from '@/lib/oauth';
 import { OAuthButtons } from './OAuthButtons';
 import { initializeAccount, reloadAccount, wouldLose } from '@/lib/persistence';
 import { StorageStatus } from './AccountBoundary';
-import { authRedirectUrl } from '@/lib/native';
+import { authRedirectUrl, isAndroidApp } from '@/lib/native';
+import { SITE_URL } from '@/lib/site-metadata';
 import { AccountDeletionError, deleteCurrentAccount } from '@/lib/delete-account';
 import { track } from '@/lib/analytics';
 import { PublicLinks } from './PublicLinks';
@@ -72,7 +73,7 @@ export function AccountPanel() {
   const confirmDelete = async (event: FormEvent) => {
     event.preventDefault();
     if (busy || !state.userId || !state.online) return;
-    if (deleteWith !== 'password' && !reauth) return;
+    if (deleteWith === 'website' || (deleteWith !== 'password' && !reauth)) return;
     setBusy(true); setError(null); setNotice(null);
     try {
       await deleteCurrentAccount(deleteWith === 'password' ? { password: deletePassword } : { provider: deleteWith, appleCode: reauth?.appleCode }, state.userId);
@@ -97,7 +98,11 @@ export function AccountPanel() {
       else if (result.session.user.id !== userId) setError('account.deleteSession');
       else setReauth({ provider, userId: result.session.user.id, at: Date.now(), appleCode: result.appleCode });
     } catch (error) {
-      if (!(error instanceof OAuthCanceled)) setError(isAuthRetryableFetchError(error) ? 'account.serverUnavailable' : 'account.providerFailed');
+      if (error instanceof OAuthCanceled) {
+        // iOS asks first, in words of its own, and is closed on purpose; Android's sheet also goes by a touch beside it.
+        if (isAndroidApp()) setNotice('account.googleClosed');
+      } else if (error instanceof OAuthImpossible) setError(error.messageKey);
+      else setError(isAuthRetryableFetchError(error) ? 'account.serverUnavailable' : 'account.providerFailed');
     } finally { setBusy(false); setPending(null); }
   };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -205,9 +210,9 @@ export function AccountPanel() {
         <section data-ui="AccountPanel.delete" className="mt-group border-t border-zinc-200 pt-part dark:border-zinc-800">
           {deleting ? <form onSubmit={(event) => { void confirmDelete(event); }} className="space-y-part">
             <h3 className="text-read font-medium">{t('account.delete')}</h3>
-            <p className="text-read text-secondary">{t('account.deleteWarning')}</p>
+            {deleteWith === 'website' ? <p className="text-read text-secondary">{t('account.deleteOnWebsite')}</p> : <p className="text-read text-secondary">{t('account.deleteWarning')}</p>}
             {deleteWith === 'password' && state.email && <input type="email" name="email" autoComplete="username" value={state.email} readOnly hidden />}
-            {deleteWith === 'password' ? <label className="block text-read font-medium">{t('account.deletePassword')}
+            {deleteWith === 'website' ? null : deleteWith === 'password' ? <label className="block text-read font-medium">{t('account.deletePassword')}
               <input type="password" id="account-delete-password" name="password" autoComplete="current-password" required maxLength={1024} disabled={busy}
                 value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} className={input} />
             </label> : reauth ? <p role="status" className={`text-read ${GOOD_TEXT}`}>{t('account.deleteReauthDone')}</p> : <>
@@ -215,7 +220,8 @@ export function AccountPanel() {
               <OAuthButtons providers={[deleteWith]} busy={busy} pending={pending} disabled={!state.online} onSelect={(provider) => { void withProvider(provider, 'delete'); }} />
             </>}
             <div className="flex flex-wrap gap-part">
-              <button type="submit" disabled={busy || !state.online || (deleteWith === 'password' ? !deletePassword : !reauth)} className={buttonClass('danger')}><BusyLabel busy={busy && !pending}>{t('account.deleteConfirm')}</BusyLabel></button>
+              {deleteWith === 'website' ? <a href={`${SITE_URL}/account`} target="_blank" rel="noreferrer" className={button}>{t('account.openWebsite')}</a>
+                : <button type="submit" disabled={busy || !state.online || (deleteWith === 'password' ? !deletePassword : !reauth)} className={buttonClass('danger')}><BusyLabel busy={busy && !pending}>{t('account.deleteConfirm')}</BusyLabel></button>}
               <button type="button" className={button} disabled={busy} onClick={cancelDelete}>{t('common.cancel')}</button>
             </div>
           </form> : <button type="button" disabled={busy || !state.online} className={quietAction} onClick={() => { setDeleting(true); setError(null); setNotice(null); }}>{t('account.delete')}</button>}
@@ -260,6 +266,7 @@ export function AccountPanel() {
           </>}
           <button className={`${buttonClass('primary', 'row')} w-full`} disabled={busy || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy && !pending}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button>
         </form>
+        {!recovery && mode !== 'reset' && appleElsewhere() && <p data-ui="AccountPanel.appleElsewhere" className="text-read text-secondary">{t('account.appleElsewhere', { reset: t('account.reset') })}</p>}
         {!recovery && <div className="flex flex-wrap gap-item pointer-coarse:gap-y-part border-t border-zinc-200 pt-part dark:border-zinc-800">
           {(['signIn', 'signUp', 'reset'] as const).filter((item) => item !== mode).map((item) => <button key={item} disabled={busy} className={button} onClick={() => {
             setMode(item); setError(null); setNotice(null);
@@ -267,7 +274,7 @@ export function AccountPanel() {
         </div>}
         {(recovery || state.error === 'session') && <button className={button} disabled={busy} onClick={() => { void signOut(); }}>{t('account.signOut')}</button>}
       </>}
-      {notice && <p role="status" className={`text-read ${GOOD_TEXT}`}>{t(notice)}</p>}
+      {notice && <p role="status" className={`text-read ${notice === 'account.googleClosed' ? 'text-secondary' : GOOD_TEXT}`}>{t(notice)}</p>}
       {(error || callbackError) && <p role="alert" className={`text-read ${ERROR_TEXT}`}>{t(error ?? callbackError ?? 'account.linkFailed')}</p>}
     </>}
     </div>

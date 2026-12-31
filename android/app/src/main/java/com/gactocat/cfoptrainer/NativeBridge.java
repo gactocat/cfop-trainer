@@ -22,7 +22,7 @@ import java.security.GeneralSecurityException;
 /**
  * What the pages ask of the system besides the plugins, as NativeBridge.swift
  * on iOS (lib/native.ts). Still missing, and so refused as not implemented:
- * Google's and Apple's sign-in and the review request.
+ * Apple's sign-in and the review request.
  */
 @CapacitorPlugin(name = "NativeBridge")
 public class NativeBridge extends Plugin {
@@ -78,6 +78,24 @@ public class NativeBridge extends Plugin {
         if (SessionStore.isKey(key)) return key;
         call.reject("Invalid session key");
         return null;
+    }
+
+    // --- Google's sign-in
+
+    @PluginMethod
+    public void signInWithGoogle(PluginCall call) {
+        String clientId = call.getString("clientId", "");
+        String nonce = call.getString("nonce", "");
+        if (clientId.isEmpty() || nonce.isEmpty()) {
+            call.reject("Missing client or nonce");
+            return;
+        }
+        getBridge().executeOnMainThread(() -> GoogleSignIn.signIn(getActivity(), clientId, nonce, call));
+    }
+
+    @PluginMethod
+    public void forgetGoogle(PluginCall call) {
+        getBridge().executeOnMainThread(() -> GoogleSignIn.forget(getContext(), call));
     }
 
     // --- The screen

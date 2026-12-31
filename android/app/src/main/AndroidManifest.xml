@@ -22,6 +22,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- The links in the account's emails (lib/native.ts, NATIVE_AUTH_REDIRECT), as on iOS. Another app
+                 that takes them has no use of the code in one: only the app that asked holds its other half (PKCE). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="cfoptrainer" android:host="auth" android:path="/callback" />
+            </intent-filter>
         </activity>
 
         <provider

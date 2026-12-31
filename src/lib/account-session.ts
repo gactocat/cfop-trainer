@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { forgetStoredSession, getSupabase, readStoredUser, storedUserId, supabaseAnswers } from '@/lib/supabase';
 import { parseAccountData } from '@/lib/account-data';
 import { initializeGuestStorage } from '@/lib/guest-storage';
-import { isNativeApp } from '@/lib/native';
+import { isAndroidApp, isNativeApp, NativeBridge } from '@/lib/native';
 import { awaitSignIn, openAccountDialog } from '@/lib/app-dialog';
 import type { MessageKey } from '@/i18n/messages';
 import { finishGoogleReturn, madeBySignIn, readOAuthReturn, takeLinkError, takeOfflineReturn, type OAuthProvider, type OAuthReturn } from '@/lib/oauth';
@@ -242,6 +242,7 @@ export async function signOutAccount() {
     // Without a connection an ended session would be tried for renewal first, for half a minute.
     if (getPersistenceSnapshot().online) await client.auth.signOut({ scope: 'local' }).catch(() => {});
     if (storedUserId() !== null) await forgetStoredSession();
+    if (isAndroidApp()) void NativeBridge.forgetGoogle().catch(() => { /* Without Google Play services there is nothing to forget. */ });
     finishRecovery();
     activateGuestStorage();
   } finally { explicitSignOut = false; }

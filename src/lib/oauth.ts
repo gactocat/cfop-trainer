@@ -1,6 +1,8 @@
 import type { Session, User } from '@supabase/supabase-js';
 import { getSupabase, isAuthConfigured } from '@/lib/supabase';
-import { isNativeApp, NativeBridge } from '@/lib/native';
+import type { MessageKey } from '@/i18n/messages';
+import { isAndroidApp, isNativeApp, NativeBridge } from '@/lib/native';
+import { noteTrial } from '@/lib/smart-cube/cube-trial';
 import { GOOGLE_RETURN_PATH, RETURN_OFFLINE_HASH, takeGoogleAnswer } from '@/lib/google-return';
 
 export type OAuthProvider = 'google' | 'apple';
@@ -21,21 +23,28 @@ const GOOGLE_IOS_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
 const GOOGLE_WEB_CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '').trim();
 // The iOS app signs in natively and never comes back this way: its build has no addresses.
 const GOOGLE_RETURN_ORIGINS = process.env.NEXT_PUBLIC_NATIVE_APP === '1' ? [] : ['https://cfop.app', 'http://localhost:3000'];
-const returnsHere = () => /^[\w-]+\.apps\.googleusercontent\.com$/.test(GOOGLE_WEB_CLIENT_ID) && GOOGLE_RETURN_ORIGINS.includes(window.location.origin);
+const CLIENT_ID = /^[\w-]+\.apps\.googleusercontent\.com$/;
+const returnsHere = () => CLIENT_ID.test(GOOGLE_WEB_CLIENT_ID) && GOOGLE_RETURN_ORIGINS.includes(window.location.origin);
 
 /** The providers this build offers, in the order their buttons are drawn. */
 export function oauthProviders(native = isNativeApp()): OAuthProvider[] {
   if (!isAuthConfigured) return [];
+  // Android has no Apple sign-in yet (`appleElsewhere`), and its Google sheet gives a token for the website's client.
+  if (native && isAndroidApp()) return GOOGLE && CLIENT_ID.test(GOOGLE_WEB_CLIENT_ID) ? ['google'] : [];
   // App Review 4.8: an app that offers Google sign-in offers Apple's too.
-  const google = GOOGLE && (!native || (APPLE && /^[\w-]+\.apps\.googleusercontent\.com$/.test(GOOGLE_IOS_CLIENT_ID)));
+  const google = GOOGLE && (!native || (APPLE && CLIENT_ID.test(GOOGLE_IOS_CLIENT_ID)));
   return [...(google ? ['google' as const] : []), ...(APPLE ? ['apple' as const] : [])];
 }
 
-/** How an account confirms its deletion: its password, or signing in again. */
-export function deletionMethod(providers: readonly string[]): 'password' | OAuthProvider {
+/** Accounts made with Apple exist and this app cannot sign in to them so: the Android app, which says what to do instead. */
+export const appleElsewhere = () => isAuthConfigured && APPLE && isAndroidApp();
+
+/** How an account confirms its deletion: its password, or signing in again; `website` where this app cannot. */
+export function deletionMethod(providers: readonly string[]): 'password' | 'website' | OAuthProvider {
   const offered = oauthProviders();
   // Apple's tokens are revoked on deletion, which takes a fresh Apple sign-in.
   if (providers.includes('apple') && offered.includes('apple')) return 'apple';
+  if (providers.includes('apple') && appleElsewhere()) return 'website';
   if (providers.includes('email') || !providers.length) return 'password';
   if (providers.includes('google') && offered.includes('google')) return 'google';
   return 'password';
@@ -156,6 +165,11 @@ export async function finishGoogleReturn(): Promise<OAuthReturn> {
 }
 
 export class OAuthCanceled extends Error {}
+/** A sign-in that could not be, with words of its own for why. */
+export class OAuthImpossible extends Error {
+  readonly messageKey: MessageKey;
+  constructor(messageKey: MessageKey) { super(messageKey); this.messageKey = messageKey; }
+}
 
 function randomString(bytes = 32) {
   const values = crypto.getRandomValues(new Uint8Array(bytes));
@@ -165,7 +179,7 @@ async function sha256Hex(value: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
 }
-const canceled = (error: unknown) => !!error && typeof error === 'object' && 'code' in error && error.code === 'canceled';
+const codeOf = (error: unknown) => (error && typeof error === 'object' && 'code' in error ? error.code : undefined);
 
 /** Never settles, unless this page is come back to as it was left: then the person turned back. */
 const untilBack = () => new Promise<never>((_, reject) => {
@@ -224,10 +238,14 @@ export async function signInWithProvider(provider: OAuthProvider, purpose: OAuth
       token = result.idToken;
       appleCode = result.authorizationCode;
     } else {
-      token = (await NativeBridge.signInWithGoogle({ clientId: GOOGLE_IOS_CLIENT_ID, nonce: hashed })).idToken;
+      token = (await NativeBridge.signInWithGoogle({ clientId: isAndroidApp() ? GOOGLE_WEB_CLIENT_ID : GOOGLE_IOS_CLIENT_ID, nonce: hashed })).idToken;
     }
   } catch (error) {
-    if (canceled(error)) throw new OAuthCanceled();
+    if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1') noteTrial(`sign-in with ${provider}: ${String((error as { data?: { said?: string } }).data?.said ?? error)}`);
+    const code = codeOf(error);
+    if (code === 'canceled') throw new OAuthCanceled();
+    if (code === 'no-account') throw new OAuthImpossible('account.googleNoAccount');
+    if (code === 'unavailable') throw new OAuthImpossible('account.googleUnavailable');
     throw error;
   }
   const { data, error } = await client.auth.signInWithIdToken({ provider, token, nonce });

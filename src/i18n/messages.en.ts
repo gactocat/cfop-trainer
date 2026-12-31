@@ -53,6 +53,7 @@ export const en = {
   "licenses.group.cube": "3D cubes",
   "licenses.group.app": "Website and app",
   "licenses.group.ios": "iPhone and iPad app",
+  "licenses.group.android": "Android app",
   "licenses.group.fonts": "Fonts and icons",
   "licenses.texts": "License texts",
   "licenses.source": "Source code:",
@@ -117,6 +118,12 @@ export const en = {
   "account.deleteReauth": "To confirm, sign in again with {provider}.",
   "account.deleteReauthDone": "Confirmed. You can delete your account now.",
   "account.deleteReauthExpired": "The confirmation has expired. Sign in again to delete your account.",
+  "account.googleClosed": "Google’s sign-in was closed before it was finished.",
+  "account.googleNoAccount": "This device has no Google account that can be used. Add one in Android’s settings and try again.",
+  "account.googleUnavailable": "Google’s sign-in needs Google Play services, which this device does not have or has to update.",
+  "account.appleElsewhere": "Did you make your account with Apple? This app cannot sign in with Apple yet. Press “{reset}” and enter your account’s email address (cfop.app shows it under Account), set a password, and sign in with it here.",
+  "account.deleteOnWebsite": "This account is with Apple, and deleting it needs Apple’s sign-in, which this app does not have yet. Open cfop.app, sign in there with Apple and delete it there.",
+  "account.openWebsite": "Open cfop.app",
 
   // Account and persistence
   "account.title": "Account",

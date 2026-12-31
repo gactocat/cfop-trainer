@@ -35,7 +35,11 @@ export const BUILDS = {
   'google on': { script: 'build', port: 3002, env: { ...SIGN_IN, ...SOURCE_MAPS, NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'stand-in.apps.googleusercontent.com' } },
   /** The iOS app's web files, in `out`. */
   app: { script: 'build:ios:web', env: SOURCE_MAPS },
-  'app, accounts': { script: 'build:ios:web', env: STAND_IN },
+  /** The same with every sign-in on, for the iOS and the Android app. */
+  'app, accounts': {
+    script: 'build:ios:web',
+    env: { ...STAND_IN, NEXT_PUBLIC_AUTH_GOOGLE: '1', NEXT_PUBLIC_AUTH_APPLE: '1', NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'web.apps.googleusercontent.com', NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID: 'ios.apps.googleusercontent.com' },
+  },
 } satisfies Record<string, Build>;
 
 /**
@@ -200,7 +204,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
   },
 
   // The 3D cubes and the replay, and what is drawn or pressed beside them. Then
-  // the account's copy in the iOS app, as this job has the time for its build.
+  // the account's copy and the sign-in in the apps, as this job has the time for their build.
   cubes: {
     browsers: true,
     parts: [
@@ -215,7 +219,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-app-store-ways.mts <site>',
         ],
       },
-      { build: 'app, accounts', checks: ['verify-offline-account.mts out'] },
+      { build: 'app, accounts', checks: ['verify-offline-account.mts out', 'verify-app-sign-in.mts out'] },
     ],
   },
 
@@ -262,7 +266,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
     browsers: true,
     parts: [
       { build: 'deployed', checks: ['verify-account-start-browser.mts <site>', 'verify-offline-pages.mts <site>', 'verify-returning-worker.mts <site>', 'verify-share-link-browser.mts <site>'] },
-      { build: 'app', checks: ['verify-native-intros.mts out', 'verify-no-cube-trial.mts out', 'verify-app-store-ways.mts --app out', 'verify-licenses-bundles.mts --app out'] },
+      { build: 'app', checks: ['verify-native-intros.mts out', 'verify-no-cube-trial.mts out', 'verify-app-sign-in.mts out --off', 'verify-app-store-ways.mts --app out', 'verify-licenses-bundles.mts --app out'] },
     ],
   },
 };
@@ -272,6 +276,7 @@ export const TWICE: Record<string, string> = {
   'verify-google-sign-in.mts': 'without the client ID (--off) and with it',
   'verify-offline-account.mts': "on the website and on the iOS app's web files",
   'verify-app-store-ways.mts': "on the website and on the iOS app's web files",
+  'verify-app-sign-in.mts': 'with the sign-in settings and on a build without them (--off)',
   'verify-licenses-bundles.mts': "on the website and on the iOS app's web files",
 };
 
