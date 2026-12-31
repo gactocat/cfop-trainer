@@ -222,7 +222,9 @@ async function planCube(browser: Browser, width: number, scheme: 'light' | 'dark
   await shot(page, 'plan-inspect');
   await hint(page, 'solution').click();
   await page.waitForSelector('[data-ui="CrossDrill.blind"]', { timeout: 5000 });
-  assert.equal(await page.locator('[data-ui="ScrambleMoves"], [data-ui="VirtualCube"]').count(), 0, 'nothing of the cube or scramble while solving blind');
+  // Both keep their places, out of sight (the scramble once it has faded).
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('[data-ui="ScrambleMoves"], [data-ui="VirtualCube"], [data-ui="VirtualCube"] twisty-player').evaluateAll((parts) => parts.filter((part) => part.checkVisibility({ visibilityProperty: true, opacityProperty: true })).length), 0, 'nothing of the cube or scramble while solving blind');
   await shot(page, 'plan-blind');
   await result(page);
   let f = await figures(page);

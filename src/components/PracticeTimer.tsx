@@ -234,16 +234,10 @@ export function PracticeResultPage({ label, practice, holding, result, actions, 
 }) {
   const replay = useReplayOf(result, holding);
   const held = result.cube?.holding ?? holding;
-  const over = (nav || lead || corner) && (
-    <div className="flex flex-col gap-part">
-      {nav}
-      {(lead || corner) && <div data-ui="PracticeResult.head" className="flex min-h-control items-center justify-between gap-item">{lead ?? <span />}{corner}</div>}
-    </div>
-  );
   const props = { practice, result, stats: null, pb: false, actions };
   return (
     <SolveScale value>
-      <TimerFrame by={result.cube ? 'cube' : 'hand'} stage="result" className={actions ? '' : 'tc-page'} label={label} replay={!!replay} over={over} guide={null}
+      <TimerFrame by={result.cube ? 'cube' : 'hand'} stage="result" className={actions ? '' : 'tc-page'} label={label} replay={!!replay} over={nav} when={(lead || corner) && <>{lead ?? <span />}{corner}</>} guide={null}
         of={{ id: `${practice}:${held}`, practice, holding: held }}
         head={<AlgorithmPanel practice={practice} holding={holding} result={result} replay={replay} />}>
         {replay ? <PlayedAttempt key={result.key} {...props} replay={replay} /> : <AttemptRows {...props} />}

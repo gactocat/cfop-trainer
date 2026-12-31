@@ -91,17 +91,21 @@ function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, sh
 
 /**
  * The frame every moment of a solve is in, and a solve's page in the records:
- * `over` (a record's neighbours, when it was made), the panel with the moves
+ * `over` (a record's neighbours), `when` it was made, the panel with the moves
  * (`head`), the one cube, and `children` (the ring with its rows, what follows).
  */
-export function TimerFrame({ by, stage, label, className = '', replay = false, over, head, away = false, guide, view = '', of, cover, onStop, children }: {
+export function TimerFrame({ by, stage, label, className = '', replay = false, tall = false, over, when, head, away = false, guide, view = '', of, cover, onStop, children }: {
   by: 'hand' | 'cube';
   stage: string;
   label: string;
   className?: string;
   /** A result whose cube is stepped through its solve: it stays in view over the stages. */
   replay?: boolean;
+  /** A smart cube's solve, with its stages: in two columns the right one begins at the top. */
+  tall?: boolean;
   over?: ReactNode;
+  /** A page's row on when it was made, and what can be done with it. */
+  when?: ReactNode;
   head: ReactNode;
   /** The scramble leaves while a solve is under way. */
   away?: boolean;
@@ -123,8 +127,9 @@ export function TimerFrame({ by, stage, label, className = '', replay = false, o
     <CubeBoxContext.Provider value={box}>
       <section data-ui="SolveFrame" data-by={by} data-stage={stage} data-replay={replay || undefined} data-practice={of !== undefined || undefined} data-solve-scaled data-solve-fit="set" aria-label={label}
         onPointerDown={onStop} onContextMenu={still ? (event) => event.preventDefault() : undefined}
-        className={`${CARD} tc relative mx-auto w-full max-w-3xl p-surface max-[360px]:p-item landscape:max-w-6xl large:max-w-none large:border-transparent large:bg-transparent large:px-0 large:[zoom:var(--solve-zoom)] ${still ? 'select-none touch-none [-webkit-touch-callout:none]' : ''} ${className}`}>
+        className={`${CARD} tc ${tall ? 'tc-tall' : ''} relative mx-auto w-full max-w-3xl p-surface max-[360px]:p-item landscape:max-w-6xl large:max-w-none large:border-transparent large:bg-transparent large:px-0 large:[zoom:var(--solve-zoom)] ${still ? 'select-none touch-none [-webkit-touch-callout:none]' : ''} ${className}`}>
         {over && <div className="tc-over-all">{over}</div>}
+        {when && <div data-ui="ResultHead" className="tc-when">{when}</div>}
         <SlotCube slot={slot} box={box} guide={guide} still={stage === 'held' || stage === 'ready' || stage === 'timing'} view={stage === 'result' ? 'result' : view} of={of} cover={cover} />
         <div className={`tc-head ${away ? 'tc-gone' : ''}`} aria-hidden={away || undefined}>{head}</div>
         <div className="tc-side">{children}</div>
@@ -157,7 +162,7 @@ export function ResultRows({ over, time, averages, table, buttons, lead, corner 
   return (
     <div data-ui="ResultTime" className="tc-timer tc-result">
       <div className="tc-judged">
-        {over && <p className="tc-time-over text-note font-medium text-faint">{over}</p>}
+        {over && <p data-ui="ResultTime.over" className="tc-time-over text-note font-medium text-faint">{over}</p>}
         {time}
         {averages}
       </div>
@@ -237,15 +242,9 @@ export function SolveResult({ record, history, label, lead, corner, nav, penalty
 }) {
   const { t } = useT();
   const replay = useReplays(record);
-  const over = (nav || lead || corner) && (
-    <div className="flex flex-col gap-part">
-      {nav}
-      {(lead || corner) && <div data-ui="ResultHead" className="flex min-h-control items-start justify-between gap-item">{lead ?? <span />}{corner}</div>}
-    </div>
-  );
   return (
     <SolveScale value>
-      <TimerFrame by={record.timer} stage="result" className={actions || penalty ? '' : 'tc-page'} label={label} replay={replay} over={over} guide={null}
+      <TimerFrame by={record.timer} stage="result" className={actions || penalty ? '' : 'tc-page'} label={label} replay={replay} tall={record.timer === 'cube'} over={nav} when={(lead || corner) && <>{lead ?? <span />}{corner}</>} guide={null}
         head={<ScrambleHead scramble={record.scramble} tokens={record.scramble.split(' ')} done={null} lines={3} title={t('solve.scramble.section')} action={scrambleAction} />}>
         <ResultSide key={record.id} record={record} history={history} arrive={arrive} penalty={penalty} actions={actions} />
       </TimerFrame>
@@ -303,7 +302,7 @@ export function SolveTimer({ className, by, status, onStop, shownMs, label, read
     </>
   ), [inspecting, inspectionSeconds, inspectionSince, stage, timingSince, lapMs]);
   return (
-    <TimerFrame by={by} stage={stage} label={label} className={className} replay={replay} head={head} away={away} guide={guide} view={scramble ?? ''} onStop={onStop}>
+    <TimerFrame by={by} stage={stage} label={label} className={className} replay={replay} tall={result?.record.timer === 'cube'} head={head} away={away} guide={guide} view={scramble ?? ''} onStop={onStop}>
       {result ? <ResultSide key={result.record.id} history={history} arrive {...result} /> : (
         <div className="tc-timer">
           <TimerRing label={next ? next[1] : label} meter={meter} track down={stage === 'held' || stage === 'ready'}

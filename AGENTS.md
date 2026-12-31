@@ -111,7 +111,9 @@ the screens a guest comes to), `verify-hold-area-browser.mts` (a solve timed by 
 starts from a hold on the round button alone, never on the cube, the scramble or the
 background, and stops anywhere, in Chromium and WebKit), `verify-turn-cube-browser.mts`
 (the timer's cube turned by dragging, which starts nothing, and back in the
-standard view before the time starts, in Chromium and WebKit), `verify-prepare-result-browser.mts`
+standard view before the time starts, in Chromium and WebKit), `verify-timer-places.mts`
+(in a wide window the ring and the cube keep their places, by hand and with a smart cube, from
+waiting to the result, in Chromium and WebKit), `verify-prepare-result-browser.mts`
 (what the first result works out is made ahead on the scramble screen, and stops for a turn of the cube until
 that solve's result is over, in Chromium and WebKit), `verify-stats-records.mts`
 (the Stats page's Records with 0 to 10,000 solves: the averages there are solves

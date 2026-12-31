@@ -156,12 +156,9 @@ screen is on and what the timer shows are worked out in
   cube with its buttons stays in view as the page scrolls, just under the
   header, so it is seen with them: the scramble scrolls away, the time and
   the figures pass under the cube. On any landscape window (a phone, an
-  iPhone Duo's inner screen or a tablet on its side, a desktop window) the
-  scramble and the cube are on the left, kept in view together, and the time,
-  the figures, the replay's controls and the stages on the right, so the cube is beside the stage
-  pressed. A practice's result is in two columns the same way, the case's
-  figure and algorithm where the scramble is. Behind the cube is only the
-  frame's colour, so nothing shows through.
+  iPhone Duo's inner screen or a tablet on its side, a desktop window) there are
+  two columns (The round button, below), and the cube stays in view beside
+  the stages.
 
   The first view of a result. On a phone the time, the figures and Next are
   in the window right after a solve or an attempt, without scrolling, from
@@ -627,12 +624,31 @@ loaded again.
   cube, a row of figures (Moves, TPS, Inspection, Cross) and Next follow. By hand
   there is no table: the inspection is a small line over the time (under the
   averages it read as a third one), and +2, DNF and Next follow. On a wide row
-  a smart cube's figures and Next share a line, so no button is a long bar.
+  held upright a smart cube's figures and Next share a line, so no button is a long bar.
 - The moves stand 12 px under their title's row, and the panel is as low as two
   lines of them: longer scrambles are kept to two by the text's width, measured
   from its length (`--moves`). Only below 360 px has a solve's panel three. The
   practices name the case in the title's row, not on a row of its own, so the
   setup's panel, as tall as the result's, has no hole under the setup.
+- A window on its side has two columns as wide, waiting and after, and everything
+  hangs from the top, so what room is left is at the foot. From 48rem tall the
+  panel lies over both, its moves in one line, and under it are the cube on the
+  left and the ring on the right, as large and on one line. The panel's room is
+  two lines' in any case, and under the cube there is room for a replay
+  (`--tc-below`), so the cube and the ring have one place each: by hand and
+  with a smart cube, connected or not, whatever is said on the ring. A result
+  by hand, a practice's and a drill's fill the ring's place: the date and Share
+  at its top, the time where the ring had its digits, the buttons at its foot.
+  A smart cube's solve has its stages to show (`tc-tall`): the panel is over the
+  cube alone then, its moves in two lines, and the right column begins beside it,
+  with the date, the time, the averages, the figures, Next and the stages. The
+  replay is under the cube. From 900px wide the whole of it grows with the window
+  (`--tc-set`, `--solve-zoom`). A lower window (a phone, an iPhone Duo's
+  inner screen on its side) would have a smaller cube that way: there the panel
+  is always over the cube alone, the ring in the middle beside the two, and
+  the replay follows in the right column. A solve's page is laid out as its
+  result, its neighbours over everything. `scripts/verify-timer-places.mts` checks
+  the places.
 - The cube is turned by dragging while waiting, in the inspection and on the
   result, with cubing.js's own drag as elsewhere in the app, so a press on it
   starts nothing. `lib/cube-view.ts` turns it back to the standard view (white on
@@ -640,7 +656,7 @@ loaded again.
   the stop and at Next, since a scramble is read from that view. It draws nothing
   for a cube nobody dragged. While the time runs a press stops and turns nothing
   (`scripts/verify-turn-cube-browser.mts`). A cube drawn flat does not turn.
-- A window under 45rem tall has the date, Share and the replay after the rows.
+- A window held upright and under 45rem tall has the date, Share and the replay after the rows.
 - The buttons come where the timer was pressed, so a press within half a second
   of the stop does nothing (`pressesSettle`, `lib/stop-press.ts`), and the
   finger that stopped does nothing however long it rests.

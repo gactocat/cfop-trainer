@@ -102,7 +102,7 @@ async function solveByCube(page: Page) {
     }
   }, alg);
   await turn(moves);
-  await page.locator('main [data-ui="SolveFrame"][data-stage="armed"]').waitFor({ timeout: LONG });
+  await page.locator('main [data-ui="SolveFrame"]:is([data-stage="inspection"], [data-stage="armed"])').waitFor({ timeout: LONG });
   await seeCube(page);
   await turn(moves.toReversed().map((move) => (move[1] === '2' ? move : move[1] === "'" ? move[0] : `${move}'`)));
   await page.locator('main [data-ui="ResultTime"]').waitFor({ timeout: LONG });
@@ -117,6 +117,7 @@ const places = (page: Page, root: string) => page.evaluate(async (root) => {
       scrolled: scrollY,
       time: bottom(part.querySelector('[data-ui="TimerDigits"]')),
       figures: Object.fromEntries([...part.querySelectorAll('[data-ui="Figure"]')].map((f) => [f.querySelector('dt')!.textContent, bottom(f)])),
+      inspection: bottom(part.querySelector('[data-ui="ResultTime.over"]')),
       next: bottom([...part.querySelectorAll('button')].find((b) => /bg-emerald-600/.test(b.className) && b.textContent)),
       row: document.querySelectorAll('main [data-ui="RecordNeighbours"]').length,
     };
@@ -134,7 +135,10 @@ function inView(found: Awaited<ReturnType<typeof places>>, size: Size, figures: 
   assert.equal(found.scrolled, 0, `${what}: the page is scrolled`);
   assert.ok(found.time! <= foot, `${what}: the time ends at ${found.time}, the view at ${foot}`);
   if (size.small) return;
-  for (const name of figures) assert.ok(found.figures[name]! <= foot, `${what}: ${name} ends at ${found.figures[name]}, the view at ${foot}`);
+  for (const name of figures) {
+    const end = name === 'Inspection' ? found.inspection : found.figures[name];
+    assert.ok(typeof end === 'number' && end <= foot, `${what}: ${name} ends at ${end}, the view at ${foot}`);
+  }
   assert.ok(found.next !== null && found.next <= foot, `${what}: Next ends at ${found.next}, the view at ${foot}`);
 }
 
