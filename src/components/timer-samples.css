@@ -174,6 +174,8 @@
 }
 .tc-over { align-self: end; display: flex; }
 .tc-digits { font-size: calc(0.21 * var(--to-width)); line-height: 1; }
+/* Best, Fast or Slow over the middle of the time: at its corner it lay on the ring. */
+.tc-digits span[data-ui][class*="absolute"] { right: 50%; translate: 50% calc(-100% - var(--spacing-pair)); }
 .tc-line { width: calc(0.74 * var(--to-width)); }
 .tc-next { text-align: center; text-wrap: balance; word-break: keep-all; animation: tc-come 160ms ease-out; }
 @keyframes tc-come { from { opacity: 0; } }
