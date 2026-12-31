@@ -14,6 +14,15 @@ on:
 permissions:
   contents: read
 
+# The site's public settings for accounts, from the repository's variables (docs/android.md, Signing in).
+# Without them the build offers no sign-in.
+env:
+  NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+  NEXT_PUBLIC_AUTH_GOOGLE: ${{ vars.NEXT_PUBLIC_AUTH_GOOGLE }}
+  NEXT_PUBLIC_AUTH_APPLE: ${{ vars.NEXT_PUBLIC_AUTH_APPLE }}
+  NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+
 concurrency:
   group: android-internal
 

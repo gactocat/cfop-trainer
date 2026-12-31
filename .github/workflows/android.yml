@@ -80,8 +80,6 @@ jobs:
         run: |
           npm run build:ios:web && node scripts/verify-no-cube-trial.mts out && npx cap sync android
           cd android
-          ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --write-locks > ../dependencies.txt || { tail -40 ../dependencies.txt; exit 1; }
-          cp app/gradle.lockfile ..
           refuses() { if ./gradlew "${@:2}" > refused.txt 2>&1; then echo "Not refused: ${*:2}"; exit 1; fi; grep "$1" refused.txt || { tail -40 refused.txt; exit 1; }; }
           refuses "names no upload key" bundleRelease -PcfopVersionCode=1
           export ANDROID_UPLOAD_KEYSTORE="$RUNNER_TEMP/run.jks" ANDROID_UPLOAD_PASSWORD=of-this-run
@@ -90,14 +88,6 @@ jobs:
           refuses "An internal test has" bundleRelease -PcfopVersionCode=1 -PcfopInternalTest
           ./gradlew bundleRelease -PcfopVersionCode=1
           cd .. && node scripts/android-bundle-check.mts android/app/build/outputs/bundle/release/app-release.aab 1
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dependencies
-          path: |
-            dependencies.txt
-            gradle.lockfile
-          retention-days: 7
 
   # The same with every sign-in on, and for a server the check itself is (scripts/fakes/supabase.mts).
   build-accounts:

@@ -96,6 +96,8 @@ await part('the form', async () => {
   await until(`document.querySelector('main')?.innerText.trim()`, 25_000);
   await sleep(1500);
   await evaluate(`Capacitor.nativePromise('Preferences', 'set', ${JSON.stringify({ key: 'cfop:guest:v1', value: JSON.stringify({ [PLL]: OWN }) })})`);
+  // Android writes it to its file a moment later.
+  await sleep(1500);
   await restart('with something of its own');
   await account();
   findView();

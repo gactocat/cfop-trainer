@@ -4,8 +4,10 @@
 // What Google Play reads in the app bundle, and what must not be in it: the
 // package, its number and name, the Android versions, that a device without
 // Bluetooth or location may have it, that it cannot be debugged, its
-// signature, and no address or key of a server. `--internal`: a build for the
-// internal test, signed with the upload key and with the smart cube's trial log.
+// signature, and no address or key of a server but the site's public ones the
+// build was given (the NEXT_PUBLIC_ variables of accounts, set here too).
+// `--internal`: a build for the internal test, signed with the upload key and
+// with the smart cube's trial log.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -63,8 +65,16 @@ const NEVER: [string, RegExp][] = [
   ['a webhook', /discord(app)?\.com\/api\/webhooks|hooks\.slack\.com/],
   ['a path of the build machine', /\/home\/runner\/|\/Users\/[a-z]/],
 ];
+const GIVEN = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID'].map((name) => ({ name, value: (process.env[name] ?? '').trim() }));
+const [address, key, client] = GIVEN.map(({ value }) => value);
+check('the settings of accounts are all given or none', !!address === !!key && (!!address || !client) && (!client || process.env.NEXT_PUBLIC_AUTH_GOOGLE === '1'), GIVEN.map(({ name, value }) => `${name} ${value ? 'given' : 'not given'}`));
+// The publishable key alone: a secret one here would be in every phone.
+if (key) check('the key is a publishable one', key.startsWith('sb_publishable_') || /"role":"anon"/.test(Buffer.from(key.split('.')[1] ?? '', 'base64url').toString()));
+for (const { name, value } of GIVEN) if (value) check(`${name} is in the pages`, all.some(({ text }) => text.includes(value)));
+/** A file without what is meant to be in it. */
+const rest = (text: string) => GIVEN.reduce((left, { value }) => (value ? left.replaceAll(value, '') : left), text.replace(OF_A_LIBRARY, ''));
 for (const [what, words] of NEVER) {
-  const found = all.flatMap(({ name, text }) => text.replace(OF_A_LIBRARY, '').match(words) ? [name] : []);
+  const found = all.flatMap(({ name, text }) => rest(text).match(words) ? [name] : []);
   check(`no ${what.replace(/^an? /, '')} in ${files.length} files`, found.length === 0, found.slice(0, 5));
 }
 const kept = files.filter((name) => /\.(jks|keystore|env|pem|p12)$/.test(name));
