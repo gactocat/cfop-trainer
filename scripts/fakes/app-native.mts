@@ -34,6 +34,8 @@ export function native({ platform, launch = null, oldWebView = false, ble = null
   };
   const answers: Record<string, (o: Ask) => unknown> = {
     'NativeBridge.get': ({ key }) => ({ value: localStorage.getItem(key) }), 'NativeBridge.set': ({ key, value }) => { localStorage.setItem(key, value); }, 'NativeBridge.remove': ({ key }) => { localStorage.removeItem(key); }, 'NativeBridge.sideStrip': () => ({ strip: null }),
+    // The app says so once it knows whose data it shows: the start's screen goes then (NativeShell).
+    'NativeBridge.ready': () => { w.appReady = true; },
     'NativeBridge.appInfo': () => ({ version, build: '1', osVersion: '12', model: 'stand-in', debug: false }),
     'NativeBridge.signInWithGoogle': (o) => (w.sheet as (kind: string, o: Ask) => unknown)('google', o), 'NativeBridge.signInWithApple': (o) => (w.sheet as (kind: string, o: Ask) => unknown)('apple', o),
     'NativeBridge.forgetGoogle': () => { w.forgotten = Number(w.forgotten ?? 0) + 1; },

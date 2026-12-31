@@ -102,6 +102,8 @@ async function device(browser: Browser, platform: Platform, version: string, dev
     open: async (path: string, watching = true) => {
       await page.goto(BASE + path);
       await live(page, '[data-ui="AppHeader"] a');
+      // Under the start's screen, until the session is read, errors are dropped on purpose (docs/analytics.md, The apps' errors).
+      await until('the app has read its session', () => page.evaluate(() => (window as unknown as { appReady?: boolean }).appReady));
       if (watching) await until('the app watches its errors', watched);
     },
     /** An error nobody catches, of the page's own. */
