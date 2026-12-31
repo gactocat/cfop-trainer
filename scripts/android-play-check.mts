@@ -61,6 +61,34 @@ async function tap(words: RegExp) {
   shell(`input tap ${part.at[0]} ${part.at[1]}`);
   await sleep(1500);
 }
+/** Whether the screen is black but for the system's own signs: a window open but not drawn. */
+function black(): boolean {
+  const raw = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 128e6, timeout: 60_000 });
+  const width = raw.readUInt32LE(0);
+  const height = raw.readUInt32LE(4);
+  const start = raw.length - width * height * 4;
+  let dark = 0;
+  let all = 0;
+  for (let at = start; at + 4 <= raw.length; at += 4 * 97, all += 1) if (raw[at] < 8 && raw[at + 1] < 8 && raw[at + 2] < 8) dark += 1;
+  return dark / all > 0.9;
+}
+/** The page can be read by a screen reader and pressed by no finger while its window is black. */
+async function drawn(what: string) {
+  const from = Date.now();
+  while (black() && Date.now() - from < 20_000) await sleep(300);
+  const never = black();
+  check(`${what} is drawn`, !never, `${((Date.now() - from) / 1000).toFixed(1)} s`);
+  if (never) throw new Error(`${what} is black`);
+}
+/** After a failure: the windows and layers as they are, and whether the system's own settings are drawn. */
+async function tell() {
+  for (const [name, command] of [['windows', 'dumpsys window -a'], ['layers', 'dumpsys SurfaceFlinger'], ['touches', 'dumpsys input'], ['transitions', 'dumpsys activity service SystemUIService WMShell']])
+    writeFileSync(join(OUT, `went-wrong-${name}.txt`), shell(command));
+  const app = black();
+  shell('am start -W -a android.settings.SETTINGS'); await sleep(4000);
+  note(`the app's screen is ${app ? 'black' : 'drawn'}, the system's settings over it ${black() ? 'black too' : 'drawn'}`);
+  shot('settings');
+}
 const open = () => note('opened', shell(`am start -W -n ${APP}/.MainActivity`).match(/TotalTime: \d+/)?.[0] ?? 'no time');
 const installed = () => shell(`dumpsys package ${APP}`);
 function finish(): never {
@@ -83,6 +111,7 @@ try {
 
   open();
   check('the top page is there', await find(/^Full( solve)?$/i));
+  await drawn('the top page');
   shot('top');
   await tap(/^Full( solve)?$/i);
   const move = await find(/^[RLUDFB]['’2]?( |$)/);
@@ -131,5 +160,6 @@ try {
 } catch (error) {
   shot('went-wrong');
   check('it went through', false, String(error).slice(0, 500));
+  await tell().catch((why) => note('nothing more to tell', String(why).slice(0, 200)));
 }
 finish();

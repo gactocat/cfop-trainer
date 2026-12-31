@@ -246,6 +246,11 @@ the screen can go black for seconds, over the system's own settings too, and a
 touch may never reach the page. So the checks begin once it is calm
 (`.github/actions/android-emulator`).
 
+A window can also be open and stay black: its words are there for a screen
+reader, but no finger reaches it (`No new touched window` in the log). So the
+check of the bundle asks that the top page is drawn, and after a failure keeps
+the windows and layers and tells whether the system's own settings are drawn.
+
 An emulator has no cube near it. What only a phone shows is a real cube being
 found, connected and followed, and holding on to it behind another app.
 
