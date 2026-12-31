@@ -360,7 +360,7 @@
 @media (max-height: 37.99rem) and (orientation: portrait) { .to-inside { row-gap: var(--spacing-pair); } }
 .tc-over { align-self: end; display: flex; }
 .tc-digits { font-size: calc(0.21 * var(--to-width)); line-height: 1; }
-.tc-line { width: calc(0.74 * var(--to-width)); display: flex; justify-content: center; align-items: start; text-align: center; }
+.tc-line { width: max(0.74 * var(--to-width), 6.1rem); display: flex; justify-content: center; align-items: start; text-align: center; }
 .tc-line button { pointer-events: auto; }
 /* As every sentence (14 px in a line of 20) in a ring of 10rem or wider; in a drill's smallest, 8rem, 11 px in one of 14, or two lines would cross the ring. */
 .tc-next.tc-next { font-size: clamp(0.6875rem, 0.0875 * var(--to-width), 0.875rem); line-height: clamp(0.875rem, 0.1875 * var(--to-width) - 0.625rem, 1.25rem); }
