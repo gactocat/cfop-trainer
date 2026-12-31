@@ -38,16 +38,16 @@ const LANGUAGES = ['en', ...PATH_LOCALES] as const;
 /** What a title and a description in each language have and no other's do. */
 const OWN: Record<PathLocale, RegExp> = {
   de: /\b(?:Algorithmen|Timer für|Zauberwürfel|Fälle|Übe|Datenschutz|Hilfe|deine[mrn]?|und|zu)\b/,
-  es: /\b(?:algoritmos|cronómetro|casos|política|soporte|guarda|preguntas)\b/i,
-  'zh-Hans': /计时器|随机|练习|情况|隐私|设备|开发者/,
-  'zh-Hant': /計時器|隨機|練習|隱私|裝置|開發者/,
+  es: /\b(?:algoritmos|cronómetro|casos|política|soporte|guarda|preguntas|cuenta)\b/i,
+  'zh-Hans': /计时器|随机|练习|情况|隐私|设备|开发者|账号/,
+  'zh-Hant': /計時器|隨機|練習|隱私|裝置|開發者|帳號/,
   ja: /[\u3040-\u30ff]/,
   vi: /[ăđơưạảấầậắằẵếềểệịọốồổộớờởợụủứừửữựỹ]/i,
   th: /[\u0e00-\u0e7f]/,
   fr: /\b(?:algorithmes|chronomètre|cas|les|des|votre|et|politique|assistance)\b/i,
 };
 /** A title's own words where the description's do not do: "PLL 公式" is the same in both Chinese languages, German joins its words. */
-const OWN_TITLE: Partial<Record<PathLocale, RegExp>> = { de: /-(?:Algorithmen|Timer)\b|Datenschutz|Hilfe/, 'zh-Hans': /公式|计时器|隐私|支持/, 'zh-Hant': /公式|計時器|隱私|支援/ };
+const OWN_TITLE: Partial<Record<PathLocale, RegExp>> = { de: /-(?:Algorithmen|Timer)\b|Datenschutz|Hilfe|Konto\b/, 'zh-Hans': /公式|计时器|隐私|支持|账号/, 'zh-Hant': /公式|計時器|隱私|支援|帳號/ };
 const TAG: Record<PathLocale, string> = { de: 'de-AT', es: 'es-MX', fr: 'fr-FR', vi: 'vi-VN', th: 'th-TH', ja: 'ja-JP', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' };
 const url = (path: string) => `${SITE}${path === '/' ? '' : path}`;
 const unescape = (text: string) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
