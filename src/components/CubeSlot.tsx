@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
 // The one 3D cube of a solve's, a practice's or a drill's screen, from the
@@ -46,17 +46,20 @@ export const CubeBoxContext = createContext<RefObject<HTMLDivElement | null> | n
 
 /**
  * Shows `guide` on the slot's cube while the caller is on screen; nothing outside a slot.
- * Gone, it takes back only what it gave itself: where another result takes its place in the
- * same frame (a step to the solve beside it), that one has given its own by then.
+ * Taken back as the caller goes, in a layout effect: those run before the ones of what comes
+ * in its place, so in a step to the record beside it the next result's cube is the one left.
  */
 export function useSlotGuide(guide: CubeGuide | null, onTap?: () => void, step?: number) {
   const slot = useContext(CubeSlotContext);
-  const given = useRef<Shown | null>(null);
-  useLayoutEffect(() => {
-    given.current = guide && { guide, onTap, step };
-    slot?.set(given.current);
-  });
-  useEffect(() => () => { if (slot?.get() === given.current) slot?.set(null); }, [slot]);
+  useLayoutEffect(() => { slot?.set(guide && { guide, onTap, step }); });
+  useLayoutEffect(() => () => slot?.set(null), [slot]);
+}
+
+/** What the slot's cube shows, heard before the page is drawn: useSyncExternalStore listens only after, and on a slow device a page just opened stood without its cube until then. */
+function useShown(slot: CubeSlot): Shown | null {
+  const [shown, setShown] = useState(slot.get);
+  useLayoutEffect(() => slot.subscribe(() => setShown(slot.get())), [slot]);
+  return shown;
 }
 
 const nothing = () => null;
@@ -78,7 +81,7 @@ function PracticeCube({ of, still, view, guide }: { of: CaseCube; still: boolean
 
 /** The slot's cube: what a result hands it, else `guide` (the cube as it is scrambled or solved). `still`: not turned by dragging, while the time is held for and runs; the view goes back then, and as `view` (the scramble, the result) changes. `of`: a practice's case. */
 export function SlotCube({ slot, box, guide, still, view, of, cover }: { slot: CubeSlot; box: RefObject<HTMLDivElement | null>; guide: CubeGuide | null; still: boolean; view: string; of?: CaseCube | null; cover?: ReactNode }) {
-  const shown = useSyncExternalStore(slot.subscribe, slot.get, nothing);
+  const shown = useShown(slot);
   const down = useRef<{ x: number; y: number } | null>(null);
   const onTap = shown?.onTap;
   const on = shown?.guide ?? guide;

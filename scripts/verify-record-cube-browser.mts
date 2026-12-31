@@ -143,8 +143,7 @@ async function shows(page: Page, id: string, want: string, how: string, same = f
   assert.ok(got.players <= 2, `${where}: ${got.players} players, not the page's and the screen's behind it`);
   await page.locator(SHOWN).filter({ visible: true }).evaluate((e) => { Object.assign(e, { __marked: true }); });
   const empty = await page.evaluate(() => (window as unknown as { __empty: string[] }).__empty.splice(0));
-  // A page just opened hands its cube over once it is drawn, before the player is there; from then on it is never without.
-  assert.ok(empty.length <= (same ? 0 : 3), `${where}: ${empty.length} frames with nothing in the cube's place (${empty[0]})`);
+  assert.equal(empty.length, 0, `${where}: ${empty.length} frames with nothing in the cube's place (${empty[0]})`);
 }
 const beside = (page: Page, side: 'older' | 'newer') => page.locator('main [data-ui="RecordNeighbours"]').filter({ visible: true }).locator('a')[side === 'older' ? 'first' : 'last']().click();
 
