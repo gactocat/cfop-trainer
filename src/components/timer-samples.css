@@ -101,6 +101,11 @@
 /* The panel alone: what stands round it on today's screen, and the line under it, have their place at the foot. */
 .tc-head [data-ui="ScrambleHead"] > :not([data-ui="Panel"]) { display: none; }
 .tc-head [data-ui="Panel"] { max-width: none; }
+/* A practice's: the moves in the middle of what its name leaves, over the line of its round or label where there is one, and the panel never taller for them. */
+.tc[data-practice]:not(.tc-drill, [data-stage="result"]) > .tc-head [data-ui="Panel"] { display: flex; flex-direction: column; height: var(--tc-top); }
+.tc[data-practice]:not(.tc-drill) > .tc-head [data-press-near] { flex: 1; min-height: 0; }
+.tc-head [data-ui="PracticeSample.foot"] { flex: none; margin-bottom: calc(-1 * var(--spacing-item)); }
+.tc-head [data-ui="PracticeSample.foot"]:not(:has(> * > *)) { display: none; }
 /* Its name keeps to one line, so the panel is as tall with a cube connected: in a narrow panel the battery goes without its level. */
 .tc-head h2 { white-space: nowrap; }
 @container (max-width: 21rem) {
@@ -215,6 +220,7 @@
   row-gap: var(--spacing-item);
   pointer-events: none;
 }
+@media (max-height: 37.99rem) and (orientation: portrait) { .to-inside { row-gap: var(--spacing-pair); } }
 .tc-over { align-self: end; display: flex; }
 .tc-digits { font-size: calc(0.21 * var(--to-width)); line-height: 1; }
 .tc-line { width: calc(0.74 * var(--to-width)); display: flex; justify-content: center; align-items: start; text-align: center; }

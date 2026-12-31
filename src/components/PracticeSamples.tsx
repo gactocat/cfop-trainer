@@ -45,7 +45,7 @@ export function LaterPanel({ action, foot }: { action?: ReactNode; foot?: ReactN
   const { t } = useT();
   return (
     <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 items-center">{action}</div>} className="@container w-full">
-      <p data-ui="PracticeSample.later" className={`flex min-h-12 items-center justify-center text-center ${GUIDE}`}>{t('practice.algorithm.later')}</p>
+      <p data-ui="PracticeSample.later" className={`flex flex-1 items-center justify-center text-center ${GUIDE}`}>{t('practice.algorithm.later')}</p>
       {foot}
     </Panel>
   );

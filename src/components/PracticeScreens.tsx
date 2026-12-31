@@ -435,7 +435,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     const running = state === 'running';
     const nextLabel = t(scope === 'case' ? 'solve.result.retry' : 'trainer.noScramble.next');
     // Where a round is and what it deals from, in the panel's last line.
-    const foot = <div className="mt-pair flex h-5 items-center justify-center">{lead}</div>;
+    const foot = <div data-ui="PracticeSample.foot" className="flex h-5 items-center justify-center">{lead}</div>;
     const autoNextIs = { seconds: withCube ? autoNext : null, armed: connected, paused: hidden };
     return (
       <>
