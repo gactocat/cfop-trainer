@@ -134,8 +134,9 @@ this one has.
 
 ## The checks
 
-`scripts/android-sign-in-check.mts` signs in, on Android 10 without Google Play services
-and on 12 and 17 with them and Chrome (Signing in, above). `only:sign-in` in a
+`scripts/android-sign-in-check.mts` signs in, on Android 10 and 12 without Google Play
+services and on 17 with them and Chrome (Signing in, above). Before Android 14
+Google's sheet comes by another way of the library's, which only a phone shows. `only:sign-in` in a
 commit's message leaves out the other emulators.
 
 `scripts/android-check.mts` drives the app with touches and the system's own

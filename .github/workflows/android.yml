@@ -185,9 +185,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Without Google Play services, then with them and Chrome, and no Google account on any.
+          # Without Google Play services (on Android 12 their image has a WebView the app refuses), then with
+          # them and Chrome, and no Google account on any.
           - { name: sign-in-29, image: 'android-29;default', size: 720x1600, density: 320, webview: true }
-          - { name: sign-in-31, image: 'android-31;google_apis', size: 1080x2280, density: 420 }
+          - { name: sign-in-31, image: 'android-31;default', size: 1080x2280, density: 420, webview: true }
           - { name: sign-in-37, image: 'android-37[^;]*;google_apis', size: 1080x2400, density: 420 }
     env:
       ANDROID_AVD_HOME: /home/runner/avd

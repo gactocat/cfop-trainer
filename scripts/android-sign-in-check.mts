@@ -108,20 +108,23 @@ await part('the form', async () => {
 });
 
 await part('Google\'s sheet', async () => {
-  await tap(`${PANEL} [data-provider="google"]`); await sleep(5000);
-  shot('google');
-  note('in front', [front(), screen().text.slice(0, 500)]);
-  note('the system says', shell('logcat -d | grep -iE "credman|credentialmanager|GetSignInIntent|identity.googleid|SignInWithGoogle" | tail -8'));
+  await tap(`${PANEL} [data-provider="google"]`);
   const unavailable = 'Google’s sign-in needs Google Play services';
   const none = 'This device has no Google account that can be used';
   const closed = 'Google’s sign-in was closed';
   if (/versionName/.test(shell('dumpsys package com.google.android.gms | grep -m1 versionName'))) {
     // What Google shows for want of an account is Google's: a sheet or a page of its own to add one, or nothing.
-    for (let tries = 0; tries < 4 && !/Google’s sign-in|no Google account/.test(await panel()); tries++) await press(2500);
+    for (const end = Date.now() + 20_000; Date.now() < end && front() === APP && !/Google’s sign-in|no Google account/.test(await panel()); await sleep(700));
+    await sleep(6000);
+    shot('google');
+    note('in front', [front(), screen().text.slice(0, 500)]);
+    // Back closes what is Google's, and no more than that.
+    for (let tries = 0; tries < 5 && front() !== APP; tries++) await press(2500);
+    await until(`/Google’s sign-in|no Google account/.test(document.querySelector('${PANEL}')?.innerText)`);
     const told = await panel();
     const words = [none, closed, unavailable].filter((one) => told.includes(one));
     note('told', words);
-    check('without a Google account it says what happened', words.length === 1, told.slice(0, 600));
+    check('without a Google account it says what happened', words.length === 1 && words[0] !== unavailable, told.slice(0, 600));
   } else {
     check('without Google Play services it says so', await says(unavailable), (await panel()).slice(0, 600));
   }
