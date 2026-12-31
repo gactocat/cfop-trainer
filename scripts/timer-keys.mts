@@ -19,11 +19,11 @@ export const SPACE: Hand = {
   down: (page) => page.keyboard.down('Space'),
   up: (page) => page.keyboard.up('Space'),
 };
-/** On the scramble or the digits, whichever the screen has. */
+/** On the timer's round button, or its ring while it runs (the samples, docs/solve.md); else on the scramble or the digits, whichever the screen has. */
 export const MOUSE: Hand = {
   ready: async () => {},
   down: async (page) => {
-    const box = await page.locator('main [data-press-near]:not([data-press-near="cube"])').filter({ visible: true }).first().boundingBox();
+    const box = await page.locator('main [data-ui="TimerRing"]').or(page.locator('main:not(:has([data-ui="TimerRing"])) [data-press-near]:not([data-press-near="cube"])')).filter({ visible: true }).first().boundingBox();
     if (!box) throw new Error(`nothing to press; ${await seen(page)}`);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
@@ -86,7 +86,7 @@ export async function startAttempt(page: Page, hand = SPACE) {
 }
 export async function stopAttempt(page: Page, hand = SPACE) {
   await tap(page, hand);
-  await comes(page, 'main [data-ui="PracticeResult"]', 'the result');
+  await comes(page, 'main :is([data-ui="PracticeResult"], [data-ui="ResultTime"])', 'the result');
 }
 /** All of it, from the case to its result. */
 export async function timeAttempt(page: Page, hand = SPACE) {
