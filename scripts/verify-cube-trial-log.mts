@@ -124,6 +124,17 @@ check('the first connection is still in it', text().indexOf('CUBE found') < text
 store.disconnect();
 await until(() => !fakeBle.connected);
 
+// A result's way: each mark, what is missing said so, and only the longest told.
+{
+  const { resultWayLine } = await import('@/lib/result-trial');
+  const line = resultWayLine('the last turn', {
+    marks: new Map([['context made', 40.4], ['shaders linked', 210]] as const), contextMs: 11.6, programs: 6,
+    frames: [{ at: 30, ms: 280, what: 'scripts 200, layout 40' }], tasks: [], files: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ at: n * 10, ms: n, what: `${n}.js` })),
+  });
+  check('a result’s way in one line', line === 'the result’s way, ms after the last turn: context made 40 in 12, shaders asked for not seen, shaders linked 210 (6), first cube frame begun not seen, '
+    + 'first cube frame drawn not seen, transition ready not seen, fonts ready not seen; long frames 30+280 (scripts 200, layout 40); long tasks none; files 30+3 (3.js) 40+4 (4.js) 50+5 (5.js) 60+6 (6.js) 70+7 (7.js) and 2 more', line);
+}
+
 // However long: the start and the end stay.
 for (let i = 1; i <= 2000; i++) noteTrial(`line ${i}`);
 check('a long log keeps its start', has('CUBE found') && has('the cube is lost'), trialLines()[0]);

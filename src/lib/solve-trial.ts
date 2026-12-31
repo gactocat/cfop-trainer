@@ -1,8 +1,8 @@
 // The Android trial build's word on how long a solve's end takes on a real
 // phone, in its log (smart-cube/cube-trial.ts): from the last turn (or the
 // press) to the record made, the solve saved, the result on the page and
-// painted, and its cube drawn; and the slowest frames of the cube while the
-// solve ran. Also how what the first result works out was made ahead on the
+// painted, and its cube drawn; what the result waited for on its way
+// (result-trial.ts); and the slowest frames of the cube while the solve ran. Also how what the first result works out was made ahead on the
 // scramble screen (prepare-result.ts), and whether all of it was there when a
 // solve ended. Called only where NEXT_PUBLIC_CUBE_TRIAL itself is compared, so no
 // other build has it (scripts/verify-no-cube-trial.mts).
@@ -10,6 +10,7 @@
 import { whenDrawn } from '@/lib/cube-look';
 import { watchCubeFrames } from '@/lib/cube-perf';
 import type { PrepareWatch } from '@/lib/prepare-result';
+import { watchResultWay } from '@/lib/result-trial';
 import { noteTrial } from '@/lib/smart-cube/cube-trial';
 import { resultWorkLeft, type ResultNeeds } from '@/lib/solve/result-work';
 import type { SolveRecord } from '@/lib/solve/solve-record';
@@ -23,7 +24,9 @@ const STEPS = ['record made', 'result on the page', 'result painted', 'saved', '
 type Step = (typeof STEPS)[number];
 
 let frames: number[] = [];
-let ended: { by: string; at: number; steps: Map<Step, number>; timer: ReturnType<typeof setTimeout> } | null = null;
+let ended: { by: string; at: number; steps: Map<Step, number>; timer: ReturnType<typeof setTimeout>; way: ReturnType<typeof watchResultWay> } | null = null;
+/** The last solve's way, until its line is written. */
+let lastWay: ReturnType<typeof watchResultWay> | null = null;
 
 /** The solve begins: the cube's frames count from here. */
 export function trialSolveBegan() {
@@ -33,20 +36,23 @@ export function trialSolveBegan() {
 
 function tell() {
   if (!ended) return;
-  const { by, steps, timer } = ended;
+  const { by, steps, timer, way } = ended;
   ended = null;
   clearTimeout(timer);
   noteTrial(`solve ended, ms after ${by}: ${STEPS.map((step) => `${step} ${steps.has(step) ? Math.round(steps.get(step)!) : 'not seen'}`).join(', ')}`);
+  way.end();
 }
 
 /** The last turn seen, or the press that stopped the timer, at `at` (performance.now()). */
 export function trialSolveEnded(by: 'the last turn' | 'the press', at: number) {
   tell();
+  lastWay?.end(true);
   watchCubeFrames(null);
   const slowest = [...frames].sort((a, b) => b - a).slice(0, SLOWEST).map((ms) => Math.round(ms)).join(', ');
   noteTrial(`the cube while solving: ${frames.length} frames, ${frames.filter((ms) => ms > LONG_MS).length} over ${LONG_MS} ms, `
     + `${frames.filter((ms) => ms > STALL_MS).length} over ${STALL_MS} ms, slowest ${slowest || 'none'}`);
-  ended = { by, at, steps: new Map(), timer: setTimeout(tell, WAIT_MS) };
+  lastWay = watchResultWay(by, at, noteTrial);
+  ended = { by, at, steps: new Map(), timer: setTimeout(tell, WAIT_MS), way: lastWay };
 }
 
 export function trialStep(step: Step) {
@@ -60,6 +66,7 @@ export function trialResult(frame: HTMLElement) {
   const solve = ended;
   if (!solve) return;
   trialStep('result on the page');
+  solve.way.onPage(frame);
   requestAnimationFrame(() => {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = () => { port1.close(); trialStep('result painted'); };

@@ -474,6 +474,12 @@ clocks, what the cube is asked, a lost link and its return, and every error.
 For each solve it has the milliseconds from the last turn to the record made,
 the result on the page and painted, the solve saved and the result's cube
 drawn, and the cube's slowest frames while solving (`lib/solve-trial.ts`).
+A line, `the result's way`, has what the result waited for (`lib/result-trial.ts`):
+when the new cube's WebGL context was made and in how long, its shaders were
+asked for and linked, its first frame begun and drawn, the transition's first
+animation and the fonts ready, the longest frames and tasks, and the files
+fetched after the last turn, each as start+length. Long frames and tasks between
+page and paint are a busy page; none there, and a late paint, a waiting GPU.
 Each time the scramble screen comes, it has how the first result was prepared
 (`docs/solve.md`, The first result): when it began and ended or was stopped, by
 what, the pieces, the longest, and what was left; and for each solve whether all

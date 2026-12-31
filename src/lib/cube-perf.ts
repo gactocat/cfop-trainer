@@ -83,6 +83,11 @@ let onFrame: ((ms: number) => void) | null = null;
 export function watchCubeFrames(told: ((ms: number) => void) | null) {
   onFrame = told;
 }
+let onFirstFrame: ((what: 'begun' | 'drawn') => void) | null = null;
+/** The Android trial build: told as a new cube begins its first frame and has drawn it, until called with null. */
+export function watchFirstFrames(told: ((what: 'begun' | 'drawn') => void) | null) {
+  onFirstFrame = told;
+}
 const alive = new Set<CubePerf>();
 const waiting: CubePerf[] = [];
 const lostRenderers = new WeakSet<object>();
@@ -207,6 +212,7 @@ export function cubeRenderStart(perf: CubePerf, now: number) {
   const frame = frameTime();
   if (perf.firstDraw === 0) {
     perf.renderStart = now;
+    if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1') onFirstFrame?.('begun');
   } else if (perf.asked >= 0) {
     const ms = frame - perf.asked;
     perf.frames++;
@@ -234,6 +240,7 @@ export function cubeRenderEnd(perf: CubePerf, renderer: { info: { render: { call
   if (perf.firstDraw === 0) {
     if (renderer.info.render.calls === 0) return true;
     perf.firstDraw = performance.now();
+    if (process.env.NEXT_PUBLIC_CUBE_TRIAL === '1') onFirstFrame?.('drawn');
     perf.firstDrawFrame = perf.lastFrame;
     perf.firstFrameMs = perf.firstDraw - perf.renderStart;
     perf.renderer = renderer;
