@@ -78,6 +78,9 @@ export const accountMetadata = () =>
 export const recordsMetadata = (mode: SolveMode, detail: boolean, locale: PageLocale) =>
   privatePage(PAGE_WORDS[locale].records(SOLVE_MODE[mode].label), `${SOLVE_MODE[mode].href}/records${detail ? '/detail' : ''}`, locale);
 
+/** Stats, also as Full Solve opens it (/solve/cfop/stats): one page, whose address is /stats. */
+export const statsMetadata = (locale: PageLocale = 'en') => privatePage(MESSAGES[locale]['stats.title'], '/stats', locale);
+
 /** The top page. */
 export const homeMetadata = (locale: PageLocale = 'en') =>
   pageMetadata({ title: SITE_NAME, description: PAGE_WORDS[locale].home, path: '/', appBanner: true, locale });

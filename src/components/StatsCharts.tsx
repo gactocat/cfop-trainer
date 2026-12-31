@@ -11,7 +11,7 @@ import { GUIDE, Loader } from './ui';
 import { selectionHaptic } from '@/lib/haptics';
 
 /**
- * The width of a box, followed as it changes (0 before it is measured).
+ * The width of a box, then its height, followed as they change (0 before they are measured).
  * Read once before the first paint too: a ResizeObserver's first report
  * waits for a frame, which a tab in the background (or a page captured as
  * it is drawn) may not give, leaving a chart unmeasured.
@@ -19,16 +19,21 @@ import { selectionHaptic } from '@/lib/haptics';
 export function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(0);
+  const [height, setHeight] = useState(0);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = (w: number) => { if (w > 0) setWidth(Math.floor(w)); };
-    measure(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width));
+    const measure = ({ width: w, height: h }: { width: number; height: number }) => {
+      if (w <= 0) return;
+      setWidth(Math.floor(w));
+      setHeight(Math.floor(h));
+    };
+    measure(el.getBoundingClientRect());
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  return [ref, width] as const;
+  return [ref, width, height] as const;
 }
 
 /** How far back each period's chart goes: a month of days, a year of weeks, every month. */
@@ -101,9 +106,10 @@ const AXIS_TEXT = 'fill-faint text-note';
  * the scale runs downwards, so going up is getting faster, which the top
  * left says ("↑ Better"). A press (or the pointer over it) picks a period,
  * whose figures the line above gives; the latest until one is picked, so
- * the line is never empty.
+ * the line is never empty. `fill`: on a wide screen it takes the height its
+ * panel has over, beside a taller one.
  */
-export function ProgressChart({ points, better, format, axis, period, label }: {
+export function ProgressChart({ points, better, format, axis, period, label, fill = false }: {
   points: readonly PeriodPoint[];
   better: 'low' | 'high';
   format: (value: number) => string;
@@ -112,9 +118,10 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
   period: Period;
   /** What it shows, for screen readers. */
   label: string;
+  fill?: boolean;
 }) {
   const { t, tn } = useT();
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width, height] = useWidth<HTMLDivElement>();
   const [picked, setPicked] = useState<number | null>(null);
   const name = usePeriodName(period);
   const { intl } = useT();
@@ -123,7 +130,8 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
   const point = points[shown];
 
   // Taller as it is wider, so a wide column's chart is not a strip.
-  const CHART_H = Math.max(150, Math.min(250, Math.round(width * 0.5)));
+  const least = Math.max(150, Math.min(250, Math.round(width * 0.5)));
+  const CHART_H = fill ? Math.max(least, height - COUNT_H) : least;
   const chart = useMemo(() => {
     if (width <= 0 || points.length === 0) return null;
     const plotW = width - PAD.left - PAD.right;
@@ -150,7 +158,7 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
   }, [width, points, better, CHART_H]);
 
   return (
-    <div data-ui="ProgressChart" className="w-full">
+    <div data-ui="ProgressChart" className={`w-full ${fill ? 'lg:flex lg:flex-1 lg:flex-col' : ''}`}>
       {/* The period shown: its name, mean, best and count, in a line kept for it. */}
       <p className="flex h-5 items-baseline justify-between gap-part text-note text-faint" aria-live="polite">
         {point && (
@@ -164,10 +172,11 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
           </>
         )}
       </p>
-      <div ref={ref} className="mt-pair flex w-full items-center justify-center" style={{ height: (width > 0 ? CHART_H : 150) + COUNT_H }}>
+      {/* To fill, the box is as tall as there is room for and the drawing, laid over it, never holds it open. */}
+      <div ref={ref} className={`mt-pair flex w-full items-center justify-center ${fill ? 'relative lg:flex-1' : ''}`} style={{ [fill ? 'minHeight' : 'height']: least + COUNT_H }}>
         {!chart && <Loader className="size-6 text-[#43bd89]" delayed />}
         {chart && (
-          <svg role="img" aria-label={label} width={width} height={CHART_H + COUNT_H} className="block touch-pan-y select-none"
+          <svg role="img" aria-label={label} width={width} height={CHART_H + COUNT_H} className={`block touch-pan-y select-none ${fill ? 'absolute inset-0' : ''}`}
             onPointerLeave={(event) => { if (event.pointerType === 'mouse') setPicked(null); }}>
             {chart.ticks.map((v, i) => (
               <g key={i}>

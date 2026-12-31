@@ -150,8 +150,8 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     assert.ok(await timing(), 'the solve ended as the connection came back');
     assert.equal(at(page), '/solve/cfop', 'the URL changed during a solve');
     await page.keyboard.press('Space');
-    // Its records are linked once there is a result.
-    const records = page.locator('#header-actions a[href$="/solve/cfop/records"]');
+    // Stats is linked once there is a result.
+    const records = page.locator('#header-actions a[href$="/solve/cfop/stats"]');
     await records.waitFor();
     await page.waitForTimeout(800);
     assert.ok(await records.isVisible(), 'the result did not stay');

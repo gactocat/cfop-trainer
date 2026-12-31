@@ -1,9 +1,9 @@
 import { StatsPage } from '@/components/StatsPage';
-import { privatePage } from '@/lib/page-metadata';
+import { statsMetadata } from '@/lib/page-metadata';
 
-export const metadata = privatePage('Stats', '/stats');
+export const metadata = statsMetadata();
 
-// Full Solve's stats: /stats (?from=records only steers the header's back).
+// Full Solve's stats: /stats. Full Solve's own button opens it at /solve/cfop/stats.
 export default function Stats() {
   return <StatsPage />;
 }

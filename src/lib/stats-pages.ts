@@ -1,15 +1,20 @@
 // The Stats page and the pages under it, prerendered as every page is, so
 // what they show of the solver's own goes in the query:
-// - /stats, Full Solve's figures. Opened from Full Solve's records it
-//   carries from=records, so the header's back leads there (else to the top
-//   page). ?range=100 or 12: the solves its Stages are of (else all).
+// - /stats, Full Solve's figures; Full Solve opens the same page as
+//   /solve/cfop/stats, under it, so the solve is kept behind it (KeptScreen)
+//   and the header's back leads there. ?range=100 or 12: the
+//   solves its Stages are of (else all). ?order=time, moves or tps: its card
+//   of solves (else the newest), so a step back finds the card as it was left.
 // - /stats/oll (and f2l, pll): every case met there, in the same range.
 // - /stats/oll/solves?case=OLL-27: the solves a case came up in. from=cases
 //   when opened from the page above, which the header's back then leads to.
 // A solve opened from there keeps the case's query beside its own, for the
-// way back (SolveRecordPage). Pure, see scripts/verify-stats-cases.mts.
+// way back (SolveRecordPage), and one opened from Stats' card of solves
+// from=stats and the card's order. Pure, see scripts/verify-stats-cases.mts.
 
 import type { CaseKind, StageRange } from '@/lib/solve/solve-analysis';
+import type { SolveRecordsOrder } from '@/lib/solve-records-view-store';
+import { SOLVE_STATS_PATH, solvePageOf } from '@/lib/solve/solve-pages';
 import { F2L_IDS } from '@/types/f2l';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';
@@ -18,6 +23,7 @@ import { PLL_IDS } from '@/types/pll';
 export const STATS_FROM_PARAM = 'from';
 const RANGE_PARAM = 'range';
 const CASE_PARAM = 'case';
+const ORDER_PARAM = 'order';
 
 export const CASE_KINDS: readonly CaseKind[] = ['f2l', 'oll', 'pll'];
 const IDS: Record<CaseKind, readonly string[]> = { f2l: F2L_IDS, oll: OLL_IDS, pll: PLL_IDS };
@@ -38,7 +44,22 @@ function withQuery(path: string, query: Record<string, string | undefined>): str
 }
 const asked = (range: StageRange) => (range === 'all' ? undefined : range);
 
-export const statsPath = (from?: 'records', range: StageRange = 'all') => withQuery('/stats', { [STATS_FROM_PARAM]: from, [RANGE_PARAM]: asked(range) });
+/** The order a query asks Stats' card of solves for. */
+export function orderIn(query: Query): SolveRecordsOrder {
+  const order = query.get(ORDER_PARAM);
+  return order === 'time' || order === 'moves' || order === 'tps' ? order : 'date';
+}
+const ordered = (order: SolveRecordsOrder) => (order === 'date' ? undefined : order);
+
+/** Stats' page, `at` its own address or under the solve. */
+export const statsPath = (at: 'home' | 'solve' = 'home', range: StageRange = 'all', order: SolveRecordsOrder = 'date') => withQuery(at === 'solve' ? SOLVE_STATS_PATH : '/stats', { [RANGE_PARAM]: asked(range), [ORDER_PARAM]: ordered(order) });
+/** The Stats shown (its path and query), with another range or order. */
+export const statsPathWith = (pathname: string, query: Query, { range = rangeIn(query), order = orderIn(query) }: { range?: StageRange; order?: SolveRecordsOrder }) => statsPath(solvePageOf(pathname) ? 'solve' : 'home', range, order);
+
+/** A solve's page opened from Stats' card of solves: its path with the way back and the card's order. */
+export const fromStats = (recordPath: string, order: SolveRecordsOrder) => `${recordPath}&${withQuery('', { [STATS_FROM_PARAM]: 'stats', [ORDER_PARAM]: ordered(order) }).slice(1)}`;
+/** The card's order when a solve's query says it was opened from there; null when it was not. */
+export const statsOrderIn = (query: Query): SolveRecordsOrder | null => (query.get(STATS_FROM_PARAM) === 'stats' ? orderIn(query) : null);
 
 /** Every case of a kind met. */
 export const statsCasesPath = (kind: CaseKind, range: StageRange) => withQuery(`/stats/${kind}`, { [RANGE_PARAM]: asked(range) });

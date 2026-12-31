@@ -69,6 +69,8 @@ browsers included).
   (`/s/<id>`) is sent as `/s`, in URLs, paths (`$pathname`) and errors
   (`withoutShareLinkIds`), so it counts as the long link's and its id is
   never sent; Vercel Web Analytics gets `/s` as its page and route too.
+  Stats under Full Solve (`/solve/cfop/stats`, in any language) is sent as `/stats`
+  the same way (`lib/counted-page.ts`).
   Heatmap points are kept by page the same way. An error's message, stack and the rest of `$exception_*`
   go through `redact`: email addresses, UUIDs (account and record IDs), MAC
   addresses, smart cube names (by the advertised prefixes in `protocols.ts`,
@@ -191,7 +193,7 @@ table in step with them.
 | `solve_completed` | A solve is recorded | `mode`, `smart_cube`, `penalty` (`none`, `plus2`, `dnf`), `stages` (it has stages to show), `brand`, `model` (as on `practice_attempt`) |
 | `practice_time_viewed` | One of a case's times is opened from its times | `practice`, `cube` (whether a smart cube's record of the attempt is shown) |
 | `solve_record_viewed` | One solve of the records is opened | `mode` |
-| `stats_opened` | The Stats page (Full Solve's figures) is opened (`/stats`), from the top page's Timer panel or Full Solve's records | none |
+| `stats_opened` | The Stats page (Full Solve's figures) is opened (`/stats`), from the top page's Timer panel or Full Solve's header (`/solve/cfop/stats`, sent as `/stats`) | none |
 | `share_image` | A solve is shared from its Share dialog | `mode`, `from` (`result`, `record`), `target` (`x`: Post to X, X's post with the time and the link on every device (before 2026-12-03, the image to the share sheet on a phone or tablet); `image`: Share image, or Save image on a computer; `link`: Copy link). Events from before the dialog came to computers have no `target` from a computer. `short_link` (from the release of [short share links](share-links.md)): whether the link given was a short one; not with `image` |
 | `share_image` (practice) | A practice attempt is shared from its Share dialog | `kind` (`practice`), `practice`, `from` (`result`: the practice's result; `session`: an attempt opened from the session; `record`: a time opened from the case's times), `target` and `short_link` (as for a solve) |
 | `solve_link_viewed` | A share link is opened and read (`/s`, long or short) | A solve's: `mode`. A practice attempt's: `kind` (`practice`), `practice`. Both: `short_link` (whether it was `/s/<id>`; not on events before short links) |

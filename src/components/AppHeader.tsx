@@ -12,14 +12,15 @@ import { decodePracticeLink } from '@/lib/practice-link';
 import { getOpenedLink, getOpenedLinkServer, subscribeOpenedLink } from '@/lib/share-link/opened-link';
 import { isSharedPage } from '@/lib/share-link/share-link';
 import { decodeSolveLink, SOLVE_LINK_PARAM } from '@/lib/solve/solve-link';
-import { solvePageOf, solveRecordsPath } from '@/lib/solve/solve-pages';
+import { SOLVE_STATS_PATH, solvePageOf, solveRecordsPath } from '@/lib/solve/solve-pages';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
 import { appPath } from '@/lib/locale-path';
 import { isGoogleReturn } from '@/lib/google-return';
 import { pageBefore } from '@/lib/page-motion';
-import { caseSolvesIn, caseSolvesPath, STATS_FROM_PARAM, statsCasesPath, statsPageOf, statsPath, rangeIn } from '@/lib/stats-pages';
+import { noteSolvePage, statsBehind } from '@/lib/stats-behind';
+import { caseSolvesIn, caseSolvesPath, statsCasesPath, statsOrderIn, statsPageOf, statsPath, rangeIn } from '@/lib/stats-pages';
 import { HEADER_ACTIONS_ID, headerSlotRef, STRIP_ACTIONS_ID, STRIP_PRIMARY_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
 import type { SideStrip } from '@/lib/side-strip';
 import { SideStripColumn, useSideStrip } from './SideStrip';
@@ -56,7 +57,8 @@ function caseName(stage: Stage, id: string, t: Translate): string | undefined {
 // known (back then leads to the top page). A shared solve's page (/s) is
 // titled by its kind, read from the query (`search`, known in the browser
 // only) or, on a short link (/s/<id>), from what its page has read (`opened`),
-// with none for a link that cannot be read.
+// with none for a link that cannot be read. Full
+// Solve's records are under Stats, whose card of solves leads there.
 function pageFor(pathname: string, t: Translate, search: string, opened: string | null = null): Page | null {
   const [first, id, under, below] = pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const home = { href: '/', label: HOME };
@@ -66,11 +68,16 @@ function pageFor(pathname: string, t: Translate, search: string, opened: string 
     return { title: label, up: { href: practicePathOf(practice), label, keepQuery: practice.kind === 'case' } };
   }
   const solve = solvePageOf(pathname);
+  if (solve?.kind === 'stats') return { title: t('stats.title'), up: { href: SOLVE_MODE.cfop.href, label: SOLVE_MODE.cfop.label } };
+  if (solve?.kind === 'records' && solve.mode === 'cfop') return { title: SOLVE_MODE.cfop.label, up: { href: statsBehind(), label: t('stats.title') } };
   if (solve?.kind === 'records') return { title: SOLVE_MODE[solve.mode].label, up: { href: SOLVE_MODE[solve.mode].href, label: SOLVE_MODE[solve.mode].label } };
   if (solve?.kind === 'record') {
     // Opened from the solves a case came up in (Stats), back leads there.
-    const met = caseSolvesIn(new URLSearchParams(search));
-    const up = met ? { href: caseSolvesPath(met), label: caseName(met.kind, met.id, t) ?? met.id } : { href: solveRecordsPath(solve.mode), label: t('solve.records.title') };
+    const query = new URLSearchParams(search);
+    const met = caseSolvesIn(query);
+    const order = statsOrderIn(query);
+    const up = met ? { href: caseSolvesPath(met), label: caseName(met.kind, met.id, t) ?? met.id }
+      : order ? { href: statsBehind(order), label: t('stats.title') } : { href: solveRecordsPath(solve.mode), label: t('solve.records.title') };
     return { title: SOLVE_MODE[solve.mode].label, up };
   }
   if (practice?.kind === 'random') {
@@ -115,17 +122,13 @@ function pageFor(pathname: string, t: Translate, search: string, opened: string 
   const cases = statsPageOf(pathname);
   if (cases) {
     const query = new URLSearchParams(search);
-    const stats = { href: statsPath(undefined, rangeIn(query)), label: t('stats.title') };
+    const stats = { href: statsPath('home', rangeIn(query)), label: t('stats.title') };
     if (cases.page === 'cases') return { title: STAGES[cases.kind], up: stats };
     const met = caseSolvesIn(query);
     const title = met ? caseName(met.kind, met.id, t) ?? met.id : STAGES[cases.kind];
     return { title, up: met?.fromCases ? { href: statsCasesPath(met.kind, met.range), label: STAGES[met.kind] } : stats };
   }
-  if (first === 'stats') {
-    // Opened from Full Solve's records, back leads there.
-    const up = new URLSearchParams(search).get(STATS_FROM_PARAM) === 'records' ? { href: solveRecordsPath('cfop'), label: t('solve.records.title') } : home;
-    return { title: t('stats.title'), up };
-  }
+  if (first === 'stats') return { title: t('stats.title'), up: home };
   if (first === 'solve') return id && id in SOLVES ? { title: SOLVES[id], up: home } : null;
   if (!isStage(first)) return null;
   const name = id ? caseName(first, id, t) : undefined;
@@ -149,14 +152,17 @@ function track(pathname: string) {
   if (path === currentPath) return;
   previousPath = currentPath;
   currentPath = path;
+  noteSolvePage(path);
 }
 
 /** Whether the page just left, or the one a step back leads to (this page was come back to), is `href`'s. */
 function isBehind(href: string): boolean {
-  const target = normalize(href.split('?')[0]);
-  if (previousPath === target) return true;
+  // Stats is one page, at either address: its cases lead back to the one they were opened from.
+  const place = (path: string) => (normalize(path) === SOLVE_STATS_PATH ? '/stats' : normalize(path));
+  const target = place(href.split('?')[0]);
+  if (previousPath !== null && place(previousPath) === target) return true;
   const before = pageBefore();
-  return before !== undefined && normalize(appPath(new URL(before).pathname)) === target;
+  return before !== undefined && place(appPath(new URL(before).pathname)) === target;
 }
 
 /**
@@ -235,7 +241,7 @@ function HeaderTitle({ pathname, search, strip }: { pathname: string; search: st
   );
 }
 
-/** The query is known in the browser only, and followed as it changes (a client-side move to /stats?from=records): prerendered without it. */
+/** The query is known in the browser only, and followed as it changes (another order of Stats' solves): prerendered without it. */
 function WithSearch({ render }: { render: (search: string) => ReactNode }) {
   return <Suspense fallback={render('')}><Searched render={render} /></Suspense>;
 }

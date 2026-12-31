@@ -113,7 +113,9 @@ background, and stops anywhere, in Chromium and WebKit), `verify-prepare-result-
 (what the first result works out is made ahead on the scramble screen, and stops for a turn of the cube until
 that solve's result is over, in Chromium and WebKit), `verify-stats-records.mts`
 (the Stats page's Records with 0 to 10,000 solves: the averages there are solves
-enough for, and no other row, in Chromium and WebKit), `verify-activity-months.mts`
+enough for, and no other row, in Chromium and WebKit), `verify-stats-solves-browser.mts`
+(Stats' card of solves, Full Solve's list behind it and the ways between them; the
+panels in the page in the order they are seen, at every width, in Chromium and WebKit), `verify-activity-months.mts`
 (the months over Stats' activity grid: one cut by the grid's edge is not shown,
 wherever it is scrolled, in every language, and the latest weeks, or the week scrolled
 back to, kept as the window's width changes, and a day pressed moving nothing, in Chromium and WebKit), `verify-stats-cases-browser.mts`
@@ -178,9 +180,9 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   script in `<head>` takes the ID token out of the address before any reads it, and it goes to
   Supabase alone; `docs/auth/google-apple-setup.md`),
   `/solve/[mode]` (cfop, cross, f2l, ll) with its records
-  (`/solve/cfop/records`), the Stats page (`/stats`, `StatsPage`: Full
-  Solve's figures, the practice by day, averages to ao10000, progress, the five
-  best and the stages, the crosses also on a chart by moves and time, `lib/solve/cross-chart.ts`; `lib/solve/solve-analysis.ts`, each solve read in a
+  (`/solve/cfop/records`), the Stats page (`/stats`, and `/solve/cfop/stats` from Full Solve, so the solve is kept behind it, `lib/stats-behind.ts`; `StatsPage`: Full
+  Solve's figures, the practice by day, averages to ao10000, progress, the newest
+  or best five solves with the way to all of them (`/solve/cfop/records`, under Stats) and the stages, the crosses also on a chart by moves and time, `lib/solve/cross-chart.ts`; `lib/solve/solve-analysis.ts`, each solve read in a
   worker by `record-facts.ts` / `stats-client.ts`) with every F2L, OLL or PLL case met
   (`/stats/oll`) and the solves one came up in (`/stats/oll/solves?case=OLL-27`; `StatsCases`, `lib/stats-pages.ts`), `/cube-monitor` (developer mode), `/contact` (the contact form,
   `lib/inquiry/`), `/licenses` (the licences of the open source code and fonts we

@@ -2,12 +2,13 @@ import type { Locale } from '@/i18n/messages';
 import { isPathLocale, PATH_LOCALES, PATH_SEGMENTS, segmentLocale, type PathLocale } from '@/i18n/path-locales';
 import { indexedPaths } from '@/lib/site-pages';
 import { SOLVE_MODE, SOLVE_MODES } from '@/lib/solve/solve-modes';
+import { SOLVE_STATS_PATH } from '@/lib/solve/solve-pages';
 
 // The public pages (lib/site-pages.ts) also have a copy in each language of
 // PATH_LOCALES, under its folder (/ja/pll, /zh-hans/pll), prerendered in it
 // so search engines find it (app/[locale]/, docs/i18n.md). So do the pages a
 // public page keeps its screen behind (a solve's records and one solve of
-// them, KeptScreen), unlisted and noindex, so a solve read in Japanese stays
+// them, Stats under Full Solve, KeptScreen), unlisted and noindex, so a solve read in Japanese stays
 // as it was behind them. Every other page, and every other language, has the
 // one URL. Inside the app a page's path is always the English one
 // (`appPath`); links and moves add the language for whoever reads the app in
@@ -17,7 +18,7 @@ import { SOLVE_MODE, SOLVE_MODES } from '@/lib/solve/solve-modes';
 const native = process.env.NEXT_PUBLIC_NATIVE_APP === '1';
 
 /** The pages with a copy in each language that search engines are not shown. */
-export const UNLISTED_LOCALE_PATHS: readonly string[] = SOLVE_MODES.flatMap((mode) => [`${SOLVE_MODE[mode].href}/records`, `${SOLVE_MODE[mode].href}/records/detail`]);
+export const UNLISTED_LOCALE_PATHS: readonly string[] = [...SOLVE_MODES.flatMap((mode) => [`${SOLVE_MODE[mode].href}/records`, `${SOLVE_MODE[mode].href}/records/detail`]), SOLVE_STATS_PATH];
 
 let variants: Set<string> | null = null;
 

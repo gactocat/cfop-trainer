@@ -14,11 +14,11 @@ import { factsOf, getFactsServerVersion, getFactsVersion, levelRead, requestFact
  * `loading` until the figures are.
  */
 export function useStatsSolves() {
-  const { solves: records, status } = usePastSolves('cfop');
+  const { solves: records, status, offer } = usePastSolves('cfop');
   const version = useSyncExternalStore(subscribeFacts, getFactsVersion, getFactsServerVersion);
   // Read from the records measured; shown as developer mode scales them (shown-solve.ts).
   useEffect(() => { requestFacts(records.map(measuredRecord)); }, [records]);
   const level = useMemo(() => (version >= 0 ? levelRead(records) : -1), [records, version]);
   const solves = useMemo<Solve[]>(() => (version >= 0 ? records.map((record) => ({ record, facts: shownFacts(factsOf(record.id)) })) : []), [records, version]);
-  return { records, solves, level, loading: status === 'loading' || level < 0 };
+  return { records, solves, level, status, offer, loading: status === 'loading' || level < 0 };
 }
