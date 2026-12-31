@@ -224,7 +224,7 @@ search shows the first three):
 | `02` | `04-case` | T Perm, its algorithm stopped halfway on the 3D cube | the algorithms, and the 3D cube's new look |
 | `03` | `05-list` | the PLL list, with labels, best times and Random | random practice of the cases chosen there; labels are new in 1.1 |
 | `04` | `08-timing` | Full Solve just after the timer was stopped by hand: scramble, time, ao5 and ao12, inspection | timing as in competitions, without a smart cube |
-| `05` | `02-stages` | a solve timed by a smart cube where OLL begins, with the time, moves and pace of every stage | new in 1.1: the replay follows the stages, fewer moves are pointed out |
+| `05` | `02-stages` | a solve timed by a smart cube where OLL begins, with the time, moves and pace of every stage; on iPad the stages of all the solves, in Stats | new in 1.1: the replay follows the stages, fewer moves are pointed out |
 | `06` | `03-stats` | Stats: the personal best and the practice by day, on iPad the charts too | new in 1.1 |
 
 The first three, which a search shows, need no smart cube: many people have
