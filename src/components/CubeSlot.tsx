@@ -44,11 +44,19 @@ export const CubeSlotContext = createContext<CubeSlot | null>(null);
 /** The cube's place in the page, kept in view over a result's stages. */
 export const CubeBoxContext = createContext<RefObject<HTMLDivElement | null> | null>(null);
 
-/** Shows `guide` on the slot's cube while the caller is on screen; nothing outside a slot. */
+/**
+ * Shows `guide` on the slot's cube while the caller is on screen; nothing outside a slot.
+ * Gone, it takes back only what it gave itself: where another result takes its place in the
+ * same frame (a step to the solve beside it), that one has given its own by then.
+ */
 export function useSlotGuide(guide: CubeGuide | null, onTap?: () => void, step?: number) {
   const slot = useContext(CubeSlotContext);
-  useLayoutEffect(() => { slot?.set(guide && { guide, onTap, step }); });
-  useEffect(() => () => slot?.set(null), [slot]);
+  const given = useRef<Shown | null>(null);
+  useLayoutEffect(() => {
+    given.current = guide && { guide, onTap, step };
+    slot?.set(given.current);
+  });
+  useEffect(() => () => { if (slot?.get() === given.current) slot?.set(null); }, [slot]);
 }
 
 const nothing = () => null;

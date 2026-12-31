@@ -217,6 +217,8 @@
 /* On a low window the date and Share are the first thing under its foot. */
 @media (max-height: 44.99rem) {
   .tc-result:has(> .tc-date) { margin-bottom: calc(var(--spacing-control) + var(--tc-gap)); }
+  /* As far from the replay under them as its ground and the shadow over that reach up, or Share's foot is hidden. */
+  .tc[data-replay] .tc-result:has(> .tc-date) { margin-bottom: calc(var(--spacing-control) + 2 * var(--spacing-item)); }
   .tc-result > .tc-date { position: absolute; top: calc(100% + var(--tc-gap)); }
 }
 
