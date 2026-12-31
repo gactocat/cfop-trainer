@@ -69,8 +69,7 @@
 @media (min-width: 40rem) { .tc { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 3rem); } }
 /* A tall tablet's result with a smart cube has its figures and Next in one line (below), and the time no larger than a phone's before the card is grown, so the cube has the room. */
 @media (orientation: portrait) and (min-width: 40rem) and (min-height: 45rem) {
-  .tc[data-by="cube"]:not([data-practice]) { --tc-time: 4rem; }
-  .tc[data-by="cube"]:not([data-practice]) { --tc-buttons: 0px; }
+  .tc:is([data-by="cube"], [data-practice]) { --tc-time: 4rem; --tc-buttons: 0px; }
 }
 /* A practice's panel: its setup, then its case's figure with the algorithm's two lines beside it, as tall at every width. */
 .tc[data-practice] { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 4.5rem); }
@@ -78,17 +77,19 @@
 @media (max-height: 44.99rem) {
   .tc { --tc-gap: var(--spacing-part); --tc-date: 0px; }
   /* A smart cube's rows stand closer, so the cube is no smaller for them. */
-  .tc[data-by="cube"]:not([data-practice]) { --tc-table: 3.0625rem; }
+  .tc:is([data-by="cube"], [data-practice]) { --tc-table: 3.0625rem; }
 }
 @media (max-height: 37.99rem) {
   .tc { --tc-gap: var(--spacing-item); --to-more: 3.125rem; }
-  .tc[data-by="cube"]:not([data-practice]) { --tc-time: 3rem; }
+  .tc:is([data-by="cube"], [data-practice]) { --tc-time: 3rem; }
 }
 @media (orientation: portrait) and (min-height: 45rem) {
   .tc:is([data-by="cube"], [data-practice]) { --tc-replay: calc(5.5rem + var(--tc-gap)); }
   /* A smart cube's moves on their line take more: with the room for it alone. */
   .tc[data-practice][data-by="cube"] { --tc-replay: 0px; }
 }
+/* A tablet's practice, its card grown: only a tall one has room for it. */
+@media (orientation: portrait) and (min-width: 40rem) and (max-height: 69.99rem) { .tc[data-practice] { --tc-replay: 0px; } }
 @media (orientation: portrait) and (min-height: 56rem) and (max-width: 39.99rem) { .tc[data-practice][data-by="cube"] { --tc-replay: calc(8.625rem + var(--tc-gap)); } }
 
 .tc { min-height: var(--tc-room); display: flex; flex-direction: column; align-items: center; gap: var(--tc-gap); }
@@ -134,9 +135,9 @@
 .tc-time-over { margin-bottom: var(--spacing-pair); line-height: 1rem; }
 /* Where the rows are wide the figures and the buttons share one, so no button is a long bar. */
 @container (min-width: 28rem) {
-  [data-by="cube"] .tc-result > .tc-lines { display: flex; flex-direction: row; align-items: center; gap: var(--spacing-area); }
-  [data-by="cube"] .tc-lines > .tc-table { flex: 1; }
-  [data-by="cube"] .tc-lines > .tc-buttons { flex: none; width: 10rem; }
+  .tc:is([data-by="cube"], [data-practice]) .tc-result > .tc-lines { display: flex; flex-direction: row; align-items: center; gap: var(--spacing-area); }
+  .tc:is([data-by="cube"], [data-practice]) .tc-lines > .tc-table { flex: 1; }
+  .tc:is([data-by="cube"], [data-practice]) .tc-lines > .tc-buttons { flex: none; width: 10rem; }
 }
 .tc-date { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-item); min-height: var(--spacing-control); }
 .tc-date > :first-child { margin-left: calc(-1 * var(--spacing-item)); }
@@ -159,7 +160,9 @@
   .tc-replay { position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + var(--tc-cube) - 1px); margin-block: calc(-1 * var(--spacing-item)); padding-block: var(--spacing-item); box-shadow: 0 calc(-1 * var(--spacing-item)) 0 var(--tc-behind); }
 }
 /* In the timer's room, over the time. */
-@media (orientation: portrait) and (min-height: 45rem) { .tc:not([data-practice][data-by="cube"]) > .tc-side > .tc-replay { order: 2; } }
+@media (orientation: portrait) and (min-height: 45rem) and (max-width: 39.99rem) { .tc:not([data-practice][data-by="cube"]) > .tc-side > .tc-replay { order: 2; } }
+@media (orientation: portrait) and (min-height: 45rem) and (min-width: 40rem) { .tc:not([data-practice]) > .tc-side > .tc-replay { order: 2; } }
+@media (orientation: portrait) and (min-height: 70rem) and (min-width: 40rem) { .tc[data-practice][data-by="hand"] > .tc-side > .tc-replay { order: 2; } }
 @media (orientation: portrait) and (min-height: 56rem) and (max-width: 39.99rem) { .tc-side > .tc-replay { order: 2; } }
 @media (orientation: portrait) and (min-width: 620px) and (min-height: 880px) {
   .tc { --tc-behind: var(--background); }
