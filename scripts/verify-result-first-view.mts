@@ -122,8 +122,19 @@ async function solveByCube(page: Page, inspectedMs = 0) {
   await page.locator('main [data-ui="SolveFrame"]:is([data-stage="inspection"], [data-stage="armed"])').waitFor({ timeout: LONG });
   const since = await page.evaluate(() => performance.now());
   await seeCube(page);
-  // An inspection of that long, by the page's own clock set on.
-  if (inspectedMs) await page.evaluate((until) => { const now = performance.now.bind(performance), on = until - now(); performance.now = () => now() + on; }, since + inspectedMs);
+  // An inspection of that long, by the page's own clock set on: in steps, the cube heard from after each, as one silent for 3 s is taken for lost.
+  if (inspectedMs) await page.evaluate(async (until) => {
+    const now = performance.now.bind(performance);
+    let on = 0;
+    performance.now = () => now() + on;
+    const cube = await (window as unknown as { __fakeCube: { getPrimaryService(uuid: string): Promise<{ getCharacteristic(uuid: string): Promise<{ writeValueWithResponse(data: Uint8Array): Promise<void> }> }> } }).__fakeCube.getPrimaryService('6e400001-b5a3-f393-e0a9-e50e24dcca9e');
+    const asks = await cube.getCharacteristic('6e400002-b5a3-f393-e0a9-e50e24dcca9e');
+    while (performance.now() < until) {
+      on += Math.min(1500, until - performance.now());
+      await asks.writeValueWithResponse(Uint8Array.of(0x32));
+      await new Promise((done) => { setTimeout(done, 10); });
+    }
+  }, since + inspectedMs);
   await turn(moves.toReversed().map((move) => (move[1] === '2' ? move : move[1] === "'" ? move[0] : `${move}'`)));
   await page.locator('main [data-ui="ResultTime"]').waitFor({ timeout: LONG }).catch(async () => {
     throw new Error(`no result of ${moves.join(' ')} undone; the timer at ${await page.locator('main [data-ui="SolveFrame"]').getAttribute('data-stage')}: ${(await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 200)}`);

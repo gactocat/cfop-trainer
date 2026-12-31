@@ -610,8 +610,8 @@ room, as tall as the taller of what it holds, so the panel and the cube keep
 their places from waiting to the result. The cube takes what the window leaves,
 down to 4rem, and the button takes only what does not make the cube smaller. Its
 player stays too: a result hands it what to show (`CubeSlot.tsx`), so nothing is
-loaded again, nor from a record's page to the one beside it: a result that goes takes
-back only what it gave itself, as the next has given its own by then.
+loaded again, nor from a record's page to the one beside it: a result takes
+its cube back as it goes, before the next gives its own, and both before the page is drawn.
 
 - Before the result the room holds the timer's button (`TimerRing`) and nothing
   else, so the button is large (`--to-width` in `solve-timer.css`). Only a press
