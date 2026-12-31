@@ -471,7 +471,8 @@ export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, sc
  * Where the timer's digits sit: at the foot of the room kept at the top
  * (`room`) on the timer screen and a practice's result, so the result's
  * time takes the timer's place; a solve's result has its scramble above,
- * so its time takes no more room than it needs.
+ * so its time takes no more room than it needs, and no line under it where
+ * there is never anything to say (`under` null, a practice's result).
  */
 export function DigitsArea({ children, over, under, room = true }: { children: ReactNode; over?: ReactNode; under: ReactNode; room?: boolean }) {
   // On a large window the frame's room is fixed (SCALED.head): the digits fill it.
@@ -480,7 +481,7 @@ export function DigitsArea({ children, over, under, room = true }: { children: R
     <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-item ${room ? `${HEAD_ROOM} ${BESIDE.digits}` : ''} ${room && scaled ? 'large:min-h-0 large:flex-1' : ''}`}>
       {over}
       {children}
-      <div className="flex h-5 items-center text-read font-medium" aria-live="polite">{under}</div>
+      {(room || under !== null) && <div className="flex h-5 items-center text-read font-medium" aria-live="polite">{under}</div>}
     </div>
   );
 }
@@ -579,17 +580,25 @@ const SCRAMBLE_ICON = (
   </Icon>
 );
 
-/** The result's 3D cube: smaller than the scramble screen's, so it and the stages under it fit in a phone's window together. */
 /**
- * A result's cube in one column: as the panels around it span the column,
- * it grows with the window's width (40%, from a phone's 10rem to 22rem),
- * kept within a third of its height as it stays in view over the stages;
- * the window's sizes divided by the zoom the frame takes on a large window.
+ * A result's cube in one column (--result-cube, globals.css): it fills its box
+ * (VirtualCube's FILL), its margin over the gaps round it. The player (1.21
+ * times the box) grows with the window's width, as the panels around it do
+ * (40%, from a phone's 10rem to 22rem), kept within a third of its height as
+ * it stays in view over the stages; where the window is low it gives way to
+ * what is under it. `rest` is the height of all that, with a scramble of two
+ * lines: a cube's solve has the replay's controls, one by hand +2 and DNF.
  */
-const RESULT_CUBE = 'size-[calc(clamp(10rem,min(40vw,32dvh),22rem)/var(--solve-zoom,1))]';
+const RESULT_CUBE = '[--cube-fill:1] wide:[--cube-fill:0] [--result-most:calc(clamp(10rem,min(40vw,32dvh),22rem)/1.21)] size-[calc(var(--result-cube)/var(--solve-zoom,1))]';
+const RESULT_REST = {
+  replay: '[--result-rest:35.875rem]',
+  still: '[--result-rest:32.375rem]',
+} as const;
 
-function ResultCube({ guide, className = '', ref, onTap }: {
+function ResultCube({ guide, rest, className = '', ref, onTap }: {
   guide: CubeGuide;
+  /** What stands above and under it (RESULT_REST). */
+  rest: keyof typeof RESULT_REST;
   className?: string;
   ref?: RefObject<HTMLDivElement | null>;
   /** A tap on the cube (not a drag turning it). */
@@ -597,7 +606,7 @@ function ResultCube({ guide, className = '', ref, onTap }: {
 }) {
   const down = useRef<{ x: number; y: number } | null>(null);
   return (
-    <div data-ui="ResultCube" ref={ref} className={`${RESULT_CUBE} relative shrink-0 overflow-hidden rounded-surface ${WIDE.cubeSize} ${onTap ? 'cursor-pointer' : ''} ${className}`}
+    <div data-ui="ResultCube" ref={ref} data-result-cube className={`${RESULT_CUBE} ${RESULT_REST[rest]} relative shrink-0 ${WIDE.cubeSize} ${onTap ? 'cursor-pointer' : ''} ${className}`}
       onPointerDown={onTap && ((event) => { down.current = { x: event.clientX, y: event.clientY }; })}
       onClick={onTap && ((event) => {
         const from = down.current;
@@ -1008,8 +1017,8 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
       <ScrambleCube scramble={scramble}>
         {/* Its top in the window's pixels, inside a frame zoomed on a large window. */}
         <div data-ui="ReplayCube" ref={box} style={{ top: `calc(${top}px / var(--solve-zoom, 1))` }}
-          className={`${KEPT_IN_VIEW} -my-item flex w-full flex-col items-center gap-part py-item ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
-          <ResultCube guide={cubeGuide} onTap={playLive} />
+          className={`${KEPT_IN_VIEW} -my-item flex w-full flex-col items-center gap-item py-item wide:gap-part ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
+          <ResultCube rest="replay" guide={cubeGuide} onTap={playLive} />
           <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} />
         </div>
       </ScrambleCube>
@@ -1069,7 +1078,7 @@ function ResultBody({ record, fallback, scrambleAction, flat, children }: { reco
   return replay ? <ReplaySteps key={record.id} record={record} replay={replay} scramble={scramble} crossPlay={crossPlay} after={optimal}>{children}</ReplaySteps> : (
     <>
       <ScrambleCube scramble={scramble} column={!flat}>
-        {scrambled && <ResultCube ref={cube} guide={crossPlay.guide ?? { state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} className={WIDE.cube} />}
+        {scrambled && <ResultCube rest="still" ref={cube} guide={crossPlay.guide ?? { state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} className={WIDE.cube} />}
       </ScrambleCube>
       {children}
       <StagesArea after={optimal}>
@@ -1163,7 +1172,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
           <StageEvaluationContext.Provider value={evaluation ?? NO_EVALUATION}>
           <EvaluationFreshContext.Provider value={fresh}>
           <ResultBody record={record} fallback={frame} scrambleAction={scrambleAction} flat={flat}>
-            <div data-ui="ResultTime" className={`flex w-full flex-col items-center gap-area ${WIDE.time} ${flat ? WIDE.timeFlat : ''}`}>
+            <div data-ui="ResultTime" className={`flex w-full flex-col items-center gap-item ${WIDE.time} ${flat ? WIDE.timeFlat : ''}`}>
               <DigitsArea room={false} under={(
                 <>
                   {record.penalty === 'dnf' && <span className="font-mono tabular-nums text-faint">({formatTimerTime(record.ms)})</span>}
@@ -1173,8 +1182,9 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
                   )}
                 </>
               )}>
-                <div ref={time} className={`flex w-full justify-center ${WIDE.digits}`}>
-                  <div style={{ '--digits-em': digitsEm } as CSSProperties} className={WIDE.digitsSize}>
+                {/* A best average's tag stands over it, clear of the digits. */}
+                <div ref={time} className={`flex w-full justify-center ${evaluation?.ao5?.best || evaluation?.ao12?.best ? 'pb-pair' : ''} ${WIDE.digits}`}>
+                  <div style={{ '--digits-em': digitsEm } as CSSProperties} className={`flex ${WIDE.digitsSize}`}>
                     <JudgedTime judgement={evaluation?.time ?? null} fresh={fresh}>
                       {record.penalty === 'dnf' ? <TimerDigits text="DNF" size="inherit" />
                         : record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" size="inherit" />
@@ -1183,9 +1193,9 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
                   </div>
                 </div>
               </DigitsArea>
-              {penalty && <div className="-mt-item flex items-center gap-item">{penalty}</div>}
+              {penalty && <div className="flex items-center gap-item">{penalty}</div>}
               <SolveFigures record={record} />
-              {actions && <div className="flex items-center gap-item">{actions}</div>}
+              {actions && <div className="mt-item flex items-center gap-item">{actions}</div>}
             </div>
           </ResultBody>
           </EvaluationFreshContext.Provider>

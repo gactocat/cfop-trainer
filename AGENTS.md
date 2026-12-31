@@ -67,6 +67,9 @@ the timer, and the times saved, while the page's thread is blocked, and a finger
 built app (Playwright): `verify-list-header.mts` (the list pages' header
 holding Random alone, and the row above the list what it shows and how it is
 drawn, opened directly and from the top page),
+`verify-result-first-view.mts` (right after a solve, by hand and with a smart cube, and a
+practice attempt: the figures and Next in a phone's first view, and no row to the solve
+before, in Chromium and WebKit),
 `verify-case-labels.mts` (labels on cases given, chosen in a list, made and
 deleted, a label's cases chosen there, and undone, in Chromium and WebKit),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
@@ -215,7 +218,7 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   Random and the neighbours is a label's cases, every case, or the selected
   cases, which have no label (`useCaseSelection`); a checkbox button beside the list's menu
   chooses any of these in the list (`useLabelPicking`). Labels are stored as the saved sets they once were.
-  A solve's result, a solve's page and a practice time's page have, at their
+  A solve's page and a practice time's page (not a result right after a solve) have, at their
   top, links to the records beside them in their list (older at the left,
   newer at the right, its order and favourites filter, no wrapping round;
   `RecordNeighbours`, `SolveNeighbours`). Links to an item's neighbours all

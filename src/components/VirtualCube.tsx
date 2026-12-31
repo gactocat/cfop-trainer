@@ -85,7 +85,8 @@ const COMPLETE_MS = 240;
  * the gaps round it, never past the player's edge. Measured on the player,
  * as shares of it: a solve's cube (margins left 15%, right 17%, top 14%,
  * bottom 10%) sits 1.85% low; a practice's with its floating stickers
- * (left 2.7%, right 11.5%, top 9.5%, bottom 10.3%) 4.4% left.
+ * (left 2.7%, right 11.5%, top 9.5%, bottom 10.3%) 4.4% left. A practice's
+ * without them (`hiddenRows` false, its result) is a solve's.
  */
 const FILL = {
   solve: { grow: 0.21, dx: 0, dy: -0.0185 },
@@ -349,7 +350,7 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player, stateKey, frameKey, next, calm]);
 
-  const fill = FILL[practice === null ? 'solve' : 'practice'];
+  const fill = FILL[practice === null || !hiddenRows ? 'solve' : 'practice'];
   const fillStyle = {
     '--cube-zoom': `calc(1 + var(--cube-fill, 0) * ${fill.grow})`,
     '--cube-dx': `calc(var(--cube-fill, 0) * ${fill.dx})`,

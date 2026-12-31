@@ -37,7 +37,7 @@ import { hasSolves } from '@/lib/solve/solve-library';
 import { remainingGuide } from '@/lib/test-cube-hints';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { useScreenHidden } from './KeptScreen';
-import { RecordLead, SolveNeighbours } from './SolveRecords';
+import { RecordLead } from './SolveRecords';
 import { SolveRecordsButton } from './SolveRecordsButton';
 import { cubeSolveStatus, DnfButton, ScrambleHead, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
 import { PenaltyButtons } from './SolvePenalty';
@@ -347,7 +347,6 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           label={t('solve.result.title')}
           cube={cubeView}
           lead={<RecordLead record={result} />}
-          nav={<SolveNeighbours mode={mode} id={result.id} solves={solves.solves} />}
           // At the top right as on the solve's page: Share acts on the solve, not on the scramble or Next.
           corner={<ShareButton record={result} from="result" pb={pb} />}
           history={solves.status === 'loading' ? undefined : solves.solves}
