@@ -15,7 +15,9 @@ import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { isSampleId } from '@/lib/dev-mode/dev-mode-settings';
 import { deleteSolve } from '@/lib/solve-store';
 import { RECORD_PARAM, solveRecordsPath } from '@/lib/solve/solve-pages';
-import { caseSolvesIn, caseSolvesPath, type CaseSolvesPage } from '@/lib/stats-pages';
+import { statsBehind } from '@/lib/stats-behind';
+import { caseSolvesIn, caseSolvesPath, statsOrderIn, type CaseSolvesPage } from '@/lib/stats-pages';
+import type { SolveRecordsOrder } from '@/lib/solve-records-view-store';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { AppModal } from './AppModal';
 import { useGoUp } from './AppHeader';
@@ -82,7 +84,7 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
   );
 }
 
-function RecordView({ mode, record, history, from, onDelete }: { mode: SolveMode; record: SolveRecord; history: readonly SolveRecord[]; from: CaseSolvesPage | null; onDelete: () => void }) {
+function RecordView({ mode, record, history, from, order, onDelete }: { mode: SolveMode; record: SolveRecord; history: readonly SolveRecord[]; from: CaseSolvesPage | null; order: SolveRecordsOrder | null; onDelete: () => void }) {
   const { t } = useT();
   return (
     <SolveResult
@@ -97,7 +99,7 @@ function RecordView({ mode, record, history, from, onDelete }: { mode: SolveMode
         </div>
       )}
       lead={<RecordLead record={record} />}
-      nav={<SolveNeighbours mode={mode} id={record.id} solves={history} from={from} />}
+      nav={<SolveNeighbours mode={mode} id={record.id} solves={history} from={from} fromStats={order} />}
     />
   );
 }
@@ -110,7 +112,10 @@ function RecordById({ mode }: { mode: SolveMode }) {
   const met = caseSolvesIn(query);
   const { solves, status } = usePastSolves(mode, id ?? undefined);
   const { active } = useDevMode();
-  const goUp = useGoUp(met ? caseSolvesPath(met) : solveRecordsPath(mode));
+  // Opened from Stats' card of solves, in this order: back leads to Stats.
+  const order = met ? null : statsOrderIn(query);
+  const up = met ? caseSolvesPath(met) : order ? statsBehind(order) : solveRecordsPath(mode);
+  const goUp = useGoUp(up);
   // A solve being deleted, or a sample's as the sample is switched off,
   // stays on screen as it was until the records are.
   const [leaving, setLeaving] = useState<{ record: SolveRecord; solves: readonly SolveRecord[] } | null>(null);
@@ -126,12 +131,12 @@ function RecordById({ mode }: { mode: SolveMode }) {
   // this page, so going back never ends on an empty one.
   const sampled = active && mode === 'cfop' && id !== null && isSampleId(id);
   const gone = sampled && !found && status !== 'loading';
-  useRedirect(gone, solveRecordsPath(mode));
+  useRedirect(gone, order ? up : solveRecordsPath(mode));
   if (record) {
     return (
       <>
         {sampled && <HeaderPageLink label="" icon={null} href="/" show={false} lead={<SampleSwitch onChoose={() => setLeaving({ record, solves })} />} />}
-        <RecordView mode={mode} record={record} history={held?.solves ?? solves} from={met} onDelete={() => { setLeaving({ record, solves }); goUp(); }} />
+        <RecordView mode={mode} record={record} history={held?.solves ?? solves} from={met} order={order} onDelete={() => { setLeaving({ record, solves }); goUp(); }} />
       </>
     );
   }

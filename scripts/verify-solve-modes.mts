@@ -18,7 +18,7 @@ import {
 } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { readTurns } from '@/lib/smart-cube/slice-moves';
-import { solvePageOf, solveRecordPath, solveRecordsPath } from '@/lib/solve/solve-pages';
+import { SOLVE_STATS_PATH, solvePageOf, solveRecordPath, solveRecordsPath } from '@/lib/solve/solve-pages';
 import { cubeSolveTurn, restartCubeSolve, startCubeSolve, type CubeSolveSession } from '@/lib/smart-cube/solve-session';
 import { mergeTurns } from '@/lib/smart-cube/solve-record';
 import { cfopLevel, cfopStages, CFOP_STAGES, splitCfop, type CfopStage, type SolveStage, type TimedTurn } from '@/lib/solve/cfop-split';
@@ -767,8 +767,9 @@ assert.equal(solveRecordPath('cfop', 'a b'), '/solve/cfop/records/detail?id=a%20
 assert.deepEqual(solvePageOf('/solve/cross'), { mode: 'cross', kind: 'solve' });
 assert.deepEqual(solvePageOf('/solve/f2l/records/'), { mode: 'f2l', kind: 'records' }, 'the iOS trailing slash');
 assert.deepEqual(solvePageOf('/solve/cfop/records/detail'), { mode: 'cfop', kind: 'record' });
+assert.deepEqual(solvePageOf(`${SOLVE_STATS_PATH}/`), { mode: 'cfop', kind: 'stats' }, 'Stats is under Full Solve alone');
 // The stages' pages are gone (they redirect to the solve's page).
-for (const path of ['/solve', '/solve/zbll', '/solve/cfop/x', '/solve/cfop/records/x', '/solve/cfop/records/stage', '/solve/f2l/stage', '/solve/cfop/records/detail/stage/', '/pll/random']) assert.equal(solvePageOf(path), null, path);
-checks += 13;
+for (const path of ['/solve', '/solve/zbll', '/solve/cfop/x', '/solve/cross/stats', '/solve/cfop/stats/oll', '/solve/cfop/records/x', '/solve/cfop/records/stage', '/solve/f2l/stage', '/solve/cfop/records/detail/stage/', '/pll/random']) assert.equal(solvePageOf(path), null, path);
+checks += 16;
 
 console.log(`verify-solve-modes: ${checks} checks passed.`);

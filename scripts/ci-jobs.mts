@@ -188,6 +188,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
         checks: [
           'verify-list-header.mts <site>',
           'verify-stats-records.mts <site>',
+          'verify-stats-solves-browser.mts <site>',
           'verify-activity-months.mts <site>',
           'verify-share-cube.mts <site>',
           'verify-case-labels.mts <site>',

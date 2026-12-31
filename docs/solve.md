@@ -30,7 +30,8 @@ screen is on and what the timer shows are worked out in
   records are a page under the solve, from a link in the app header (as the
   list pages keep their controls there; `SolveRecordsButton`), an icon with
   its name beside it where the header has room (`HeaderPageLink`):
-  /solve/cfop/records, and each solve of them a page of its own,
+  /solve/cross/records (Full Solve's opens Stats, /solve/cfop/stats, which
+  leads to its records, /solve/cfop/records), and each solve of them a page of its own,
   /solve/cfop/records/detail?id=<record id> (the id in the query, so the iOS
   export has the page; `lib/solve/solve-pages.ts`). The stages had pages
   of their own once (/solve/cfop/stage, /solve/cfop/records/detail/stage);
@@ -898,11 +899,18 @@ right after it.
 
 `/stats` (`StatsPage`) shows Full Solve's figures; the other kinds have
 none (a query naming one, such as an old `?mode=cross`, is ignored). It
-opens from an icon at the right of the top page's Timer panel, or of Full
-Solve's records header (`from=records` in the query so the header's back
-leads there). Panels, one
-column on a phone and two from `lg` (Summary and Records, Activity across,
-Progress and Top 5, Stages across):
+opens from an icon at the right of the top page's Timer panel, or from the
+button in Full Solve's header, which opens the same page at
+`/solve/cfop/stats`: a page under the solve, so the solve is kept behind it as
+behind the records (`KeptScreen`), its result there again on the way back. The
+list of all solves and each of them lead back to the Stats they were opened from
+(`lib/stats-behind.ts`). To search engines and in what is counted it is
+`/stats` (canonical, `lib/counted-page.ts`). Its cases have one address, outside
+the solve, so a solve is not kept behind those. Panels, two columns from
+`lg` (Summary and Records, Activity across, Progress and Solves, Stages
+across), else one with Solves second. They are put in the page in the order
+they are seen (`useWideWindow`), for screen readers and Tab. Over them stand
+what the records say of the account: an import on offer, or a load that failed.
 
 - **Summary**: Best Time, Best Moves, Best TPS large; under them Solves and
   Total Time, then Mean Time, Mean Moves and Mean TPS. Time counts a +2 with
@@ -931,8 +939,16 @@ Progress and Top 5, Stages across):
   by Day while the oldest solve with a time is less than 8 weeks (56 days, on
   the device's clock) back, else by Week, as when none is within the last 30
   days (`firstPeriod`); a choice made by hand stays while the page is open and
-  is not kept.
-- **Top 5**: the five best by Time, Moves or TPS as records rows.
+  is not kept. Beside Solves its chart takes the height there is (`fill`).
+- **Solves**: the five newest, or the five best by Time, Moves or TPS (the
+  last two only with a smart cube's solves), as records rows; the order is in the query
+  (`?order=time`), so it is kept on the way back. With more than five, a
+  button opens all of them, Full Solve's records (`/solve/cfop/records`), in
+  that order and with the favourites' filter off (`openFromStats`). That list
+  has no figures of its own at its top, as the other kinds' have, and its back
+  leads to Stats. A solve opened from the panel carries `from=stats` and the
+  order, for its way back and its neighbours.
+  `scripts/verify-stats-solves-browser.mts` checks it.
 - **Stages** (cube solves, DNFs left out; all, or the latest 100 or 12,
   a switch in words that takes the line under the title where it does not fit beside it):
   the mean solve as a stage bar and the stages table's columns as means

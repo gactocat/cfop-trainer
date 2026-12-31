@@ -187,8 +187,8 @@ async () => {
   assert.equal(await marks(page), 1);
   assert.ok(visit.loaded());
 
-  // Stats' best solve opens its page; so does the list's first.
-  await page.locator('[data-ui="StatsTop"] a').first().click();
+  // Stats' first solve opens its page; so does the list's first.
+  await page.locator('[data-ui="StatsSolves"] a').first().click();
   await page.waitForSelector('[data-ui="ResultTime"]');
   assert.match(page.url(), /id=sample-/);
   await page.goto(`${BASE}/solve/cfop/records`);
@@ -398,12 +398,12 @@ async () => {
   await visit.context.close();
 },
 
-// --- A developer with no solves of their own: the records open from Full Solve
+// --- A developer with no solves of their own: Stats opens from Full Solve
 
 async () => {
   const { context, page } = await open({ noSolves: true });
   await page.goto(`${BASE}/solve/cfop`);
-  await page.locator('header a[href*="/solve/cfop/records"]').click();
+  await page.locator('header a[href*="/stats"]').click();
   await page.waitForSelector('[data-ui="SolveRow"]');
   assert.equal(await marks(page), 1);
   await context.close();

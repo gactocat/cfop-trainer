@@ -287,7 +287,8 @@ const canChoose = (page: Page) => page.waitForFunction(() => {
 });
 
 const at = (page: Page, app: Site) => page.url().slice(app.url.length) || '/';
-const RECORDS = '#header-actions a[href$="/records"]';
+/** Full Solve's button opens Stats, the others' their records. */
+const RECORDS = '#header-actions a:is([href$="/records"], [href$="/solve/cfop/stats"])';
 
 /** A 3D cube is on the page and WebGL has drawn. */
 const cubeDrawn = (page: Page) => page.waitForFunction(() => (window as unknown as { __drawn: number }).__drawn > 0 && document.querySelector('twisty-player') !== null);

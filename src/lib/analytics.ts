@@ -23,6 +23,7 @@ import { getDevModeSnapshot, subscribeDevMode } from '@/lib/dev-mode/dev-mode-se
 import { getDeveloperSnapshot, subscribeDeveloper } from '@/lib/dev-mode/developer-store';
 import { getPersistenceSnapshot, subscribePersistence } from '@/lib/persistence';
 import { getSnapshot as getCubeSettings } from '@/lib/smart-cube-settings-store';
+import { countedPage } from '@/lib/counted-page';
 import { withoutShareLinkIds } from '@/lib/share-link/share-link';
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import { SITE_URL } from '@/lib/site-metadata';
@@ -251,15 +252,15 @@ function flush() {
   }
 }
 
-/** URLs are sent as origin and path: queries carry record IDs, and the account page's hash sign-in tokens. A short link's page is /s, in a path alone too ($pathname). */
+/** URLs are sent as origin and path: queries carry record IDs, and the account page's hash sign-in tokens. A short link's page is /s and Stats under Full Solve /stats, in a path alone too ($pathname). */
 export function bare(value: unknown): unknown {
   if (typeof value !== 'string') return value;
-  if (!/^https?:\/\//.test(value)) return withoutShareLinkIds(value);
+  if (!/^https?:\/\//.test(value)) return countedPage(value);
   try {
     const url = new URL(value);
     url.search = '';
     url.hash = '';
-    return withoutShareLinkIds(url.href);
+    return countedPage(url.href);
   } catch {
     return value;
   }
@@ -306,11 +307,11 @@ export function scrub(properties: Record<string, unknown> | undefined) {
   }
   // Links in autocaptured clicks.
   if (typeof properties.$elements_chain === 'string') {
-    properties.$elements_chain = properties.$elements_chain.replace(/href="([^"]*)"/g, (_, href: string) => `href="${withoutShareLinkIds(href.replace(/[?#].*$/, ''))}"`);
+    properties.$elements_chain = properties.$elements_chain.replace(/href="([^"]*)"/g, (_, href: string) => `href="${countedPage(href.replace(/[?#].*$/, ''))}"`);
   }
   if (Array.isArray(properties.$elements)) {
     for (const element of properties.$elements as Record<string, unknown>[]) {
-      if (typeof element.attr__href === 'string') element.attr__href = withoutShareLinkIds(element.attr__href.replace(/[?#].*$/, ''));
+      if (typeof element.attr__href === 'string') element.attr__href = countedPage(element.attr__href.replace(/[?#].*$/, ''));
     }
   }
   // Heatmaps: points are kept per page URL.

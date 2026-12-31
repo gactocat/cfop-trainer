@@ -80,7 +80,7 @@ if (APP) {
 
 const others = [
   '/random', '/pll/random', '/oll/random', '/f2l/random', '/pll/random/session', '/pll/T/practice', '/pll/T/practice/session', '/pll/T/times', '/pll/T/times/detail', '/oll/OLL-27/times', '/f2l/F2L-1/times',
-  '/solve/cfop/records', '/solve/cfop/records/detail', '/stats', '/stats/oll', '/stats/oll/solves', '/s', '/account', '/auth/google', '/contact', '/inquiries',
+  '/solve/cfop/records', '/solve/cfop/records/detail', '/solve/cfop/stats', '/stats', '/stats/oll', '/stats/oll/solves', '/s', '/account', '/auth/google', '/contact', '/inquiries',
   '/console', '/components', '/reports', '/dev-notes', '/help-texts', '/cube-monitor', '/drills/auf', '/drills/f2l-lookahead', '/no-such-page', '/ja/no-such-page',
 ];
 const wanted = new Map<string, boolean>();
