@@ -140,7 +140,8 @@
 
 /* A phone on its side: the time first and the scramble under it, the averages and Next beside the ring, so all but the scramble is in the first view. */
 @media (orientation: landscape) and (min-width: 51.25rem) and (max-height: 35.99rem) {
-  .tr { --to-seen: clamp(8.5rem, calc(var(--solve-page-room) - 9.25rem), 14rem); grid-template-areas: 'head head' 'cube time' 'cube scramble' 'cube stages'; }
+  .tr[data-by] { --to-seen: clamp(8.5rem, calc(var(--solve-page-room) - 7.75rem), 14rem); }
+  .tr { grid-template-areas: 'head head' 'cube time' 'cube scramble' 'cube stages'; }
   .tr-time { display: grid; grid-template: 1fr 1fr auto / auto minmax(0, 1fr); gap: var(--spacing-item) var(--spacing-area); }
   .tr-ring { grid-area: 1 / 1 / 3; }
   .tr-under { grid-area: 1 / 2; align-self: end; }
