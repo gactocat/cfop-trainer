@@ -1,9 +1,10 @@
 // Run with Node 24:
 // node --import ./scripts/register-src-alias.mjs scripts/verify-native-errors.mts
 //
-// The iOS app's error reports (lib/native-error-tracking.ts): sent from 1.1
+// The apps' error reports (lib/native-error-tracking.ts): the iOS app's from 1.1
 // on only, redacted as the website's, the app's own URLs without queries;
-// besides them only a smart cube's connection or failure.
+// besides them only a smart cube's connection or failure. What leaves the
+// apps is read in verify-app-errors.mts.
 import assert from 'node:assert/strict';
 import { versionAtLeast } from '@/lib/app-version';
 import { ERRORS_FROM_VERSION, NATIVE_EVENTS, exceptionProperties, trackNativeCubeEvent } from '@/lib/native-error-tracking';
@@ -43,7 +44,7 @@ assert.equal(cube.$current_url, 'capacitor://localhost/pll/random/');
 const android = exceptionProperties({ $current_url: `https://localhost/solve/cfop/records/detail/?id=${id}`, message: 'at https://localhost/s/?d=secret and https://localhost.example/a?b=c' });
 assert.equal(android.$current_url, 'https://localhost/solve/cfop/records/detail/');
 assert.ok(!JSON.stringify(android).includes('secret') && !JSON.stringify(android).includes(id));
-// Before tracking has started (below 1.1, or no key), a cube event goes nowhere and does not throw.
+// Before tracking has started (iOS below 1.1, or no key), a cube event goes nowhere and does not throw.
 trackNativeCubeEvent('smart_cube_connected', { brand: 'gan', model: 'GANi4' });
 
 console.log('verify-native-errors: ok');

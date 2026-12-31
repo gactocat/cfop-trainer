@@ -5,7 +5,8 @@
 // package, its number and name, the Android versions, that a device without
 // Bluetooth or location may have it, that it cannot be debugged, its
 // signature, and no address or key of a server but the site's public ones the
-// build was given (the NEXT_PUBLIC_ variables of accounts, set here too).
+// build was given (the NEXT_PUBLIC_ variables of accounts and PostHog's key, set
+// here too).
 // `--internal`: a build for the internal test, signed with the upload key and
 // with the smart cube's trial log. `--release`: one for people outside it, signed
 // with the same key, without the log and named by its version alone. Without either:
@@ -70,9 +71,11 @@ const NEVER: [string, RegExp][] = [
   ['a webhook', /discord(app)?\.com\/api\/webhooks|hooks\.slack\.com/],
   ['a path of the build machine', /\/home\/runner\/|\/Users\/[a-z]/],
 ];
-const GIVEN = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID'].map((name) => ({ name, value: (process.env[name] ?? '').trim() }));
-const [address, key, client] = GIVEN.map(({ value }) => value);
-check('the settings of accounts are all given or none', !!address === !!key && (!!address || !client) && (!client || process.env.NEXT_PUBLIC_AUTH_GOOGLE === '1'), GIVEN.map(({ name, value }) => `${name} ${value ? 'given' : 'not given'}`));
+const GIVEN = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID', 'NEXT_PUBLIC_POSTHOG_KEY'].map((name) => ({ name, value: (process.env[name] ?? '').trim() }));
+const [address, key, client, reports] = GIVEN.map(({ value }) => value);
+check('the settings of accounts are all given or none', !!address === !!key && (!!address || !client) && (!client || process.env.NEXT_PUBLIC_AUTH_GOOGLE === '1'), GIVEN.slice(0, 3).map(({ name, value }) => `${name} ${value ? 'given' : 'not given'}`));
+// The project key alone, which only takes events: a personal one (phx_) reads them.
+if (signed || reports) check('it has the key its errors are sent with', reports.startsWith('phc_'), reports ? 'given' : 'not given');
 // The publishable key alone: a secret one here would be in every phone.
 if (key) check('the key is a publishable one', key.startsWith('sb_publishable_') || /"role":"anon"/.test(Buffer.from(key.split('.')[1] ?? '', 'base64url').toString()));
 for (const { name, value } of GIVEN) if (value) check(`${name} is in the pages`, all.some(({ text }) => text.includes(value)));

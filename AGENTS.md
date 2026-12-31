@@ -147,7 +147,8 @@ sign-in on (the Android app's sign-in by email and Google with a stand-in for it
 native side and a made-up Supabase, in Chromium, and the iOS app's in WebKit; with
 `--off`, in `offline`, that a build without the settings offers none)
 and `verify-android-words.mts` (what the Android app alone says, in every language at 320
-and 360 px: nothing cut, nothing of iOS).
+and 360 px: nothing cut, nothing of iOS) and `verify-app-errors.mts` (what both apps tell
+PostHog: errors and a smart cube's outcome, once each, the same properties, nothing of a developer's).
 The `sign-in` job runs `verify-google-sign-in.mts` (Google's return to
 /auth/google with stand-ins for Google and Supabase: accounts, a deletion's
 confirmation, every failure, the ID token in no request but the one to
@@ -363,9 +364,10 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   listed in `docs/analytics.md`; send one with `track(name, properties)` and
   update both (and the privacy policy's `privacy.analytics.body` when it
   sends something new). Nothing goes out without `NEXT_PUBLIC_POSTHOG_KEY`,
-  off cfop.app, from a developer, or from the iOS export, but the iOS app's
-  errors from version 1.1 on (`native-error-tracking.ts`, `$exception` only,
-  redacted the same way; `docs/app-store/1.1-privacy.md`). Never put an email
+  off cfop.app, from a developer, or from the apps, but their errors and whether a smart
+  cube connected (`native-error-tracking.ts`, iOS from 1.1 on, redacted the same way;
+  `docs/app-store/1.1-privacy.md`, `docs/android.md`; a new event or property of theirs needs
+  both stores' answers first). Never put an email
   address, account ID or smart cube name / MAC in an event. It also sends
   heatmaps and uncaught errors (through `redact`). Every event carries
   `visitor_type` (`lib/visitor-type.ts`: the first visit's day is the one

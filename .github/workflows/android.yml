@@ -163,6 +163,8 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node scripts/android-check.mts cfop-trainer-trial.apk later.apk shots/${{ matrix.name }}
+      - if: ${{ !cancelled() }}
+        run: scripts/no-posthog.sh none
       - if: always()
         run: |
           mkdir -p shots/${{ matrix.name }}
@@ -211,6 +213,8 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node --import ./scripts/register-src-alias.mjs scripts/android-sign-in-check.mts accounts.apk shots/${{ matrix.name }}
+      - if: ${{ !cancelled() }}
+        run: scripts/no-posthog.sh none
       - if: always()
         run: |
           mkdir -p shots/${{ matrix.name }}

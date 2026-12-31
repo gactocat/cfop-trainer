@@ -1,4 +1,4 @@
-# An Android emulator, started and ready (android.yml, android-internal.yml).
+# An Android emulator, started and ready, and kept from PostHog (android.yml, android-internal.yml).
 name: Android emulator
 description: Starts an emulator, on request with a WebView of today
 inputs:
@@ -9,6 +9,9 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Nothing to PostHog
+      shell: bash
+      run: scripts/no-posthog.sh block
     - name: Emulator image, and a WebView of today
       shell: bash -e {0}
       env:
@@ -54,3 +57,6 @@ runs:
           echo -n "$busy% "; if [ $busy -lt 25 ]; then calm=$((calm+1)); else calm=0; fi
           if [ $calm = 4 ]; then echo "calm after $((i*2)) s"; exit; fi
         done; echo "never calm"'
+    - name: Nothing of the emulator's to PostHog
+      shell: bash
+      run: PATH="$ANDROID_HOME/platform-tools:$PATH" scripts/no-posthog.sh proven

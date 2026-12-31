@@ -35,10 +35,10 @@ export const BUILDS = {
   'google on': { script: 'build', port: 3002, env: { ...SIGN_IN, ...SOURCE_MAPS, NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'stand-in.apps.googleusercontent.com' } },
   /** The iOS app's web files, in `out`. */
   app: { script: 'build:ios:web', env: SOURCE_MAPS },
-  /** The same with every sign-in on, for the iOS and the Android app. */
+  /** The same with every sign-in on, for the iOS and the Android app, and a PostHog key that is none (verify-app-errors.mts). */
   'app, accounts': {
     script: 'build:ios:web',
-    env: { ...STAND_IN, NEXT_PUBLIC_AUTH_GOOGLE: '1', NEXT_PUBLIC_AUTH_APPLE: '1', NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'web.apps.googleusercontent.com', NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID: 'ios.apps.googleusercontent.com' },
+    env: { ...STAND_IN, NEXT_PUBLIC_AUTH_GOOGLE: '1', NEXT_PUBLIC_AUTH_APPLE: '1', NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'web.apps.googleusercontent.com', NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID: 'ios.apps.googleusercontent.com', NEXT_PUBLIC_POSTHOG_KEY: 'phc_stand_in' },
   },
 } satisfies Record<string, Build>;
 
@@ -223,7 +223,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-app-store-ways.mts <site>',
         ],
       },
-      { build: 'app, accounts', checks: ['verify-offline-account.mts out', 'verify-app-sign-in.mts out', 'verify-android-words.mts out'] },
+      { build: 'app, accounts', checks: ['verify-offline-account.mts out', 'verify-app-sign-in.mts out', 'verify-android-words.mts out', 'verify-app-errors.mts out'] },
     ],
   },
 

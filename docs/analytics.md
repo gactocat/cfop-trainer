@@ -9,11 +9,11 @@ The website has two analytics services, both without cookies:
   Session replay runs on a second PostHog instance
   (`src/lib/analytics-replay.ts`, see "Session replay").
 
-The iOS app has neither, except its errors and whether a smart cube
-connected from version 1.1 on (see "iOS app errors" below). The static export inlines `NEXT_PUBLIC_NATIVE_APP`, so
+The apps have neither, except their errors and whether a smart cube
+connected, iOS from version 1.1 on (see "The apps' errors" below). The static export inlines `NEXT_PUBLIC_NATIVE_APP`, so
 Vercel Web Analytics, the recorder and `analytics.ts`'s counting instance are
-not in it; `posthog-js` is, for those reports only, loaded when the app's
-version is 1.1 or later. The App Store privacy answers for 1.0 stay as they
+not in it; `posthog-js` is, for those reports only, loaded in the Android app and in the
+iOS app from version 1.1 on. The App Store privacy answers for 1.0 stay as they
 are.
 
 ## When PostHog sends
@@ -180,7 +180,7 @@ table in step with them.
 | `$autocapture` | A click or form submit | PostHog's own, masked |
 | `$$heatmap` | Clicks and mouse rests, every few seconds | PostHog's own: points per page (origin and path) |
 | `$exception` | An uncaught exception or unhandled rejection | PostHog's own, through `redact` |
-| `smart_cube_connected` | A cube's model is first read after connecting (not the test cube) | `model` (the cube's model: a GAN Gen4 cube's hardware name such as `GANi4`, for other cubes the model without any part of the MAC their names end with, such as `GAN12ui`, `WCU_MY32`, `QiYi AI Smart Cube`), `brand` (`gan`, `moyu`, `qiyi`, `giiker`, `gocube`), `protocol` (`gen2`, `gen3`, `gen4`, `moyu32`, `qiyi`, `giiker`, `gocube`; MoYu AI 2023 is `moyu` with `gen2`), `screen` (the path it was connected on, without its language's prefix), `flag` (the browser reads advertisements, Chrome's experimental flag, so a GAN cube's MAC; false in the iOS app). `attempt` and `via` as on `smart_cube_connect_failed` (so an attempt's steps, failure or success are joined by `$session_id` and `attempt`), `platform` (`web`; the iOS app's are `ios`, see "iOS app errors"). Events from before 2026-12-04 have no `brand` or `protocol` (all were GAN `gen4`), from before 2026-12-19 no `flag`, from before 2026-12-20 no `attempt`, `via` or `platform` |
+| `smart_cube_connected` | A cube's model is first read after connecting (not the test cube) | `model` (the cube's model: a GAN Gen4 cube's hardware name such as `GANi4`, for other cubes the model without any part of the MAC their names end with, such as `GAN12ui`, `WCU_MY32`, `QiYi AI Smart Cube`), `brand` (`gan`, `moyu`, `qiyi`, `giiker`, `gocube`), `protocol` (`gen2`, `gen3`, `gen4`, `moyu32`, `qiyi`, `giiker`, `gocube`; MoYu AI 2023 is `moyu` with `gen2`), `screen` (the path it was connected on, without its language's prefix), `flag` (the browser reads advertisements, Chrome's experimental flag, so a GAN cube's MAC; false in the apps). `attempt` and `via` as on `smart_cube_connect_failed` (so an attempt's steps, failure or success are joined by `$session_id` and `attempt`), `platform` (`web`; the apps' are `ios` and `android`, see "The apps' errors"). Events from before 2026-12-04 have no `brand` or `protocol` (all were GAN `gen4`), from before 2026-12-19 no `flag`, from before 2026-12-20 no `attempt`, `via` or `platform` |
 | `smart_cube_connect_failed` | An attempt to connect a cube fails, once per attempt (not the test cube; closing the browser's chooser is no attempt) | `brand` and `protocol` as above when known (null when no cube was picked, or the protocol was not yet found among a brand's several), `stage`: `mac_needed` (the MAC could not be read or worked out, so it is asked for; in the browser only after the Device Information guesses, none of which read, and never with what was read), `decrypt_failed` (the cube's data could not be read with the MAC, or a MoYu / QiYi cube answered none of the MACs tried), `unsupported` (a name the app does not know, or none of the brand's protocols on the cube), `timeout` (connected but never heard from, or the system timed out), `failed` (anything else, such as a GATT error). `unsupported_kind`, what the device is when the stage is `unsupported` (null otherwise), always one of: `gan_gen1`, `gan_timer`, `gan_robot`; `fff0_other` (the service these share, with other contents), `fff0_unread` (that service, its contents not read in time); `gen2`, `gen3`, `gen4`, `moyu32`, `qiyi`, `giiker`, `gocube` (a known protocol under another brand's name); `unknown_service` (only common services show, so its own is one the app does not know); `none_visible` (no service shows); `read_failed` (the services could not be read); `unknown_name` (not connected: no name, or none the app knows). Never the name, MAC, manufacturer data or UUIDs (`docs/smart-cube.md`, Not supported). With it the event goes up to 2 seconds after the failure. The code also names `not_found`, `bluetooth_off` and `bluetooth_denied`, which only the iOS app meets and so are never sent; `attempt` (this page load's attempt, from 1), `via` (`chooser`: started from the browser's chooser; `field`: a MAC typed on the MAC step; `reconnect`: Reconnect), `flag` as on `smart_cube_connected`, `platform` (`web`). From before 2026-12-19 without `attempt`, `via` and `flag`, from before 2026-12-20 without `platform`, from before 2026-12-26 without `unsupported_kind`. A Bluetooth that cannot be used (no Web Bluetooth, off, denied) is no attempt: it is `smart_cube_connect_step`'s `bluetooth_unavailable` |
 | `smart_cube_connect_step` | A step of connecting in the browser (not the iOS app), from 2026-12-19, so where people stop shows | `step`: `dialog_opened` (with `source`: `home`, the top page's row; `toolbar`, a solve's or practice's connect button; `monitor`, the cube monitor; `auto`, opened by itself as the MAC is needed), `model_picked` (with `brand`, or `unknown` for "not sure"; only on a device that has not connected a cube), `chooser_opened`, `chooser_closed` (with `result`: `picked`, `cancelled`, `error`, and `error_name`, the error's name only, such as `NotFoundError`; from 2026-12-20 also `open_for`, how long the chooser was open: `<3s`, `3-10s`, `10-30s`, `30s+`, and `bluetooth`, whether Bluetooth was on by `navigator.bluetooth.getAvailability()`, null when the browser cannot say. The browser never tells whether the chooser listed a cube: `cancelled` after `<3s` is mostly closed without looking, after `10-30s` or more mostly no cube showed, and with `bluetooth: false` the chooser could list nothing), `bluetooth_unavailable` (from 2026-12-20, once per page load for each kind: `reason` `no_web_bluetooth` as the dialog opens in a browser without Web Bluetooth, with `detail` `ios` (an iPhone or iPad), `safari`, `firefox`, `insecure` or `browser`; `off`, with `detail` `availability` (`getAvailability()` false as the dialog opens or the chooser closes) or `no_adapter` (the chooser's `NotFoundError` "Bluetooth adapter not available"); `denied`, with `detail` `SecurityError` or `NotAllowedError` (the chooser refused: the site's Bluetooth permission blocked, or not from a click) or `policy` (Web Bluetooth "globally disabled" by a policy or the browser's settings)), `bluetooth_guide_shown` (from 2026-12-21, the dialog shows where to turn Bluetooth on and Try again, in place of the brands or above the settings; once per page load for each `found`: `availability` (`getAvailability()` false as the dialog opens or the chooser closes) or `no_adapter` (the chooser's "Bluetooth adapter not available"); with `os`, the system whose steps it shows: `windows`, `macos`, `android`, or `chromeos`, `linux`, `other`, which all get one line, "turn Bluetooth on in this device's settings"), `bluetooth_retry` (from 2026-12-21, Try again under those steps, every press, with `os` and `result`: `on`, `getAvailability()` no longer false, so the dialog goes on to the chooser with the brand picked before, or back to the brands when none was picked; `still_off`; from 2026-12-23 also `check_shown`, whether the press was under `bluetooth_check_shown`'s guide. People who got past Bluetooth off are the sessions with `result: on` followed by a `chooser_closed` with `result: picked`), `bluetooth_check_shown` (from 2026-12-23, once per page load, the guide adds how to tell this device has no Bluetooth (on Windows, a drawing of Settings → Bluetooth & devices, which has no Bluetooth switch then) and the other ways, a USB Bluetooth adapter or Chrome on an Android phone; with `os` and `why`: `no_adapter`, Chrome found off on Windows, Linux, ChromeOS or another system, where that means no adapter, so it comes with the first `bluetooth_guide_shown`; `still_off`, Try again found it still off twice in a row on a Mac or Android phone. Who went on after it are the sessions with a later `bluetooth_retry` with `result: on` and `check_shown: true`, then `chooser_closed` with `result: picked`). Chrome reports off (`getAvailability()` false, or "Bluetooth adapter not available") only when it finds no Bluetooth adapter; one merely switched off is present, and Chrome's chooser asks to turn it on, so it shows as `chooser_closed` with `bluetooth: true`. So `off` and the guide on Windows, Linux and ChromeOS mean a computer without Bluetooth (or with it disabled in the system), and on a Mac, whose adapter is absent while off, Bluetooth off, `mac_shown` (the MAC step), `mac_guide_opened` (with `way`: `internals`, `flag`, `app`, and `mac-menu` on 2026-12-19 only, macOS's Control Center, since dropped; again when the tab changes while open), `mac_submitted` (with `format`: `colons`, `dashes`, `plain`, `mixed`, `manufacturer_data` (the Bluetooth page's Manufacturer Data pasted, from 2026-12-19), `invalid`, and `tail_matches`, whether the MAC ends as the cube's name does, null when the name gives no digits; never the MAC), `verify_shown` (the check after a device's first connection), `verify_passed` (a turn came in on it) |
 | `smart_cube_disconnected` | A connected cube's connection ends | `reason`: `user` (disconnected by hand), `lost` (reconnecting gave up), `other` |
@@ -270,14 +270,16 @@ on, console logs off, network capture off, canvas off, minimum duration 5
 seconds, sampling 100%, no triggers. The client sets the masking itself and
 overrides the project's.
 
-## iOS app errors
+## The apps' errors
 
-From version 1.1 (`CFBundleShortVersionString` 1.1 or later), the iOS app
-sends its errors to PostHog's error tracking (`src/lib/native-error-tracking.ts`,
-started by `native-runtime.ts`). Version 1.0 sends nothing, whatever build
+The iOS app from version 1.1 on (`CFBundleShortVersionString` 1.1 or later) and
+the Android app from its first on, in internal tests too, send their errors to
+PostHog's error tracking (`src/lib/native-error-tracking.ts`,
+started by `native-runtime.ts`). iOS 1.0 sends nothing, whatever build
 it is: its App Privacy answers declare no crash data. The answers and the
-policy's text for 1.1 are in
-[docs/app-store/1.1-privacy.md](app-store/1.1-privacy.md).
+policy's text for iOS 1.1 are in
+[docs/app-store/1.1-privacy.md](app-store/1.1-privacy.md); what only Android
+has to do with it is in [docs/android.md](android.md).
 
 Sent: `$exception`, and from the smart cube's connection only
 `smart_cube_connected` and `smart_cube_connect_failed` (below). The errors
@@ -288,11 +290,10 @@ as the website's (`scrub` in `analytics.ts`: email addresses, IDs, smart
 cube names and MACs, URLs without query or hash, the app's own
 `capacitor://localhost` URLs too, `https://localhost` on Android) and carries:
 
-- `app_platform: "ios"` (the Android app sends nothing yet: a release build
-  waits for Google Play's data safety answers, a debug build only logs, with
-  `"android"`)
+- `app_platform`: `"ios"` or `"android"`
 - `$app_version`, `$app_build`: the app's version and build number
-- `$os_version`: the iOS version; `$device_model`: the hardware model (`iPhone17,1`)
+- `$os_version`: the system's version; `$device_model`: the hardware model (`iPhone17,1`,
+  on Android `Build.MODEL`)
 - what posthog-js adds to every event (the library's version, screen size,
   language, time zone, the page's path)
 
@@ -301,11 +302,11 @@ The two smart cube events (`trackNativeCubeEvent`, called by
 (on a connection: as on the website's, never the cube's name or MAC; null on
 a failure) and, on a failure, `stage` (`not_found`: a scan found no cube;
 `bluetooth_off`, `bluetooth_denied`, `mac_needed`, `decrypt_failed`,
-`unsupported`, `timeout`, `failed` as on the website), with `platform: "ios"`
+`unsupported`, `timeout`, `failed` as on the website), with `platform` (`"ios"` or `"android"`)
 and what every event carries above. No `attempt`, `via`, `flag`,
 `unsupported_kind` or `screen`, and no step events. They go through the same `before_send` as the
-errors: never below 1.1, never from a developer, only logged in a debug
-build. Version 1.0 sends neither.
+errors: never below iOS 1.1, never from a developer, only logged in a debug
+build.
 
 Not sent: page views, page leaves, the app's other events (`track` stays off
 in the export), session replay, heatmaps, autocapture, dead clicks, web vitals,
@@ -317,11 +318,13 @@ device (`cookieless_mode: 'always'`, `persistence: 'memory'`).
 
 Not from a developer: the same rule as the website (`audienceGate` in
 `analytics.ts`: developer mode, `dev_users`, a device a developer has used).
-While the session is still read, errors are dropped rather than held.
+While the session is still read, errors are dropped rather than held. One met
+without a network is kept in memory and tried again while the app is open.
 
 The build needs `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_POSTHOG_HOST` if
 not US) in the environment of `npm run build:ios:web`; without it the app
-sends nothing.
+sends nothing. `scripts/verify-app-errors.mts` reads what leaves both apps, with a
+stand-in for PostHog.
 
 ### Checking on the simulator
 
@@ -339,7 +342,7 @@ xcrun simctl spawn booted log show --last 2m --style compact --predicate 'eventM
 
 The smart cube events log the same way (`error-tracking` lines) when a cube
 connects or fails to in a debug build. Launched with `-CFOPVersion 1.0`,
-nothing is logged.
+nothing is logged. On Android: `docs/android.md`, Its error reports.
 
 ## Stopping
 
@@ -352,7 +355,7 @@ nothing is logged.
   config). Drop them at ingestion instead: a "Filter out events" transformation
   (Data pipelines) on `$exception` or `$$heatmap`, or an error tracking
   suppression rule.
-- The iOS app's errors: the same ingestion filter (`app_platform` is `ios`);
+- An app's errors: the same ingestion filter (`app_platform` is `ios` or `android`);
   a build without `NEXT_PUBLIC_POSTHOG_KEY` sends none.
 - Everything, with a deploy: remove `NEXT_PUBLIC_POSTHOG_KEY` from the Vercel
   project and redeploy; the build then has no PostHog at all. To drop one part,

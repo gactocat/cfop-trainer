@@ -1,11 +1,11 @@
 // Product analytics for the website: PostHog, cookie-less, next to Vercel Web
 // Analytics' page views. Every event the app sends is listed in
 // `AnalyticsEvents` below and in docs/analytics.md; `track` takes nothing
-// else. None of it is sent from the iOS app, without a project key, from
+// else. None of it is sent from the apps, without a project key, from
 // any host but cfop.app (local, preview deployments) or from a developer
-// (dev_users, or developer mode on this device); the iOS app sends its
-// errors and a smart cube's connection or failure only, from 1.1 on
-// (native-error-tracking.ts). Events carry no email
+// (dev_users, or developer mode on this device); the apps send their
+// errors and a smart cube's connection or failure only (iOS from 1.1 on,
+// native-error-tracking.ts). Events carry no email
 // address, account ID or smart cube identifier, and no one is identified:
 // PostHog counts visitors by a hash it makes on its servers. Each event
 // carries `visitor_type` (new or returning) and `days_since_first_visit` (a
@@ -205,7 +205,7 @@ function gate(): Gate {
 /**
  * Whether whoever uses this device may be counted: never a developer
  * (dev_users, or developer mode on this device); held while unsure. Also
- * used by the iOS app's error reports (native-error-tracking.ts).
+ * used by the apps' error reports (native-error-tracking.ts).
  */
 export function audienceGate(): Gate {
   if (getDevModeSnapshot() || developerDevice()) return 'closed';
@@ -297,7 +297,7 @@ function redactDeep(value: unknown, cubeWords: readonly string[], key = ''): unk
   return value;
 }
 
-/** An event's properties as they may be sent: URLs bare, errors redacted (also the iOS app's, native-error-tracking.ts). */
+/** An event's properties as they may be sent: URLs bare, errors redacted (also the apps', native-error-tracking.ts). */
 export function scrub(properties: Record<string, unknown> | undefined) {
   if (!properties) return;
   delete properties.$input_value;

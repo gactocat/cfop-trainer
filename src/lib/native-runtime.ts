@@ -43,7 +43,7 @@ export async function startNativeRuntime() {
   if (started) return;
   started = true;
   if (isAndroidApp()) void import('@/lib/android-back').then(({ startAndroidBack }) => startAndroidBack()).catch(() => {});
-  // From 1.1 on, the app's errors (native-error-tracking.ts).
+  // The app's errors (native-error-tracking.ts).
   void import('@/lib/native-error-tracking').then(({ startErrorTracking }) => startErrorTracking()).catch(() => {});
   // A cube left linked by the page before a reload stays hidden from other apps.
   void releaseLeftoverCubes();

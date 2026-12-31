@@ -302,8 +302,8 @@ export function trackConnectStep(step: ConnectStep) {
 
 type CubeOutcome = 'smart_cube_connected' | 'smart_cube_connect_failed';
 /**
- * A connection's outcome: the website's event as it is, or, in the iOS app,
- * the few properties it sends from 1.1 on (native-error-tracking.ts), loaded
+ * A connection's outcome: the website's event as it is, or, in the apps,
+ * the few properties they send (native-error-tracking.ts), loaded
  * only there.
  */
 function trackOutcome<E extends CubeOutcome>(event: E, properties: AnalyticsEvents[E]) {

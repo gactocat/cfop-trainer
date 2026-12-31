@@ -132,7 +132,7 @@ public class NativeBridge extends Plugin {
 
     // --- The app
 
-    /** A debug build can be told it is another version, and where to read the update config (am start --es CFOPVersion 1.1); a release build never. */
+    /** A debug build can be told it is another version, where to read the update config, and to throw an error (am start --es CFOPVersion 1.1); a release build never. */
     @PluginMethod
     public void appInfo(PluginCall call) {
         try {
@@ -146,6 +146,8 @@ public class NativeBridge extends Plugin {
                 .put("debug", debug());
             String config = pretended("CFOPConfigURL");
             if (config != null) answer.put("configUrl", config);
+            String error = pretended("CFOPTestError");
+            if (error != null) answer.put("testError", error);
             call.resolve(answer);
         } catch (PackageManager.NameNotFoundException error) {
             call.reject("No app info");

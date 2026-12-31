@@ -1,6 +1,6 @@
-// The iOS app's errors, to PostHog's error tracking, from version 1.1 on
-// (1.0 declared no crash data to the App Store; the Android app sends none
-// yet): uncaught errors and
+// The apps' errors, to PostHog's error tracking: the iOS app's from version
+// 1.1 on (1.0 declared no crash data to the App Store), the Android app's from
+// its first on, in internal tests too. Uncaught errors and
 // unhandled rejections (a React render error with no boundary reaches the
 // page as one), as the website sends them. Besides them, only whether a smart
 // cube connected or failed to (brand, model, stage), to count smart cube use
@@ -9,7 +9,7 @@
 // Redacted as the website's (analytics.ts `scrub`: email addresses, IDs,
 // smart cube names and MACs), no account ID, no person profile, nothing
 // stored (cookieless, memory). Never from a developer (`audienceGate`).
-// With the event: that it is the iOS app, its version and build, the iOS
+// With the event: which app it is, its version and build, the system's
 // version and the device's model. A debug build never sends: it logs each
 // event as it would go (NativeBridge.debugLog) and drops it. See
 // docs/analytics.md.
@@ -21,7 +21,7 @@ import { versionAtLeast } from '@/lib/app-version';
 import { appPlatform, isAndroidApp, NativeBridge, type NativeAppInfo } from '@/lib/native';
 import type { SmartCubeBrand } from '@/lib/smart-cube/cube-protocol';
 
-/** The first version whose App Privacy answers include crash data. */
+/** The first version of the iOS app whose App Privacy answers include crash data. */
 export const ERRORS_FROM_VERSION = '1.1';
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? '';
 const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com';
@@ -56,7 +56,7 @@ export function exceptionProperties(properties: Properties): Properties {
   return out;
 }
 
-/** A smart cube's connection or failure, from 1.1 on (smart-cube-store.ts); nothing before then, in a debug build only logged. */
+/** A smart cube's connection or failure (smart-cube-store.ts); nothing from the iOS app before 1.1, in a debug build only logged. */
 export function trackNativeCubeEvent(event: NativeCubeEvent, properties: NativeCubeProperties) {
   client?.capture(event, { ...properties, platform: appPlatform() });
 }
@@ -67,8 +67,8 @@ export async function startErrorTracking() {
   started = true;
   const info = await appInfo();
   if (!info) return;
-  // Android sends nothing until Google Play's data safety answers name it.
-  if (isAndroidApp() ? !info.debug : !versionAtLeast(info.version, ERRORS_FROM_VERSION)) return;
+  // The Android app's versions are counted apart, and an internal test's name is none.
+  if (!isAndroidApp() && !versionAtLeast(info.version, ERRORS_FROM_VERSION)) return;
   if (!KEY && !info.debug) return;
   let posthog: PostHog;
   try {
@@ -94,7 +94,7 @@ function init(posthog: PostHog, info: NativeAppInfo) {
         $app_build: info.build,
         $os_version: info.osVersion,
         $device_model: info.model,
-        // No location looked up from the IP address (none is declared to the App Store).
+        // No location looked up from the IP address (none is declared to either store).
         $geoip_disable: true,
       });
     },
@@ -132,7 +132,7 @@ function init(posthog: PostHog, info: NativeAppInfo) {
   });
 }
 
-/** A debug build launched with -CFOPTestError <text>: an uncaught error and a rejection carrying it. */
+/** A debug build launched with -CFOPTestError <text> (Android: --es CFOPTestError <text>): an uncaught error and a rejection carrying it. */
 function throwTestErrors(text: string) {
   window.setTimeout(() => { throw new Error(text); }, 3000);
   window.setTimeout(() => { void Promise.reject(new Error(`${text} (rejection)`)); }, 4000);

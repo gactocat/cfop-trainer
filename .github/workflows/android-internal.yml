@@ -31,13 +31,14 @@ permissions:
   contents: read
 
 # The site's public settings for accounts, from the repository's variables (docs/android.md, Signing in).
-# Without them the build offers no sign-in.
+# Without them the build offers no sign-in. And the key its errors go to PostHog with, which a build must have.
 env:
   NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
   NEXT_PUBLIC_AUTH_GOOGLE: ${{ vars.NEXT_PUBLIC_AUTH_GOOGLE }}
   NEXT_PUBLIC_AUTH_APPLE: ${{ vars.NEXT_PUBLIC_AUTH_APPLE }}
   NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+  NEXT_PUBLIC_POSTHOG_KEY: ${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
 
 concurrency:
   group: android-internal
@@ -58,6 +59,8 @@ jobs:
           NOTES: ${{ inputs.notes }}
         run: |
           [ -n "${NOTES//[[:space:]]/}" ] && [ "$(printf %s "$NOTES" | wc -m)" -le 500 ] || { echo '::error::An upload needs notes of 1 to 500 characters'; exit 1; }
+      - run: |
+          [[ "$NEXT_PUBLIC_POSTHOG_KEY" == phc_* ]] || { echo '::error::The variable NEXT_PUBLIC_POSTHOG_KEY is missing: the app would send no errors (docs/android.md, Its error reports)'; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -180,6 +183,8 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node scripts/android-play-check.mts apks shots/${{ matrix.name }} "$KIND"
+      - if: ${{ !cancelled() }}
+        run: scripts/no-posthog.sh none
       - if: always()
         run: |
           mkdir -p shots/${{ matrix.name }}

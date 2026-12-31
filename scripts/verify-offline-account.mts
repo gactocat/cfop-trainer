@@ -115,6 +115,8 @@ async function device() {
   /** Documents loaded in the page open now. */
   let loads = 0;
   let page = await context.newPage();
+  // The apps' files have a key for it that is none: what fails here is told nobody.
+  await context.route((url) => url.hostname.endsWith('posthog.com'), (route) => { errors.push(`PostHog was asked: ${route.request().url()}`); return route.abort(); });
   await context.route(`${SUPABASE}/**`, async (route) => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });

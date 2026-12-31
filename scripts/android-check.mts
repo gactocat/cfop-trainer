@@ -5,7 +5,7 @@
 // own buttons) and checks what only Android does (docs/android.md): back in
 // every state, the bars' icons after a change of theme, the page for an old
 // WebView, what is kept over a restart and an update of the app, a permission
-// refused and allowed. A picture of the whole screen beside each part, what
+// refused and allowed, what the reports of errors would send. A picture of the whole screen beside each part, what
 // was seen in notes.txt. Fails at the end when any check did.
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -371,6 +371,32 @@ await part('the trial log', async () => {
   check('back with the keyboard up: only the keyboard goes', !up() && await isShown('dialog[open]') && await path() === SOLVE, [up(), await path()]);
   await press();
   check('back in a dialog: only the dialog goes', !await isShown('dialog[open]') && await path() === SOLVE, await path());
+});
+
+await part('the reports of errors, which a debug build writes down and never sends', async () => {
+  shell('logcat -c');
+  await restart('with an error of its own', `--es CFOPTestError 'broken for someone@example.test at C4:19:D1:7E:31:0C'`);
+  /** Each event as it would go, put together from the log's parts. */
+  const events = () => {
+    const parts = new Map<string, string[]>();
+    for (const [, id, at, text] of logcat().matchAll(/error-tracking (\S+) (\d+) (.*)/g)) (parts.get(id) ?? parts.set(id, []).get(id)!)[Number(at)] = text;
+    return [...parts.values()].flatMap((texts) => { try { return [JSON.parse(texts.join('')) as { event: string; properties: Record<string, unknown> }]; } catch { return []; } });
+  };
+  const wait = async (count: number) => { for (let tries = 0; tries < 80 && events().length < count; tries++) await sleep(500); };
+  await wait(2);
+  await follow('/solve/cfop', SCRAMBLED);
+  await cubeDialog();
+  // No emulator has a cube nearby: looking for one ends without.
+  await wait(3);
+  const seen = events();
+  note('the reports', JSON.stringify(seen).slice(0, 6000));
+  check('an error, a rejection and the cube that was not found, once each, and nothing else', seen.map(({ event }) => event).join() === '$exception,$exception,smart_cube_connect_failed', seen.map(({ event }) => event));
+  const phone = [shell('getprop ro.product.model'), shell('getprop ro.build.version.release')];
+  check('each is Android\'s, with the phone\'s model and version', seen.every(({ properties }) => properties.app_platform === 'android' && properties.$device_model === phone[0] && properties.$os_version === phone[1]), phone);
+  check('no address and no MAC in them', seen.length > 0 && !/someone@|C4:19/i.test(JSON.stringify(seen)) && /\[email\].*\[mac\]/.test(JSON.stringify(seen)));
+  const lines = await evaluate<string>(`document.querySelector('[data-ui="CubeTrialLog.lines"]')?.textContent`);
+  check('the trial log goes on beside them', /screen:/.test(lines ?? ''), lines);
+  await press();
 });
 
 const KEY = 'sb-check-auth-token';

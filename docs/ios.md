@@ -17,7 +17,7 @@ is on the App Store; releases are in [App Store release](app-store/README.md).
   account access is needed. Guest-only builds work without these variables.
   Never include a service-role key in a mobile build.
 - For a build for the App Store also `NEXT_PUBLIC_POSTHOG_KEY` (the app's
-  errors, [analytics](analytics.md#ios-app-errors)) and
+  errors, [analytics](analytics.md#the-apps-errors)) and
   `NEXT_PUBLIC_INQUIRY_FORM=1` (the contact form), and the three for
   [Google and Apple sign-in](auth/google-apple-setup.md). Without them the app
   works but lacks these, and nothing says so:

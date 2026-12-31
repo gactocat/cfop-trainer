@@ -98,8 +98,29 @@ adb shell am start -n com.gactocat.cfoptrainer/.MainActivity --es CFOPVersion 0.
 
 - `CFOPVersion`: the version it takes itself for (the update's screens).
 - `CFOPConfigURL`: where it reads the update config; a `data:` URL works.
+- `CFOPTestError <text>`: an uncaught error and a rejection with that text, seconds
+  after the start (Its error reports, below).
 - `CFOPBluetooth there`: takes the device for one with Bluetooth, to see the
   questions about location in an emulator of Android 10, which has none.
+
+## Its error reports
+
+The Android app tells PostHog what the iOS app does, by the same code, and nothing more:
+uncaught errors and rejections, and whether a smart cube connected or failed to
+(`src/lib/native-error-tracking.ts`, `docs/analytics.md`, The apps' errors). `app_platform`
+and `platform` are `android`. An internal test sends them too; a developer's device never does.
+A debug build, so the trial build, writes each to the device's log and sends none:
+
+```sh
+adb shell "am start -n com.gactocat.cfoptrainer/.MainActivity --es CFOPTestError 'test a@b.co'"
+adb logcat -d -s cfop:* | grep error-tracking
+```
+
+`scripts/verify-app-errors.mts` reads what both apps send, from their web files in a browser with a
+stand-in for PostHog. No emulator of GitHub's reaches the real one, not even with the
+bundle for Google Play, which has the real key: `scripts/no-posthog.sh` refuses
+every look-up and connection with its name, shows first that it catches one of the
+emulator's, and fails the run at the end when the app tried any.
 
 ## A build for Google Play
 
@@ -113,14 +134,15 @@ as Google Play hands it out (`scripts/android-play-check.mts`): bundletool's APK
 on Android 12 and 17, a solve timed, the app closed, updated to a later build,
 the record still there. The bundle is the run's artifact `bundle`, kept for one
 day. `-f again=<run>` tries that run's bundle once more without building one. It goes to Google Play when
-asked for (below), or by hand. It has no error reports.
+asked for (below), or by hand.
 
 Accounts are in it when the repository's variables (Settings, Secrets and variables,
 Actions, Variables) have the site's public settings, the same as in Vercel:
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
 `NEXT_PUBLIC_AUTH_GOOGLE`, `NEXT_PUBLIC_AUTH_APPLE` and `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID`.
-Without them it has no sign-in. The bundle's check lets through these values alone, and no
-secret key.
+Without them it has no sign-in. `NEXT_PUBLIC_POSTHOG_KEY` (the same as in Vercel) has to be there:
+without it no build is started, as it would send no errors. The bundle's check lets through these
+values alone, and no secret key.
 
 - The number (`versionCode`) is the run's number times 100 plus its attempt: run
   12 gives 1201, repeated 1202. GitHub never gives a run's number twice and
