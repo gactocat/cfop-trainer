@@ -202,6 +202,8 @@
 
 /* A smart cube's result: the cube and the replay's buttons under it stay in view as the stages pass under them. The cube's last few pixels are clear, as a Best over the time reaches there; the buttons' ground goes up as far. */
 .tc[data-replay] > .tc-cube { position: sticky; z-index: 3; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1)); background: linear-gradient(var(--tc-behind) calc(100% - var(--spacing-item)), transparent 0); }
+/* The player's clear margin reaches over the line under it, where a press is the line's. However a cube is turned, it stays in its box; a practice's stickers beside it may not. */
+.tc[data-replay]:not([data-practice]) .tc-cube-box { clip-path: inset(-20% -20% 0); }
 .tc-replay { width: 100%; display: flex; justify-content: center; background: var(--tc-behind); }
 .tc-replay :is([data-ui="ReplayControls"], [data-ui^="PracticeResult"]) { max-width: none; }
 
