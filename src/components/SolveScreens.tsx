@@ -699,7 +699,7 @@ function ReplaySteps({ record, replay, crossPlay, after, children }: {
   return (
     <>
       <ReplayClockContext.Provider value={clock}>{children}</ReplayClockContext.Provider>
-      <div data-ui="ReplayButtons" ref={buttons} className={`tc-replay bg-surface large:bg-background ${buttonsHeld ? HAIRLINE : ''}`}>{controls}</div>
+      <div data-ui="ReplayButtons" ref={buttons} className={`tc-replay ${buttonsHeld ? HAIRLINE : ''}`}>{controls}</div>
       <StagesArea after={after}>
         <SolveStages record={record} current={crossOn ? null : stage} onPick={pick} playing={crossOn ? null : playing} onPlay={play} made={made}
           optimal={optimalStages} onOptimal={openOptimal} optimalWaiting={optimalWaiting} optimalFewest={optimalFewest} />

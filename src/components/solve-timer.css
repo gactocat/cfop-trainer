@@ -7,15 +7,23 @@
  * (--tc-under) that holds first the ring, then the result's rows, spread evenly
  * over it. It is as tall as the taller of the two needs, worked out here from the
  * window alone, and the cube takes what is left, so nothing over it moves as the
- * timer starts or stops. A window from 45rem tall has a smart cube's replay in it
- * too; on a lower one that follows under the window's foot, as the date and Share
- * do there and with a smart cube, whose stages follow in any case.
+ * timer starts or stops. Where the window is tall enough for it a replay is in the
+ * room too; on a lower one that follows under the window's foot, as a phone's date
+ * and Share do there and with a smart cube, whose stages follow in any case.
  *
- * A window on its side has two columns (at the end of `tc`).
+ * On a phone it is as wide as the window; from 600px of width a card of one width
+ * in the middle, however wide the window is, grown as a whole by --solve-zoom
+ * where the window is taller than it needs. The window's sizes are divided by it.
  *
- * In a card grown by --solve-zoom (a large window) the window's sizes are
- * divided by it.
+ * Two columns (`cols`) are for a window on its side and low, and for a smart
+ * cube's solve (`tc-tall`), with its stages, in any that is wide enough.
  */
+@custom-variant cols {
+  @media (orientation: landscape) and (max-height: 44.99rem) { @slot; }
+  @media (min-width: 900px) and (min-height: 45rem) { &.tc-tall { @slot; } }
+}
+/* As many times as a tall window grows the card (below), 1 where a browser cannot work it out (globals.css, --solve-zoom). */
+@property --tc-grown { syntax: '<number>'; inherits: true; initial-value: 1; }
 .tc, .tc-ring {
   --to-track: var(--color-zinc-300);
   --to-used: var(--color-zinc-500);
@@ -43,6 +51,9 @@
   /* A replay's line and buttons, 0 where they are not in the room. */
   --tc-replay: 0px;
   --tc-room: calc(var(--solve-page-room) / var(--solve-zoom, 1));
+  /* The window's room, whatever lies over its foot (the developer cube's panel). */
+  --tc-page: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
+  --tc-width: calc(100vw - max(var(--spacing-area), env(safe-area-inset-left)) - max(var(--spacing-area), env(safe-area-inset-right)));
   --tc-in: calc(var(--tc-room) - 2 * var(--tc-pad) - 2px - var(--tc-more, 0px));
   --to-width: clamp(10rem, min(74vw, 0.285 * var(--solve-page-room) + var(--to-more, 3.25rem)) / var(--solve-zoom, 1), 24rem);
   --tc-timing: calc(var(--to-width) + var(--spacing-item));
@@ -72,19 +83,22 @@
   .tc { --tc-pad: 0.5rem; }
   .tc:not([data-practice]) { --tc-moves: 4.5rem; }
 }
-@media (min-width: 40rem) and (min-height: 30rem) { .tc { --tc-time: 6rem; } }
-/* A tall tablet's result with a smart cube has its figures and Next in one line (below), and the time no larger than a phone's before the card is grown, so the cube has the room. */
-@media (orientation: portrait) and (min-width: 40rem) and (min-height: 45rem) {
-  .tc:is([data-by="cube"], [data-practice]) { --tc-time: 4rem; --tc-buttons: 0px; }
-}
-/* On a phone the button also takes what the cube leaves at its largest, and what a result's rows need in any case. */
-@media (orientation: portrait) and (max-width: 39.99rem) {
+@media (orientation: portrait), (min-height: 45rem) {
   .tc:not(.tc-drill) {
+    /* What the cube and the button share, and the button's part: what the cube leaves at its largest, what a phone's result needs in any case (--tc-fill), and beside a cube with room to spare nearly half (--tc-even). */
+    --tc-both: calc(var(--tc-in) - var(--tc-top) - 2 * var(--tc-gap) + var(--spacing-item));
+    --tc-fill: calc(var(--tc-replay) + var(--tc-result) - var(--spacing-item));
+    --tc-even: 0px;
     --to-width: clamp(10rem, min(74vw, max(
-      0.285 * var(--solve-page-room) + var(--to-more, 3.25rem),
-      var(--tc-replay) + var(--tc-result) - var(--spacing-item),
-      var(--tc-in) - var(--tc-top) - 2 * var(--tc-gap) + var(--spacing-item) - (100vw - 2rem - 2 * var(--tc-pad) - 2px) / 1.16)), 24rem);
+      0.285 * var(--tc-room) + var(--to-more, 3.25rem),
+      var(--tc-fill),
+      var(--tc-even),
+      var(--tc-both) - (min(100vw - 2rem, 35.5rem) - 2 * var(--tc-pad) - 2px) / 1.16)), 24rem);
   }
+}
+/* The cube has 0.52 of it as the window's height alone has it, so it is no smaller in a wider window whose card is grown more. */
+@media (min-width: 30rem) {
+  .tc:not(.tc-drill) { --tc-even: calc(var(--tc-both) - 0.52 * (var(--solve-page-room) - (var(--tc-room) - var(--tc-both)) * var(--tc-grown)) / var(--solve-zoom, 1)); }
 }
 /* On a low window the date and Share are under the window's foot, a scroll away. */
 @media (max-height: 44.99rem) {
@@ -96,14 +110,29 @@
   .tc { --tc-gap: var(--spacing-item); --to-more: 3.125rem; }
   .tc:is([data-by="cube"], [data-practice]) { --tc-time: 3rem; }
 }
-@media (orientation: portrait) and (min-height: 45rem) {
+@media (max-width: 37.49rem) and (min-height: 45rem) {
   .tc:is([data-by="cube"], [data-practice]) { --tc-replay: calc(5.5rem + var(--tc-gap)); }
   /* A smart cube's moves on their line take more: with the room for it alone. */
   .tc[data-practice][data-by="cube"] { --tc-replay: 0px; }
 }
-/* A tablet's practice, its card grown: only a tall one has room for it. */
-@media (orientation: portrait) and (min-width: 40rem) and (max-height: 69.99rem) { .tc[data-practice] { --tc-replay: 0px; } }
-@media (orientation: portrait) and (min-height: 56rem) and (max-width: 39.99rem) { .tc[data-practice][data-by="cube"] { --tc-replay: calc(8.625rem + var(--tc-gap)); } }
+@media (max-width: 37.49rem) and (min-height: 56rem) { .tc[data-practice][data-by="cube"] { --tc-replay: calc(8.625rem + var(--tc-gap)); } }
+/* The card. Its figures and Next are in one row (below), and its room is the same by hand and with a smart cube, so the places are. */
+@media (min-width: 37.5rem) and (orientation: portrait), (min-width: 37.5rem) and (min-height: 45rem) {
+  .tc { max-width: 35.5rem; }
+  .tc:is([data-by="cube"], [data-practice]) { --tc-table: 3.0625rem; --tc-buttons: 0px; }
+  .tc:not(.tc-drill) { --tc-fill: 0px; }
+  .tc.tc[data-solve-fit="set"] {
+    --tc-grown: clamp(1, tan(atan2(var(--tc-page), 55rem)), 1.27);
+    --solve-zoom: max(1, min(var(--tc-grown), tan(atan2(var(--tc-width), 35.5rem))));
+    zoom: var(--solve-zoom);
+  }
+}
+@media (min-width: 37.5rem) and (min-height: 55rem) {
+  .tc[data-by="cube"] { --tc-replay: calc(5.5rem + var(--tc-gap)); }
+  .tc[data-practice] { --tc-replay: calc(8.625rem + var(--tc-gap)); }
+  /* By hand it has no line of moves, and the rows spread over what that leaves. */
+  .tc[data-practice][data-by="hand"] { --tc-played: calc(5.5rem + var(--tc-gap)); }
+}
 
 .tc { min-height: var(--tc-room); display: flex; flex-direction: column; align-items: center; gap: var(--tc-gap); }
 .tc > * { order: 3; }
@@ -131,7 +160,7 @@
 .tc-timer { position: relative; flex: none; width: 100%; min-height: var(--tc-under); container-type: inline-size; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; }
 /* Only a drill has a row under its ring. */
 .tc-timer:not(.tc-result) { gap: var(--tc-gap); }
-.tc[data-stage="result"][data-replay] .tc-timer { min-height: calc(var(--tc-under) - var(--tc-replay)); }
+.tc[data-stage="result"][data-replay] .tc-timer { min-height: calc(var(--tc-under) - var(--tc-played, var(--tc-replay))); }
 
 /* The rows, each from edge to edge of the panel over them. */
 .tc-table { width: 100%; }
@@ -170,20 +199,15 @@
 
 /* A smart cube's result: the cube and the replay's buttons under it stay in view as the stages pass under them. The cube's last few pixels are clear, as a Best over the time reaches there; the buttons' ground goes up as far. */
 .tc[data-replay] > .tc-cube { position: sticky; z-index: 3; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1)); background: linear-gradient(var(--tc-behind) calc(100% - var(--spacing-item)), transparent 0); }
-.tc-replay { width: 100%; display: flex; justify-content: center; }
-.tc-replay > * { max-width: none; }
+.tc-replay { width: 100%; display: flex; justify-content: center; background: var(--tc-behind); }
+.tc-replay :is([data-ui="ReplayControls"], [data-ui^="PracticeResult"]) { max-width: none; }
 
-@media (orientation: portrait) {
+@media (orientation: portrait), (min-height: 45rem) {
   .tc-replay { position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + var(--tc-cube) - 1px); margin-block: calc(-1 * var(--spacing-item)); padding-block: var(--spacing-item); box-shadow: 0 calc(-1 * var(--spacing-item)) 0 var(--tc-behind); }
 }
 /* In the timer's room, over the time. */
-@media (orientation: portrait) and (min-height: 45rem) and (max-width: 39.99rem) { .tc:not([data-practice][data-by="cube"]) > .tc-side > .tc-replay { order: 2; } }
-@media (orientation: portrait) and (min-height: 45rem) and (min-width: 40rem) { .tc:not([data-practice]) > .tc-side > .tc-replay { order: 2; } }
-@media (orientation: portrait) and (min-height: 70rem) and (min-width: 40rem) { .tc[data-practice][data-by="hand"] > .tc-side > .tc-replay { order: 2; } }
-@media (orientation: portrait) and (min-height: 56rem) and (max-width: 39.99rem) { .tc-side > .tc-replay { order: 2; } }
-@media (orientation: portrait) and (min-width: 620px) and (min-height: 880px) {
-  .tc { --tc-behind: var(--background); }
-}
+@media (max-width: 37.49rem) and (min-height: 45rem) { .tc:not([data-practice][data-by="cube"]) > .tc-side > .tc-replay { order: 2; } }
+@media (max-width: 37.49rem) and (min-height: 56rem), (min-width: 37.5rem) and (min-height: 55rem) { .tc-side > .tc-replay { order: 2; } }
 /* On a low window the date and Share are the first thing under its foot. */
 @media (max-height: 44.99rem) {
   .tc-result:has(> .tc-date) { margin-bottom: calc(var(--spacing-control) + var(--tc-gap)); }
@@ -191,28 +215,18 @@
 }
 
 /*
- * A window on its side, in two columns as wide, waiting and after: on the left
- * the cube, on the right the ring, then the result. Everything hangs from the
- * top, so what room is left is at the foot. The cube (--tc-c) and the ring have
- * one place each, by hand and with a smart cube, whatever it is doing.
+ * Two columns as wide, waiting and after: on the left the panel and the cube
+ * under it, on the right the ring, then the result. Everything hangs from the
+ * top. The cube (--tc-c) and the ring have one place each, by hand and with a
+ * smart cube, whatever it is doing.
  *
- * From 48rem tall the panel lies over both columns, its moves in one line, and
- * under it the cube and the ring are as large and on one line. The room for the
- * panel is two lines' in any case, and under the cube there is room for a
- * replay (--tc-below), so nothing moves for them. On a lower window the cube
- * would be smaller for that: the panel is over the cube alone, and the replay
- * follows in the right column.
- *
- * A result by hand, a practice's and a drill's fill the ring's place: the date and
+ * A result by hand and a practice's fill the ring's place: the date and
  * Share at its top, the time where the ring had its digits, the buttons at
- * its foot. A solve's with a smart cube (`tc-tall`) has its stages to show: the
- * right column begins beside the panel, which is over the cube alone then.
+ * its foot. A solve's with a smart cube begins at the top of the right column,
+ * where its stages follow; in a tall window its replay is under the cube.
  */
-@media (orientation: landscape) {
-  .tc {
-    /* The developer cube's panel lies over the foot, and changes nothing. */
-    --tc-page: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
-    --tc-width: calc(100vw - max(var(--spacing-area), env(safe-area-inset-left)) - max(var(--spacing-area), env(safe-area-inset-right)));
+.tc {
+  @variant cols {
     --tc-sides: calc(2 * var(--tc-pad) + 2px);
     --tc-room: calc(var(--tc-page) / var(--solve-zoom, 1));
     --tc-column: min(30rem, (var(--tc-width) / var(--solve-zoom, 1) - var(--tc-sides) - var(--spacing-group)) / 2);
@@ -221,65 +235,73 @@
     --tc-most: calc(var(--tc-column) / 1.16);
     --tc-free: calc(var(--tc-in) - var(--tc-top) - var(--tc-gap) - var(--tc-below));
     --tc-lift: clamp(0px, var(--tc-most) - var(--tc-free), var(--spacing-item));
-    --tc-c: max(var(--tc-cube-least, 4rem), min(var(--tc-most), var(--tc-free) + 2 * var(--tc-lift)));
+    /* The player's own margin under it ends at the window's foot at the latest, or the page would scroll. */
+    --tc-c: max(var(--tc-cube-least, 4rem), min(var(--tc-most), var(--tc-free) + 2 * var(--tc-lift), (var(--tc-free) + var(--tc-below) + var(--tc-lift) + var(--tc-pad) + var(--spacing-area) / var(--solve-zoom, 1)) / 1.08));
     --tc-cube: var(--tc-c);
     --tc-at: calc(var(--tc-top) + var(--tc-gap) - var(--tc-lift));
-    --to-width: clamp(7rem, min(33vw / var(--solve-zoom, 1), var(--tc-in) - var(--spacing-area)), 24rem);
     /* The ring's room: where it begins, and how tall it is. */
     --tc-from: 0px;
     --tc-ring: calc(var(--tc-at) + var(--tc-c) - var(--tc-lift));
     --tc-hold: calc((var(--app-header) + env(safe-area-inset-top) + var(--spacing-area)) / var(--solve-zoom, 1) + var(--tc-pad) + 1px);
+    max-width: 72rem;
     display: grid;
     grid-template: repeat(6, auto) 1fr / repeat(2, minmax(0, 30rem));
     justify-content: center;
     align-items: start;
     gap: 0 var(--spacing-group);
+
+    &:has(> :is(.tc-over-all, .tc-when)):not(.tc-drill) { --tc-more: 0px; }
+    > .tc-over-all { grid-area: 1 / 1 / auto / -1; margin-bottom: var(--tc-gap); }
+    > .tc-head { grid-area: 2 / 1 / -1 / 2; }
+    &.tc > .tc-cube { grid-area: 2 / 1 / -1 / 2; margin-block: var(--tc-at) calc(-1 * var(--tc-lift)); background: none; z-index: 0; }
+    /* In the ring's very middle, where a result has its time. */
+    .tc-digits { display: flex; }
+    > .tc-side > * { grid-column: 2; min-width: 0; }
+    > .tc-side > :not(.tc-timer) { margin-top: var(--spacing-area); }
+    .tc-timer + * { grid-row: 3; }
+    .tc-timer + * + * { grid-row: 4; }
+    .tc-timer + * + * + * { grid-row: 5; }
+    &.tc > .tc-side > .tc-timer { grid-row: 2; height: var(--tc-ring); min-height: 0; margin: var(--tc-from) 0 0; justify-content: center; }
+    > .tc-when { grid-area: 2 / 2; z-index: 1; margin-top: var(--tc-from); }
+
+    &.tc .tc-result.tc-timer { display: grid; grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / 100%; justify-items: center; }
+    .tc-result > .tc-judged { display: contents; }
+    .tc-result > .tc-date { grid-area: 1 / 1; align-self: start; position: static; }
+    .tc-time-over { grid-area: 1 / 1; align-self: end; }
+    .tc-time { grid-area: 2 / 1; }
+    .tc-average { grid-area: 3 / 1; align-self: start; }
+    &.tc.tc .tc-result > .tc-lines { grid-area: 3 / 1; align-self: end; display: flex; flex-direction: column; align-items: stretch; gap: var(--spacing-part); }
+    &.tc.tc .tc-lines > :is(.tc-table, .tc-buttons) { flex: none; width: 100%; }
+
+    &.tc-tall > .tc-side > .tc-timer { height: auto; margin-top: 0; }
+    &.tc-tall .tc-result.tc-timer { display: flex; justify-content: flex-start; gap: var(--spacing-part); }
+    &.tc-tall .tc-result > .tc-judged { display: flex; margin-top: var(--spacing-item); }
+    &.tc-tall .tc-average { align-self: center; }
+    &.tc-tall .tc-result > .tc-date { order: -1; }
+    &.tc-tall > .tc-when { margin-top: 0; }
+    &.tc-tall > .tc-when ~ .tc-side > .tc-timer { margin-top: calc(var(--spacing-control) + var(--spacing-part)); }
+
+    /* A result longer than the window: the panel and the cube stay in view as it passes. */
+    &[data-stage="result"] > :is(.tc-head, .tc-cube) { position: sticky; top: var(--tc-hold); }
+    &[data-stage="result"] > .tc-cube { top: calc(var(--tc-hold) + var(--tc-at)); }
   }
-  .tc:has(> :is(.tc-over-all, .tc-when)):not(.tc-drill) { --tc-more: 0px; }
-  .tc > .tc-over-all { grid-area: 1 / 1 / auto / -1; margin-bottom: var(--tc-gap); }
-  .tc > .tc-head { grid-area: 2 / 1 / -1 / 2; }
-  .tc.tc > .tc-cube { grid-area: 2 / 1 / -1 / 2; margin-block: var(--tc-at) calc(-1 * var(--tc-lift)); background: none; z-index: 0; }
-  /* In the ring's very middle, where a result has its time. */
-  .tc-digits { display: flex; }
-  .tc-side { display: contents; }
-  .tc-side > * { grid-column: 2; min-width: 0; }
-  .tc-side > :not(.tc-timer) { margin-top: var(--spacing-area); }
-  .tc-timer + * { grid-row: 3; }
-  .tc-timer + * + * { grid-row: 4; }
-  .tc-timer + * + * + * { grid-row: 5; }
-  .tc.tc > .tc-side > .tc-timer { grid-row: 2; height: var(--tc-ring); min-height: 0; margin: var(--tc-from) 0 0; justify-content: center; }
-  .tc > .tc-when { grid-area: 2 / 2; z-index: 1; margin-top: var(--tc-from); }
-
-  .tc.tc .tc-result.tc-timer { display: grid; grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / 100%; justify-items: center; }
-  .tc-result > .tc-judged { display: contents; }
-  .tc-result > .tc-date { grid-area: 1 / 1; align-self: start; position: static; }
-  .tc-time-over { grid-area: 1 / 1; align-self: end; }
-  .tc-time { grid-area: 2 / 1; }
-  .tc-average { grid-area: 3 / 1; align-self: start; }
-  .tc.tc.tc .tc-result > .tc-lines { grid-area: 3 / 1; align-self: end; display: flex; flex-direction: column; align-items: stretch; gap: var(--spacing-part); }
-  .tc.tc.tc .tc-lines > :is(.tc-table, .tc-buttons) { flex: none; width: 100%; }
-
-  .tc.tc-tall > .tc-side > .tc-timer { height: auto; margin-top: 0; }
-  .tc.tc-tall .tc-result.tc-timer { display: flex; justify-content: flex-start; gap: var(--spacing-part); }
-  .tc-tall .tc-result > .tc-judged { display: flex; margin-top: var(--spacing-item); }
-  .tc-tall .tc-average { align-self: center; }
-  .tc-tall .tc-result > .tc-date { order: -1; }
-  .tc.tc-tall > .tc-when { margin-top: 0; }
-  .tc.tc-tall > .tc-when ~ .tc-side > .tc-timer { margin-top: calc(var(--spacing-control) + var(--spacing-part)); }
-
-  /* A result longer than the window: the cube stays in view as it passes, with the panel where that is over the cube alone. */
-  .tc[data-stage="result"] > :is(.tc-head, .tc-cube) { position: sticky; top: var(--tc-hold); }
-  .tc[data-stage="result"] > .tc-cube { top: calc(var(--tc-hold) + var(--tc-at)); }
 }
-@media (orientation: landscape) and (min-width: 900px) and (min-height: 40.0625rem) { .tc { --tc-sides: 2px; } }
+@media (orientation: landscape) and (max-height: 44.99rem) {
+  .tc { --to-width: clamp(7rem, min(33vw / var(--solve-zoom, 1), var(--tc-in) - var(--spacing-area)), 24rem); }
+}
+@media (orientation: landscape) and (min-width: 40rem) and (min-height: 30rem) and (max-height: 44.99rem) { .tc { --tc-time: 6rem; } }
+/* Wide enough to need no card round it, and grown until the cube fills both its column and the height. */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 40.0625rem) and (max-height: 44.99rem) {
+  .tc.tc { --tc-sides: 2px; --tc-behind: var(--background); max-width: none; padding-inline: 0; border-color: transparent; background: transparent; }
+}
 /* Low: a practice's figures and its button share a line, so the time keeps its place. */
-@media (orientation: landscape) and (max-height: 37.99rem) {
+@media (orientation: landscape) and (max-height: 44.99rem) {
   .tc.tc.tc[data-practice] .tc-result > .tc-lines { flex-direction: row; align-items: center; gap: var(--spacing-area); }
   .tc.tc.tc[data-practice] .tc-lines > .tc-table { flex: 1; width: auto; }
   .tc.tc.tc[data-practice] .tc-lines > .tc-buttons { width: 8rem; }
 }
-/* Between: closer round the time, so the replay under it is in the window. */
-@media (orientation: landscape) and (min-height: 38rem) and (max-height: 47.99rem) {
+/* Less low: closer round the time, so the replay under it is in the window. */
+@media (orientation: landscape) and (min-height: 38rem) and (max-height: 44.99rem) {
   .tc[data-practice] { --tc-replay-room: 5.5rem; }
   .tc[data-practice][data-by="cube"] { --tc-replay-room: 8.625rem; }
   .tc[data-practice][data-stage="result"] {
@@ -287,44 +309,36 @@
     --tc-ring: clamp(18rem, var(--tc-in) - var(--tc-whole) - 2 * (var(--spacing-area) + var(--tc-replay-room)) + var(--tc-in), var(--tc-whole));
     --tc-from: calc((var(--tc-whole) - var(--tc-ring)) / 2);
   }
-  .tc[data-practice] .tc-result > .tc-date { margin-top: calc(-1 * var(--tc-from)); }
-  .tc[data-practice] > .tc-when { margin-top: 0; }
-  .tc.tc.tc[data-practice] .tc-result > .tc-lines { flex-direction: row; align-items: center; gap: var(--spacing-area); }
-  .tc.tc.tc[data-practice] .tc-lines > .tc-table { flex: 1; width: auto; }
+  .tc.tc[data-practice] .tc-result > .tc-date { margin-top: calc(-1 * var(--tc-from)); }
+  .tc.tc[data-practice] > .tc-when { margin-top: 0; }
   .tc.tc.tc[data-practice] .tc-lines > .tc-buttons { width: 10rem; }
 }
-@media (orientation: landscape) and (min-height: 48rem) {
-  .tc {
-    --tc-replay-room: 5.5rem;
-    --tc-below: calc(var(--spacing-part) + var(--tc-replay-room));
+/* A smart cube's solve in a tall window: its replay under the cube. */
+@media (min-width: 900px) and (min-height: 45rem) {
+  .tc.tc.tc-tall {
+    --tc-time: 6rem;
+    --tc-sides: 2px;
+    --tc-below: calc(var(--spacing-part) + 5.5rem);
     --tc-replay-at: calc(var(--tc-c) - var(--tc-lift) + var(--spacing-part));
-    --tc-from: var(--tc-at);
-    --tc-ring: var(--tc-c);
-    --to-width: var(--tc-c);
+    max-width: none;
+    padding-inline: 0;
+    border-color: transparent;
+    background: transparent;
   }
-  .tc[data-practice] { --tc-replay-room: 8.625rem; }
-  /* Its cube is over the foot, where the player's margin needs a little room. */
-  .tc.tc-drill { --tc-below: var(--spacing-part); --to-width: calc(var(--tc-c) - 2 * (2.5rem + var(--spacing-pair))); }
-  .tc.tc-drill-over { --tc-below: 0px; }
-  .tc.tc-drill .tc-timer > :not([data-ui="TimerRing"]):last-child:not(:first-child) { position: absolute; bottom: 0; }
-  .tc:not(.tc-tall) > .tc-head { grid-column: 1 / -1; }
-  .tc:not(.tc-tall, [data-practice]) > .tc-head [data-ui="Panel"] { min-height: 0; }
-  .tc:not(.tc-tall) > .tc-head [data-ui="ScrambleHead.moves"] { min-height: 1.5rem; }
-  .tc:not(.tc-tall) > .tc-head [data-ui="ScrambleMoves"] { max-width: none; }
-  .tc.tc > .tc-side > .tc-replay { grid-area: 2 / 1 / -1 / 2; margin: calc(var(--tc-at) + var(--tc-replay-at)) 0 0; position: sticky; top: calc(var(--tc-hold) + var(--tc-at) + var(--tc-replay-at)); }
-  .tc[data-stage="result"]:not(.tc-tall) > .tc-head { position: relative; top: auto; }
-  .tc[data-stage="result"]:not(.tc-tall) > .tc-cube { top: var(--tc-hold); }
-  .tc.tc:not(.tc-tall) > .tc-side > .tc-replay { top: calc(var(--tc-hold) + var(--tc-replay-at)); }
+  .tc.tc.tc-tall:has(> .tc-over-all) { --tc-nav: calc(2.75rem + var(--tc-gap)); --tc-more: calc(var(--tc-nav) - var(--tc-pad)); }
+  .tc.tc.tc-tall > .tc-side > .tc-replay { grid-area: 2 / 1 / -1 / 2; margin: calc(var(--tc-at) + var(--tc-replay-at)) 0 0; padding: 0; box-shadow: none; background: none; top: calc(var(--tc-hold) + var(--tc-at) + var(--tc-replay-at)); }
 }
-/* The whole of it grows with the window: as many times as the room under the header holds its height, and the width its two columns. */
-@media (orientation: landscape) and (min-width: 900px) and (min-height: 48rem) {
+/* Both grow as many times as the room under the header holds their height, and the width their two columns. */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 40.0625rem), (min-width: 900px) and (min-height: 45rem) {
   .tc {
-    --tc-nav: 0px;
-    --tc-set: calc(var(--tc-top) + var(--tc-gap) + 30rem / 1.16 + var(--tc-below) + 2 * var(--tc-pad) + 2px + max(var(--tc-more, 0px), var(--tc-nav)));
-  }
-  .tc:has(> .tc-over-all):not(.tc-drill) { --tc-nav: calc(2.75rem + var(--tc-gap)); --tc-more: calc(var(--tc-nav) - var(--tc-pad)); }
-  .tc.tc[data-solve-fit="set"] {
-    --solve-zoom: clamp(1, min(tan(atan2(var(--tc-page), var(--tc-set))), tan(atan2(var(--tc-width), 62rem + 2px))), 1.75);
+    @variant cols {
+      --tc-nav: 0px;
+      --tc-set: calc(var(--tc-top) + var(--tc-gap) + 30rem / 1.16 + 0.25rem + var(--tc-below) + 2 * var(--tc-pad) + 2px + max(var(--tc-more, 0px), var(--tc-nav)));
+      &.tc[data-solve-fit="set"] {
+        --solve-zoom: clamp(1, min(tan(atan2(var(--tc-page), var(--tc-set))), tan(atan2(var(--tc-width), 62rem + 2px))), 1.75);
+        zoom: var(--solve-zoom);
+      }
+    }
   }
 }
 

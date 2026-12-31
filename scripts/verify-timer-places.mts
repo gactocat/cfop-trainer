@@ -2,14 +2,16 @@
 //   npm run build && npm start -- -p 3100
 //   node scripts/verify-timer-places.mts [base URL] [--only chromium|webkit]
 //
-// Where the timer's parts are in a wide window (two columns, docs/solve.md, The
-// round button), in Chromium and WebKit at eight sizes: the ring's box is the
-// same by hand, while a smart cube is looked for, once that has failed, and with
-// one connected (a GoCube stood in for Web Bluetooth), waiting, in the inspection
-// and while timing; the cube's box is the same from there to the result, by hand
-// and with a cube; a time by hand stands where the ring had its digits. Waiting
-// and the result are both in two columns, and no page is wider than the window.
-// A practice by hand too.
+// Where the timer's parts are, in Chromium and WebKit, on phones, tablets and wide
+// windows (docs/solve.md, The round button). One column wherever the window is
+// 720px tall or held upright, two only on its side and lower; a smart cube's result
+// alone, with its stages, has two in any window from 900px wide. The panel's, the
+// cube's and the ring's boxes are the same from waiting to the end of the timing,
+// by hand, while a smart cube is looked for, once that has failed, and with one
+// connected (a GoCube stood in for Web Bluetooth; on a phone from there on); the panel and the cube also on
+// the result, but for that one. No page is wider than the window, and none scrolls
+// until its result. The cube is never smaller in a wider window as tall, and a
+// window resized while it waits, times or shows a result keeps all of it.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { expectWorkingBrowser } from './browser-state.mts';
@@ -20,12 +22,22 @@ const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 const BASE = (args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')) ?? 'http://localhost:3100').replace(/\/$/, '');
 const LONG = 20_000;
-const SIZES = [[1261, 975], [1204, 953], [1280, 800], [1440, 900], [1600, 1000], [1920, 1080], [951, 669], [844, 390]] as const;
+const SIZES = [
+  [1261, 975], [1440, 900], [1440, 800], [1280, 720], [1280, 719], [1280, 640], [1720, 1080], [1920, 1080], [1180, 820],
+  [820, 1180], [720, 975], [600, 975], [951, 669], [844, 390], [430, 932], [390, 844], [360, 672], [320, 568],
+] as const;
+type Size = readonly [width: number, height: number];
+/** The rule: two columns in a window on its side and low; for a smart cube's result in any that is wide. */
+const twoColumns = ([width, height]: Size) => width > height && height < 720;
+const twoForStages = (size: Size) => twoColumns(size) || (size[0] >= 900 && size[1] >= 720);
+/** A cube's sizes are compared over these, at each of the heights. */
+const WIDTHS = [480, 540, 599, 600, 720, 819, 899, 900, 1024, 1180, 1261, 1440, 1920] as const;
+const HEIGHTS = [640, 719, 720, 800, 900, 975, 1080, 1180] as const;
 /** How far a box may be off for rounding, and the digits' middle for their size, px. */
 const SAME = 1, LEVEL = 3;
 
 type Box = [left: number, top: number, right: number, bottom: number];
-interface Places { cube: Box | null; ring: Box | null; digits: Box | null; wide: number }
+interface Places { panel: Box | null; cube: Box | null; ring: Box | null; digits: Box | null; wide: number; tall: number }
 
 let checks = 0;
 const failures: string[] = [];
@@ -35,8 +47,8 @@ function check(good: boolean, what: string) {
 }
 const close = (a: Box | null, b: Box | null) => !!a && !!b && a.every((n, i) => Math.abs(n - b[i]) <= SAME);
 
-/** The parts' places once two frames agree. */
-const places = (page: Page) => page.evaluate(async () => {
+/** The parts' places, once two frames agree; while the digits run, as they are now. */
+const places = (page: Page, still = true) => page.evaluate(async (still) => {
   const read = () => {
     const box = (selector: string) => {
       const part = [...document.querySelectorAll(`main [data-ui="SolveFrame"] ${selector}`)].find((e) => e.getClientRects().length > 0);
@@ -44,17 +56,22 @@ const places = (page: Page) => page.evaluate(async () => {
       const { left, top, right, bottom } = part.getBoundingClientRect();
       return [left, top, right, bottom].map((n) => Math.round(n * 10) / 10);
     };
-    return { cube: box('[data-ui="ResultCube"]'), ring: box('[data-ui="TimerRing"]'), digits: box('[data-ui="TimerDigits"]'), wide: document.documentElement.scrollWidth - innerWidth };
+    const { scrollWidth, scrollHeight } = document.documentElement;
+    return {
+      panel: box('.tc-head [data-ui="Panel"]'), cube: box('[data-ui="ResultCube"]'), ring: box('[data-ui="TimerRing"]'), digits: still ? box('[data-ui="TimerDigits"]') : null,
+      wide: scrollWidth - innerWidth, tall: scrollHeight - innerHeight,
+    };
   };
+  if (!still) return read();
   for (let last = ''; ;) {
     const now = JSON.stringify(read());
     if (now === last) return read();
     last = now;
     await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
   }
-}) as Promise<Places>;
+}, still) as Promise<Places>;
 
-async function open(browser: Browser, [width, height]: readonly [number, number], path: string): Promise<Page> {
+async function open(browser: Browser, [width, height]: Size, path: string): Promise<Page> {
   const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', locale: 'en-US' });
   await context.addInitScript(fakeBluetooth);
   await context.addInitScript(() => {
@@ -68,23 +85,36 @@ async function open(browser: Browser, [width, height]: readonly [number, number]
   return page;
 }
 
+/** Two columns: `part` beside the cube; one: under it, in one middle. */
+const beside = (cube: Box, part: Box) => cube[2] <= part[0] + SAME;
+const under = (cube: Box, part: Box) => cube[3] <= part[1] + SAME && Math.abs(cube[0] + cube[2] - part[0] - part[2]) <= 2 * LEVEL;
+
 /** The parts of one window as they were first, against every later moment. */
-function against(where: string, first: Places) {
-  check(first.cube !== null && first.ring !== null && first.cube[2] <= first.ring[0], `${where}: waiting is not in two columns`);
-  return (moment: string, now: Places) => {
+function against(where: string, size: Size, first: Places) {
+  const two = twoColumns(size);
+  check(!!first.cube && !!first.ring && (two ? beside : under)(first.cube, first.ring), `${where}: waiting is not in ${two ? 'two columns' : 'one column'}: the cube ${first.cube}, the ring ${first.ring}`);
+  return (moment: string, now: Places, stages = false) => {
     check(now.wide <= 0, `${where}, ${moment}: the page is ${now.wide} px wider than the window`);
+    if (now.ring) {
+      check(now.tall <= 0, `${where}, ${moment}: the page scrolls by ${now.tall} px`);
+      check(close(first.ring, now.ring), `${where}, ${moment}: the ring is at ${now.ring}, was at ${first.ring}`);
+    } else {
+      const split = stages ? twoForStages(size) : two;
+      check(!!now.digits && !!now.cube && (split ? beside : under)(now.cube, now.digits), `${where}, ${moment}: not in ${split ? 'two columns' : 'one column'}`);
+      // The one that goes from one column to two.
+      if (split !== two) return;
+    }
     check(close(first.cube, now.cube), `${where}, ${moment}: the cube is at ${now.cube}, was at ${first.cube}`);
-    if (now.ring) check(close(first.ring, now.ring), `${where}, ${moment}: the ring is at ${now.ring}, was at ${first.ring}`);
-    else check(!!now.digits && !!now.cube && now.cube[2] <= now.digits[0], `${where}, ${moment}: not in two columns`);
+    check(close(first.panel, now.panel), `${where}, ${moment}: the panel is at ${now.panel}, was at ${first.panel}`);
   };
 }
 const middle = (box: Box | null) => (box ? (box[1] + box[3]) / 2 : NaN);
 
-async function byHand(browser: Browser, size: readonly [number, number], path: string) {
+async function byHand(browser: Browser, size: Size, path: string) {
   const where = `${browser.browserType().name()}, ${size.join('x')}, ${path}, by hand`;
   const page = await open(browser, size, path);
   const first = await places(page);
-  const same = against(where, first);
+  const same = against(where, size, first);
   same('waiting', first);
   if (path === '/solve/cfop') {
     await beginInspection(page);
@@ -92,24 +122,20 @@ async function byHand(browser: Browser, size: readonly [number, number], path: s
   }
   await startTimer(page);
   await page.waitForTimeout(300);
-  // Its digits run, so the places are read once.
-  same('timing', await page.evaluate(() => {
-    const box = (selector: string) => { const { left, top, right, bottom } = document.querySelector(`main [data-ui="SolveFrame"] ${selector}`)!.getBoundingClientRect(); return [left, top, right, bottom]; };
-    return { cube: box('[data-ui="ResultCube"]'), ring: box('[data-ui="TimerRing"]'), digits: null, wide: document.documentElement.scrollWidth - innerWidth };
-  }) as Places);
+  same('timing', await places(page, false));
   await stopTimer(page);
   await page.locator('main [data-ui="ResultTime"]').waitFor({ timeout: LONG });
   const result = await places(page);
   same('the result', result);
   check(result.ring === null, `${where}: the ring is on the result`);
-  check(Math.abs(middle(result.digits) - middle(first.digits)) <= LEVEL, `${where}: the time's middle is at ${middle(result.digits)}, the ring's digits' was at ${middle(first.digits)}`);
+  if (twoColumns(size)) check(Math.abs(middle(result.digits) - middle(first.digits)) <= LEVEL, `${where}: the time's middle is at ${middle(result.digits)}, the ring's digits' was at ${middle(first.digits)}`);
   await page.context().close();
 }
 
-async function withCube(browser: Browser, size: readonly [number, number]) {
+async function withCube(browser: Browser, size: Size) {
   const where = `${browser.browserType().name()}, ${size.join('x')}, with a smart cube`;
   const page = await open(browser, size, '/solve/cfop');
-  const same = against(where, await places(page));
+  let same = against(where, size, await places(page));
   const connect = page.locator('main [data-ui="CubeConnection"]').first();
   // The chooser open, then a cube that does not answer; then one that does.
   await page.evaluate(() => {
@@ -132,6 +158,8 @@ async function withCube(browser: Browser, size: readonly [number, number]) {
   await Promise.race([page.locator('main [data-ui="SolveFrame"][data-by="cube"]').waitFor({ timeout: LONG }), retry.click({ timeout: LONG }).catch(() => {})]);
   // The guide begins once the cube has told its state.
   await page.waitForFunction(() => document.querySelector('main [data-ui="ScrambleMoves"] [aria-hidden]') && document.querySelector('main [data-ui="TimerRing.next"]'), null, { timeout: LONG });
+  // A phone's own form, as wide as its window, keeps room for the replay with a cube.
+  if (size[0] < 600) same = against(where, size, await places(page));
   same('connected', await places(page));
   const turn = (moves: string[]) => page.evaluate(async (moves) => {
     for (const move of moves) {
@@ -146,13 +174,56 @@ async function withCube(browser: Browser, size: readonly [number, number]) {
   const back = moves.toReversed().map((move) => (move[1] === '2' ? move : move[1] === "'" ? move[0] : `${move}'`));
   await turn(back.slice(0, 3));
   await page.locator('main [data-ui="SolveFrame"][data-stage="timing"]').waitFor({ timeout: LONG });
-  same('timing', await page.evaluate(() => {
-    const box = (selector: string) => { const { left, top, right, bottom } = document.querySelector(`main [data-ui="SolveFrame"] ${selector}`)!.getBoundingClientRect(); return [left, top, right, bottom]; };
-    return { cube: box('[data-ui="ResultCube"]'), ring: box('[data-ui="TimerRing"]'), digits: null, wide: document.documentElement.scrollWidth - innerWidth };
-  }) as Places);
+  same('timing', await places(page, false));
   await turn(back.slice(3));
   await page.locator('main [data-ui="ResultTime"]').waitFor({ timeout: LONG });
-  same('the result', await places(page));
+  same('the result', await places(page), true);
+  await page.context().close();
+}
+
+/** The cube by hand in one page made wider and wider, at one height. */
+async function wider(browser: Browser, height: number) {
+  const page = await open(browser, [WIDTHS[0], height], '/solve/cfop');
+  let last = 0;
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height });
+    const { cube } = await places(page);
+    const now = cube![2] - cube![0];
+    check(now >= last - SAME, `${browser.browserType().name()}, ${width}x${height}: the cube is ${now} px, ${last} in a narrower window`);
+    last = now;
+  }
+  await page.context().close();
+}
+
+/** A window made lower, then as it was, at each moment: the same player, the time running on, the result still there. */
+async function resized(browser: Browser) {
+  const where = `${browser.browserType().name()}, resized`;
+  const page = await open(browser, [1280, 800], '/solve/cfop');
+  const player = await page.locator('main [data-ui="ResultCube"] twisty-player').elementHandle();
+  const scramble = await page.locator('main [data-ui="ScrambleMoves"]').textContent();
+  const shown = () => page.locator('main [data-ui="TimerDigits"]').first().textContent();
+  const both = async (moment: string, stage: string, running = false) => {
+    const before = Number(await shown());
+    for (const [size, name] of [[[1280, 640], 'low'], [[1280, 800], 'as it was']] as const) {
+      await page.setViewportSize({ width: size[0], height: size[1] });
+      const now = await places(page, !running);
+      const part = now.ring ?? now.digits;
+      check(!!now.cube && !!part && (twoColumns(size) ? beside : under)(now.cube, part), `${where}, ${moment}, ${name}: the columns do not follow`);
+      check(await page.evaluate((stage) => document.querySelector(`main [data-ui="SolveFrame"][data-stage="${stage}"]`) !== null, stage), `${where}, ${moment}, ${name}: no longer ${stage}`);
+      check(await player!.evaluate((e) => e.isConnected && e === document.querySelector('main [data-ui="ResultCube"] twisty-player')), `${where}, ${moment}, ${name}: another player`);
+      check(await page.locator('main [data-ui="ScrambleMoves"]').textContent() === scramble, `${where}, ${moment}, ${name}: another scramble`);
+    }
+    if (running) check(await page.waitForFunction((before) => Number(document.querySelector('main [data-ui="TimerDigits"]')?.textContent) > before, before, { timeout: LONG }).then(() => true, () => false), `${where}, ${moment}: the time stands at ${before}`);
+    else check(Number(await shown()) === before, `${where}, ${moment}: the time went from ${before} to ${await shown()}`);
+  };
+  await both('waiting', 'rest');
+  await beginInspection(page);
+  await startTimer(page);
+  await page.waitForTimeout(300);
+  await both('timing', 'timing', true);
+  await stopTimer(page);
+  await page.locator('main [data-ui="ResultTime"]').waitFor({ timeout: LONG });
+  await both('the result', 'result');
   await page.context().close();
 }
 
@@ -160,11 +231,11 @@ for (const type of [chromium, webkit]) {
   if (only && type.name() !== only) continue;
   const browser = await type.launch();
   await expectWorkingBrowser(browser);
-  const runs = SIZES.flatMap((size) => [() => byHand(browser, size, '/solve/cfop'), () => withCube(browser, size), () => byHand(browser, size, '/pll/random')]);
+  const runs = [() => resized(browser), ...HEIGHTS.map((height) => () => wider(browser, height)), ...SIZES.flatMap((size) => [() => byHand(browser, size, '/solve/cfop'), () => withCube(browser, size), () => byHand(browser, size, '/pll/random')])];
   await Promise.all([0, 1, 2, 3].map(async () => {
     for (let run = runs.shift(); run; run = runs.shift()) await run().catch((error: Error) => { failures.push(error.message); console.error(`FAILED ${error.message}`); });
   }));
   await browser.close();
 }
 assert.equal(failures.length, 0, `${failures.length} failed`);
-console.log(`ok: in a wide window the ring and the cube keep their places from waiting to the result (${checks} checks)`);
+console.log(`ok: one column but in low windows, and the ring and the cube keep their places from waiting to the result (${checks} checks)`);
