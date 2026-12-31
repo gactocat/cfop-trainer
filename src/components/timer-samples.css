@@ -53,7 +53,10 @@
 @media (min-width: 40rem) and (min-height: 30rem) { .tc { --tc-time: 6rem; } }
 @media (min-width: 40rem) { .tc { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 3rem); } }
 /* A tall tablet's result with a smart cube has its figures and Next in one line (below), and the time no larger than a phone's before the card is grown, so the cube has the room. */
-@media (orientation: portrait) and (min-width: 40rem) and (min-height: 45rem) { .tc[data-by="cube"]:not([data-practice]) { --tc-time: 4rem; --tc-buttons: 0px; } }
+@media (orientation: portrait) and (min-width: 40rem) and (min-height: 45rem) {
+  .tc[data-by="cube"]:not([data-practice]) { --tc-time: 4rem; }
+  .tc[data-sample="1"][data-by="cube"]:not([data-practice]) { --tc-buttons: 0px; }
+}
 /* A practice's panel: its setup, then its case's figure with the algorithm's two lines beside it, as tall at every width. */
 .tc[data-practice] { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 4.5rem); }
 /* On a low window the date and Share are under the window's foot, a scroll away. */
