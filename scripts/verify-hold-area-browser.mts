@@ -64,10 +64,10 @@ const isIdle = () => {
 };
 const idle = (page: Page) => page.evaluate(isIdle);
 /** The timer's round button: its middle and a point near its left, right, top and foot. */
-const roundButton = async (page: Page): Promise<{ middle: Point; ends: [string, Point][] }> => {
+const roundButton = async (page: Page): Promise<{ middle: Point; ends: [string, Point][]; least: number }> => {
   const box = (await page.locator('[data-ui="TimerRing.area"]').boundingBox())!;
   const at = (u: number, v: number): Point => [box.x + box.width * u, box.y + box.height * v];
-  return { middle: at(0.5, 0.5), ends: [['left', at(0.03, 0.5)], ['right', at(0.97, 0.5)], ['top', at(0.5, 0.03)], ['foot', at(0.5, 0.97)]] };
+  return { middle: at(0.5, 0.5), ends: [['left', at(0.03, 0.5)], ['right', at(0.97, 0.5)], ['top', at(0.5, 0.03)], ['foot', at(0.5, 0.97)]], least: Math.min(box.width, box.height) };
 };
 const green = (page: Page) => page.waitForFunction(() => !!document.querySelector('[data-ui="TimerDigits"].text-emerald-600'), null, { timeout: 3000 }).then(() => true, () => false);
 /** The digits go on. */
@@ -154,7 +154,6 @@ const scramblePlaces = (page: Page) => page.evaluate(() => {
     move: middle(first),
     between: [(first.right + second.left) / 2, middle(first)[1]] as const,
     lines: below ? [middle(first)[0], (first.bottom + below.top) / 2] as const : null,
-    height: moves.closest('[data-ui="ScrambleHead.moves"]')!.getBoundingClientRect().height,
     title: middle(panel.querySelector('h2')!.getBoundingClientRect()),
     box: { left: box.left, right: box.right, bottom: box.bottom },
   };
@@ -184,7 +183,7 @@ async function open(browser: Browser, name: string, [width, height]: readonly [n
 async function areas(browser: Browser, name: string, size: readonly [number, number]) {
   const { context, page, cube, middle, corners, button, start, inputs: ways } = await open(browser, name, size, '/solve/cfop');
   const scramble = await scramblePlaces(page);
-  check(scramble.height >= 44, `${name}, ${size.join('x')}: the scramble's area is ${scramble.height} px high`);
+  check(button.least >= 44, `${name}, ${size.join('x')}: the button is ${button.least} px across`);
   const parts: [string, Point | null][] = [
     ['the cube', middle],
     ['the cube\'s left end', [cube.left[0] + 3, cube.left[1]]],
