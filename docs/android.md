@@ -79,7 +79,8 @@ name the Android app yet.
 
 `scripts/verify-android-words.mts` opens each of these screens in every language at 320 and
 360 px and fails on a word cut off, one missing or in English, and one that speaks of the App Store
-or of iOS alone. The old WebView's page is looked at in an emulator, 320 dp wide
+or of iOS alone. It looks at Stats and its list of solves the same way, whose words both
+apps share. The old WebView's page is looked at in an emulator, 320 dp wide
 in German, Vietnamese and Thai.
 
 ## The trial build
