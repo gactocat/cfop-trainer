@@ -101,7 +101,7 @@ domain for `cfop-trainer`:
 | Redirect URL | `https://cfop.app/account` |
 | Legacy web redirect | `https://cfop-trainer-ten.vercel.app/account` |
 | Redirect URL for local testing | `http://localhost:3000/account` |
-| Redirect URL for iOS | `cfoptrainer://auth/callback` |
+| Redirect URL for the iOS and Android apps | `cfoptrainer://auth/callback` |
 
 Add each redirect URL as a separate entry. If you use a different local port or
 preview deployment, add its exact `/account` URL too. Keep the default

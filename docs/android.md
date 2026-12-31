@@ -30,8 +30,43 @@ checks it in emulators.
 - Google Play is opened by `StorePage.java`: its app, else the browser.
 - Smart cubes: `docs/smart-cube.md`, Android app.
 
-Still missing: signing in with Google and Apple, the review request, a release
-for everyone.
+Still missing: signing in with Apple, the review request, a release for
+everyone.
+
+## Signing in
+
+The account is the website's and the iOS app's (`docs/accounts.md`), offered in a
+build with Supabase's settings; without them there is no sign-in.
+
+- Email: the links come back by `cfoptrainer://auth/callback`, as on iOS, so
+  Supabase needs no new address. Another app may take that address too, but its
+  code is of use only with the other half the asking app keeps (PKCE). Such a link is
+  the first intent of its task, which Android hands over again when the app is
+  opened from the recent apps: `MainActivity` drops it then. A WebView before 130 reads no
+  host in such an address, so `native-runtime.ts` compares it as written.
+- Google (`GoogleSignIn.java`): the system's own sheet (Credential Manager), never a
+  page in a WebView. The token is for the website's client ID with a nonce, and
+  goes to Supabase as on the web. So a build needs `NEXT_PUBLIC_AUTH_GOOGLE=1` and
+  `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID`, and Google needs an Android client for each key
+  the app is signed with (`docs/auth/google-apple-setup.md`). For an app it does not
+  know Google answers as if the sheet was closed or there was no account, with
+  `[16]` or `[28444]` in its words: `why` takes those for a failure. An internal
+  test's log has Google's words.
+- What Google's sheet can end in has words of its own: closed, no Google account,
+  no Google Play services. Email stays open.
+- Apple: not here yet. With `NEXT_PUBLIC_AUTH_APPLE=1` the form says what to do: set a
+  password by email (the address stands under Account on cfop.app) and sign in with
+  it. Such an account is deleted on cfop.app, as Apple's token can be taken back only
+  after its own sign-in.
+- Deleting an account needs `https://localhost` among the origins of the function
+  `delete-account` (`docs/accounts.md`).
+
+`scripts/verify-app-sign-in.mts` goes through all of it in a browser with a stand-in for the
+native side, `scripts/android-sign-in-check.mts` on emulators with the real one,
+both against a made-up Supabase (`scripts/fakes/supabase.mts`). A debug app may ask
+`127.0.0.1` without TLS for that (`src/debug`), a release nobody. No emulator has a
+Google account or is an app Google knows: a sheet with accounts in it, and the
+token it gives, are seen only on a phone with the app from Google Play.
 
 ## The trial build
 
@@ -63,8 +98,14 @@ as Google Play hands it out (`scripts/android-play-check.mts`): bundletool's APK
 on Android 12 and 17, a solve timed, the app closed, updated to a later build,
 the record still there. The bundle is the run's artifact `bundle`, kept for one
 day. `-f again=<run>` tries that run's bundle once more without building one. Nothing
-is uploaded to Google Play: that is done by hand. It has
-no sign-in, no Supabase values and no error reports.
+is uploaded to Google Play: that is done by hand. It has no error reports.
+
+Accounts are in it when the repository's variables (Settings, Secrets and variables,
+Actions, Variables) have the site's public settings, the same as in Vercel:
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+`NEXT_PUBLIC_AUTH_GOOGLE`, `NEXT_PUBLIC_AUTH_APPLE` and `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID`.
+Without them it has no sign-in. The bundle's check lets through these values alone, and no
+secret key.
 
 - The number (`versionCode`) is the run's number times 100 plus its attempt: run
   12 gives 1201, repeated 1202. GitHub never gives a run's number twice and
@@ -92,6 +133,10 @@ GitHub starts a workflow by hand only when it is on `main` or has run before, as
 this one has.
 
 ## The checks
+
+`scripts/android-sign-in-check.mts` signs in, on Android 10 without Google Play services
+and on 12 and 17 with them and Chrome (Signing in, above). `only:sign-in` in a
+commit's message leaves out the other emulators.
 
 `scripts/android-check.mts` drives the app with touches and the system's own
 buttons on Android 10 and 17, a phone and a tablet each, and once with the old

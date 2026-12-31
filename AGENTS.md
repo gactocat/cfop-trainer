@@ -137,6 +137,10 @@ chosen, and the outline stays on it, as the keyboard comes and goes, in Chromium
 and WebKit) and `verify-press-wins.mts` (a link pressed before the account's data, or
 whatever else the site moves for by itself, has come: its page opens, in Chromium
 and WebKit).
+The `cubes` job also runs `verify-app-sign-in.mts` on the apps' web files with every
+sign-in on (the Android app's sign-in by email and Google with a stand-in for its
+native side and a made-up Supabase, in Chromium, and the iOS app's in WebKit; with
+`--off`, in `offline`, that a build without the settings offers none).
 The `sign-in` job runs `verify-google-sign-in.mts` (Google's return to
 /auth/google with stand-ins for Google and Supabase: accounts, a deletion's
 confirmation, every failure, the ID token in no request but the one to
@@ -421,7 +425,9 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   `docs/app-store/updates.md` says.
 - `android/` — the Android app, a trial on its own branch (`docs/android.md`):
   shared code asks `isAndroidApp()`, and what is open over a page notes itself
-  for Android's back button (`lib/back-stack.ts`).
+  for Android's back button (`lib/back-stack.ts`). It signs in by email and with the
+  system's Google sheet (`GoogleSignIn.java`), not yet with Apple; what a release takes
+  from Gradle is locked in `app/gradle.lockfile`, each with an entry on `/licenses`.
 - `ios/` — Capacitor project and native bridge. Generated public assets and
   config are ignored. Keep normal and native Next builds sequential.
 

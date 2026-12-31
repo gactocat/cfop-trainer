@@ -142,6 +142,16 @@ mise exec node@24 -- node scripts/apple-client-secret.mjs ~/<保存した場所>
    npx supabase@latest functions deploy delete-account --project-ref lwlsbgcksljmonggtiex --use-api
    ```
 
+## Android
+
+Android のアプリは、端末の Google アカウントのシート (Credential Manager) で受け取った ID トークンを Supabase に渡します。トークンは Web のクライアント ID 宛てなので、アプリに入れるのは Web のクライアント ID だけです。Apple でのログインはまだありません。
+
+1. Google Cloud Console の「クライアントを作成」で、アプリケーションの種類「Android」のクライアントを、アプリに署名する鍵ごとに作ります。同じプロジェクトに作ってください。
+   - パッケージ名: `com.gactocat.cfoptrainer`
+   - SHA-1 証明書フィンガープリント: 1 つは Google Play の「アプリ署名鍵」のもの (Play Console の「アプリ署名鍵の証明書」)、もう 1 つはアップロード鍵のもの (同じ画面の「アップロード鍵の証明書」)
+2. できたクライアント ID は、アプリには入れません。Supabase の「Client IDs」は、先頭が Web の ID ならそのままで動きます。
+3. ビルドの値は GitHub の Variables に入れます ([docs/android.md](../android.md))。
+
 ## Vercel
 
 [cfop-trainer の Settings → Environment Variables](https://vercel.com/gactocats-projects/cfop-trainer/settings/environment-variables) で行います。
