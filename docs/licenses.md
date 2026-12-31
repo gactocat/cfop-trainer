@@ -37,7 +37,7 @@ until it has an entry.
   `LICENSE-<name>.txt`, and add both to an entry (`files`, `licenseFiles`).
   Never GPL code, nor code without a licence.
 - **A font**: `webFonts` for one from `next/font/google`, `files` for a file.
-- **A Capacitor plugin**: `swift` and `packages`. A Swift file in it with a licence
+- **A Capacitor plugin**: `swift`, `gradle` and `packages`. A Swift, Java or Kotlin file in it with a licence
   of its own needs an entry with its path in `files`.
 - **A new kind of licence**: its text in `texts/` and its name in `LICENSE_TEXTS`.
 - **An icon** taken from a set: nothing finds this by itself. Lucide and Feather
@@ -59,10 +59,28 @@ node --import ./scripts/register-src-alias.mjs scripts/verify-licenses-bundles.m
 
 ## Android
 
-The Android app's native parts (Capacitor's Android library, the plugins' Kotlin and
-Java, AndroidX and what else Gradle brings) are to be listed when its branch
-comes to main: a group `android`, and a look at Gradle's packages in
-`verify-licenses.mts`, which fails on an `android/` folder until the group is there.
+The Android app's native parts are the group `android`:
+
+- What Gradle takes for a release stands in `android/app/gradle.lockfile`, which
+  Gradle writes and holds every build to. `verify-licenses.mts` asks for an entry
+  for each of its packages (`gradle`: `group:name`, or `group:*`). After a change
+  of a version, or a new package, a build stops until the list is written anew (this
+  needs an Android SDK, so a CI run whose artifact is taken over, or another machine):
+
+  ```sh
+  cd android && ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --write-locks
+  ```
+
+- The plugins built from npm's packages (`android/capacitor.settings.gradle`), by
+  their npm names in `gradle`. A Java or Kotlin file in one with a licence of its
+  own needs an entry with its path in `files`.
+- Google Play services' client libraries and Google's sign-in are under Google's
+  own terms (the Android SDK's), no open source, so they are in the check's
+  `NOT_OPEN` and not on the page. The open code they hold is: each `.aar` lists it
+  in `third_party_licenses.txt`. Nothing finds a change there by itself, so look
+  through those files when one of them gets a new version. Their J2ObjC and Kotlin
+  parts also carry the licences of a compiler and of a Java library for iOS, which
+  are in no Android app and left out.
 
 ## Without a licence
 

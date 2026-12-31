@@ -29,6 +29,7 @@ export const LICENSE_GROUPS = {
   cube: '3D cubes',
   app: 'Website and app',
   ios: 'iPhone and iPad app',
+  android: 'Android app',
   fonts: 'Fonts and icons',
 } as const;
 export type LicenseGroupId = keyof typeof LICENSE_GROUPS;
@@ -49,6 +50,8 @@ export interface LicenseEntry {
   packages?: readonly string[];
   /** Its Swift packages, by their identity in Package.resolved. */
   swift?: readonly string[];
+  /** Its packages in the Android app: `group:name` or `group:*` as android/app/gradle.lockfile names them, or an npm package Gradle builds. */
+  gradle?: readonly string[];
   /** Its fonts, as next/font/google exports them. */
   webFonts?: readonly string[];
   /** Our files that hold its code, are written from it or are made from it, and its files with a notice of their own. */
@@ -58,6 +61,7 @@ export interface LicenseEntry {
 }
 
 const SMART_CUBE = 'src/lib/smart-cube';
+const CAPACITOR_ANDROID = 'node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor';
 
 export const LICENSE_ENTRIES: readonly LicenseEntry[] = [
   // --- Smart cubes
@@ -440,6 +444,136 @@ export const LICENSE_ENTRIES: readonly LicenseEntry[] = [
     packages: ['@capacitor-community/bluetooth-le'],
     swift: ['@capacitor-community/bluetooth-le'],
     licenseFiles: ['node_modules/@capacitor-community/bluetooth-le/LICENSE'],
+  },
+
+  // --- The Android app's native parts
+  {
+    name: 'Capacitor for Android',
+    group: 'android', license: 'mit',
+    copyright: ['Copyright (c) 2017-present Drifty Co.'],
+    url: 'https://github.com/ionic-team/capacitor',
+    gradle: ['@capacitor/android'],
+    licenseFiles: ['node_modules/@capacitor/android/LICENSE'],
+  },
+  {
+    name: 'Capacitor plugins for Android (App, Haptics, Network, Preferences, Share)',
+    group: 'android', license: 'mit',
+    copyright: ['Copyright 2020-present Ionic (https://ionic.io)'],
+    url: 'https://github.com/ionic-team/capacitor-plugins',
+    gradle: ['@capacitor/app', '@capacitor/haptics', '@capacitor/network', '@capacitor/preferences', '@capacitor/share'],
+    licenseFiles: ['app', 'haptics', 'network', 'preferences', 'share'].map((name) => `node_modules/@capacitor/${name}/LICENSE`),
+  },
+  {
+    name: 'Capacitor Filesystem, IONFilesystemLib for Android',
+    group: 'android', license: 'mit',
+    copyright: ['Copyright (c) 2025 Ionic'],
+    url: 'https://github.com/ionic-team/capacitor-filesystem',
+    note: 'IONFilesystemLib is from https://github.com/ionic-team/ion-android-filesystem.',
+    gradle: ['@capacitor/filesystem', 'io.ionic.libs:ionfilesystem-android'],
+    licenseFiles: ['node_modules/@capacitor/filesystem/LICENSE'],
+  },
+  {
+    name: 'Capacitor Bluetooth Low Energy for Android',
+    group: 'android', license: 'mit',
+    copyright: ['Copyright (c) 2021 Capacitor plugin for Bluetooth Low Energy'],
+    url: 'https://github.com/capacitor-community/bluetooth-le',
+    gradle: ['@capacitor-community/bluetooth-le'],
+    licenseFiles: ['node_modules/@capacitor-community/bluetooth-le/LICENSE'],
+  },
+  {
+    name: 'Apache Cordova for Android',
+    group: 'android', license: 'apache-2.0',
+    copyright: ['Copyright 2015-2020 The Apache Software Foundation', 'This product includes software developed at The Apache Software Foundation (http://www.apache.org/).'],
+    url: 'https://github.com/apache/cordova-android',
+    gradle: ['org.apache.cordova:framework'],
+  },
+  {
+    name: 'react-native-image-crop-picker',
+    group: 'android', license: 'mit',
+    copyright: ['Copyright (c) 2017 Ivan Pusic'],
+    url: 'https://github.com/ivpusic/react-native-image-crop-picker',
+    note: "Part of Capacitor's Android library (FileUtils.java).",
+    files: [`${CAPACITOR_ANDROID}/FileUtils.java`],
+  },
+  {
+    name: 'Android Open Source Project, Google WebView samples',
+    group: 'android', license: 'apache-2.0',
+    copyright: ['Copyright (C) 2006 The Android Open Source Project', 'Copyright 2015 Google Inc. All rights reserved.'],
+    url: 'https://github.com/google/webview-local-server',
+    note: "Parts of Capacitor's Android library (UriMatcher.java, WebViewLocalServer.java), changed by it.",
+    files: [`${CAPACITOR_ANDROID}/UriMatcher.java`, `${CAPACITOR_ANDROID}/WebViewLocalServer.java`],
+  },
+  {
+    name: 'Chromium',
+    group: 'android', license: 'bsd-3-clause',
+    copyright: ['Copyright 2012 The Chromium Authors. All rights reserved.', 'Copyright 2015 The Chromium Authors. All rights reserved.'],
+    url: 'https://www.chromium.org/',
+    note: "Part of Capacitor's Android library (AndroidProtocolHandler.java), and what Google Play services' client libraries have of it.",
+    files: [`${CAPACITOR_ANDROID}/AndroidProtocolHandler.java`],
+  },
+  {
+    name: 'AndroidX',
+    group: 'android', license: 'apache-2.0',
+    copyright: ['Copyright (C) The Android Open Source Project'],
+    url: 'https://github.com/androidx/androidx',
+    gradle: ['androidx.*'],
+  },
+  {
+    name: 'Kotlin, kotlinx (coroutines, atomicfu, serialization), JetBrains annotations',
+    group: 'android', license: 'apache-2.0',
+    copyright: ['Copyright 2010-2024 JetBrains s.r.o and respective authors and developers', 'Copyright 2000-2020 JetBrains s.r.o. and Kotlin Programming Language contributors.', 'Copyright 2000-2021 JetBrains s.r.o.'],
+    url: 'https://github.com/JetBrains/kotlin',
+    gradle: ['org.jetbrains.kotlin:*', 'org.jetbrains.kotlinx:*', 'org.jetbrains:annotations'],
+  },
+  {
+    name: 'JSpecify',
+    group: 'android', license: 'apache-2.0',
+    copyright: ['Copyright 2018-2022 The JSpecify Authors.'],
+    url: 'https://github.com/jspecify/jspecify',
+    gradle: ['org.jspecify:jspecify'],
+  },
+  {
+    name: 'Guava',
+    group: 'android', license: 'apache-2.0',
+    copyright: ['Copyright (C) 2007 The Guava Authors'],
+    url: 'https://github.com/google/guava',
+    gradle: ['com.google.guava:listenablefuture'],
+  },
+  // Google's client libraries are under terms of its own, not on this page (verify-licenses.mts,
+  // NOT_OPEN). What they have of others is, as third_party_licenses.txt in each of them lists it.
+  {
+    name: "Open source code in Google Play services' client libraries (Error Prone, Dagger, Auto, Tink, HighwayHash, J2ObjC and JsInterop annotations, JSR 250, JSR 330)",
+    group: 'android', license: 'apache-2.0',
+    copyright: ['Copyright The Error Prone Authors', 'Copyright 2012 The Dagger Authors', 'Copyright 2012 Google LLC', 'Copyright 2012-2017 Google Inc.', 'Copyright (C) 2009 The JSR-330 Expert Group'],
+    url: 'https://developers.google.com/android/guides/opensource',
+  },
+  {
+    name: 'Protocol Buffers',
+    group: 'android', license: 'bsd-3-clause',
+    copyright: ['Copyright 2008 Google Inc.  All rights reserved.'],
+    url: 'https://github.com/protocolbuffers/protobuf',
+    note: "In Google Play services' client libraries.",
+  },
+  {
+    name: 'JSR 305 annotations',
+    group: 'android', license: 'bsd-3-clause',
+    copyright: ['Copyright (c) 2007-2009, JSR305 expert group', 'All rights reserved.'],
+    url: 'https://github.com/findbugsproject/findbugs',
+    note: "In Google Play services' client libraries.",
+  },
+  {
+    name: 'Animal Sniffer annotations',
+    group: 'android', license: 'mit',
+    copyright: ['Copyright (c) 2008 Kohsuke Kawaguchi and codehaus.org.'],
+    url: 'https://github.com/mojohaus/animal-sniffer',
+    note: "In Google Play services' client libraries.",
+  },
+  {
+    name: 'Checker Framework annotations',
+    group: 'android', license: 'mit',
+    copyright: ['Copyright 2004-present by the Checker Framework developers'],
+    url: 'https://github.com/typetools/checker-framework',
+    note: "In Google Play services' client libraries.",
   },
 
   // --- Fonts and icons

@@ -439,6 +439,170 @@ MIT License, https://github.com/capacitor-community/bluetooth-le
 Copyright (c) 2021 Capacitor plugin for Bluetooth Low Energy
 ```
 
+## Android app
+
+### Capacitor for Android
+
+MIT License, https://github.com/ionic-team/capacitor
+
+```text
+Copyright (c) 2017-present Drifty Co.
+```
+
+### Capacitor plugins for Android (App, Haptics, Network, Preferences, Share)
+
+MIT License, https://github.com/ionic-team/capacitor-plugins
+
+```text
+Copyright 2020-present Ionic (https://ionic.io)
+```
+
+### Capacitor Filesystem, IONFilesystemLib for Android
+
+MIT License, https://github.com/ionic-team/capacitor-filesystem
+
+IONFilesystemLib is from https://github.com/ionic-team/ion-android-filesystem.
+
+```text
+Copyright (c) 2025 Ionic
+```
+
+### Capacitor Bluetooth Low Energy for Android
+
+MIT License, https://github.com/capacitor-community/bluetooth-le
+
+```text
+Copyright (c) 2021 Capacitor plugin for Bluetooth Low Energy
+```
+
+### Apache Cordova for Android
+
+Apache License 2.0, https://github.com/apache/cordova-android
+
+```text
+Copyright 2015-2020 The Apache Software Foundation
+This product includes software developed at The Apache Software Foundation (http://www.apache.org/).
+```
+
+### react-native-image-crop-picker
+
+MIT License, https://github.com/ivpusic/react-native-image-crop-picker
+
+Part of Capacitor's Android library (FileUtils.java).
+
+```text
+Copyright (c) 2017 Ivan Pusic
+```
+
+### Android Open Source Project, Google WebView samples
+
+Apache License 2.0, https://github.com/google/webview-local-server
+
+Parts of Capacitor's Android library (UriMatcher.java, WebViewLocalServer.java), changed by it.
+
+```text
+Copyright (C) 2006 The Android Open Source Project
+Copyright 2015 Google Inc. All rights reserved.
+```
+
+### Chromium
+
+BSD 3-Clause License, https://www.chromium.org/
+
+Part of Capacitor's Android library (AndroidProtocolHandler.java), and what Google Play services' client libraries have of it.
+
+```text
+Copyright 2012 The Chromium Authors. All rights reserved.
+Copyright 2015 The Chromium Authors. All rights reserved.
+```
+
+### AndroidX
+
+Apache License 2.0, https://github.com/androidx/androidx
+
+```text
+Copyright (C) The Android Open Source Project
+```
+
+### Kotlin, kotlinx (coroutines, atomicfu, serialization), JetBrains annotations
+
+Apache License 2.0, https://github.com/JetBrains/kotlin
+
+```text
+Copyright 2010-2024 JetBrains s.r.o and respective authors and developers
+Copyright 2000-2020 JetBrains s.r.o. and Kotlin Programming Language contributors.
+Copyright 2000-2021 JetBrains s.r.o.
+```
+
+### JSpecify
+
+Apache License 2.0, https://github.com/jspecify/jspecify
+
+```text
+Copyright 2018-2022 The JSpecify Authors.
+```
+
+### Guava
+
+Apache License 2.0, https://github.com/google/guava
+
+```text
+Copyright (C) 2007 The Guava Authors
+```
+
+### Open source code in Google Play services' client libraries (Error Prone, Dagger, Auto, Tink, HighwayHash, J2ObjC and JsInterop annotations, JSR 250, JSR 330)
+
+Apache License 2.0, https://developers.google.com/android/guides/opensource
+
+```text
+Copyright The Error Prone Authors
+Copyright 2012 The Dagger Authors
+Copyright 2012 Google LLC
+Copyright 2012-2017 Google Inc.
+Copyright (C) 2009 The JSR-330 Expert Group
+```
+
+### Protocol Buffers
+
+BSD 3-Clause License, https://github.com/protocolbuffers/protobuf
+
+In Google Play services' client libraries.
+
+```text
+Copyright 2008 Google Inc.  All rights reserved.
+```
+
+### JSR 305 annotations
+
+BSD 3-Clause License, https://github.com/findbugsproject/findbugs
+
+In Google Play services' client libraries.
+
+```text
+Copyright (c) 2007-2009, JSR305 expert group
+All rights reserved.
+```
+
+### Animal Sniffer annotations
+
+MIT License, https://github.com/mojohaus/animal-sniffer
+
+In Google Play services' client libraries.
+
+```text
+Copyright (c) 2008 Kohsuke Kawaguchi and codehaus.org.
+```
+
+### Checker Framework annotations
+
+MIT License, https://github.com/typetools/checker-framework
+
+In Google Play services' client libraries.
+
+```text
+Copyright 2004-present by the Checker Framework developers
+```
+
 ## Fonts and icons
 
 ### Lucide

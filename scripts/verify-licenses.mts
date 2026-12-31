@@ -4,8 +4,8 @@
 // Nothing of others is in the sources without an entry on the Licenses page
 // (src/data/licenses/entries.ts, docs/licenses.md): a LICENSE file, a source
 // file that names where its code is from, a font, a stylesheet's package, and
-// the iOS app's Swift packages with the files in them that have a licence of
-// their own. The entries say what the licence files at hand say, word for word,
+// the iOS app's Swift packages and the Android app's Gradle packages, with the
+// files in them that have a licence of their own. The entries say what the licence files at hand say, word for word,
 // and THIRD_PARTY_NOTICES.md is made from them. What the bundles hold is for
 // verify-licenses-bundles.mts, which needs a build.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -27,13 +27,18 @@ const NOT_SHIPPED: Record<string, RegExp> = {
   // React Native and Node.js parts.
   'node_modules/posthog-js/LICENSE': /2017 Sentry|Meta Platforms|650 Industries/,
 };
+/** The Android app's packages that are no open source, by what their names start with: the page has the open code in them alone (docs/licenses.md, Android). */
+const NOT_OPEN: Record<string, string> = {
+  'com.google.android.gms:': 'Google Play services\' client libraries, under the Android SDK\'s terms',
+  'com.google.android.libraries.identity.googleid:': 'Google\'s sign-in, under the same',
+};
 const OWN = /github\.com\/gactocat\//;
 
 const wrong: string[] = [];
 const need = (what: string) => wrong.push(`${what}: no entry in src/data/licenses/entries.ts (docs/licenses.md)`);
 const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter((path) => path && existsSync(path));
 const words = (text: string) => text.toLowerCase().replace(/[^a-z0-9©]+/g, ' ').trim();
-const all = <K extends 'files' | 'licenseFiles' | 'webFonts' | 'swift' | 'packages'>(key: K) => new Set(LICENSE_ENTRIES.flatMap((entry) => entry[key] ?? []));
+const all = <K extends 'files' | 'licenseFiles' | 'webFonts' | 'swift' | 'gradle' | 'packages'>(key: K) => new Set(LICENSE_ENTRIES.flatMap((entry) => entry[key] ?? []));
 const files = all('files');
 const licenseFiles = all('licenseFiles');
 
@@ -97,14 +102,29 @@ const used = new Set(resolved.flatMap((path) => (JSON.parse(readFileSync(path, '
 for (const [, name] of readFileSync('ios/App/CapApp-SPM/Package.swift', 'utf8').matchAll(/path: "[^"]*node_modules\/([^"]+)"/g)) used.add(name);
 for (const name of used) if (!swift.has(name)) need(`the Swift package ${name}`);
 for (const name of swift) if (!used.has(name)) wrong.push(`${name}: an entry's Swift package the iOS app does not have any more`);
-const under = (folder: string): string[] => existsSync(folder) ? readdirSync(folder, { recursive: true, encoding: 'utf8' }).map((name) => join(folder, name)).filter((name) => /\.(?:swift|h|m|mm|c|cpp)$/.test(name) && statSync(name).isFile()) : [];
-for (const path of [...under('node_modules/@capacitor/ios'), ...[...used].filter((name) => name.startsWith('@')).flatMap((name) => under(`node_modules/${name}/ios/Sources`))]) {
-  // A file with a licence of its own, not its package's.
-  if (/Redistribution and use|Permission is hereby granted|Licensed to the Apache|apache\.org\/licenses|licen[cs]ed under/i.test(readFileSync(path, 'utf8').slice(0, 3000)) && ![...files].some((file) => file === path || (file.endsWith('/') && path.startsWith(file)))) need(path);
+const under = (folder: string, kinds: RegExp): string[] => existsSync(folder) ? readdirSync(folder, { recursive: true, encoding: 'utf8' }).map((name) => join(folder, name)).filter((name) => kinds.test(name) && statSync(name).isFile()) : [];
+/** The files with a licence of their own, not their package's. */
+function ownLicences(paths: string[]) {
+  for (const path of paths) {
+    if (/Redistribution and use|Permission is hereby granted|Licensed to the Apache|apache\.org\/licenses|licen[cs]ed under|source code is governed by/i.test(readFileSync(path, 'utf8').slice(0, 3000)) && ![...files].some((file) => file === path || (file.endsWith('/') && path.startsWith(file)))) need(path);
+  }
 }
-if (existsSync('android') && !LICENSE_ENTRIES.some((entry) => (entry.group as string) === 'android')) wrong.push("the Android app is here: its native parts have no group in src/data/licenses/entries.ts, and this script does not look for them yet (docs/licenses.md)");
+ownLicences(['@capacitor/ios', ...[...used].filter((name) => name.startsWith('@')).map((name) => `${name}/ios/Sources`)].flatMap((folder) => under(`node_modules/${folder}`, /\.(?:swift|h|m|mm|c|cpp)$/)));
+
+// --- The Android app's: what Gradle takes for a release (it writes the list and stops at anything else), and the plugins it builds from npm's
+const modules = [...readFileSync('android/app/gradle.lockfile', 'utf8').matchAll(/^([\w.-]+:[\w.-]+):[^=]+=.*\breleaseRuntimeClasspath\b/gm)].map(([, name]) => name);
+if (!modules.length) wrong.push('android/app/gradle.lockfile: no packages of a release');
+const plugins = [...readFileSync('android/capacitor.settings.gradle', 'utf8').matchAll(/node_modules\/((?:@[^/']+\/)?[^/']+)/g)].map(([, name]) => name);
+const matches = (entry: string, name: string) => (entry.endsWith('*') ? name.startsWith(entry.slice(0, -1)) : name === entry);
+const gradle = all('gradle');
+for (const name of [...modules, ...plugins]) {
+  if (![...gradle].some((entry) => matches(entry, name)) && !Object.keys(NOT_OPEN).some((start) => name.startsWith(start))) need(`the Android app's package ${name}`);
+}
+for (const entry of gradle) if (![...modules, ...plugins].some((name) => matches(entry, name))) wrong.push(`${entry}: an entry's package the Android app does not have any more`);
+for (const start of Object.keys(NOT_OPEN)) if (!modules.some((name) => name.startsWith(start))) wrong.push(`${start}: in NOT_OPEN, and the Android app has none of it any more`);
+ownLicences(plugins.flatMap((name) => under(`node_modules/${name}/${name === '@capacitor/android' ? 'capacitor' : 'android'}/src/main`, /\.(?:java|kt)$/)));
 
 if (readFileSync('THIRD_PARTY_NOTICES.md', 'utf8') !== noticesMarkdown()) wrong.push('THIRD_PARTY_NOTICES.md is not what src/data/licenses/ says: node --import ./scripts/register-src-alias.mjs scripts/make-notices.mts');
 
 if (wrong.length) { console.error(wrong.join('\n')); process.exit(1); }
-console.log(`PASS: ${LICENSE_ENTRIES.length} entries with ${texts.size} licences; every LICENSE file, source from elsewhere, font, stylesheet and Swift package has one, and THIRD_PARTY_NOTICES.md is made from them`);
+console.log(`PASS: ${LICENSE_ENTRIES.length} entries with ${texts.size} licences; every LICENSE file, source from elsewhere, font, stylesheet, Swift and Gradle package has one, and THIRD_PARTY_NOTICES.md is made from them`);
