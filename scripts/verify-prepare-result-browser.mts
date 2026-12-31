@@ -10,7 +10,12 @@
 //   step: the date's words and patterns loaded with no result on the page.
 // - With no idle moment at all, as good as Android's WebView: all of it is made
 //   within a few seconds, in short pieces, none while a finger is down and none
-//   once its press has begun the inspection.
+//   once its press has begun the inspection. Each piece asks for the next as it
+//   ends, to come after APART_MS at the latest. When it then comes is the
+//   machine's: a frame being handed on holds the page's thread, on a busy one
+//   for tenths of a second (the cube is drawn anew for its first 1.5 s), and a
+//   piece rightly waits for it. So what is judged is what the app asks for, not
+//   how long it took to come.
 // - With the page's idle moments handed out by this script, one step for each:
 //   a turn of the cube in the middle, and no step is taken until the solve
 //   and its result are over; the next scramble goes on with the rest.
@@ -23,14 +28,18 @@ import { expectWorkingBrowser } from './browser-state.mts';
 const BASE = (process.argv[2] ?? 'http://localhost:3000').replace(/\/$/, '');
 /** Longer than the preparing waits for quiet (QUIET_MS). */
 const QUIET = 1500;
+/** The longest a piece waits for an idle moment (APART_MS in usePrepareResult.ts): Safari's pace, which has none to tell of. */
+const APART_MS = 30;
 
 type Hooks = {
   /** Dates written as a result writes them, before any result was on the page. */
   __ahead: number;
   /** The idle callbacks waiting for this script. */
   __idle: Map<number, IdleRequestCallback>;
-  /** With no idle moments: when each piece began and how long it took. */
-  __pieces: [at: number, ms: number][];
+  /** With no idle moments: when each piece began and ended, when it was asked for and to come within what. */
+  __pieces: { at: number; end: number; asked: number; within: number }[];
+  /** The pieces asked for that have not come. */
+  __waiting: Set<number>;
   /** When a finger came down, and when the inspection was on. */
   __down: number;
   __devCube: { connect(): Promise<void>; turn(moves: string): boolean };
@@ -57,14 +66,23 @@ function hooks(ownIdle: boolean) {
 function neverIdle() {
   const w = window as unknown as Hooks;
   w.__pieces = [];
-  window.requestIdleCallback = (work, options) => (options?.timeout === undefined ? 0 : window.setTimeout(() => {
-    let own = false;
-    const at = performance.now();
-    work({ get didTimeout() { own = true; return true; }, timeRemaining: () => 0 });
-    // The offline pages wait with a limit too, of seconds.
-    if (own && options.timeout! < 1000) w.__pieces.push([at, performance.now() - at]);
-  }, options.timeout));
-  window.cancelIdleCallback = (id) => { window.clearTimeout(id); };
+  w.__waiting = new Set();
+  window.requestIdleCallback = (work, options) => {
+    if (options?.timeout === undefined) return 0;
+    const within = options.timeout;
+    const asked = performance.now();
+    const id = window.setTimeout(() => {
+      w.__waiting.delete(id);
+      let own = false;
+      const at = performance.now();
+      work({ get didTimeout() { own = true; return true; }, timeRemaining: () => 0 });
+      // The offline pages wait with a limit too, of seconds.
+      if (own && within < 1000) w.__pieces.push({ at, end: performance.now(), asked, within });
+    }, within);
+    if (within < 1000) w.__waiting.add(id);
+    return id;
+  };
+  window.cancelIdleCallback = (id) => { window.clearTimeout(id); w.__waiting.delete(id); };
   window.addEventListener('pointerdown', () => { w.__down = performance.now(); }, true);
 }
 
@@ -126,9 +144,13 @@ for (const type of [chromium, webkit]) {
     await page.addInitScript(neverIdle);
     await open(page);
     const pieces = () => page.evaluate(() => (window as unknown as Hooks).__pieces);
-    /** Until no piece has come for a while: where it was done. */
+    /** Until none is asked for and none has come for a while: where it was done. */
     const over = async () => {
-      for (let last = -1; ; await page.waitForTimeout(700)) { const now = (await pieces()).length; if (now > 0 && now === last) return; last = now; }
+      for (let last = -1; ; await page.waitForTimeout(700)) {
+        const [now, waiting] = await page.evaluate(() => { const w = window as unknown as Hooks; return [w.__pieces.length, w.__waiting.size]; });
+        if (now > 0 && now === last && waiting === 0) return;
+        last = now;
+      }
     };
     await page.waitForFunction(() => (window as unknown as Hooks).__pieces.length > 2, null, { timeout: 20_000 })
       .catch(() => assert.fail(`${name}: with no idle moment, nothing is made ahead`));
@@ -137,21 +159,23 @@ for (const type of [chromium, webkit]) {
     await page.mouse.move(place.x + place.width / 2, place.y + place.height / 2);
     await page.mouse.down();
     await page.waitForTimeout(QUIET);
-    const [held, down] = await page.evaluate(() => { const w = window as unknown as Hooks; return [w.__pieces.filter(([at]) => at > w.__down).length, w.__down]; });
+    const [held, down] = await page.evaluate(() => { const w = window as unknown as Hooks; return [w.__pieces.filter(({ at }) => at > w.__down).length, w.__down]; });
     assert.ok(down > 0 && held === 0, `${name}: with no idle moment, ${held} pieces while a finger is down`);
     await page.mouse.up();
     await page.locator('[data-ui="TimerHead.label"]').waitFor();
     await page.waitForTimeout(QUIET);
-    assert.equal(await page.evaluate(() => { const w = window as unknown as Hooks; return w.__pieces.filter(([at]) => at > w.__down).length; }), 0, `${name}: nor in the inspection`);
+    assert.equal(await page.evaluate(() => { const w = window as unknown as Hooks; return w.__pieces.filter(({ at }) => at > w.__down).length; }), 0, `${name}: nor in the inspection`);
     await page.reload();
     await page.locator('main [data-ui="ScrambleMoves"]:not(:empty)').first().waitFor();
     await over();
     const all = await pieces();
-    const took = all.at(-1)![0] - all[0][0];
-    // The rule: 6 ms and a step, 30 ms after the one before. The pauses are what the limit is for.
-    const pauses = all.slice(1).map(([at], i) => at - all[i][0] - all[i][1]).sort((a, b) => a - b);
-    assert.ok(all.length > 3 && pauses[pauses.length >> 1] < 60, `${name}: with no idle moment, a pause of ${pauses[pauses.length >> 1]} ms between two pieces`);
-    console.log(`${name}: with no idle moment, made in ${Math.round(took)} ms by ${all.length} pieces`);
+    assert.ok(all.length > 3, `${name}: with no idle moment, made in ${all.length} pieces`);
+    for (const [i, { asked, within }] of all.entries()) {
+      assert.ok(within <= APART_MS, `${name}: with no idle moment, piece ${i + 1} may wait ${within} ms for one`);
+      if (i > 0) assert.ok(asked <= all[i - 1].end, `${name}: with no idle moment, piece ${i + 1} is asked for ${asked - all[i - 1].end} ms after the one before is over`);
+    }
+    const pauses = all.slice(1).map(({ at }, i) => Math.round(at - all[i].end)).sort((x, y) => x - y);
+    console.log(`${name}: with no idle moment, made in ${Math.round(all.at(-1)!.end - all[0].at)} ms by ${all.length} pieces, each asked for within ${APART_MS} ms; they came after ${pauses[pauses.length >> 1]} ms, ${pauses.at(-1)} at the most`);
     await page.close();
   }
 
