@@ -960,7 +960,7 @@ export const ja: Messages = {
   "stats.day": "日",
   "stats.week": "週",
   "stats.month": "月",
-  "stats.weekOf": "{date} の週",
+  "stats.weekOf": "{date}の週",
   "stats.better": "良い",
   "stats.progress.none": "この期間の記録はまだありません。",
   "stats.crossChart": "Cross {count} 回の、手数とタイムのちらばり。平均は {moves} 手、{time} 秒。",
