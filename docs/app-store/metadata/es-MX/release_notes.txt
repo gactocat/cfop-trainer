@@ -1,12 +1,5 @@
-• Más cubos inteligentes: GAN Gen2 y Gen3, MoYu, QiYi, Giiker y GoCube. La app también muestra la dirección MAC de tu cubo.
-• Inicia sesión con Google o Apple.
-• Nueva página de estadísticas: promedios hasta ao10000, tu progreso y tu tiempo en cada etapa.
-• Resultados renovados: reproduce la resolución en un cubo 3D, mira el mínimo de movimientos de una etapa y compárala con tus resoluciones recientes.
-• Comparte una resolución como imagen o enlace.
-• Ponles a los casos la etiqueta “Aprendiendo”, “Aprendido” o una tuya, y practica solo esos.
-• Los tiempos de la práctica al azar ahora se guardan en cada caso.
-• Practica sin conexión con la sesión iniciada.
-• Ahora también en español, alemán, francés, vietnamita, tailandés y chino simplificado y tradicional.
-• Escríbenos desde la app.
-• Corregido: los algoritmos escritos con el teclado del iPhone o iPad no se podían reproducir ni practicar.
-• Diseño renovado y muchas correcciones.
+• La pantalla del cronómetro es nueva. Inicia con el botón redondo grande y toca en cualquier parte para detener. El resultado aparece en el mismo lugar.
+• Arrastra el cubo 3D para ver cualquiera de sus lados, ahora también antes de resolver.
+• Estadísticas: una gráfica de tus Cross por movimientos y tiempo, y tus medias de F2L, OLL y PLL, a partir de tus resoluciones con cubo inteligente.
+• La práctica al azar ya no repite los setups recientes de un caso.
+• El primer resultado después de abrir la app aparece antes. Si Bluetooth no está permitido, la pantalla del cubo inteligente ahora tiene un botón para abrir Ajustes.

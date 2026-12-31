@@ -249,8 +249,8 @@ const MOVES_FLOOR = 'pointer-coarse:large:text-[max(1rem,calc(17px/var(--solve-z
  * they are: before a solve, in a practice's setup and in a result's Scramble. With a cube (`done` not null) the moves turned are
  * dimmed and the next underlined (Tokens), drawn over the moves as written
  * so the lines break where they would without it. On a phone the moves stand
- * a little closer: as a rule in two lines from 360 px, so what is under them
- * stays in its place from one scramble to the next.
+ * a little closer: a scramble as a rule in two lines from 360 px. In a timer's
+ * frame `--moves`, their length, decides between one line and two (solve-timer.css).
  */
 export function ScrambleMoves({ tokens, done = null, undo }: { tokens: readonly string[]; done?: number | null; undo?: string }) {
   return (

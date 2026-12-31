@@ -1,14 +1,15 @@
 ■ スマートキューブの動画: <動画のリンク>
+動画は 1.1 の画面で撮影したもので、1.2 ではタイマーの画面を描き直しましたが、キューブの接続のしかたは同じです。
 
 CFOP Trainer は、実物の 3x3 キューブで CFOP メソッドを練習するアプリです。アルゴリズム、練習、タイマー、記録は、アカウントなしでオフラインでも使えます。広告、課金はありません。
 
-■ 1.1 の主な変更
-Google と Apple でのログイン、対応するスマートキューブの追加、統計、ソルブの結果の作り直しと共有、ケースのラベル、7 言語の追加、問い合わせフォーム。
+■ 1.2 の主な変更
+タイマーと結果の画面の作り直し (画面の丸いボタンで開始、どこかを押すと停止)、統計のグラフと平均の追加。アプリの名前は、Web 版の CFOP Trainer (https://cfop.app) のアプリだとわかるように「CFOP Trainer App」にしました。
 
 ■ ログイン
 トップページの下の「Settings」→「Account」で、審査用アカウントを入力して「Sign in」を押します。「Start using your account」が出たら「Start fresh」を選びます。
 
-■ Google と Apple でのログイン (1.1 で追加)
+■ Google と Apple でのログイン
 同じ画面の上に「Sign in with Google」と「Sign in with Apple」があります。
 - Apple は iOS の Sign in with Apple のシートを使います。求めるのはメールアドレスだけで、「メールを非公開」も選べます。名前は求めません。
 - Google は Google のログインページを ASWebAuthenticationSession で開きます。
@@ -22,13 +23,13 @@ Google と Apple でのログイン、対応するスマートキューブの追
 Google や Apple で作ったアカウントでは、パスワードの代わりに「To confirm, sign in again with Apple.」(または Google) と出ます。同じ方法でもう一度ログインしてから「Permanently delete account」を押します。Apple のトークンも取り消します (revoke)。
 
 ■ スマートキューブ (任意)
-GAN、MoYu、QiYi、Giiker、GoCube のキューブを Bluetooth で接続し、回転を読み取ってソルブを計ります。Bluetooth の許可は「Settings」→「Smart cube」→「Find cubes」を初めて押したときに求めます。キューブがなければ「No cube was found.」と出ます。キューブがなくても、ほかの機能は画面のタイマーで使えます。
+GAN、MoYu、QiYi、Giiker、GoCube のキューブを Bluetooth で接続し、回転を読み取ってソルブを計ります。Bluetooth の許可は「Settings」→「Smart cube」→「Find cubes」を初めて押したときに求めます。許可しなかったときは「Open Settings」が出ます。キューブがなければ「No cube was found.」と出ます。キューブがなくても、ほかの機能は画面のタイマーで使えます。
 
 ■ 写真
 ソルブの結果の「Share」で作った画像を、共有シートの「画像を保存」で保存するときだけ、写真への追加の許可を求めます。写真を読み取ることはなく、カメラも使いません。
 
 ■ データ
-1.1 から、エラーの内容と、スマートキューブに接続できたかどうかを、個人を特定しない形で送ります。トラッキングはしません。
+エラーの内容と、スマートキューブに接続できたかどうかを、個人を特定しない形で送ります。1.1 と同じです。トラッキングはしません。
 
 ■ 開発者だけの画面
 開発者のアカウントでログインしたときだけ使える、確認用の画面と試作中の練習 (ドリル) があります。ほかのアカウントには表示されず、使えません。

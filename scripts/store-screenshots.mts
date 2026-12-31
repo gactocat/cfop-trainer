@@ -85,6 +85,8 @@ interface Hands {
   end: (selector: string, gap: number) => Promise<void>;
   /** Space pressed or let go, now or (`at`) at another moment of the page's clock, which it gives back. */
   space: (type: 'keydown' | 'keyup', at?: number) => number;
+  /** Where each line of words on the page stands in the window. */
+  lines: () => { top: number; bottom: number }[];
   /** From now on a new record is dated as the newest invented solve, not after the bar's 9:41. */
   date: () => void;
 }
@@ -94,7 +96,7 @@ interface Hands {
  * (`before`), for a shot that times one itself.
  */
 type Records = 'cube' | 'before';
-interface Shot { name: string; path: string; records?: Records; act?: (hands: Hands) => Promise<void> }
+interface Shot { name: string; path: string; /** On an iPad another page. */ iPadPath?: string; records?: Records; act?: (hands: Hands) => Promise<void> }
 const SHOTS: Shot[] = [
   {
     name: '01-result', path: '/solve/cfop/records',
@@ -107,18 +109,44 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    name: '02-stages', path: '/solve/cfop/records',
-    act: async ({ device, press, see, sleep, end }) => {
+    // On an iPad a solve's page ends two thirds down, so there the stages of all the solves: Stats, from their panel on.
+    name: '02-stages', path: '/solve/cfop/records', iPadPath: '/stats',
+    act: async ({ device, press, see, sleep, end, lines }) => {
+      if (device === 'ipad-13') {
+        const stages = (await see('[data-ui="StatsStages"]')).closest('[data-ui="Panel"]')!;
+        // The fewest moves of every cross and the cases are worked out first, and what comes changes the height.
+        for (let i = 0; i < 200 && (i < 10 || stages.querySelector('[data-ui="Loader"]')); i++) await sleep(100);
+        if (stages.querySelector('[data-ui="Loader"]')) throw new Error('the stages still load');
+        // Under the header, or its edge just behind it: where the promotional image's bottom edge (2601 of 2752 px, store-promo-layout.mts) cuts no words.
+        const under = stages.getBoundingClientRect().top - (await see('[data-ui="AppHeader"]')).getBoundingClientRect().bottom;
+        const foot = window.innerHeight * 2601 / 2752;
+        const words = lines();
+        const gap = [16, -2, -4, -6, 8, 4].find((room) => !words.some((line) => line.top - under + room < foot && line.bottom - under + room > foot - 2));
+        if (gap === undefined) throw new Error('the bottom edge cuts words wherever the stages stand');
+        window.scrollBy({ top: under - gap, behavior: 'instant' });
+        return;
+      }
       await press('[data-ui="SolveRow"] a');
       await see('[data-ui="SolveStages"]');
       await sleep(2500);
       // The cube where OLL begins, and the whole table under it.
       await press('[data-ui="SolveStages"] [role="rowgroup"] > :nth-child(6) [data-press-up]');
-      // On an iPad to the page's end, past the figures over the table.
-      await end('[data-ui="SolveStages"]', device === 'ipad-13' ? 200 : 30);
+      await end('[data-ui="SolveStages"]', 30);
       // The stages' panel begins right under the replay, which stays in view: no row of figures between them without its names.
       const panel = (await see('[data-ui="SolveStages"]')).closest('[data-ui="Panel"]')!;
       window.scrollBy({ top: panel.getBoundingClientRect().top - (await see('[data-ui="ReplayControls"]')).getBoundingClientRect().bottom - 12, behavior: 'instant' });
+      // Where the page ends before that, the row is half under the replay: all of it then, names and all.
+      const row = async () => {
+        const replay = (await see('[data-ui="ReplayControls"]')).getBoundingClientRect().bottom;
+        const figures = (await see('[data-ui="Figures"]')).getBoundingClientRect();
+        return figures.bottom > replay ? replay + 8 - figures.top : 0;
+      };
+      // A scroll right after another is undone as iOS answers the first.
+      await sleep(500);
+      const hidden = await row();
+      if (hidden > 0) window.scrollBy({ top: -hidden, behavior: 'instant' });
+      await sleep(1000);
+      if (await row() > 1) throw new Error('the row of figures is half under the replay');
     },
   },
   { name: '03-stats', path: '/stats' },
@@ -317,7 +345,6 @@ try {
     const Clock = Date;
     window.Date = class extends Clock { constructor(...given) { super(...(given.length ? given : [${JSON.stringify(newest.recordedAt)}])); } };
   };
-  // Where the window's end cuts through a line of words: scrolled a little, within the room free under the header.
   const lines = () => {
     const words = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
     const range = document.createRange();
@@ -328,6 +355,7 @@ try {
     }
     return found;
   };
+  // Where the window's end cuts through a line of words: scrolled a little, within the room free under the header.
   const tidy = () => {
     // The top page has no header, and stays as it opens.
     const header = document.querySelector('[data-ui="AppHeader"]');
@@ -339,7 +367,7 @@ try {
   };
   await see('main');
   await sleep(2500);
-  if (shot.act) await shot.act({ device, sleep, see, press, end, space, date });
+  if (shot.act) await shot.act({ device, sleep, see, press, end, space, date, lines });
   tidy();
   // The cubes drawn, what arrives arrived, the scroll bar gone.
   await sleep(3000);
@@ -378,7 +406,7 @@ function prepareWeb(web: string) {
   writeFileSync(join(web, 'store-shots/index.html'), SEED_PAGE);
   writeFileSync(join(web, 'store-shots/driver.js'), DRIVER);
   writeFileSync(join(web, 'store-shots/seed.json'), JSON.stringify({ solves, guest: Object.fromEntries(Object.entries(LOCALES).map(([id, l]) => [id, guest(l.app)])) }));
-  const pages = new Set(SHOTS.map((s) => join(web, s.path, 'index.html')));
+  const pages = new Set(SHOTS.flatMap((s) => [s.path, s.iPadPath ?? s.path]).map((path) => join(web, path, 'index.html')));
   for (const page of pages) {
     const html = readFileSync(page, 'utf8');
     assert.ok(html.includes('</body>'), page);
@@ -552,7 +580,7 @@ for (const device of DEVICES.filter((d) => d.folder === (option('--device') ?? d
       const file = join(folder, `${shot.name}.png`);
       const from = Date.now();
       await fill(shot.records ?? 'cube');
-      await open(sim, shot.path, `${locale}/${device.folder}/${shot.name}`);
+      await open(sim, (device.folder === 'ipad-13' && shot.iPadPath) || shot.path, `${locale}/${device.folder}/${shot.name}`);
       await take(sim, file);
       console.log(`${file} (${(statSync(file).size / 1000).toFixed(0)} KB, ${Math.round((Date.now() - from) / 1000)} s)`);
     }
