@@ -187,7 +187,7 @@
 }
 /* With a smart cube, on a window with room for it, the timer's room is the column's top, so its result has the stages in the first view. */
 @media (orientation: landscape) and (min-height: 40.0625rem) {
-  .tc:is([data-by="cube"], [data-practice]) .tc-timer, .tc:is([data-by="cube"], [data-practice])[data-stage="result"][data-replay] .tc-timer { min-height: var(--tc-timing); margin-top: 0; }
+  .tc:is([data-by="cube"], [data-practice]) .tc-timer, .tc:is([data-by="cube"], [data-practice])[data-stage="result"][data-replay] .tc-timer { min-height: max(var(--tc-timing), var(--tc-time) + var(--tc-table) + 3 * var(--tc-gap)); margin-top: 0; }
 }
 
 /* In the ring: the digits in its middle at every moment, a line over them and the next action under. */
