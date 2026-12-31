@@ -694,26 +694,30 @@ cannot be read. Nothing is written back.
 ## The round button (samples)
 
 On the branch `gactocat/timer-redesign` only, behind the header's switch
-(`?timer=1`, `?timer=2`, `?timer=today`; `lib/timer-sample.ts`, kept on the
+(`?timer=new`, `?timer=today`; `lib/timer-sample.ts`, kept on the
 device). What starts, stops and counts is the same code as today's screens.
 
 One frame from the scramble to the result (`SampleFrame`, `TimerSamples.tsx`,
 `timer-samples.css`): the scramble's panel, the 3D cube, and under them one
 room, as tall as the taller of what it holds, so the panel and the cube keep
 their places from waiting to the result. The cube takes what the window leaves,
-down to 4rem. Its player stays too: a result hands it what to show
-(`CubeSlot.tsx`), so nothing is loaded again.
+down to 4rem, and the button takes only what does not make the cube smaller. Its
+player stays too: a result hands it what to show (`CubeSlot.tsx`), so nothing is
+loaded again.
 
-- Before the result the room holds the timer's button (`TimerRing`) with ao5,
-  ao12 and the best under it. Only a press on its disc starts; any press stops.
-  The line on it says the next action (`timer.…` in the messages). The ring is
-  the inspection used up, the hold, then the solve: one lap is the latest ao12,
-  else ao5, else a minute. With a smart cube there is no disc, as nothing is
-  pressed.
-- The result has no ring. `1`: the time, one table over the panel's width
-  (averages, then Moves and TPS or the inspection or the best), then +2, DNF
-  and Next. `2`: the time beside the averages, the buttons, the table. On a
-  wide row the figures and the buttons share a line, so no button is a long bar.
+- Before the result the room holds the timer's button (`TimerRing`) and nothing
+  else, so the button is large (`--to-width` in `timer-samples.css`). Only a press
+  on its disc starts; any press stops. The line on it says the next action
+  (`timer.…` in the messages). The ring is the inspection used up, the hold, then
+  the solve: one lap is the latest ao12, else ao5, else a minute. With a smart
+  cube there is no disc, as nothing is pressed.
+- The result has no ring, and no figure "Best": only the tags on the time, the
+  averages and the figures. ao5 and ao12 are the line under the time as on
+  today's screen, never in a row with this solve's own figures. With a smart
+  cube, today's table (Moves, TPS, Inspection, Cross) and Next follow. By hand
+  there is no table: the inspection is a small line over the time (under the
+  averages it read as a third one), and +2, DNF and Next follow. On a wide row
+  a smart cube's figures and Next share a line, so no button is a long bar.
 - A window under 45rem tall has the date, Share and the replay after the rows.
 - The buttons come where the timer was pressed, so a press within half a second
   of the stop does nothing (`pressesSettle`, `lib/stop-press.ts`), and the
@@ -721,8 +725,9 @@ down to 4rem. Its player stays too: a result hands it what to show
 
 A practice (`PracticeSamples.tsx`) is laid out the same: the setup's panel (or,
 without a setup, where the algorithm will be) turns into the case's figure and
-algorithm, and the ring's lap is the case's ao5 or the session's mean. Drills
-with a timer: `docs/drills.md`.
+algorithm, the line under its time is the case's ao5 or the session's mean (from
+two attempts), and the ring's lap is that average. Drills with a timer:
+`docs/drills.md`.
 
 A build with `NEXT_PUBLIC_TIMER_SAMPLE=today` starts with today's screens, for
 the checks that press them.
