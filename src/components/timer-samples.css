@@ -26,8 +26,10 @@
   --tc-behind: var(--surface);
   --tc-pad: 0.75rem;
   --tc-gap: var(--spacing-area);
-  /* The panel: its name's row and three lines of moves. */
-  --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 4.5rem);
+  /* The panel: its name's row and, close under it, two lines of moves. A scramble's 21 are two from 360px (a third, one in fifty there, reaches over the clear room round the cube, which stays). */
+  --tc-moves: 3rem;
+  --tc-foot: 0px;
+  --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + var(--tc-moves) + var(--tc-foot));
   /* A row of figures (its name, the rule, the value) and a gap: not by hand, whose solve has none. */
   --tc-table: calc(3.0625rem + var(--tc-gap));
   --tc-time: 4rem;
@@ -61,20 +63,29 @@
 /* On its side and low, that page scrolls instead: the cube keeps its size. */
 @media (orientation: landscape) and (max-height: 37.99rem) { .tc:has(> .tc-over-all) { --tc-more: 0px; } }
 /* A drill: no result in the timer's room but a word on how it went; its guide band and controls over the panel take from the ring and the cube, and a low window scrolls. */
-.tc.tc-drill { --tc-more: 2rem; --tc-replay: 0px; --tc-result: 0px; --to-width: clamp(8rem, min(57vw, 0.285 * var(--solve-page-room)) / var(--solve-zoom, 1), 22rem); --tc-timing: calc(var(--to-width) + var(--tc-gap) + 2.5rem); touch-action: pan-y; }
-.tc.tc-drill-over { --tc-more: 13rem; --tc-cube-least: 6rem; --to-width: clamp(8rem, 0.23 * var(--solve-page-room) / var(--solve-zoom, 1), 14rem); }
+.tc.tc-drill { --tc-foot: 1.75rem; --tc-more: 0.25rem; --tc-replay: 0px; --tc-result: 0px; --to-width: clamp(8rem, min(57vw, 0.285 * var(--solve-page-room)) / var(--solve-zoom, 1), 22rem); --tc-timing: calc(var(--to-width) + var(--tc-gap) + 2.5rem); touch-action: pan-y; }
+.tc.tc-drill-over { --tc-more: 11.25rem; --tc-cube-least: 6rem; --to-width: clamp(8rem, 0.23 * var(--solve-page-room) / var(--solve-zoom, 1), 14rem); }
 /* What is asked after it, from edge to edge as a result's buttons. */
 .tc-drill [data-ui="CrossDrill.report"] { width: 100%; }
 .tc-drill [data-ui="CrossDrill.report"] > button { flex: 1 1 auto; width: auto; }
-@media (max-width: 359.98px) { .tc { --tc-pad: 0.5rem; } }
+@media (max-width: 359.98px) {
+  .tc { --tc-pad: 0.5rem; }
+  .tc:not([data-practice]) { --tc-moves: 4.5rem; }
+}
 @media (min-width: 40rem) and (min-height: 30rem) { .tc { --tc-time: 6rem; } }
-@media (min-width: 40rem) { .tc { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 3rem); } }
 /* A tall tablet's result with a smart cube has its figures and Next in one line (below), and the time no larger than a phone's before the card is grown, so the cube has the room. */
 @media (orientation: portrait) and (min-width: 40rem) and (min-height: 45rem) {
   .tc:is([data-by="cube"], [data-practice]) { --tc-time: 4rem; --tc-buttons: 0px; }
 }
-/* A practice's panel: its setup, then its case's figure with the algorithm's two lines beside it, as tall at every width. */
-.tc[data-practice] { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 4.5rem); }
+/* On a phone the button also takes what the cube leaves at its largest, and what a result's rows need in any case. */
+@media (orientation: portrait) and (max-width: 39.99rem) {
+  .tc:not(.tc-drill) {
+    --to-width: clamp(10rem, min(74vw, max(
+      0.285 * var(--solve-page-room) + var(--to-more, 3.25rem),
+      var(--tc-replay) + var(--tc-result) - var(--spacing-item),
+      var(--tc-in) - var(--tc-top) - 2 * var(--tc-gap) + var(--spacing-item) - (100vw - 2rem - 2 * var(--tc-pad) - 2px) / 1.16)), 24rem);
+  }
+}
 /* On a low window the date and Share are under the window's foot, a scroll away. */
 @media (max-height: 44.99rem) {
   .tc { --tc-gap: var(--spacing-part); --tc-date: 0px; }
@@ -97,15 +108,14 @@
 .tc { min-height: var(--tc-room); display: flex; flex-direction: column; align-items: center; gap: var(--tc-gap); }
 .tc > * { order: 3; }
 .tc-over-all { order: 0; width: 100%; }
-.tc > .tc-head { order: 1; position: relative; z-index: 1; flex: none; width: 100%; min-height: var(--tc-top); }
+.tc > .tc-head { order: 1; position: relative; z-index: 1; flex: none; width: 100%; height: var(--tc-top); }
 /* The panel alone: what stands round it on today's screen, and the line under it, have their place at the foot. */
 .tc-head [data-ui="ScrambleHead"] > :not([data-ui="Panel"]) { display: none; }
 .tc-head [data-ui="Panel"] { max-width: none; }
-/* A practice's: the moves in the middle of what its name leaves, over the line of its round or label where there is one, and the panel never taller for them. */
-.tc[data-practice]:not(.tc-drill, [data-stage="result"]) > .tc-head [data-ui="Panel"] { display: flex; flex-direction: column; height: var(--tc-top); }
-.tc[data-practice]:not(.tc-drill) > .tc-head [data-press-near] { flex: 1; min-height: 0; }
-.tc-head [data-ui="PracticeSample.foot"] { flex: none; margin-bottom: calc(-1 * var(--spacing-item)); }
-.tc-head [data-ui="PracticeSample.foot"]:not(:has(> * > *)) { display: none; }
+.tc-head [data-ui="Panel"] { min-height: var(--tc-top); }
+.tc-head [data-press-near] { min-height: var(--tc-moves); justify-content: flex-start; }
+/* Moves that would fit on one line stand on two as the others do, so there is no hole under them: `--moves` is their length in characters. */
+.tc-head [data-ui="ScrambleMoves"] { max-width: calc(var(--moves) * 0.54ch + 2ch); margin-inline: auto; }
 /* Its name keeps to one line, so the panel is as tall with a cube connected: in a narrow panel the battery goes without its level. */
 .tc-head h2 { white-space: nowrap; }
 @container (max-width: 21rem) {

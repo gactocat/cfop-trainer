@@ -61,15 +61,15 @@ export function useSlotStep(): number {
 }
 
 /** A practice's cube until a result has it: the case with its greys, held as practised. `id`: another player for each. */
-export type CaseCube = { id: string } & Pick<ComponentProps<typeof VirtualCube>, 'practice' | 'holding' | 'setupAlg' | 'moves' | 'resetKey' | 'wholeSides' | 'still'>;
+export type CaseCube = { id: string } & Pick<ComponentProps<typeof VirtualCube>, 'practice' | 'holding' | 'setupAlg' | 'moves' | 'resetKey' | 'wholeSides'>;
 
-function PracticeCube({ of, shown, guide }: { of: CaseCube; shown: boolean; guide: CubeGuide | null }) {
-  const { practice, holding, setupAlg, moves, resetKey, wholeSides, still } = of;
-  return <VirtualCube practice={practice} holding={holding} setupAlg={setupAlg} moves={moves} resetKey={resetKey} wholeSides={wholeSides} guide={guide} still={still && !shown} className="h-full w-full" />;
+function PracticeCube({ of, still, view, guide }: { of: CaseCube; still: boolean; view: string; guide: CubeGuide | null }) {
+  const { practice, holding, setupAlg, moves, resetKey, wholeSides } = of;
+  return <VirtualCube practice={practice} holding={holding} setupAlg={setupAlg} moves={moves} resetKey={resetKey} wholeSides={wholeSides} guide={guide} still={still} view={view} className="h-full w-full" />;
 }
 
-/** The slot's cube: what a result hands it, else `guide` (the cube as it is scrambled or solved), then not turned by dragging. `of`: a practice's case. */
-export function SlotCube({ slot, box, guide, of, cover }: { slot: CubeSlot; box: RefObject<HTMLDivElement | null>; guide: CubeGuide | null; of?: CaseCube | null; cover?: ReactNode }) {
+/** The slot's cube: what a result hands it, else `guide` (the cube as it is scrambled or solved). `still`: not turned by dragging, while the time is held for and runs; the view goes back then, and as `view` (the scramble, the result) changes. `of`: a practice's case. */
+export function SlotCube({ slot, box, guide, still, view, of, cover }: { slot: CubeSlot; box: RefObject<HTMLDivElement | null>; guide: CubeGuide | null; still: boolean; view: string; of?: CaseCube | null; cover?: ReactNode }) {
   const shown = useSyncExternalStore(slot.subscribe, slot.get, nothing);
   const down = useRef<{ x: number; y: number } | null>(null);
   const onTap = shown?.onTap;
@@ -82,7 +82,7 @@ export function SlotCube({ slot, box, guide, of, cover }: { slot: CubeSlot; box:
           const from = down.current;
           if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) < 8) onTap();
         })}>
-        {of ? <PracticeCube key={of.id} of={of} guide={on} shown={!!shown} /> : on && <VirtualCube practice={null} holding={null} guide={on} still={!shown} className="h-full w-full" />}
+        {of ? <PracticeCube key={of.id} of={of} guide={on} still={still} view={view} /> : on && <VirtualCube practice={null} holding={null} guide={on} still={still} view={view} className="h-full w-full" />}
         {cover && <div className="visible absolute inset-0">{cover}</div>}
       </div>
     </div>

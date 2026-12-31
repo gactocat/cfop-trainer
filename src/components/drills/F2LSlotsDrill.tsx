@@ -357,7 +357,7 @@ function CubeAttempt({ planned, progress, onDone, lapMs }: { planned: Planned; p
     return (
       <>
         <DrillSampleSwitch />
-        <DrillSample by="cube" setUp frame={t('drills.slots.title')} label={t('drills.slots.title')} lapMs={lapMs} hold="idle" guide={guide}
+        <DrillSample by="cube" view={setup ?? ''} setUp frame={t('drills.slots.title')} label={t('drills.slots.title')} lapMs={lapMs} hold="idle" guide={guide}
           ready={screen?.phase === 'ready'} timingSince={running ? startedAt : null}
           head={(
             <ScrambleHead action={<CubeConnection />} scramble={setup} tokens={tokens} done={done} undo={screen?.phase === 'scramble' ? screen.undo : ''} rerouted={screen?.routeKind === 'reroute'}
@@ -423,7 +423,7 @@ function TimerAttempt({ planned, progress, onDone, lapMs }: { planned: Planned; 
     return (
       <>
         <DrillSampleSwitch />
-        <DrillSample by="hand" frame={t(since !== null ? 'trainer.tapToStopAria' : 'drills.slots.title')} label={t('trainer.hold.aria')} lapMs={lapMs} hold={hold.phase}
+        <DrillSample by="hand" view={setup ?? ''} frame={t(since !== null ? 'trainer.tapToStopAria' : 'drills.slots.title')} label={t('trainer.hold.aria')} lapMs={lapMs} hold={hold.phase}
           guide={state && { state, move: { frame, alg: '' } }} ready={setup !== null} timingSince={since}
           onPress={setup !== null && since === null ? hold.pressProps.onPointerDown : undefined}
           head={(

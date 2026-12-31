@@ -14,7 +14,7 @@ import { formatSolveTime, formatTimerTime } from '@/lib/solve/solve-stats';
 import { useSlotGuide, useSlotStep, type CaseCube } from './CubeSlot';
 import { Figure, Figures } from './Figure';
 import { PracticeRuns } from './PracticeRuns';
-import { ALGORITHM_ICON, AlgorithmMoves, CaseFigure, CaseName, Controls, PERSONAL_BEST, PracticeResultView, Timeline, usePlayer, type PracticeResultViewProps } from './PracticeResult';
+import { ALGORITHM_ICON, AlgorithmMoves, CaseFigure, Controls, PERSONAL_BEST, PracticeResultView, Timeline, usePlayer, type PracticeResultViewProps } from './PracticeResult';
 import { ReplayClock, ReplayClockContext } from './ReplayClock';
 import { AverageItems, JudgedTime } from './SolveEvaluation';
 import { SolveScale } from './SolveScale';
@@ -41,12 +41,11 @@ const FIRST_LAP_MS = 10_000;
 const lapOf = ({ average }: PracticeStats) => (average !== null && average > 0 ? average * 1000 : FIRST_LAP_MS);
 
 /** The panel of a practice without a setup, before its result: its controls, and what will be in it. */
-export function LaterPanel({ action, foot }: { action?: ReactNode; foot?: ReactNode }) {
+export function LaterPanel({ action, lead }: { action?: ReactNode; /** Where a round is and what it deals from. */ lead?: ReactNode }) {
   const { t } = useT();
   return (
-    <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 items-center">{action}</div>} className="@container w-full">
-      <p data-ui="PracticeSample.later" className={`flex flex-1 items-center justify-center text-center ${GUIDE}`}>{t('practice.algorithm.later')}</p>
-      {foot}
+    <Panel title={<>{t('practice.result.algorithm')}{lead}</>} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 items-center">{action}</div>} className="@container w-full">
+      <p data-ui="PracticeSample.later" className={`flex min-h-12 items-center justify-center text-center ${GUIDE}`}>{t('practice.algorithm.later')}</p>
     </Panel>
   );
 }
@@ -57,19 +56,17 @@ const replayOf = (result: PracticeResult, holding: CubeHolding) => practiceRepla
 
 /** The algorithm as practised, the move the cube is at lit where no line under it has the moves. */
 function FollowedMoves({ replay }: { replay: PracticeReplay }) {
-  return <AlgorithmMoves replay={replay} at={useSlotStep()} follow={!replay.timed} className="mt-pair" />;
+  return <AlgorithmMoves replay={replay} at={useSlotStep()} follow={!replay.timed} />;
 }
 
-/** The case solved and its algorithm, in the panel's place. */
+/** The case solved, named in the title's row, and its algorithm: as tall as the setup it takes the place of. */
 function AlgorithmPanel({ practice, holding, result, replay, action }: { practice: TrainerPractice; holding: CubeHolding; result: PracticeResult; replay: PracticeReplay | null; action?: ReactNode }) {
-  const { t } = useT();
   return (
-    <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 items-center">{action}</div>} className="@container w-full">
-      <div className="tc-come flex min-h-18 items-center gap-part">
-        <CaseFigure practice={practice} holding={result.cube?.holding ?? holding} solution={result.solution} className="size-14" />
+    <Panel title={<span data-ui="PracticeResult.case">{result.name}</span>} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 items-center">{action}</div>} className="@container w-full">
+      <div className="tc-come flex min-h-12 items-center gap-part">
+        <CaseFigure practice={practice} holding={result.cube?.holding ?? holding} solution={result.solution} className="size-12" />
         <div className="min-w-0 flex-1">
-          <CaseName name={result.name} />
-          {replay ? <FollowedMoves replay={replay} /> : <p translate="no" className="mt-pair font-mono text-note leading-5 break-words text-faint">{result.solution}</p>}
+          {replay ? <FollowedMoves replay={replay} /> : <p translate="no" className="font-mono text-note leading-5 break-words text-faint">{result.solution}</p>}
         </div>
       </div>
     </Panel>
@@ -156,13 +153,15 @@ function useReplayOf(result: PracticeResult | null, holding: CubeHolding) {
 }
 
 /** The practice's screen from the case to its result. */
-export function PracticeSample({ practice, holding, by, label, of, guide = null, head, ready, running, elapsed, hold, onPress, onStop, recognition = null, says, stats, result }: {
+export function PracticeSample({ practice, holding, by, label, of, view, guide = null, head, ready, running, elapsed, hold, onPress, onStop, recognition = null, says, stats, result }: {
   practice: TrainerPractice;
   holding: CubeHolding;
   by: 'hand' | 'cube';
   label: string;
   /** The case's cube, one player until the practice changes. */
   of: CaseCube | null;
+  /** The case as set up: a view of it turned by dragging goes back with the next. */
+  view: string;
   /** The smart cube as it is, its setup's next move turning. */
   guide?: CubeGuide | null;
   /** The panel before the result. */
@@ -192,7 +191,7 @@ export function PracticeSample({ practice, holding, by, label, of, guide = null,
   const next = by === 'cube' ? (stage === 'timing' ? null : ready ? [t('timer.turn'), t('timer.turn')] : [t('timer.setup'), t('timer.setup')])
     : !ready ? null : stage === 'rest' ? [t('timer.hold'), t('timer.hold.key')] : stage === 'ready' ? [t('timer.release'), t('timer.release')] : null;
   return (
-    <SampleFrame by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} of={of} onStop={onStop}
+    <SampleFrame by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} view={view} of={of} onStop={onStop}
       head={result ? <AlgorithmPanel practice={practice} holding={holding} result={result.result} replay={replay} action={result.again} /> : head}>
       {result ? (() => {
         const props = { practice, stats, ...result };

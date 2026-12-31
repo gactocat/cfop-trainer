@@ -89,12 +89,14 @@ export function DrillRing({ by, label, ready, setUp = false, inspect = false, in
 }
 
 /** A drill's screen from its setup to the stop. `over`: its guide band and its controls, over the panel; `result`: what is asked after it (ResultRows), in the timer's place. */
-export function DrillSample({ frame, over, head, guide, cover, onStop, row, result, ...ring }: RingProps & {
+export function DrillSample({ frame, over, head, guide, view, cover, onStop, row, result, ...ring }: RingProps & {
   /** What the frame is called. */
   frame: string;
   over?: ReactNode;
   head: ReactNode;
   guide: CubeGuide | null;
+  /** Its scramble or setup: a view of the cube turned by dragging goes back with the next. */
+  view: string;
   /** In the cube's place, over it (a drill done without looking). */
   cover?: ReactNode;
   onStop?: (event: ReactPointerEvent) => void;
@@ -106,7 +108,7 @@ export function DrillSample({ frame, over, head, guide, cover, onStop, row, resu
   const stage = result ? 'result' : timing ? 'timing' : tone !== 'plain' ? tone : ring.inspectionSince != null ? 'inspection' : ring.by === 'cube' && ring.ready ? 'armed' : 'rest';
   return (
     <SampleFrame by={ring.by} stage={stage} label={frame} className={`tc-drill ${over ? 'tc-drill-over' : ''}`} over={over} head={head}
-      away={timing || tone !== 'plain'} guide={guide} cover={cover} onStop={onStop}>
+      away={timing || tone !== 'plain'} guide={guide} view={view} cover={cover} onStop={onStop}>
       {result || (
         <div className="tc-timer">
           <DrillRing {...ring} />

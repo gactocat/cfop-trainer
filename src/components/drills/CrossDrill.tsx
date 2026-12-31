@@ -415,7 +415,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
     return (
       <>
         <DrillSampleSwitch />
-        <DrillSample by={connected && run?.by !== 'hand' ? 'cube' : 'hand'} frame={t(plan ? 'drills.cross.title' : 'drills.neutral.title')} label={t('drills.cross.planning')}
+        <DrillSample view={scramble ?? ''} by={connected && run?.by !== 'hand' ? 'cube' : 'hand'} frame={t(plan ? 'drills.cross.title' : 'drills.neutral.title')} label={t('drills.cross.planning')}
           over={(
             <div className={`flex flex-col gap-part ${waiting ? '' : 'invisible'}`}>
               <DrillUseGuide guide={useGuide} />

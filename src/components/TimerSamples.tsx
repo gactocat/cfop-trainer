@@ -110,7 +110,7 @@ function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, sh
  * `over` (a record's neighbours, when it was made), the panel with the moves
  * (`head`), the one cube, and `children` (the ring with its rows, what follows).
  */
-export function SampleFrame({ by, stage, label, className = '', replay = false, over, head, away = false, guide, of, cover, onStop, children }: {
+export function SampleFrame({ by, stage, label, className = '', replay = false, over, head, away = false, guide, view = '', of, cover, onStop, children }: {
   by: 'hand' | 'cube';
   stage: string;
   label: string;
@@ -122,6 +122,8 @@ export function SampleFrame({ by, stage, label, className = '', replay = false, 
   /** The scramble leaves while a solve is under way, as today. */
   away?: boolean;
   guide: CubeGuide | null;
+  /** What the cube shows, the scramble or the case: a view turned by dragging goes back as it changes. */
+  view?: string;
   /** A practice's case, on its cube. */
   of?: CaseCube | null;
   /** In the cube's place, which stays under it out of sight. */
@@ -139,7 +141,7 @@ export function SampleFrame({ by, stage, label, className = '', replay = false, 
         onPointerDown={onStop} onContextMenu={still ? (event) => event.preventDefault() : undefined}
         className={`${CARD} tc relative mx-auto w-full max-w-3xl p-surface max-[360px]:p-item landscape:max-w-6xl large:max-w-none large:border-transparent large:bg-transparent large:px-0 large:[zoom:var(--solve-zoom)] ${still ? 'select-none touch-none [-webkit-touch-callout:none]' : ''} ${className}`}>
         {over && <div className="tc-over-all">{over}</div>}
-        <SlotCube slot={slot} box={box} guide={guide} of={of} cover={cover} />
+        <SlotCube slot={slot} box={box} guide={guide} still={stage === 'held' || stage === 'ready' || stage === 'timing'} view={stage === 'result' ? 'result' : view} of={of} cover={cover} />
         <div className={`tc-head ${away ? 'tc-gone' : ''}`} aria-hidden={away || undefined}>{head}</div>
         <div className="tc-side">{children}</div>
       </section>
@@ -267,7 +269,7 @@ export function SampleSolve({ record, history, label, lead, corner, nav, penalty
   );
 }
 
-export function TimerSample({ className, by, status, onStop, shownMs, label, ready, inspectionOn, inspectionSince, inspectionSeconds, timingSince, hold, onPress, head, guide, history, lapMs, dnf, result }: {
+export function TimerSample({ className, by, status, onStop, shownMs, label, ready, inspectionOn, inspectionSince, inspectionSeconds, timingSince, hold, onPress, head, guide, scramble, history, lapMs, dnf, result }: {
   /** The room its parts take on a large window, as today's frame has it. */
   className: string;
   /** What starts and stops it. */
@@ -290,6 +292,7 @@ export function TimerSample({ className, by, status, onStop, shownMs, label, rea
   head: ReactNode;
   /** What the cube shows until a result has it. */
   guide: CubeGuide | null;
+  scramble: string | null;
   history?: readonly SolveRecord[];
   /** How long the line takes for one lap while timing. */
   lapMs: number;
@@ -316,7 +319,7 @@ export function TimerSample({ className, by, status, onStop, shownMs, label, rea
     </>
   ), [inspecting, inspectionSeconds, inspectionSince, stage, timingSince, lapMs]);
   return (
-    <SampleFrame by={by} stage={stage} label={label} className={className} replay={replay} head={head} away={away} guide={guide} onStop={onStop}>
+    <SampleFrame by={by} stage={stage} label={label} className={className} replay={replay} head={head} away={away} guide={guide} view={scramble ?? ''} onStop={onStop}>
       {result ? <ResultSide key={result.record.id} history={history} arrive {...result} /> : (
         <div className="tc-timer">
           <TimerRing label={next ? next[1] : label} meter={meter} track down={stage === 'held' || stage === 'ready'}

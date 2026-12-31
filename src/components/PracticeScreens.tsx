@@ -426,7 +426,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     const id = `${flavor}:${holding}:${wholeSides}`;
     const of = flavor === 'no-scramble' ? virtual && { id: `${flavor}:${virtual.holding}:${wholeSides}`, wholeSides, practice: virtual.practice, holding: virtual.holding, setupAlg: virtual.setupAlg, moves: virtual.moves, resetKey: virtual.resetKey }
       : flavor === 'smart-setup' ? guided && { id, wholeSides, practice, holding, setupAlg: `${displayRotation(holding)} ${done}`.trim(), moves: guided.moves }
-        : (setup ?? caseSetup) !== null && { id, wholeSides, practice, holding, setupAlg: `${displayRotation(holding)} ${setup ?? caseSetup}`.trim(), still: true };
+        : (setup ?? caseSetup) !== null && { id, wholeSides, practice, holding, setupAlg: `${displayRotation(holding)} ${setup ?? caseSetup}`.trim() };
     const steps = flavor === 'inverse' ? setup : flavor === 'smart-setup' ? guided?.plan.tokens.join(' ') ?? setup : undefined;
     const statusKey = flavor === 'smart-setup' && guided ? setupStatusKey(guided, practice) : null;
     const ready = withCube ? (flavor === 'no-scramble' ? virtual !== null : guided?.phase === 'ready') : !!of;
@@ -434,8 +434,6 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     const shownAt = flavor === 'no-scramble' ? virtual?.shownAt ?? null : guided?.phase === 'ready' ? guided.readySince : null;
     const running = state === 'running';
     const nextLabel = t(scope === 'case' ? 'solve.result.retry' : 'trainer.noScramble.next');
-    // Where a round is and what it deals from, in the panel's last line.
-    const foot = <div data-ui="PracticeSample.foot" className="flex h-5 items-center justify-center">{lead}</div>;
     const autoNextIs = { seconds: withCube ? autoNext : null, armed: connected, paused: hidden };
     return (
       <>
@@ -451,11 +449,12 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           by={withCube ? 'cube' : 'hand'}
           label={t(shown ? 'practice.screen.result' : running && (!withCube || pressStopsCube) ? 'trainer.tapToStopAria' : withCube ? 'practice.screen.case' : 'trainer.hold.aria')}
           of={of || null}
+          view={flavor === 'no-scramble' ? `${virtual?.setupAlg} ${virtual?.resetKey}` : setup ?? caseSetup ?? ''}
           guide={flavor === 'smart-setup' && guided && cubeState && (guided.phase === 'setup' || guided.phase === 'need-base')
             ? { state: cubeState, move: guided.phase === 'setup' ? guided.nextMove : { frame: holdingFrame(holding), alg: '' } } : null}
-          head={steps === undefined ? <LaterPanel action={toolbar} foot={foot} /> : (
+          head={steps === undefined ? <LaterPanel action={toolbar} lead={lead} /> : (
             <ScrambleHead action={toolbar} scramble={steps} tokens={guided ? guided.plan.tokens : steps?.split(' ') ?? []} done={flavor === 'smart-setup' && guided ? guided.doneTokens : null}
-              undo={flavor === 'smart-setup' && guided?.phase === 'setup' ? guided.undo : ''} foot={foot} title={t('practice.setup.section')} />
+              undo={flavor === 'smart-setup' && guided?.phase === 'setup' ? guided.undo : ''} title={<>{t('practice.setup.section')}{lead}</>} />
           )}
           ready={ready}
           running={running}

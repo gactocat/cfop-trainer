@@ -383,6 +383,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
             : tapToInspect ? (event) => { if (!event.isPrimary) return; event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); }
               : hold.pressProps.onPointerDown}
           head={result ? <ScrambleHead scramble={result.scramble} tokens={result.scramble.split(' ')} done={null} lines={3} title={t('solve.scramble.section')} action={tryAgain} /> : scrambleHead}
+          scramble={scramble}
           guide={guide || null}
           lapMs={lapMs}
           history={solves.status === 'loading' ? undefined : solves.solves}
