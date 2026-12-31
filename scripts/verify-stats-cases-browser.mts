@@ -86,7 +86,7 @@ function checkRows(rows: Row[], where: string) {
 }
 
 /**
- * A card's figures: the table's in its order, then its own, the times to the
+ * A card's figures: the table's in its order, then the cross's own, the times to the
  * thousandth and adding up. The Cross, OLL and PLL cards' are their rows; the
  * F2L card's the four pairs' rows added up, in a range with no pair skipped.
  */
@@ -98,8 +98,8 @@ async function checkCard(page: Page, kind: 'cross' | 'f2l' | 'oll' | 'pll', wher
   const rows = table.filter(({ name }) => (kind === 'f2l' ? /^F2L ?\d$/ : new RegExp(`^${kind}$`, 'i')).test(name.trim()));
   assert.equal(rows.length, kind === 'f2l' ? 4 : 1, `${where}: its rows among ${table.map((row) => row.name)}`);
   const figures = await page.locator(`[data-ui="StatsStages.${kind}"] [data-ui="Figure"]`).evaluateAll((all) => all.map((f) => [f.querySelector('dt')!.innerText, f.querySelector('dd')!.innerText]));
-  const own = { cross: ['vs Fewest', '≤ 8 Moves'], f2l: ['Pair Moves', 'vs Fewest'], oll: ['Skip', 'Unseen'], pll: ['Skip', 'Unseen'] }[kind];
-  assert.deepEqual(figures.map(([label]) => label), ['Time', 'Moves', 'TPS', 'Recog', 'Exec', ...own], `${where}: the table's figures, in its order, then its own`);
+  const own = kind === 'cross' ? ['vs Fewest', '≤ 8 Moves'] : [];
+  assert.deepEqual(figures.map(([label]) => label), ['Time', 'Moves', 'TPS', 'Recog', 'Exec', ...own], `${where}: the table's figures, in its order, then the cross's own`);
   const [time, moves, tps, recognition, execution] = figures.map(([, value]) => value);
   const ms = (value: string) => { assert.match(value, /^\d+\.\d{3}$/, where); return Math.round(Number(value) * 1000); };
   assert.equal(ms(recognition) + ms(execution), ms(time), `${where}: Recog and Exec make Time`);
