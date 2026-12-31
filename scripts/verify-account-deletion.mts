@@ -165,5 +165,13 @@ for (const [locale, words] of Object.entries(MESSAGES)) {
   }
   for (const provider of ['Google', 'Apple']) assert.ok(words['support.delete.body'].includes(provider), `${locale}: the support page does not tell of ${provider}`);
 }
+// The page for it (/delete-account) names the same buttons by their own words, in every language.
+for (const [locale, words] of Object.entries(MESSAGES)) {
+  for (const [step, name] of [['step.settings', 'settings'], ['step.settings', 'account'], ['step.delete', 'delete'], ['step.final', 'confirm'], ['help.body', 'reset'], ['help.body', 'email']] as const) {
+    assert.ok(words[`deleteAccount.${step}`].includes(`{${name}}`), `${locale}: deleteAccount.${step} does not name {${name}}`);
+  }
+  for (const provider of ['Google', 'Apple']) assert.ok(words['deleteAccount.step.confirm'].includes(provider), `${locale}: the page for deleting an account does not tell of ${provider}`);
+  assert.ok(words['privacy.intro'].includes('{date}'), `${locale}: the policy's first line has no {date}`);
+}
 console.log('Verified deletion authentication, password checks, account isolation, CORS, limits and failure handling.');
 console.log('Verified Google and Apple deletion: recent sign-in, Apple token revocation and its client secret.');

@@ -24,6 +24,7 @@ export const de: PageWords = {
   case: (label, algorithm, more) => `${label}: ${algorithm}${more === 0 ? '' : ` und ${more} ${more === 1 ? 'weiterer Algorithmus' : 'weitere Algorithmen'}`}. Übe das Erkennen und Ausführen mit Timer oder Smart Cube.`,
   privacy: { title: MESSAGES.de['privacy.title'], description: 'Was CFOP Trainer auf deinem Gerät und in deinem Konto speichert, was gemessen wird und wie du es löschst.' },
   support: { title: MESSAGES.de['support.title'], description: 'Fragen, Probleme und Wünsche zu CFOP Trainer und wie du den Entwickler erreichst.' },
+  deleteAccount: { title: MESSAGES.de['support.delete.title'], description: 'So löschst du ein CFOP Trainer-Konto in der App oder auf der Website, was dabei gelöscht wird und was wie lange bleibt.' },
   records: (solve) => `${solve}: ${MESSAGES.de['solve.records.title']}`,
   ownData: 'Speedcubing-Training für die CFOP-Methode: Algorithmen für F2L, OLL und PLL, zufällige Fälle und ein Timer.',
 };

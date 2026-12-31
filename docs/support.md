@@ -11,6 +11,9 @@ At the page's foot is a link to the [Licenses page](licenses.md): the open sourc
 code and fonts we ship. A new package, ported file, font or plugin needs an
 entry there, which CI asks for.
 
+Its section on deleting an account leads to `/delete-account`
+([accounts](accounts.md#account-deletion)).
+
 ## The switch
 
 The form is shown only when `NEXT_PUBLIC_INQUIRY_FORM` is `1` at build time.

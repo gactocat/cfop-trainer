@@ -82,9 +82,9 @@ export const recordsMetadata = (mode: SolveMode, detail: boolean, locale: PageLo
 export const homeMetadata = (locale: PageLocale = 'en') =>
   pageMetadata({ title: SITE_NAME, description: PAGE_WORDS[locale].home, path: '/', appBanner: true, locale });
 
-/** The privacy policy and Support. */
-export function publicMetadata(kind: 'privacy' | 'support', locale: PageLocale = 'en'): Metadata {
-  const { title, description } = PAGE_WORDS[locale][kind];
+/** The privacy policy, Support and how to delete an account. */
+export function publicMetadata(kind: 'privacy' | 'support' | 'delete-account', locale: PageLocale = 'en'): Metadata {
+  const { title, description } = PAGE_WORDS[locale][kind === 'delete-account' ? 'deleteAccount' : kind];
   return pageMetadata({ title: `${title} | ${SITE_NAME}`, description, path: `/${kind}`, locale });
 }
 

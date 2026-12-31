@@ -23,6 +23,7 @@ export const vi: PageWords = {
   case: (label, algorithm, more) => `${label}: ${algorithm}${more === 0 ? '' : ` và ${more} công thức khác`}. Luyện nhận diện và thực hiện với đồng hồ bấm giờ hoặc smart cube.`,
   privacy: { title: MESSAGES.vi['privacy.title'], description: 'CFOP Trainer lưu gì trên thiết bị và trong tài khoản của bạn, đo lường những gì, và cách xóa dữ liệu đó.' },
   support: { title: MESSAGES.vi['support.title'], description: 'Câu hỏi, sự cố và đề xuất về CFOP Trainer, và cách liên hệ với nhà phát triển.' },
+  deleteAccount: { title: MESSAGES.vi['support.delete.title'], description: 'Cách xóa tài khoản CFOP Trainer trong ứng dụng hoặc trên trang web, những gì bị xóa, và những gì còn lại trong bao lâu.' },
   records: (solve) => `${MESSAGES.vi['solve.records.title']} ${solve}`,
   ownData: 'Luyện speedcubing theo phương pháp CFOP: công thức F2L, OLL và PLL, trường hợp ngẫu nhiên và đồng hồ bấm giờ.',
 };

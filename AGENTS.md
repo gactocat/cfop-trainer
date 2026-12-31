@@ -180,7 +180,7 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   `lib/inquiry/`), `/licenses` (the licences of the open source code and fonts we
   ship, from the support page's foot: anything new of others' needs an entry in
   `src/data/licenses/`, which also makes `THIRD_PARTY_NOTICES.md`,
-  `docs/licenses.md`) and `/inquiries` (what it brings, developers only), one solve of them
+  `docs/licenses.md`), `/delete-account` (how to delete an account, what goes and what stays, for Google Play too; linked from Support and the policy alone, `docs/accounts.md`) and `/inquiries` (what it brings, developers only), one solve of them
   (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`;
   the old stage pages `…/stage` redirect to it in `next.config.ts`), a
   solve shared as a link (`/s?d=<the solve>`, `lib/solve/solve-link.ts`,

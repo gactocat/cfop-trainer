@@ -4,6 +4,7 @@ import { useT } from '@/hooks/useT';
 import Link from '@/components/LocaleLink';
 import { openAccountDialog } from '@/lib/app-dialog';
 import { INQUIRY_FORM_ON } from '@/lib/inquiry/send-inquiry';
+import { privacyDate } from '@/lib/privacy-date';
 import { WithSupportEmail } from './SupportEmail';
 import { buttonClass, LINK, TOUCH_TARGET } from './ui';
 
@@ -13,7 +14,7 @@ import { buttonClass, LINK, TOUCH_TARGET } from './ui';
 const PHRASES = 'break-keep wrap-break-word text-pretty';
 
 export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
-  const { t } = useT();
+  const { t, intl } = useT();
   // With the contact form on, the support page's contact section points to the
   // form (which sends the device details itself) and ends with the email
   // address as the other way; the page's closing address would repeat it.
@@ -23,7 +24,8 @@ export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
     : ['practice', 'sync', 'email', 'delete', 'contact'] as const;
   return <article data-ui="PublicPage" className="mx-auto max-w-2xl space-y-group text-read leading-7 text-secondary">
     <h1 className="text-hero font-semibold text-body">{t(`${kind}.title`)}</h1>
-    <p>{t(`${kind}.intro`)}</p>
+    {/* The browser may write a date otherwise than the build did: what is there stays. */}
+    <p suppressHydrationWarning>{t(`${kind}.intro`, { date: privacyDate(intl) })}</p>
     {sections.map((section) => <section key={section} className="space-y-item">
       <h2 className="text-lead font-semibold text-body">{t(`${kind}.${section}.title` as Parameters<typeof t>[0])}</h2>
       <p className={`whitespace-pre-line ${form && section === 'contact' ? PHRASES : ''}`}>{t(form && section === 'contact' ? 'support.contact.formBody' : `${kind}.${section}.body` as Parameters<typeof t>[0])}</p>
@@ -32,6 +34,7 @@ export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
         <a href="https://posthog.com/privacy" target="_blank" rel="noreferrer" className={`${LINK} inline-block underline`}>{t('privacy.analytics.posthogPolicy')}</a>
       </span>}
       {section === 'delete' && <button type="button" onClick={openAccountDialog} className={buttonClass('secondary')}>{t('account.open')}</button>}
+      {(section === 'delete' || section === 'retention') && <p><Link href="/delete-account" data-ui="PublicPage.deleteAccount" className={`${LINK} ${TOUCH_TARGET} inline-block`}>{t('deleteAccount.link')}</Link></p>}
       {section === 'contact' && form && <>
         <Link href="/contact" data-ui="PublicPage.contactForm" className={`${buttonClass('primary')} mt-pair`}>{t('support.contact.form')}</Link>
         <p className={`pt-pair ${PHRASES}`}><WithSupportEmail text={t('contact.emailAlso', { email: '{email}' })} /></p>

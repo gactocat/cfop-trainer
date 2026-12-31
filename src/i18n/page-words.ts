@@ -46,6 +46,7 @@ export interface PageWords {
   case: (label: string, algorithm: string, more: number) => string;
   privacy: { title: string; description: string };
   support: { title: string; description: string };
+  deleteAccount: { title: string; description: string };
   /** A solve's records, unlisted: "Full Solve Records". */
   records: (solve: string) => string;
   /** A page with someone's own data, unlisted. */
@@ -72,6 +73,7 @@ const en: PageWords = {
   case: (label, algorithm, more) => `${label}: ${algorithm}${more === 0 ? '' : ` and ${more} more algorithm${more === 1 ? '' : 's'}`}. Practice recognition and execution with a timer or a smart cube.`,
   privacy: { title: 'Privacy Policy', description: 'What CFOP Trainer keeps on your device and in an account, what it measures, and how to delete it.' },
   support: { title: 'Support', description: 'Help with CFOP Trainer: questions, problems and requests, and how to reach the developer.' },
+  deleteAccount: { title: 'Delete Your Account', description: 'How to delete a CFOP Trainer account in the app or on the website, what is deleted with it, and what stays for how long.' },
   records: (solve) => `${solve} Records`,
   ownData: 'Speedcubing practice for the CFOP method: F2L, OLL and PLL algorithms, random cases and a solve timer.',
 };

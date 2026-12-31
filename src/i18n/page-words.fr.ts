@@ -24,6 +24,7 @@ export const fr: PageWords = {
   case: (label, algorithm, more) => `${label}\u00a0: ${algorithm}${more === 0 ? '' : ` et ${more} autre${more === 1 ? '' : 's'} algorithme${more === 1 ? '' : 's'}`}. Entraînez-vous à reconnaître et à exécuter ce cas, avec un chronomètre ou un cube connecté.`,
   privacy: { title: MESSAGES.fr['privacy.title'], description: 'Ce que CFOP Trainer conserve sur votre appareil et dans votre compte, ce qu’il mesure, et comment le supprimer.' },
   support: { title: MESSAGES.fr['support.title'], description: 'Questions, problèmes et demandes à propos de CFOP Trainer, et comment contacter le développeur.' },
+  deleteAccount: { title: MESSAGES.fr['support.delete.title'], description: 'Comment supprimer un compte CFOP Trainer dans l’app ou sur le site web, ce qui est supprimé, et ce qui reste et combien de temps.' },
   records: (solve) => `${MESSAGES.fr['solve.records.title']} ${solve}`,
   ownData: 'Entraînement au speedcubing avec la méthode CFOP\u00a0: algorithmes F2L, OLL et PLL, cas aléatoires et chronomètre.',
 };

@@ -6,6 +6,7 @@
 - Permanent in-app account deletion, protected by a verified session and password.
 - Public privacy policy: https://cfop.app/privacy
 - Public support page: https://cfop.app/support
+- How to delete an account, and what goes and stays: https://cfop.app/delete-account
 - Support contact: gactocat@gmail.com
 - Guest offline storage and signed-in server storage.
 - Light/dark switch in the settings on the top page. With no selection, it follows the device.
@@ -17,6 +18,13 @@
   shared AUF display, which each list starts from and older versions keep
   using. Older versions drop the per-list choices when saving practice
   settings; the lists then follow the shared AUF display again.
+
+## The privacy policy's date
+
+The first line of `/privacy` takes its date from `PRIVACY_UPDATED`
+(`src/lib/privacy-date.ts`), one for every language. A change of the policy goes
+to `main` with that date set to the day of the merge, as the site is deployed
+from there at once.
 
 ## Licenses of others' code
 

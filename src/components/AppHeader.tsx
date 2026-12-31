@@ -92,6 +92,7 @@ function pageFor(pathname: string, t: Translate, search: string, opened: string 
   if (first === 'privacy' || first === 'support') return { title: t(`${first}.title`), up: home };
   if (first === 'contact') return { title: t('contact.title'), up: home };
   if (first === 'licenses') return { title: t('licenses.title'), up: { href: '/support', label: t('support.title') } };
+  if (first === 'delete-account') return { title: t('support.delete.title'), up: { href: '/support', label: t('support.title') } };
   // The developers' screens are opened from the admin console and lead back to it.
   if (first === 'console') return { title: t('console.title'), up: home };
   const adminConsole = { href: '/console', label: t('console.title') };

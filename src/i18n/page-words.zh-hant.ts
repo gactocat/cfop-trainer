@@ -24,6 +24,7 @@ export const zhHant: PageWords = {
   case: (label, algorithm, more) => `${label}：${algorithm}${more === 0 ? '' : `，另有 ${more} 個公式`}。用計時器或智慧魔術方塊練習辨識與手速。`,
   privacy: { title: MESSAGES['zh-Hant']['privacy.title'], description: 'CFOP Trainer 在你的裝置與帳號中保存什麼、統計什麼，以及如何刪除。' },
   support: { title: MESSAGES['zh-Hant']['support.title'], description: '關於 CFOP Trainer 的疑問、問題與需求，以及如何聯絡開發者。' },
+  deleteAccount: { title: MESSAGES['zh-Hant']['support.delete.title'], description: '如何在 App 或網站上刪除 CFOP Trainer 帳號，哪些內容會刪除，哪些會保留以及保留多久。' },
   records: (solve) => `${solve} ${MESSAGES['zh-Hant']['solve.records.title']}`,
   ownData: '用 CFOP 方法練習速解：F2L、OLL、PLL 公式、隨機情況與還原計時器。',
 };

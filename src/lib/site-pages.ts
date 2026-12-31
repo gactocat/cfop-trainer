@@ -15,6 +15,6 @@ export function indexedPaths(): string[] {
     '/pll', '/oll', '/f2l',
     ...cases('pll', PLL_IDS), ...cases('oll', OLL_IDS), ...cases('f2l', F2L_IDS),
     ...SOLVE_MODES.map((mode) => SOLVE_MODE[mode].href),
-    '/privacy', '/support',
+    '/privacy', '/support', '/delete-account',
   ];
 }

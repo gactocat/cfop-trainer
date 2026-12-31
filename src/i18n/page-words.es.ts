@@ -23,6 +23,7 @@ export const es: PageWords = {
   case: (label, algorithm, more) => `${label}: ${algorithm}${more === 0 ? '' : ` y ${more} algoritmo${more === 1 ? '' : 's'} más`}. Practica el reconocimiento y la ejecución con un cronómetro o un cubo inteligente.`,
   privacy: { title: MESSAGES.es['privacy.title'], description: 'Qué guarda CFOP Trainer en tu dispositivo y en tu cuenta, qué mide y cómo eliminarlo.' },
   support: { title: MESSAGES.es['support.title'], description: 'Preguntas, problemas y sugerencias sobre CFOP Trainer, y cómo escribir al desarrollador.' },
+  deleteAccount: { title: MESSAGES.es['support.delete.title'], description: 'Cómo eliminar una cuenta de CFOP Trainer en la app o en el sitio web, qué se elimina y qué se conserva y durante cuánto tiempo.' },
   records: (solve) => `${MESSAGES.es['solve.records.title']} de ${solve}`,
   ownData: 'Práctica de speedcubing con el método CFOP: algoritmos F2L, OLL y PLL, casos al azar y un cronómetro.',
 };

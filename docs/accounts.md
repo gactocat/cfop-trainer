@@ -685,9 +685,18 @@ The service-role key is supplied by the Edge Function environment, never clients
 CORS allows the production web origin, local port 3000 and the native iOS origin.
 Add explicit origins if the production domain changes.
 
+`/delete-account` (`components/DeleteAccountPage.tsx`, `deleteAccount.*`) tells
+people how to delete an account, with and without the app, what is deleted and
+what stays for how long. Google Play asks for its address. It is in every
+language and in the sitemap, and only the support page and the policy link to
+it. A change of what deletion removes, or of what stays (`privacy.retention.body`),
+changes this page too. Someone who cannot sign in is told to write from the
+account's address: such an account is deleted by hand in Supabase
+(**Authentication** → **Users**), which takes its data with it as above.
+
 Run `node --import ./scripts/register-src-alias.mjs scripts/verify-account-deletion.mts`
 for local authentication, isolation, CORS and failure-path checks, and for the
-names of the buttons in the support page's words. Live verification uses disposable confirmed test
+names of the buttons in the support page's and `/delete-account`'s words. Live verification uses disposable confirmed test
 accounts without sending email; never run deletion checks against real users.
 
 See [release preparation](release.md) for the remaining distribution steps.

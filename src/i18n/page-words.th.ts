@@ -24,6 +24,7 @@ export const th: PageWords = {
   case: (label, algorithm, more) => `${label}: ${algorithm}${more === 0 ? '' : ` และอีก ${more} สูตร`} ฝึกดูเคสและทำสูตรด้วยตัวจับเวลาหรือสมาร์ทคิวบ์`,
   privacy: { title: MESSAGES.th['privacy.title'], description: 'CFOP Trainer เก็บอะไรไว้ในอุปกรณ์และในบัญชีของคุณ วัดผลอะไรบ้าง และลบข้อมูลได้อย่างไร' },
   support: { title: MESSAGES.th['support.title'], description: 'คำถาม ปัญหา และคำขอเกี่ยวกับ CFOP Trainer และวิธีติดต่อผู้พัฒนา' },
+  deleteAccount: { title: MESSAGES.th['support.delete.title'], description: 'วิธีลบบัญชี CFOP Trainer ในแอปหรือบนเว็บไซต์ สิ่งที่ถูกลบ และสิ่งที่ยังอยู่พร้อมระยะเวลา' },
   records: (solve) => `${MESSAGES.th['solve.records.title']} ${solve}`,
   ownData: 'ฝึกสปีดคิวบ์ด้วยวิธี CFOP: สูตร F2L, OLL และ PLL เคสแบบสุ่ม และตัวจับเวลา',
 };

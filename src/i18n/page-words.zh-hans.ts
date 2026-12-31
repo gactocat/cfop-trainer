@@ -23,6 +23,7 @@ export const zhHans: PageWords = {
   case: (label, algorithm, more) => `${label}：${algorithm}${more === 0 ? '' : `，另有 ${more} 个公式`}。用计时器或智能魔方练习识别和执行。`,
   privacy: { title: MESSAGES['zh-Hans']['privacy.title'], description: 'CFOP Trainer 在你的设备和账号中保存什么、统计什么，以及如何删除。' },
   support: { title: MESSAGES['zh-Hans']['support.title'], description: '关于 CFOP Trainer 的疑问、故障和建议，以及如何联系开发者。' },
+  deleteAccount: { title: MESSAGES['zh-Hans']['support.delete.title'], description: '如何在应用或网站上删除 CFOP Trainer 账号，哪些内容会删除，哪些会保留以及保留多久。' },
   records: (solve) => `${solve} ${MESSAGES['zh-Hans']['solve.records.title']}`,
   ownData: '用 CFOP 方法练习速拧：F2L、OLL、PLL 公式，随机情况和还原计时器。',
 };

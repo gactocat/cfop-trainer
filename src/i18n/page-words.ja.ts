@@ -22,6 +22,7 @@ export const ja: PageWords = {
   case: (label, algorithm, more) => `${label}: ${algorithm}${more === 0 ? '' : ` ほか ${more} 個のアルゴリズム`}。タイマーやスマートキューブで、認識と手の動きを練習できます。`,
   privacy: { title: MESSAGES.ja['privacy.title'], description: 'CFOP Trainer が端末とアカウントに保存するもの、計測するもの、その削除のしかた。' },
   support: { title: MESSAGES.ja['support.title'], description: 'CFOP Trainer についての質問、不具合、要望と、開発者への問い合わせのしかた。' },
+  deleteAccount: { title: MESSAGES.ja['support.delete.title'], description: 'CFOP Trainer のアカウントをアプリや Web サイトから削除する手順と、削除されるもの、残るものとその期間。' },
   records: (solve) => `${solve} の${MESSAGES.ja['solve.records.title']}`,
   ownData: 'CFOP メソッドのスピードキューブの練習: F2L、OLL、PLL のアルゴリズム、ランダムなケース、タイマー。',
 };
