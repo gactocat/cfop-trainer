@@ -1,0 +1,1 @@
+Practica algoritmos de F2L, OLL y PLL del cubo 3x3 y cronometra tus tiempos

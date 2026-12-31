@@ -1,0 +1,36 @@
+Travaillez la méthode CFOP de speedcubing sur votre propre cube 3x3. Gérez et répétez vos algorithmes F2L, OLL et PLL, et chronométrez vos résolutions sur des mélanges aléatoires.
+
+Algorithmes
+• Les 41 cas de F2L, les 57 cas d’OLL et les 21 cas de PLL, dessinés tels qu’on les voit sur le cube.
+• Les algorithmes courants pour chaque cas. Ajoutez les vôtres, modifiez-les et marquez d’une étoile celui que vous utilisez.
+• Lancez un algorithme et regardez-le tourner sur un cube 3D, mouvement par mouvement.
+
+Entraînement
+• Entraînez-vous sur les cas de votre choix, tirés au hasard. Donnez-leur l’étiquette « En cours », « Appris » ou une étiquette à vous, et ne travaillez que ceux-là.
+• Travaillez un seul cas avec l’algorithme que vous avez marqué d’une étoile.
+• Faites le setup sur votre cube puis résolvez-le, ou résolvez le cas affiché à l’écran.
+• AUF déjà fait, dans l’algorithme ou aléatoire.
+• Les temps de chaque cas, avec Best et ao5.
+
+Résolutions
+• Des résolutions chronométrées sur des mélanges à état aléatoire, comme en compétition : CFOP en entier, ou seulement Cross, F2L ou LL (dernière couche).
+• Inspection de type WCA (15 ou 45 secondes), avec +2 et DNF.
+• Un historique avec Best, ao5 et ao12, et des statistiques avec des moyennes jusqu’à ao10000 et votre progression. Refaites le même mélange quand vous voulez.
+• Partagez une résolution sous forme d’image ou de lien.
+
+Cube connecté (facultatif)
+• Connectez un cube GAN, MoYu, QiYi, Giiker ou GoCube. L’app donne la liste des modèles et indique ceux qui ont été testés avec un vrai cube.
+• L’app vous guide dans le mélange, un mouvement après l’autre. Votre premier mouvement lance le chrono, le cube résolu l’arrête.
+• Analysez chaque résolution en détail : chaque étape (Cross, chaque paire de F2L, OLL et PLL) avec son temps, ses mouvements, sa reconnaissance et son TPS. Revoyez-la sur un cube 3D et découvrez le minimum de mouvements pour une étape.
+• Sans cube connecté, tout le reste fonctionne avec le chrono à l’écran.
+
+Vos données
+• Aucun compte nécessaire. Vos temps restent sur votre appareil et sont disponibles hors ligne.
+• Si vous le souhaitez, créez un compte avec Google ou une adresse e-mail et un mot de passe pour enregistrer en ligne vos réglages, algorithmes, temps d’entraînement et résolutions, et les retrouver sur plusieurs appareils. Même connecté à votre compte, vous pouvez vous entraîner hors ligne : tout y est enregistré dès que la connexion revient.
+• Vous pouvez supprimer votre compte dans l’app à tout moment.
+
+En français, anglais, allemand, espagnol, vietnamien, thaï, japonais, chinois simplifié et chinois traditionnel. Mode clair et mode sombre. Sans publicité, sans achats, sans abonnement.
+
+CFOP Trainer est une app indépendante, sans lien avec aucun fabricant de cubes.
+
+Assistance : gactocat@gmail.com

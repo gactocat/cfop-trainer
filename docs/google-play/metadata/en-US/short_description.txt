@@ -1,0 +1,1 @@
+Practice F2L, OLL and PLL algorithms for the 3x3 cube and time your solves

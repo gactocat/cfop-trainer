@@ -1,0 +1,36 @@
+Übe die Speedcubing-Methode CFOP an deinem eigenen 3x3-Würfel. Verwalte und trainiere deine Algorithmen für F2L, OLL und PLL und stoppe deine Solves mit zufälligen Scrambles.
+
+Algorithmen
+• Alle 41 F2L-, 57 OLL- und 21 PLL-Fälle, gezeichnet, wie sie am Würfel aussehen.
+• Gängige Algorithmen für jeden Fall. Füge eigene hinzu, bearbeite sie und gib dem, den du benutzt, einen Stern.
+• Spiel einen Algorithmus ab und sieh ihm an einem 3D-Würfel Zug für Zug zu.
+
+Üben
+• Übe die Fälle, die du auswählst, in zufälliger Reihenfolge. Gib Fällen das Label „Lerne ich“, „Kann ich“ oder ein eigenes und übe nur diese.
+• Übe einen einzelnen Fall mit dem Algorithmus, der deinen Stern hat.
+• Stell den Fall mit einem Setup an deinem Würfel her und löse ihn, oder löse den Fall, den der Bildschirm zeigt.
+• AUF vorgedreht, im Algorithmus oder zufällig.
+• Zeiten zu jedem Fall, mit Best und ao5.
+
+Solves
+• Solves auf Zeit mit Random-State-Scrambles wie bei Wettbewerben: CFOP komplett oder nur Cross, F2L oder LL (letzte Ebene).
+• Inspektion wie bei der WCA (15 oder 45 Sekunden) mit +2 und DNF.
+• Alle bisherigen Solves mit Best, ao5 und ao12, dazu eine Statistik mit Durchschnitten bis ao10000 und deinem Fortschritt. Denselben Scramble kannst du jederzeit noch einmal lösen.
+• Teile einen Solve als Bild oder Link.
+
+Smart Cube (optional)
+• Verbinde einen Smart Cube von GAN, MoYu, QiYi, Giiker oder GoCube. Die App listet die Modelle auf und nennt die, die mit einem echten Würfel getestet sind.
+• Die App führt dich Zug für Zug durch den Scramble. Deine erste Drehung startet den Timer, der gelöste Würfel stoppt ihn.
+• Analysiere jeden Solve im Detail: jeden Abschnitt (Cross, jedes F2L-Paar, OLL und PLL) mit Zeit, Zügen, Erkennen und TPS. Spiel ihn an einem 3D-Würfel ab und sieh, wie viele Züge ein Abschnitt mindestens braucht.
+• Ohne Smart Cube funktioniert alles andere mit dem Timer auf dem Bildschirm.
+
+Deine Daten
+• Kein Konto nötig. Deine Zeiten bleiben auf deinem Gerät und sind auch offline da.
+• Mit einem Konto (optional, über Google oder E-Mail-Adresse und Passwort) speicherst du Einstellungen, Algorithmen, Übungszeiten und Solves online und nutzt sie auf mehreren Geräten. Auch angemeldet kannst du offline üben; sobald du wieder online bist, wird alles im Konto gespeichert.
+• Dein Konto kannst du jederzeit in der App löschen.
+
+Auf Deutsch, Englisch, Spanisch, Französisch, Vietnamesisch, Thai, Japanisch und Chinesisch (vereinfacht und traditionell). Helles und dunkles Design. Keine Werbung, keine In-App-Käufe, keine Abos.
+
+CFOP Trainer ist eine unabhängige App und steht mit keinem Würfelhersteller in Verbindung.
+
+Support: gactocat@gmail.com

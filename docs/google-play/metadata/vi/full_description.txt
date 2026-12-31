@@ -1,0 +1,36 @@
+Luyện phương pháp CFOP của speedcubing ngay trên cube 3x3 của bạn. Quản lý và luyện công thức F2L, OLL, PLL của riêng bạn, và bấm giờ lượt giải với chuỗi xáo trộn ngẫu nhiên.
+
+Công thức
+• Đủ 41 trường hợp F2L, 57 OLL và 21 PLL, vẽ đúng như bạn thấy trên cube.
+• Mỗi trường hợp có sẵn các công thức phổ biến. Bạn có thể thêm, sửa công thức của mình và gắn sao công thức đang dùng.
+• Nhấn phát để xem công thức xoay trên cube 3D, từng bước một.
+
+Luyện tập
+• Luyện ngẫu nhiên những trường hợp bạn chọn. Gắn nhãn “Đang học”, “Đã thuộc” hoặc nhãn của riêng bạn, rồi chỉ luyện những trường hợp đó.
+• Luyện riêng một trường hợp với công thức đã gắn sao.
+• Làm setup trên cube của bạn rồi giải, hoặc giải trường hợp hiện trên màn hình.
+• AUF xoay sẵn, nằm trong công thức hoặc ngẫu nhiên.
+• Thời gian của từng trường hợp, có Best và ao5.
+
+Lượt giải
+• Bấm giờ với chuỗi xáo trộn trạng thái ngẫu nhiên như khi thi đấu: cả lượt CFOP, hoặc chỉ Cross, F2L hay LL (tầng cuối).
+• Thời gian quan sát theo kiểu WCA (15 hoặc 45 giây), có +2 và DNF.
+• Lịch sử với Best, ao5, ao12, và trang thống kê với trung bình đến ao10000 cùng tiến bộ của bạn. Giải lại cùng một chuỗi xáo trộn bất cứ lúc nào.
+• Chia sẻ lượt giải bằng ảnh hoặc liên kết.
+
+Smart cube (không bắt buộc)
+• Kết nối smart cube của GAN, MoYu, QiYi, Giiker hoặc GoCube. Trong ứng dụng có danh sách các mẫu, kèm những mẫu đã thử trên cube thật.
+• Ứng dụng hướng dẫn xáo trộn từng bước. Bước xoay đầu tiên bắt đầu bấm giờ, giải xong cube thì đồng hồ dừng.
+• Phân tích chi tiết từng lượt giải: mỗi giai đoạn (Cross, từng cặp F2L, OLL và PLL) với thời gian, số bước, thời gian nhận diện và TPS. Xem lại trên cube 3D, và biết một giai đoạn cần ít nhất bao nhiêu bước.
+• Không có smart cube, mọi tính năng khác vẫn dùng được với đồng hồ trên màn hình.
+
+Dữ liệu của bạn
+• Không cần tài khoản. Lịch sử được lưu trên thiết bị và dùng được khi ngoại tuyến.
+• Nếu muốn, hãy tạo tài khoản bằng Google, hoặc email và mật khẩu để lưu cài đặt, công thức, thời gian luyện tập và lượt giải lên mạng, rồi dùng trên nhiều thiết bị. Khi đã đăng nhập, bạn vẫn luyện được lúc ngoại tuyến; dữ liệu sẽ được lưu vào tài khoản khi có mạng trở lại.
+• Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+
+Có tiếng Việt, tiếng Anh, tiếng Đức, tiếng Tây Ban Nha, tiếng Pháp, tiếng Thái, tiếng Nhật, tiếng Trung giản thể và phồn thể. Giao diện sáng và tối. Không quảng cáo, không mua hàng trong ứng dụng, không gói đăng ký.
+
+CFOP Trainer là ứng dụng độc lập, không liên kết với hãng sản xuất cube nào.
+
+Hỗ trợ: gactocat@gmail.com

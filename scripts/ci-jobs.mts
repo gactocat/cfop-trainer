@@ -73,6 +73,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-x-cross-zbll.mts',
           'verify-algorithm-presets.mts',
           'verify-store-listing.mts',
+          'verify-play-listing.mts',
           'verify-app-store-connect.mts',
           'verify-store-images.mts --words',
           'verify-shown-time.mts',
