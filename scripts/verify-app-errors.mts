@@ -54,12 +54,13 @@ async function device(browser: Browser, platform: Platform, version: string, dev
   context.setDefaultTimeout(15_000);
   const told: Told[] = [], elsewhere: string[] = [], raw: string[] = [];
   const net = { on: true, /** Requests to PostHog, answered or not. */ asked: 0 };
-  await context.exposeFunction('sends', (url: string, body: string) => {
-    if (!new URL(url, BASE).hostname.endsWith('posthog.com') || !net.on) return;
+  // Each request is told of twice: as it is asked, and once it is answered. One that failed is asked again by the library.
+  await context.exposeFunction('sends', (url: string, body: string, answered: boolean) => {
+    if (!new URL(url, BASE).hostname.endsWith('posthog.com')) return;
     const bytes = Buffer.from(body, 'base64');
     let text: string;
     try { text = gunzipSync(bytes).toString(); } catch { text = bytes.toString(); }
-    raw.push(url, text);
+    if (!answered) { raw.push(url, text); return; }
     const all = JSON.parse(text) as Told | Told[] | { batch: Told[] };
     told.push(...(Array.isArray(all) ? all : 'batch' in all ? all.batch : [all]));
   });
@@ -80,19 +81,33 @@ async function device(browser: Browser, platform: Platform, version: string, dev
     Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined });
     if (flag) localStorage.setItem(flag, '1');
     // What a request carries is read here: WebKit does not tell Playwright of a body that is a Blob.
-    const page = window as unknown as { sends(url: string, body: string): Promise<void> };
-    const note = async (url: string, body: unknown) => {
+    const page = window as unknown as { sends(url: string, body: string, answered: boolean): Promise<void> };
+    const note = async (url: string, body: unknown, answered: boolean) => {
       const bytes = new Uint8Array(await new Response(body as BodyInit).arrayBuffer());
-      await page.sends(url, btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')));
+      await page.sends(url, btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')), answered);
     };
+    // Sent as the page is left, a beacon or a request kept alive goes past the stand-in, to PostHog itself: a beacon
+    // is only noted, and nothing is kept alive.
     const { fetch: ask } = window;
-    window.fetch = (input, init) => { if (init?.body) void note(String(input instanceof Request ? input.url : input), init.body); return ask(input, init); };
-    const beacon = navigator.sendBeacon.bind(navigator);
-    navigator.sendBeacon = (url, body) => { void note(String(url), body); return beacon(url, body); };
+    window.fetch = async (input, init) => {
+      if (!init?.body) return ask(input, init);
+      const url = String(input instanceof Request ? input.url : input);
+      void note(url, init.body, false);
+      const answer = await ask(input, { ...init, keepalive: false });
+      void note(url, init.body, true);
+      return answer;
+    };
+    navigator.sendBeacon = (url, body) => { void note(String(url), body, false); void note(String(url), body, true); return true; };
     const { open, send } = XMLHttpRequest.prototype;
     const asked = new WeakMap<XMLHttpRequest, string>();
     XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, ...given: unknown[]) { asked.set(this, String(given[1])); return (open as (...all: unknown[]) => void).apply(this, given); } as typeof open;
-    XMLHttpRequest.prototype.send = function (body) { if (body) void note(asked.get(this) ?? '', body); return send.call(this, body); };
+    XMLHttpRequest.prototype.send = function (body) {
+      if (body) {
+        void note(asked.get(this) ?? '', body, false);
+        this.addEventListener('load', () => { void note(asked.get(this) ?? '', body, true); });
+      }
+      return send.call(this, body);
+    };
   }, developer ? DEVELOPER : null);
   const page = await context.newPage();
   /** Whether an error of the page is caught by the reports now. */
@@ -106,8 +121,8 @@ async function device(browser: Browser, platform: Platform, version: string, dev
       await until('the app has read its session', () => page.evaluate(() => (window as unknown as { appReady?: boolean }).appReady));
       if (watching) await until('the app watches its errors', watched);
     },
-    /** An error nobody catches, of the page's own. */
-    fails: (text: string) => page.evaluate((words) => { setTimeout(() => { throw new Error(words); }, 0); }, text),
+    /** An error nobody catches, of the page's own; over once the page has heard of it. */
+    fails: (text: string) => page.evaluate((words) => new Promise<void>((heard) => { setTimeout(() => { setTimeout(heard, 0); throw new Error(words); }, 0); }), text),
     rejects: (text: string) => page.evaluate((words) => { void Promise.reject(new Error(words)); }, text),
     said: (text: string) => told.filter(({ event, properties }) => event === '$exception' && JSON.stringify(properties.$exception_list).includes(text)).length,
   };
