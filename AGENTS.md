@@ -143,7 +143,9 @@ and WebKit).
 The `cubes` job also runs `verify-app-sign-in.mts` on the apps' web files with every
 sign-in on (the Android app's sign-in by email and Google with a stand-in for its
 native side and a made-up Supabase, in Chromium, and the iOS app's in WebKit; with
-`--off`, in `offline`, that a build without the settings offers none).
+`--off`, in `offline`, that a build without the settings offers none)
+and `verify-android-words.mts` (what the Android app alone says, in every language at 320
+and 360 px: nothing cut, nothing of iOS).
 The `sign-in` job runs `verify-google-sign-in.mts` (Google's return to
 /auth/google with stand-ins for Google and Supabase: accounts, a deletion's
 confirmation, every failure, the ID token in no request but the one to

@@ -18,6 +18,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
+import { native, type Platform } from './fakes/app-native.mts';
 import { FakeSupabase, googleToken } from './fakes/supabase.mts';
 
 const args = process.argv.slice(2);
@@ -39,50 +40,6 @@ const CALLBACK = 'cfoptrainer://auth/callback';
 const PANEL = '[data-ui="AccountPanel"]';
 const GOOGLE = `${PANEL} button[data-provider="google"]`;
 const PLL = 'pll-app:algorithms:v1';
-
-type Platform = 'android' | 'ios';
-/** The app's native side: stored values, the network, links that open the app and the sheets for signing in. */
-function native({ platform, launch, oldWebView }: { platform: Platform; launch: string | null; oldWebView: boolean }) {
-  const w = window as unknown as Record<string, unknown>;
-  type Ask = { key: string; value: string; eventName?: string };
-  const NATIVE = 'native:';
-  const opened: ((event: { url: string }) => void)[] = [];
-  w.openLink = (url: string) => { opened.forEach((call) => call({ url })); };
-  const answers: Record<string, (o: Ask) => unknown> = {
-    'NativeBridge.get': ({ key }) => ({ value: localStorage.getItem(key) }), 'NativeBridge.set': ({ key, value }) => { localStorage.setItem(key, value); }, 'NativeBridge.remove': ({ key }) => { localStorage.removeItem(key); }, 'NativeBridge.sideStrip': () => ({ strip: null }),
-    'NativeBridge.appInfo': () => ({ version: '1.0', build: '1', osVersion: '12', model: 'stand-in', debug: false }),
-    'NativeBridge.signInWithGoogle': (o) => (w.sheet as (kind: string, o: Ask) => unknown)('google', o), 'NativeBridge.signInWithApple': (o) => (w.sheet as (kind: string, o: Ask) => unknown)('apple', o),
-    'NativeBridge.forgetGoogle': () => { w.forgotten = Number(w.forgotten ?? 0) + 1; },
-    'Preferences.get': ({ key }) => ({ value: localStorage.getItem(NATIVE + key) }), 'Preferences.set': ({ key, value }) => { localStorage.setItem(NATIVE + key, value); }, 'Preferences.remove': ({ key }) => { localStorage.removeItem(NATIVE + key); },
-    'Preferences.keys': () => ({ keys: Object.keys(localStorage).filter((k) => k.startsWith(NATIVE)).map((k) => k.slice(NATIVE.length)) }),
-    'Network.getStatus': () => ({ connected: true, connectionType: 'wifi' }), 'App.getState': () => ({ isActive: true }), 'App.getLaunchUrl': () => (launch ? { url: launch } : undefined),
-  };
-  const plugin = (name: string, methods: string[]) => ({ name, methods: [...methods.map((m) => ({ name: m, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'callback' }] });
-  if (platform === 'android') w.androidBridge = { postMessage() {} };
-  else w.webkit = { messageHandlers: { bridge: { postMessage() {} } } };
-  w.Capacitor = {
-    PluginHeaders: [plugin('NativeBridge', ['get', 'set', 'remove', 'keepAwake', 'setAppearance', 'ready', 'sideStrip', 'debugLog', 'appInfo', 'signInWithGoogle', 'signInWithApple', 'forgetGoogle']), plugin('Preferences', ['get', 'set', 'remove', 'keys', 'clear']), plugin('Network', ['getStatus']), plugin('App', ['getLaunchUrl', 'getState', 'getInfo'])],
-    nativePromise: async (name: string, method: string, options: Ask) => {
-      await new Promise((r) => setTimeout(r, 10));
-      const answer = await answers[`${name}.${method}`]?.(options) as { refused?: boolean; code?: string | null; said?: string } | undefined;
-      if (answer?.refused) throw Object.assign(new Error('refused'), { ...(answer.code ? { code: answer.code } : {}), data: { said: answer.said } });
-      return answer ?? (name === 'App' ? undefined : {});
-    },
-    nativeCallback: (name: string, _: string, options: Ask, call: (v: object) => void) => {
-      if (name === 'App' && options?.eventName === 'appUrlOpen') opened.push(call as (event: { url: string }) => void);
-      return '0';
-    },
-  };
-  if (!oldWebView) return;
-  // Before Chromium 130 an address of a scheme it does not know had no host: all after the colon was its path.
-  const { URL: Real } = window;
-  w.URL = class extends Real {
-    constructor(url: string | URL, base?: string | URL) {
-      super(url, base);
-      if (this.protocol === 'cfoptrainer:') Object.defineProperties(this, { host: { value: '' }, pathname: { value: `//${super.host}${super.pathname}` } });
-    }
-  };
-}
 
 type Sheet = { token: string } | { refused: true; code: string | null; said?: string };
 let browser: Browser;
@@ -279,10 +236,10 @@ const CASES: [name: string, platform: Platform, run: () => Promise<Device[]>][] 
       [{ refused: true, code: 'canceled' }, 'Google’s sign-in was closed before it was finished.'],
       [{ refused: true, code: 'no-account' }, 'This device has no Google account that can be used.'],
       [{ refused: true, code: 'unavailable' }, 'Google’s sign-in needs Google Play services'],
-      [{ refused: true, code: null, said: 'GetCredentialCancellationException: [16] Account reauth failed.' }, 'Could not sign in with Google or Apple.'],
+      [{ refused: true, code: null, said: 'GetCredentialCancellationException: [16] Account reauth failed.' }, 'Could not sign in with Google. Try again'],
       // Made for a client Supabase does not know, or with another nonce.
-      [{ token: googleToken('old@example.test', 'stranger.apps.googleusercontent.com', 'x') }, 'Could not sign in with Google or Apple.'],
-      [{ token: googleToken('old@example.test', 'web.apps.googleusercontent.com', createHash('sha256').update('another').digest('hex')) }, 'Could not sign in with Google or Apple.'],
+      [{ token: googleToken('old@example.test', 'stranger.apps.googleusercontent.com', 'x') }, 'Could not sign in with Google. Try again'],
+      [{ token: googleToken('old@example.test', 'web.apps.googleusercontent.com', createHash('sha256').update('another').digest('hex')) }, 'Could not sign in with Google. Try again'],
     ];
     for (const [answer, words] of tries) {
       at.next.sheet = () => answer;

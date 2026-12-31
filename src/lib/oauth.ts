@@ -36,6 +36,9 @@ export function oauthProviders(native = isNativeApp()): OAuthProvider[] {
   return [...(google ? ['google' as const] : []), ...(APPLE ? ['apple' as const] : [])];
 }
 
+/** What a sign-in that failed says: only the providers the app offers are named. */
+export const providerFailed = () => (isAndroidApp() ? 'account.providerFailed.android' : 'account.providerFailed');
+
 /** Accounts made with Apple exist and this app cannot sign in to them so: the Android app, which says what to do instead. */
 export const appleElsewhere = () => isAuthConfigured && APPLE && isAndroidApp();
 

@@ -9,7 +9,7 @@ import {
   finishRecovery, getAccountProviders, getAccountProvidersServerSnapshot, getCallbackError, getCallbackErrorServerSnapshot,
   getReauth, getReauthServerSnapshot, getRecoveryServerSnapshot, getRecoverySnapshot, setReauth, signOutAccount, subscribeRecovery,
 } from '@/lib/account-session';
-import { appleElsewhere, deletionMethod, OAuthCanceled, OAuthImpossible, oauthProviders, signInWithProvider, type OAuthProvider } from '@/lib/oauth';
+import { appleElsewhere, deletionMethod, OAuthCanceled, OAuthImpossible, oauthProviders, providerFailed, signInWithProvider, type OAuthProvider } from '@/lib/oauth';
 import { OAuthButtons } from './OAuthButtons';
 import { initializeAccount, reloadAccount, wouldLose } from '@/lib/persistence';
 import { StorageStatus } from './AccountBoundary';
@@ -42,6 +42,9 @@ function authError(error: unknown): MessageKey {
   if (typeof status === 'number' && (status === 0 || status >= 500)) return 'account.serverUnavailable';
   return 'account.authFailed';
 }
+/** In the Android app what is said below a long form comes into view: Google's sheet closes over its top, and the words may be under the fold. */
+const reveal = (words: HTMLElement | null) => { if (words && isAndroidApp()) words.scrollIntoView({ block: 'nearest' }); };
+
 export function AccountPanel() {
   const { t } = useT();
   const state = usePersistence();
@@ -102,7 +105,7 @@ export function AccountPanel() {
         // iOS asks first, in words of its own, and is closed on purpose; Android's sheet also goes by a touch beside it.
         if (isAndroidApp()) setNotice('account.googleClosed');
       } else if (error instanceof OAuthImpossible) setError(error.messageKey);
-      else setError(isAuthRetryableFetchError(error) ? 'account.serverUnavailable' : 'account.providerFailed');
+      else setError(isAuthRetryableFetchError(error) ? 'account.serverUnavailable' : providerFailed());
     } finally { setBusy(false); setPending(null); }
   };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -274,8 +277,8 @@ export function AccountPanel() {
         </div>}
         {(recovery || state.error === 'session') && <button className={button} disabled={busy} onClick={() => { void signOut(); }}>{t('account.signOut')}</button>}
       </>}
-      {notice && <p role="status" className={`text-read ${notice === 'account.googleClosed' ? 'text-secondary' : GOOD_TEXT}`}>{t(notice)}</p>}
-      {(error || callbackError) && <p role="alert" className={`text-read ${ERROR_TEXT}`}>{t(error ?? callbackError ?? 'account.linkFailed')}</p>}
+      {notice && <p key={notice} ref={reveal} role="status" className={`text-read ${notice === 'account.googleClosed' ? 'text-secondary' : GOOD_TEXT}`}>{t(notice)}</p>}
+      {(error || callbackError) && <p key={error ?? callbackError} ref={reveal} role="alert" className={`text-read ${ERROR_TEXT}`}>{t(error ?? callbackError ?? 'account.linkFailed')}</p>}
     </>}
     </div>
     <div className="px-pair"><PublicLinks onNavigate={closeAppDialog} /></div>

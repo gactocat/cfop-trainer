@@ -1,9 +1,12 @@
 'use client';
 
+import { useMounted } from '@/hooks/useMounted';
 import { useT } from '@/hooks/useT';
 import Link from '@/components/LocaleLink';
 import { openAccountDialog } from '@/lib/app-dialog';
+import type { MessageKey } from '@/i18n/messages';
 import { INQUIRY_FORM_ON } from '@/lib/inquiry/send-inquiry';
+import { isAndroidApp } from '@/lib/native';
 import { WithSupportEmail } from './SupportEmail';
 import { buttonClass, LINK, TOUCH_TARGET } from './ui';
 
@@ -12,8 +15,19 @@ import { buttonClass, LINK, TOUCH_TARGET } from './ui';
 // (auto-phrase splits 問い合わせ). Words too long for a line still wrap.
 const PHRASES = 'break-keep wrap-break-word text-pretty';
 
+/** What the support page says otherwise in the Android app. */
+const ANDROID: Partial<Record<MessageKey, MessageKey>> = {
+  'support.intro': 'support.intro.android',
+  'support.practice.body': 'support.practice.body.android',
+  'support.sync.body': 'support.sync.body.android',
+  'support.email.body': 'support.email.body.android',
+};
+
 export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
-  const { t } = useT();
+  const { t: words } = useT();
+  // The page is prerendered once for both apps.
+  const android = useMounted() && isAndroidApp();
+  const t: typeof words = (key, params) => words((android && ANDROID[key]) || key, params);
   // With the contact form on, the support page's contact section points to the
   // form (which sends the device details itself) and ends with the email
   // address as the other way; the page's closing address would repeat it.

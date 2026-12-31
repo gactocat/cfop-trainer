@@ -78,12 +78,24 @@ if (webViewVersion < 116) {
     await look('dark', 'Update Android System WebView', /Open Google Play/);
     checkBars('on the page for an old WebView, dark', true);
     shell('cmd uimode night no');
-    // Android 10 has no language of an app's own: the device's.
-    shell('setprop persist.sys.locale ja-JP; setprop sys.boot_completed 0; stop; sleep 1; start');
-    for (let i = 0; i < 90 && shell('getprop sys.boot_completed') !== '1'; i++) await sleep(1000);
-    await sleep(6000);
-    shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
-    await look('Japanese', 'Android System WebView', /Google Play を開く|Google Play/);
+    // Android 10 has no language of an app's own: the device's. In the longest ones, on a phone 320 wide.
+    for (const [language, tag, title, words] of [
+      ['Japanese', 'ja-JP', 'Android System WebView を更新', /Google Play を開く/],
+      ['German', 'de-DE', 'Android System WebView aktualisieren', /Google Play öffnen/],
+      ['Vietnamese', 'vi-VN', 'Hãy cập nhật Android System WebView', /Mở Google Play/],
+      ['Thai', 'th-TH', 'อัปเดต Android System WebView', /เปิด Google Play/],
+    ] as const) {
+      if (tag === 'de-DE') shell('wm density 360');
+      shell(`setprop persist.sys.locale ${tag}; setprop sys.boot_completed 0; stop; sleep 1; start`);
+      for (let i = 0; i < 90 && shell('getprop sys.boot_completed') !== '1'; i++) await sleep(1000);
+      await sleep(6000);
+      shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
+      await look(language, title, words);
+      const [wide, high] = shell('wm size').match(/(\d+)x(\d+)\s*$/)!.slice(1).map(Number);
+      const boxes = [...shell('cat /sdcard/view.xml').matchAll(/<node [^>]*text="([^"]+)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)].map(([, text, ...at]) => ({ text: text.slice(0, 30), at: at.map(Number) }));
+      const over = boxes.filter(({ at: [left, top, right, bottom] }) => left <= 0 || top < 0 || right >= wide || bottom > high);
+      check(`an old WebView (${language}): all of it is on the screen, ${shell('wm density').split('\n').at(-1)}`, boxes.length >= 3 && over.length === 0, over.length ? over : boxes);
+    }
   });
   finish();
 }

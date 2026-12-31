@@ -220,7 +220,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-app-store-ways.mts <site>',
         ],
       },
-      { build: 'app, accounts', checks: ['verify-offline-account.mts out', 'verify-app-sign-in.mts out'] },
+      { build: 'app, accounts', checks: ['verify-offline-account.mts out', 'verify-app-sign-in.mts out', 'verify-android-words.mts out'] },
     ],
   },
 

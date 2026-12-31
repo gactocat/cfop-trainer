@@ -68,6 +68,20 @@ both against a made-up Supabase (`scripts/fakes/supabase.mts`). A debug app may 
 Google account or is an app Google knows: a sheet with accounts in it, and the
 token it gives, are seen only on a phone with the app from Google Play.
 
+## Its words
+
+All in the nine languages (`docs/i18n.md`). Where the iOS app says something of its own,
+the Android app has the same key with `.android` at its end, or a key that only it uses
+(`account.google…`, `smartCube.problem.location…`), chosen by `isAndroidApp()`. A page
+prerendered for both apps, as the support page, changes to them once mounted. The page for
+an old WebView is in Android's own strings (`res/values*/strings.xml`). The privacy policy does not
+name the Android app yet.
+
+`scripts/verify-android-words.mts` opens each of these screens in every language at 320 and
+360 px and fails on a word cut off, one missing or in English, and one that speaks of the App Store
+or of iOS alone. The old WebView's page is looked at in an emulator, 320 dp wide
+in German, Vietnamese and Thai.
+
 ## The trial build
 
 `NEXT_PUBLIC_CUBE_TRIAL=1 npm run build:ios:web && npx cap sync android` adds

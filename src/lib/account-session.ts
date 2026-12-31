@@ -5,7 +5,7 @@ import { initializeGuestStorage } from '@/lib/guest-storage';
 import { isAndroidApp, isNativeApp, NativeBridge } from '@/lib/native';
 import { awaitSignIn, openAccountDialog } from '@/lib/app-dialog';
 import type { MessageKey } from '@/i18n/messages';
-import { finishGoogleReturn, madeBySignIn, readOAuthReturn, takeLinkError, takeOfflineReturn, type OAuthProvider, type OAuthReturn } from '@/lib/oauth';
+import { finishGoogleReturn, madeBySignIn, providerFailed, readOAuthReturn, takeLinkError, takeOfflineReturn, type OAuthProvider, type OAuthReturn } from '@/lib/oauth';
 import { atGoogleReturn, leaveGoogleReturn } from '@/lib/google-return';
 import { track } from '@/lib/analytics';
 import { addLeaveGuard } from '@/lib/leave-guard';
@@ -69,8 +69,8 @@ export async function startAccountSession() {
   }
   // A link or a provider brings its own session: whose device it was does not matter then.
   const arriving = !isNativeApp() && (!!oauthReturn?.intent || /(?:^#|&)access_token=/.test(window.location.hash));
-  if (linkError) reportAccountLinkError(linkError === 'link' ? 'account.linkFailed' : 'account.providerFailed');
-  else if (oauthReturn?.error) reportAccountLinkError('account.providerFailed');
+  if (linkError) reportAccountLinkError(linkError === 'link' ? 'account.linkFailed' : providerFailed());
+  else if (oauthReturn?.error) reportAccountLinkError(providerFailed());
   else if (oauthReturn?.intent.purpose === 'delete' && oauthReturn.intent.userId) {
     // Back to confirm a deletion: the dialog stays open on it.
     reauth = { provider: oauthReturn.intent.provider, userId: oauthReturn.intent.userId, at: oauthReturn.intent.at };
