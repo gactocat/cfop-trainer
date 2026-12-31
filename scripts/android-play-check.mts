@@ -98,8 +98,10 @@ try {
   check('one solve is timed', await find(/\d*\.\d{3}/));
   shell('input keyevent KEYCODE_BACK'); await sleep(1500);
   await tap(/^Full( solve)?$/i);
-  await tap(/^Records$/i);
-  /** A row of the records begins with its time; there is no other on a fresh install. */
+  // Its scramble is there: the header is its own, not the top page's any more.
+  if (!await find(/^[RLUDFB]['’2]?( |$)/)) throw new Error('no scramble again');
+  await tap(/^Stats$/i);
+  /** Stats shows the solve's time, in its figures and among its solves; there is no other on a fresh install. */
   const TIME = /(?:^|\s)(\d{1,2}\.\d{3})(?=\s|$)/;
   const time = (await find(TIME))?.words.match(TIME)?.[1];
   check('it is among the records', time && Number(time) > 1 && Number(time) < 60, time);

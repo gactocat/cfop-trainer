@@ -230,12 +230,13 @@ await part('back while a solve is timed', async () => {
   check('back from the result: the page before', await path() === '/', await path());
 });
 
-const RECORDS = '/solve/cfop/records';
+const STATS = '/solve/cfop/stats';
 const records = () => evaluate<number>(`document.querySelectorAll('[data-ui="SolveRow"]').length`);
+/** Full Solve's Stats, whose card shows the newest solves. */
 async function toRecords() {
   await toTop();
   await follow('/solve/cfop', SCRAMBLED);
-  await follow(RECORDS, `document.querySelector('[data-ui="SolveRecords"]')`);
+  await follow(STATS, `document.querySelector('[data-ui="StatsSolves"]')`);
   await until(`document.querySelector('[data-ui="SolveRow"]')`, 8000);
 }
 const theme = () => evaluate<string>('document.documentElement.dataset.theme');
@@ -380,15 +381,19 @@ await part('kept over a restart', async () => {
   await toRecords();
   check('the solve is among the records', await records() === 1, await records());
   shot('records');
+  // The internal build's check knows the app by its words alone (android-play-check.mts).
+  const time = await evaluate<string>(`document.querySelector('[data-ui="SolveRow"] .font-semibold')?.textContent`);
+  const said = screen().text;
+  check('its time is among the screen\'s words', !!time && said.includes(time), [time, said.replace(/\n/g, ' | ').slice(0, 600)]);
   check('a session is kept', !/refused/.test(String(await bridge('set', { key: KEY, value: SECRET }))));
   check('a key of another kind is refused', /refused/.test(String(await bridge('set', { key: 'other', value: 'x' }))));
   await sleep(600);
   const file = shell(`run-as ${APP} cat shared_prefs/cfop-session.xml`);
   check('and cannot be read from its file', file.includes(KEY) && !file.includes('not-a-real'), file.slice(0, 160));
   // Closed as the system or a swipe closes it: nothing is told beforehand.
-  await restart('restarted on the records');
+  await restart('restarted on Stats');
   await until(`document.querySelector('[data-ui="SolveRow"]')`);
-  check('it opens where it was left', await path() === `${RECORDS}/`, await path());
+  check('it opens where it was left', await path() === `${STATS}/`, await path());
   check('the records are kept over a restart', await records() === 1, await records());
   check('the session is kept over a restart', (await bridge<{ value: string }>('get', { key: KEY }))?.value === SECRET);
   await press();
@@ -453,6 +458,47 @@ await part('kept over an update of the app', async () => {
   await bridge('remove', { key: KEY });
   check('and it can be removed', (await bridge<{ value: string | null }>('get', { key: KEY }))?.value === null);
   await toTop(); await chooseTheme(1);
+});
+
+await part('back from a solve through its list and Stats', async () => {
+  // Stats leads to the list with more than five solves: the one there is, five times more.
+  const copied = await evaluate<number>(`new Promise((done, fail) => {
+    const asked = indexedDB.open('cfop-solves', 1);
+    asked.onerror = () => fail(asked.error);
+    asked.onsuccess = () => {
+      const kept = asked.result.transaction('solves', 'readwrite');
+      const solves = kept.objectStore('solves');
+      const all = solves.getAll();
+      all.onsuccess = () => { for (let i = 1; i <= 5; i++) solves.put({ ...all.result[0], id: crypto.randomUUID(), recordedAt: new Date(Date.parse(all.result[0].recordedAt) - i * 3600000).toISOString() }); };
+      kept.oncomplete = () => { asked.result.close(); done(all.result.length); };
+      kept.onerror = () => fail(kept.error);
+    };
+  })`);
+  await restart('with six solves'); await toTop();
+  await follow('/solve/cfop', SCRAMBLED);
+  await until(`document.querySelector('[data-ui="VirtualCube"] twisty-player')`); await sleep(1500);
+  await hold('list-inspection'); await hold('list-timer'); await sleep(1000);
+  shell(`input tap ${view.left + 300} ${view.top + 500}`); await sleep(1500);
+  const words = () => evaluate<string>(`document.querySelector('main')?.innerText`);
+  const result = await words();
+  check('a result to come back to', copied === 1 && await isShown('[data-ui="SolveResult.tryAgain"]'), [copied, result]);
+  check('the result leads to Stats', await follow(STATS, `document.querySelector('[data-ui="StatsSolves.all"]')`), await path());
+  shot('stats');
+  await tap('[data-ui="StatsSolves.all"]'); await until(`document.querySelector('[data-ui="SolveRecords"] [data-ui="SolveRow"]')`); await sleep(900);
+  check('Stats leads to every solve', await path() === '/solve/cfop/records/' && await records() === 7, [await path(), await records()]);
+  shot('list');
+  await tap('[data-ui="SolveRecords"] [data-ui="SolveRow"] a'); await until(`document.querySelector('[data-ui="RecordNeighbours"]')`); await sleep(900);
+  check('and the list to one', await path() === '/solve/cfop/records/detail/', await path());
+  await press();
+  check('back from a solve: the list', await path() === '/solve/cfop/records/' && await records() === 7, [await path(), await records()]);
+  await press();
+  check('back from the list: Stats', await path() === `${STATS}/` && await isShown('[data-ui="StatsSolves.all"]'), await path());
+  await press();
+  const again = await words();
+  check('back from Stats: the result as it was', await path() === SOLVE && !!result && again === result, [await path(), result, again]);
+  shot('result-again');
+  await press();
+  check('back from the result: the top page', await path() === '/', await path());
 });
 
 await part('turned, offline, in Thai', async () => {
