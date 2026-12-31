@@ -218,6 +218,11 @@ async function verify(name: string, browser: Browser) {
     assert.deepEqual(await radios.allInnerTexts(), ['Date', 'Time'], `${name}: ${count} by hand`);
     assert.deepEqual(await rowsIn(page, CARD), first(byHand(count), 'date', 5));
     assert.equal(await page.locator(ALL).count(), count > 5 ? 1 : 0, `${name}: the way to all of ${count}`);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(150);
+    const titles = await page.locator('[data-ui="StatsPage.grid"] h2').evaluateAll((all) => all.filter((h) => /Progress|Solves/.test((h as HTMLElement).innerText)).map((h) => { const { top, height } = h.getBoundingClientRect(); return Math.round(top + height / 2); }));
+    assert.ok(titles.length === 2 && titles[0] === titles[1], `${name}: ${count} by hand, the two titles in line: ${titles}`);
+    await page.setViewportSize({ width: 390, height: 844 });
     await order(page, 'time');
     assert.deepEqual(await rowsIn(page, CARD), first(byHand(count), 'time', 5), `${name}: ${count} by hand, the best`);
   }

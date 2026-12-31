@@ -223,8 +223,9 @@ function Progress({ solves, chosen: chosenPeriod, onChoose: setPeriod, fill = fa
   const points = measured.map((p) => ({ ...p, mean: shownMetric(metric, p.mean), best: shownMetric(metric, p.best) }));
   // The title on one line: a title of two words (Tiến bộ) is not broken for the switch beside it, which wraps instead.
   return (
-    <Section area={`lg:[grid-area:progress] ${fill ? 'lg:flex lg:flex-col' : ''}`} title={<span className="whitespace-nowrap">{t('stats.progress')}</span>} info="stats.progress" icon={PROGRESS_ICON}
-      action={metrics.length > 1 && <Segmented label={t('stats.metric')} value={metric} onChange={setMetric} options={metrics} />}>
+    <Section area={`lg:[grid-area:progress] ${fill ? 'flex flex-col' : ''}`} title={<span className="whitespace-nowrap">{t('stats.progress')}</span>} info="stats.progress" icon={PROGRESS_ICON}
+      // With nothing to choose, a head as tall as the solves' beside it, so the two titles are in line.
+      action={metrics.length > 1 ? <Segmented label={t('stats.metric')} value={metric} onChange={setMetric} options={metrics} /> : fill && <span />}>
       <Segmented label={t('stats.period')} value={period} onChange={setPeriod} options={periods} className="mb-part self-start" />
       {points.length > 0 ? (
         <ProgressChart key={`${metric}-${period}`} fill={fill} points={points} better={BETTER[metric]} period={period}
@@ -326,7 +327,7 @@ export function StatsPage() {
       solves: <Solves key="solves" records={records} solves={solves} />,
       activity: <Activity key="activity" />,
       records: <Records key="records" records={records} />,
-      progress: <Progress key="progress" solves={solves} chosen={period} onChoose={setPeriod} fill />,
+      progress: <Progress key="progress" solves={solves} chosen={period} onChoose={setPeriod} fill={wide} />,
       stages: <StatsStages key="stages" solves={solves} level={level} className="lg:[grid-area:stages]" />,
     };
     // In the page as they are seen, for screen readers and Tab: one column has the solves second, two have them beside Progress.
