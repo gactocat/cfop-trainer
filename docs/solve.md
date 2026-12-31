@@ -627,10 +627,14 @@ loaded again.
   averages it read as a third one), and +2, DNF and Next follow. In one column
   on a wide row a smart cube's figures and Next share a line, so no button is a long bar.
 - The moves stand 12 px under their title's row, and the panel is as low as two
-  lines of them: longer scrambles are kept to two by the text's width, measured
-  from its length (`--moves`). Only below 360 px has a solve's panel three. The
-  practices name the case in the title's row, not on a row of its own, so the
-  setup's panel, as tall as the result's, has no hole under the setup.
+  lines of them, also with one. Only below 360 px has a solve's panel three.
+  Moves of up to 24 characters (about nine) stand on one line, longer ones on two,
+  also where they would fit on one: the text's width is worked out from its length
+  (`--moves`). 24 fit on one line of the narrowest phone too, so a setup has as many
+  lines on every screen. It is also just under what random practice deals (F2L 25
+  and more, as are 24 in 25 of OLL's and PLL's), so there the lines seldom change
+  from one case to the next. A Full Solve's scramble has 45 and more. The practices
+  name the case in the title's row, not on a row of its own.
 - The window's height decides the columns. Held upright, or 720px tall and
   more, it has one, however wide it is: easier to follow than two, and nothing
   has to fill the width. On a phone the frame is as wide as the window. From
@@ -656,7 +660,7 @@ loaded again.
   to the left there is meant.
 - A solve's page is laid out as its result, its neighbours over everything.
   A window resized keeps all it shows, and the time runs on: the layout is CSS
-  alone. `scripts/verify-timer-places.mts` checks the columns and the places.
+  alone. `scripts/verify-timer-places.mts` checks the columns, the places and the lines of moves.
 - The cube is turned by dragging while waiting, in the inspection and on the
   result, with cubing.js's own drag as elsewhere in the app, so a press on it
   starts nothing. `lib/cube-view.ts` turns it back to the standard view (white on
