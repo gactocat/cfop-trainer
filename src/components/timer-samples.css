@@ -40,7 +40,7 @@
   --tc-replay: 0px;
   --tc-room: calc(var(--solve-page-room) / var(--solve-zoom, 1));
   --tc-in: calc(var(--tc-room) - 2 * var(--tc-pad) - 2px - var(--tc-more, 0px));
-  --to-width: clamp(10rem, min(74vw, 0.285 * var(--solve-page-room) + 3.25rem) / var(--solve-zoom, 1), 24rem);
+  --to-width: clamp(10rem, min(74vw, 0.285 * var(--solve-page-room) + var(--to-more, 3.25rem)) / var(--solve-zoom, 1), 24rem);
   --tc-timing: calc(var(--to-width) + var(--spacing-item));
   --tc-result: calc(var(--tc-over) + var(--tc-time) + var(--tc-average) + var(--tc-table) + var(--tc-buttons) + var(--tc-date) + 3 * var(--tc-gap));
   --tc-under: max(var(--tc-timing), var(--tc-replay) + var(--tc-result));
@@ -75,8 +75,15 @@
 /* A practice's panel: its setup, then its case's figure with the algorithm's two lines beside it, as tall at every width. */
 .tc[data-practice] { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 4.5rem); }
 /* On a low window the date and Share are under the window's foot, a scroll away. */
-@media (max-height: 44.99rem) { .tc { --tc-gap: var(--spacing-part); --tc-date: 0px; } }
-@media (max-height: 37.99rem) { .tc { --tc-gap: var(--spacing-item); } }
+@media (max-height: 44.99rem) {
+  .tc { --tc-gap: var(--spacing-part); --tc-date: 0px; }
+  /* A smart cube's rows stand closer, so the cube is no smaller for them. */
+  .tc[data-by="cube"]:not([data-practice]) { --tc-table: 3.0625rem; }
+}
+@media (max-height: 37.99rem) {
+  .tc { --tc-gap: var(--spacing-item); --to-more: 3.125rem; }
+  .tc[data-by="cube"]:not([data-practice]) { --tc-time: 3rem; }
+}
 @media (orientation: portrait) and (min-height: 45rem) {
   .tc:is([data-by="cube"], [data-practice]) { --tc-replay: calc(5.5rem + var(--tc-gap)); }
   /* A smart cube's moves on their line take more: with the room for it alone. */
