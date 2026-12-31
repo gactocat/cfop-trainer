@@ -1,5 +1,5 @@
-• A new timer. To time by hand, hold the large round button and let go to start, then tap anywhere to stop. Your result appears in the same place.
-• Drag the 3D cube on the timer to look around it, now before a solve too.
+• A redesigned timer screen. Start with the large round button and tap anywhere to stop. Your result appears in the same place.
+• Drag the 3D cube to look at any side, now before a solve too.
 • Stats: a chart of your crosses by moves and time, and your mean figures for F2L, OLL and PLL, from your smart cube solves.
 • Random practice no longer repeats a case’s recent setups.
 • Your first result after opening the app appears sooner. If Bluetooth is not allowed, the smart cube screen now has a button to Settings.

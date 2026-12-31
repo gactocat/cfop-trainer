@@ -1,5 +1,5 @@
-• Đồng hồ bấm giờ mới. Khi bấm giờ bằng tay, giữ nút tròn lớn rồi thả ra để bắt đầu, chạm vào bất kỳ đâu để dừng. Kết quả hiện ngay tại chỗ đó.
-• Kéo cube 3D ở màn hình bấm giờ để xem từ góc khác, giờ đây cả trước khi giải.
+• Màn hình bấm giờ được thiết kế lại. Bắt đầu bằng nút tròn lớn, chạm vào bất kỳ đâu để dừng. Kết quả hiện ngay tại chỗ đó.
+• Kéo cube 3D để xem mọi mặt, giờ đây cả trước khi giải.
 • Thống kê: biểu đồ Cross của bạn theo số bước và thời gian, cùng số liệu trung bình của F2L, OLL và PLL, từ các lượt giải bằng smart cube.
 • Luyện ngẫu nhiên không còn lặp lại các setup gần đây của một trường hợp.
 • Kết quả đầu tiên sau khi mở ứng dụng hiện nhanh hơn. Nếu Bluetooth chưa được cho phép, màn hình smart cube giờ có nút mở Cài đặt.
