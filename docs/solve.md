@@ -155,10 +155,9 @@ screen is on and what the timer shows are worked out in
   (`ScrambleFeed.give`), the solve recorded as any other. With a cube, the stages follow (see Stages), and the
   cube with its buttons stays in view as the page scrolls, just under the
   header, so it is seen with them: the scramble scrolls away, the time and
-  the figures pass under the cube. On any landscape window (a phone, an
-  iPhone Duo's inner screen or a tablet on its side, a desktop window) there are
-  two columns (The round button, below), and the cube stays in view beside
-  the stages.
+  the figures pass under the cube. In a window from 900px wide, and a low one
+  on its side, a solve with a cube is in two columns (The round button, below),
+  and the cube stays in view beside the stages.
 
   The first view of a result. On a phone the time, the figures and Next are
   in the window right after a solve or an attempt, without scrolling, from
@@ -185,15 +184,14 @@ screen is on and what the timer shows are worked out in
 
   On a large window (`tall-wide`: a landscape one 900px wide and 40rem tall
   or more, or one held upright from 620px wide and 880px high, a tablet or an
-  iPhone Duo's inner screen) every screen of a solve, a practice and a drill
-  has no card and the page's full width, and grows as a whole by
+  iPhone Duo's inner screen) a drill's `SolveFrame`, a practice's session and a
+  round's end have no card and the page's full width, and grow as a whole by
   `--solve-zoom` (`globals.css`; text, panels, buttons, the cube, the stages
   and the gaps), so every part keeps the phone's proportions to the others. The
   zoom is worked out from the window in CSS with no steps: 1 at least, 1.75
-  at most. A timer's frame (`TimerFrame`) takes one zoom from waiting to the
-  result, so nothing on it changes size as the timer stops; a practice's
-  session and a round's end take `:root`'s. Below that size the phone's card
-  is kept. `solve-timer.css` divides the window's sizes by the zoom.
+  at most. Below that size the phone's card is kept. A timer's frame
+  (`TimerFrame`) has a card and a zoom of its own (The round button, below);
+  `solve-timer.css` divides the window's sizes by it.
 
   Pressing a stage's row (a skipped one too) takes the
   cube to where that stage began, the cross to the scrambled cube and the
@@ -623,32 +621,39 @@ loaded again.
   time, never in a row with this solve's own figures. With a smart
   cube, a row of figures (Moves, TPS, Inspection, Cross) and Next follow. By hand
   there is no table: the inspection is a small line over the time (under the
-  averages it read as a third one), and +2, DNF and Next follow. On a wide row
-  held upright a smart cube's figures and Next share a line, so no button is a long bar.
+  averages it read as a third one), and +2, DNF and Next follow. In one column
+  on a wide row a smart cube's figures and Next share a line, so no button is a long bar.
 - The moves stand 12 px under their title's row, and the panel is as low as two
   lines of them: longer scrambles are kept to two by the text's width, measured
   from its length (`--moves`). Only below 360 px has a solve's panel three. The
   practices name the case in the title's row, not on a row of its own, so the
   setup's panel, as tall as the result's, has no hole under the setup.
-- A window on its side has two columns as wide, waiting and after, and everything
-  hangs from the top, so what room is left is at the foot. From 48rem tall the
-  panel lies over both, its moves in one line, and under it are the cube on the
-  left and the ring on the right, as large and on one line. The panel's room is
-  two lines' in any case, and under the cube there is room for a replay
-  (`--tc-below`), so the cube and the ring have one place each: by hand and
-  with a smart cube, connected or not, whatever is said on the ring. A result
-  by hand, a practice's and a drill's fill the ring's place: the date and Share
-  at its top, the time where the ring had its digits, the buttons at its foot.
-  A smart cube's solve has its stages to show (`tc-tall`): the panel is over the
-  cube alone then, its moves in two lines, and the right column begins beside it,
-  with the date, the time, the averages, the figures, Next and the stages. The
-  replay is under the cube. From 900px wide the whole of it grows with the window
-  (`--tc-set`, `--solve-zoom`). A lower window (a phone, an iPhone Duo's
-  inner screen on its side) would have a smaller cube that way: there the panel
-  is always over the cube alone, the ring in the middle beside the two, and
-  the replay follows in the right column. A solve's page is laid out as its
-  result, its neighbours over everything. `scripts/verify-timer-places.mts` checks
-  the places.
+- The window's height decides the columns. Held upright, or 720px tall and
+  more, it has one, however wide it is: easier to follow than two, and nothing
+  has to fill the width. On a phone the frame is as wide as the window. From
+  600px it is one card, 568px wide in the middle; a taller window than it
+  needs (55rem of room) grows it as a whole, to 1.27 times (720px), its words
+  with it (`--tc-grown`, `--solve-zoom`). The cube has 0.52 of what it shares
+  with the button, by the window's height alone, so a wider window never has the
+  smaller cube.
+- In that card the panel, the cube and the ring have one place each, by hand and with a
+  smart cube, connected or not, whatever is said on the ring. From 880px of
+  height a replay is over the time; lower, the time and Next come first and the
+  replay follows after the rows, as on a phone.
+- A window on its side and lower than 720px has two columns as wide, waiting and
+  after: the panel over the cube on the left, the ring in one fixed place in the
+  middle of the right. A result by hand and a practice's fill the ring's place: the
+  date and Share at its top, the time where the ring had its digits, the
+  buttons at its foot. The replay follows in the right column.
+- A smart cube's solve has its stages to show (`tc-tall`), so its result, its
+  page and one shared have two columns in any window from 900px wide too: the panel
+  and the cube go to the left, the replay under the cube, and the right column begins
+  at the top with the date, the time, the averages, the figures, Next and the
+  stages. It grows with the window (`--tc-set`). That the cube goes from the middle
+  to the left there is meant.
+- A solve's page is laid out as its result, its neighbours over everything.
+  A window resized keeps all it shows, and the time runs on: the layout is CSS
+  alone. `scripts/verify-timer-places.mts` checks the columns and the places.
 - The cube is turned by dragging while waiting, in the inspection and on the
   result, with cubing.js's own drag as elsewhere in the app, so a press on it
   starts nothing. `lib/cube-view.ts` turns it back to the standard view (white on
@@ -656,7 +661,7 @@ loaded again.
   the stop and at Next, since a scramble is read from that view. It draws nothing
   for a cube nobody dragged. While the time runs a press stops and turns nothing
   (`scripts/verify-turn-cube-browser.mts`). A cube drawn flat does not turn.
-- A window held upright and under 45rem tall has the date, Share and the replay after the rows.
+- One column under 720px tall has the date, Share and the replay after the rows.
 - The buttons come where the timer was pressed, so a press within half a second
   of the stop does nothing (`pressesSettle`, `lib/stop-press.ts`), and the
   finger that stopped does nothing however long it rests.
@@ -1401,7 +1406,7 @@ practice's result Retry / Next (Space); on a shared one Practice this case.
 When it was and Share stand in a row of their own, never in the panel, so
 Share and Delete read as the attempt's, not the algorithm's (no Undo, as a
 solve's result has none: a time is deleted from its page in the case's
-times). On a landscape window it is in two columns as a solve's result.
+times). The round button's section says when it is in two columns.
 
 The replay (`lib/practice-replay.ts`): with a smart cube, the attempt's
 turns read as moves (slices included) from the case's cube, each at the

@@ -121,6 +121,9 @@
   .tc { max-width: 35.5rem; }
   .tc:is([data-by="cube"], [data-practice]) { --tc-table: 3.0625rem; --tc-buttons: 0px; }
   .tc:not(.tc-drill) { --tc-fill: 0px; }
+  /* A drill's controls over the panel are one line here, and its cube and button share what is left, but for the line under the button. */
+  .tc.tc-drill-over { --tc-more: 6.75rem; }
+  .tc.tc-drill { --to-width: clamp(10rem, 0.48 * (var(--tc-in) - var(--tc-top) - 3 * var(--tc-gap) + 2 * var(--spacing-item) - 2.5rem), 22rem); }
   .tc.tc[data-solve-fit="set"] {
     --tc-grown: clamp(1, tan(atan2(var(--tc-page), 55rem)), 1.27);
     --solve-zoom: max(1, min(var(--tc-grown), tan(atan2(var(--tc-width), 35.5rem))));

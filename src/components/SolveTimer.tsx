@@ -252,9 +252,7 @@ export function SolveResult({ record, history, label, lead, corner, nav, penalty
   );
 }
 
-export function SolveTimer({ className, by, status, onStop, shownMs, label, ready, inspectionOn, inspectionSince, inspectionSeconds, timingSince, hold, onPress, head, guide, scramble, history, lapMs, dnf, result }: {
-  /** The room its parts take on a large window (--solve-room, globals.css). */
-  className: string;
+export function SolveTimer({ by, status, onStop, shownMs, label, ready, inspectionOn, inspectionSince, inspectionSeconds, timingSince, hold, onPress, head, guide, scramble, history, lapMs, dnf, result }: {
   /** What starts and stops it. */
   by: 'hand' | 'cube';
   /** What the cube is waited for, on the ring's line. */
@@ -302,7 +300,7 @@ export function SolveTimer({ className, by, status, onStop, shownMs, label, read
     </>
   ), [inspecting, inspectionSeconds, inspectionSince, stage, timingSince, lapMs]);
   return (
-    <TimerFrame by={by} stage={stage} label={label} className={className} replay={replay} tall={result?.record.timer === 'cube'} head={head} away={away} guide={guide} view={scramble ?? ''} onStop={onStop}>
+    <TimerFrame by={by} stage={stage} label={label} replay={replay} tall={result?.record.timer === 'cube'} head={head} away={away} guide={guide} view={scramble ?? ''} onStop={onStop}>
       {result ? <ResultSide key={result.record.id} history={history} arrive {...result} /> : (
         <div className="tc-timer">
           <TimerRing label={next ? next[1] : label} meter={meter} track down={stage === 'held' || stage === 'ready'}

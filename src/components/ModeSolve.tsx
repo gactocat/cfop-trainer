@@ -84,13 +84,6 @@ import { StripPortal, useSideStrip } from './SideStrip';
 /** Where the developer cube's CFOP solve stops for each goal. */
 const SOLVE_UNTIL = { solved: 'solved', cross: 'cross', f2l: 'f2l' } as const;
 
-/**
- * On a large window, what a solve's frame counts for its panel (--solve-room,
- * globals.css) and for the line at its foot (--solve-tail) as it works out how
- * much it grows: less than a practice's, so a solve grows a little more.
- */
-const SOLVE_ROOM = 'large:[--solve-room:11.25rem] large:[--solve-tail:2.25rem]';
-
 export function ModeSolve({ mode }: { mode: SolveMode }) {
   // Its screens take the solve's sizes on a tall wide window.
   return <SolveScale value><ModeSolveScreens mode={mode} /></SolveScale>;
@@ -350,7 +343,6 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
         </StripPortal>
       )}
       <SolveTimer
-        className={SOLVE_ROOM}
         by={result?.timer ?? (withCube ? 'cube' : 'hand')}
         status={said}
         onStop={pressStopsCube ? (event) => { onlyStops(event.nativeEvent); stopByHand(pressMoment(event.nativeEvent)); } : undefined}

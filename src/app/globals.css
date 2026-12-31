@@ -89,10 +89,10 @@
  *
  * The zoom on :root is as large as the window's height lets a column of a
  * result (time, figures, Next, stages) fit, and its width two of them: a
- * practice's session, a round's end. A timer's frame (TimerFrame, whose places
- * are solve-timer.css's) and a drill's (SolveFrame), data-solve-fit="set",
- * take the same zoom in one column (`stack`), and a larger one of their own in
- * two (`side`). Each is worked out from the window with no steps, so it
+ * practice's session, a round's end. A drill's frame (SolveFrame),
+ * data-solve-fit="set", takes the same zoom in one column (`stack`), and a
+ * larger one of its own in two (`side`); a timer's frame (TimerFrame) has its
+ * card and its zoom from solve-timer.css. Each is worked out from the window with no steps, so it
  * changes only from one screen to another, never on one.
  *
  * The other sizes are the window's, in screen pixels; inside the zoomed
