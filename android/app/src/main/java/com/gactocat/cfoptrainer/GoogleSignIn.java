@@ -68,7 +68,8 @@ class GoogleSignIn {
 
     static String why(GetCredentialException error) {
         // An app Google does not know (its signature is not registered, docs/android.md) is told so as if the
-        // sheet was closed or there was no account, and only the words differ: "[16] Account reauth failed.", "[28444] …".
+        // sheet was closed or there was no account, and only the words differ: "[16] Account reauth failed.",
+        // "[28444] …"; a sheet really closed is "[16] Cancelled by user."
         if (String.valueOf(error.getMessage()).matches("(?is).*(\\[28444]|reauth).*")) return null;
         if (error instanceof GetCredentialCancellationException) return "canceled";
         if (error instanceof NoCredentialException) return "no-account";
