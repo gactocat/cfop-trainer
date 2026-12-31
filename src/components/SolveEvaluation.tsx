@@ -253,8 +253,12 @@ export function BestValue({ ui, className = '', children }: { ui: string; classN
  * personal best's with its Best tag.
  */
 export function AverageLine({ ao5, ao12 }: { ao5: Average | null; ao12: Average | null }) {
-  const items = [['ao5', ao5], ['ao12', ao12]] as const;
-  if (!ao5 && !ao12) return null;
+  return <AverageItems items={[['ao5', ao5], ['ao12', ao12]]} />;
+}
+
+/** The same line of other averages (the samples' practice: its session's Mean). */
+export function AverageItems({ items }: { items: readonly (readonly [name: string, average: Average | null])[] }) {
+  if (items.every(([, average]) => !average)) return null;
   return (
     <span data-ui="ResultTime.averages" translate="no" className="flex items-baseline gap-area text-note">
       {items.map(([name, average]) => {

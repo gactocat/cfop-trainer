@@ -371,7 +371,7 @@ async function works(page: Page, app: Site, path: string, locale: Locale, solves
     await page.locator(RECORDS).waitFor();
     await cubeDrawn(page);
   } else {
-    await page.locator('[data-ui="PracticeResult.actions"]').waitFor();
+    await page.locator(':is([data-ui="PracticeResult.actions"], [data-practice] [data-ui="ResultTime.buttons"])').waitFor();
     await rest(page);
     assert.ok(await kept() > before + 40, 'the practice time was not kept');
     await page.reload();

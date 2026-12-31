@@ -68,8 +68,11 @@ built app (Playwright): `verify-list-header.mts` (the list pages' header
 holding Random alone, and the row above the list what it shows and how it is
 drawn, opened directly and from the top page),
 `verify-result-first-view.mts` (right after a solve, by hand and with a smart cube, and a
-practice attempt: the figures and Next in a phone's first view, and no row to the solve
-before, in Chromium and WebKit),
+practice attempt: the figures and Next in a phone's first view, the timer's cube still the
+result's in its place, and no row to the solve before, in Chromium and WebKit),
+`verify-cube-start-browser.mts` (a smart cube's start: how to start under the time until the first
+turn, DNF from it on, an inspection too long, leaving before it with nothing saved, and all the ring
+says inside it in every language, in Chromium and WebKit),
 `verify-case-labels.mts` (labels on cases given, chosen in a list, made and
 deleted, a label's cases chosen there, and undone, in Chromium and WebKit),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
@@ -108,8 +111,12 @@ is empty as one takes the figure's or another's place),
 swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
 under the pointer), `verify-guide-text.mts` (guiding text has one look on
 the screens a guest comes to), `verify-hold-area-browser.mts` (a solve timed by hand
-starts from a hold on the cube as drawn or on the scramble, never on the
-background, and stops anywhere, in Chromium and WebKit), `verify-prepare-result-browser.mts`
+starts from a hold on the round button alone, never on the cube, the scramble or the
+background, and stops anywhere, in Chromium and WebKit), `verify-turn-cube-browser.mts`
+(the timer's cube turned by dragging, which starts nothing, and back in the
+standard view before the time starts, in Chromium and WebKit), `verify-timer-places.mts`
+(one column but in low windows on their side and for a smart cube's result; the ring and the cube keep
+their places, by hand and with a smart cube, from waiting to the result, and a window resized all it shows, in Chromium and WebKit), `verify-prepare-result-browser.mts`
 (what the first result works out is made ahead on the scramble screen, and stops for a turn of the cube until
 that solve's result is over, in Chromium and WebKit), `verify-stats-records.mts`
 (the Stats page's Records with 0 to 10,000 solves: the averages there are solves
@@ -330,6 +337,12 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
 - `scripts/` — Node scripts run outside the app. They import app modules through
   the `@/` alias via `scripts/register-src-alias.mjs` and Node's built-in type
   stripping, so they need Node 24.
+- `components/SolveTimer.tsx`, `PracticeTimer.tsx`, `drills/DrillTimer.tsx`,
+  `TimerRing.tsx`, `CubeSlot.tsx`, `solve-timer.css`, `lib/cube-view.ts` — the
+  timer's one frame from the scramble to the result (`docs/solve.md`, The round
+  button): the round button (or Space) alone starts, a press anywhere stops, the 3D cube is
+  turned by dragging and stays the same player in its place. Its moment is on
+  `data-stage` (`timerStageOf`), which the checks read.
 - `src/fonts/` — the big timer's face (`TimerDigits`), a subset of DSEG made
   by `scripts/timer-font.py` (Python, fontTools); commit the output, never
   edit it.
@@ -591,9 +604,7 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   shows the card's drawing in the 3D cubes' light (`lib/lit-cube.ts`), so the
   flat card takes the light as it grows, until its 3D cube, made after the
   move, is drawn and fades in over it: `flatUntilDrawn`; flat where 3D cubes
-  are, `cubesLit` in `lib/cube-look.ts`, which keeps that on the device), and
-  a solve's result takes its time from the timer's place
-  (`lib/result-arrival.ts`). Nothing moves while timing, with Reduce Motion
+  are, `cubesLit` in `lib/cube-look.ts`, which keeps that on the device). Nothing moves while timing, with Reduce Motion
   or without view transitions. A link that leads up (back, home) carries
   `data-nav="back"`. A step through history is held and handed on to
   Next.js inside its view transition, and the page is put back where it was
@@ -610,7 +621,7 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   insertBefore from throwing on them; mark notation, scrambles and times
   `translate="no"`, never the UI's words.
 - Layout stays put: a message that comes and goes takes a place kept for it
-  (the solve and practice screens' status line, a row's second line) or
+  (the line on the timer's ring, a row's second line) or
   replaces words in place, so nothing around it moves.
 - Words that say what went wrong are `ERROR_TEXT`, words of warning `NOTICE_TEXT`
   (`ui.tsx`), never a red or amber of their own.
