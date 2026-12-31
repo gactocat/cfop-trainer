@@ -342,7 +342,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           ? { state: cubeState, move: guided.phase === 'setup' ? guided.nextMove : { frame: holdingFrame(holding), alg: '' } } : null}
         head={steps === undefined ? <LaterPanel action={toolbar} lead={lead} /> : (
           <ScrambleHead action={toolbar} scramble={steps} tokens={guided ? guided.plan.tokens : steps?.split(' ') ?? []} done={flavor === 'smart-setup' && guided ? guided.doneTokens : null}
-            undo={flavor === 'smart-setup' && guided?.phase === 'setup' ? guided.undo : ''} title={<>{t('practice.setup.section')}{lead}</>} />
+            undo={flavor === 'smart-setup' && guided?.phase === 'setup' ? guided.undo : ''} title={<><span className="shrink-0">{t('practice.setup.section')}</span>{lead}</>} />
         )}
         ready={ready}
         running={running}

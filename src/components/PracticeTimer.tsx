@@ -43,7 +43,7 @@ const lapOf = ({ average }: PracticeStats) => (average !== null && average > 0 ?
 export function LaterPanel({ action, lead }: { action?: ReactNode; /** Where a round is and what it deals from. */ lead?: ReactNode }) {
   const { t } = useT();
   return (
-    <Panel title={<>{t('practice.result.algorithm')}{lead}</>} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 items-center">{action}</div>} className="@container w-full">
+    <Panel title={<><span className="shrink-0">{t('practice.result.algorithm')}</span>{lead}</>} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 shrink-0 items-center">{action}</div>} className="@container w-full">
       <p data-ui="PracticeTimer.later" className={`flex min-h-12 items-center justify-center text-center ${GUIDE}`}>{t('practice.algorithm.later')}</p>
     </Panel>
   );
@@ -61,7 +61,7 @@ function FollowedMoves({ replay }: { replay: PracticeReplay }) {
 /** The case solved, named in the title's row, and its algorithm: as tall as the setup it takes the place of. */
 function AlgorithmPanel({ practice, holding, result, replay, action }: { practice: TrainerPractice; holding: CubeHolding; result: PracticeResult; replay: PracticeReplay | null; action?: ReactNode }) {
   return (
-    <Panel title={<span data-ui="PracticeResult.case">{result.name}</span>} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 items-center">{action}</div>} className="@container w-full">
+    <Panel title={<span data-ui="PracticeResult.case">{result.name}</span>} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 shrink-0 items-center">{action}</div>} className="@container w-full">
       <div className="tc-come flex min-h-12 items-center gap-part">
         <CaseFigure practice={practice} holding={result.cube?.holding ?? holding} solution={result.solution} className="size-12" />
         <div className="min-w-0 flex-1">

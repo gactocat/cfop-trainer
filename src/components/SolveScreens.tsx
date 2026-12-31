@@ -324,7 +324,7 @@ export function ScrambleHead({ toolbar, action, lead, scramble, failed = false, 
     </>
   ) : title;
   const panel = scramble !== undefined && (
-    <MovesPanel title={name} action={action !== undefined && <div className="flex min-h-8 items-center">{action}</div>}
+    <MovesPanel title={name} action={action !== undefined && <div className="flex min-h-8 shrink-0 items-center">{action}</div>}
       className={`mx-auto ${scaled && !framed ? 'tall-wide:max-w-[var(--solve-column-in)]' : ''}`}>
       <div data-ui="ScrambleHead.moves" aria-live="polite" className={`flex w-full flex-col justify-center ${MOVES_ROOM[lines]}`}>
         {scramble ? <ScrambleMoves tokens={tokens} done={done} undo={undo} /> : (
