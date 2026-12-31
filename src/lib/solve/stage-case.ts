@@ -34,7 +34,7 @@ import { F2L_STAGES, recordStageSlots, type F2LStage } from '@/lib/solve/stage-c
 import { replayRecord, type SolveRecord } from '@/lib/solve/solve-record';
 import { recordXCross, type XCross } from '@/lib/solve/x-cross';
 import { isZbll, zbllOf, type ZbllId } from '@/lib/solve/zbll';
-import { caseByAlgorithm, solvedButFor } from '@/lib/solver/cfop-solver';
+import { caseByAlgorithm, planForCases, solvedButFor } from '@/lib/solver/cfop-solver';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import { PLL_IDS, type PllId } from '@/types/pll';
@@ -151,9 +151,7 @@ export function pairCaseOf(state: CubeState, cross: Face, slot: { corner: number
   const cornerFits = corner[0] === slot.corner || CORNER_FACES[corner[0]].includes(top);
   const edgeFits = edge[0] === slot.edge || EDGE_FACES[edge[0]].includes(top);
   if (!cornerFits || !edgeFits) return null;
-  // The way of holding it (cross down) that puts this slot at front-right: its corner at DFR.
-  const frame = SIDES.filter((f) => f !== cross && f !== top).map((f) => crossDown(cross, f))
-    .find((fr) => cornerIn(slot.corner, [cross, fr.F, fr.R]));
+  const frame = slotFrame(cross, slot.corner);
   if (!frame) return null;
   const spots = spotsFor(frame, slot.corner, slot.edge);
   for (let n = 0; n < 4; n++) {
@@ -162,6 +160,39 @@ export function pairCaseOf(state: CubeState, cross: Face, slot: { corner: number
     if (id) return id;
   }
   return null;
+}
+
+/** The way of holding it (cross down) that puts the slot of `corner` at front-right: its corner at DFR. */
+const slotFrame = (cross: Face, corner: number): Frame | undefined =>
+  SIDES.filter((f) => f !== cross && f !== OPPOSITE[cross]).map((f) => crossDown(cross, f)).find((fr) => cornerIn(corner, [cross, fr.F, fr.R]));
+
+/** What naming a solve's cases reads, by its cross: its pairs', or its OLL's and PLL's. */
+export type CaseKind = 'f2l' | 'll';
+const listed = new Set<string>();
+/** Whether prepareCases has gone through all of them. */
+export const casesPrepared = (cross: Face, kind: CaseKind) => listed.has(`${kind}${cross}`);
+
+/**
+ * Make ahead what naming the cases of a solve with its cross on `cross` looks
+ * up (once for each cross while the app is open), a small step at a time:
+ * one algorithm, or one slot's setups. Left off anywhere, naming a case makes
+ * what is missing itself and keeps what is there. Nothing once it is all made.
+ */
+export function* prepareCases(cross: Face, kind: CaseKind): Generator<void> {
+  if (casesPrepared(cross, kind)) return;
+  if (kind === 'f2l') {
+    for (const { corner, edge } of slotPieces(cross).slots) {
+      spotsFor(slotFrame(cross, corner)!, corner, edge);
+      yield;
+    }
+  } else {
+    const frame = crossDownFrame(cross);
+    for (const alg of [...OLL_CASES, ...PLL_CASES].flat()) {
+      planForCases(alg, frame);
+      yield;
+    }
+  }
+  listed.add(`${kind}${cross}`);
 }
 
 /** A stuck pair's chip, the same word in every language as a case's name is. */

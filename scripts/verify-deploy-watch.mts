@@ -17,74 +17,10 @@
 // - lost on the way, it does so once the page has stayed.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Page, type Route } from 'playwright';
+import { fakeBluetooth } from './fakes/gocube-page.mts';
 import { expectWorkingBrowser, learnsBuild, noteBuildRead } from './browser-state.mts';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
-
-// A GoCube behind navigator.bluetooth: it connects, answers the battery
-// request (so the link counts as up) and stays quiet otherwise.
-function fakeBluetooth() {
-  const SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
-  const WRITE = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
-  const NOTIFY = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-  const frame = (type: number, payload: number[]) => {
-    const body = [0x2a, payload.length + 4, type, ...payload];
-    return Uint8Array.from([...body, body.reduce((a, b) => a + b, 0) & 0xff, 0x0d, 0x0a]);
-  };
-  const device = new EventTarget() as EventTarget & Record<string, unknown>;
-  const notify = new EventTarget() as EventTarget & Record<string, unknown>;
-  const write = new EventTarget() as EventTarget & Record<string, unknown>;
-  let connected = false;
-  let notifying = false;
-  const send = (bytes: Uint8Array) => {
-    if (!notifying) return;
-    setTimeout(() => {
-      notify.value = new DataView(bytes.buffer);
-      notify.dispatchEvent(new Event('characteristicvaluechanged'));
-    }, 0);
-  };
-  Object.assign(notify, {
-    uuid: NOTIFY,
-    properties: { notify: true, write: false, writeWithoutResponse: false },
-    value: null,
-    startNotifications: async () => { notifying = true; return notify; },
-    stopNotifications: async () => { notifying = false; return notify; },
-  });
-  Object.assign(write, {
-    uuid: WRITE,
-    properties: { notify: false, write: true, writeWithoutResponse: true },
-    writeValueWithResponse: async (data: Uint8Array) => { if (data[0] === 0x32) send(frame(0x05, [64])); },
-  });
-  const service = {
-    uuid: SERVICE,
-    getCharacteristic: async (uuid: string) => {
-      if (uuid === NOTIFY) return notify;
-      if (uuid === WRITE) return write;
-      throw new DOMException('No Characteristics matching UUID found in Service.', 'NotFoundError');
-    },
-  };
-  const gatt = {
-    device,
-    get connected() { return connected; },
-    connect: async () => { connected = true; return gatt; },
-    disconnect: () => {
-      if (!connected) return;
-      connected = false;
-      notifying = false;
-      device.dispatchEvent(new Event('gattserverdisconnected'));
-    },
-    getPrimaryService: async (uuid: string) => {
-      if (uuid === SERVICE) return service;
-      throw new DOMException('No Services matching UUID found in Device.', 'NotFoundError');
-    },
-  };
-  Object.assign(device, { name: 'GoCube_fake', id: 'fake-gocube', gatt });
-  Object.defineProperty(navigator, 'bluetooth', {
-    configurable: true,
-    value: { requestDevice: async () => device, getAvailability: async () => true },
-  });
-  (window as unknown as { __fakeCube: { connected: boolean } }).__fakeCube = gatt;
-}
 
 const browser = await chromium.launch();
 await expectWorkingBrowser(browser);

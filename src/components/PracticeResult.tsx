@@ -210,7 +210,7 @@ function AlgorithmMoves({ player, follow = false, className = '' }: { player: Pl
 function PlayerCube({ player, practice, holding, className, onTap }: { player: Player; practice: TrainerPractice; holding: CubeHolding; className: string; onTap?: () => void }) {
   const down = useRef<{ x: number; y: number } | null>(null);
   return (
-    <div className={`relative shrink-0 overflow-hidden rounded-surface ${onTap ? 'cursor-pointer' : ''} ${className}`}
+    <div data-result-cube className={`relative shrink-0 ${onTap ? 'cursor-pointer' : ''} ${className}`}
       onPointerDown={(event) => { down.current = { x: event.clientX, y: event.clientY }; }}
       onClick={(event) => {
         const from = down.current;
@@ -395,8 +395,15 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
 /** The case's name over its moves: words alone, no fill, as nothing happens on a press (the result screens show what can be pressed by its shape). */
 const CaseName = ({ name }: { name: string }) => <p data-ui="PracticeResult.case" className="text-read leading-5 font-semibold text-body">{name}</p>;
 
-/** The result's cube: as a solve's result's, from a phone's 10rem to 18rem; on a wide window as large as its column lets it. */
-const CUBE = 'size-[clamp(10rem,min(40vw,30dvh),18rem)] wide:size-[clamp(10rem,min(28vw,42dvh),20rem)]';
+/**
+ * The result's cube as a solve's result's (RESULT_CUBE in SolveScreens.tsx):
+ * its player (1.21 times the box) from a phone's 10rem to 18rem, less where the
+ * window is low; on a wide window as large as its column lets it.
+ */
+const CUBE = '[--cube-fill:1] wide:[--cube-fill:0] [--result-most:calc(clamp(10rem,min(40vw,30dvh),18rem)/1.21)] size-(--result-cube) wide:size-[clamp(10rem,min(28vw,42dvh),20rem)]';
+
+/** All but the cube, with an algorithm of two lines: a smart cube's moves on their line, or the line alone. */
+const CUBE_REST = { timed: '[--result-rest:36.6875rem]', line: '[--result-rest:33.5625rem]' } as const;
 
 function ResultBody({ practice, holding, result, replay, actions, lead, corner, pb, nav }: Props) {
   const { t } = useT();
@@ -416,15 +423,17 @@ function ResultBody({ practice, holding, result, replay, actions, lead, corner, 
             </div>
           </div>
         </Panel>
-        <div className="flex w-full flex-col items-center gap-part">
-          <PlayerCube player={player} practice={practice} holding={h} onTap={player.toggle} className={CUBE} />
+        <div className="flex w-full flex-col items-center gap-item wide:gap-part">
+          <PlayerCube player={player} practice={practice} holding={h} onTap={player.toggle} className={`${CUBE} ${CUBE_REST[replay.timed ? 'timed' : 'line']}`} />
           {replay.timed ? <PracticeRuns player={player} practice={practice} /> : <Timeline player={player} practice={practice} />}
           <Controls player={player} />
         </div>
       </div>
       <div data-ui="PracticeResult.time" className="flex w-full flex-col items-center gap-area">
-        <BigTime player={player} ms={result.seconds * 1000} pb={pb ?? false} />
-        <ResultFigures result={result} />
+        <div className="flex w-full flex-col items-center gap-item wide:gap-area">
+          <BigTime player={player} ms={result.seconds * 1000} pb={pb ?? false} />
+          <ResultFigures result={result} />
+        </div>
         {actions}
       </div>
     </div>

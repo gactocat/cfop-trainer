@@ -19,6 +19,7 @@ import { useT } from '@/hooks/useT';
 import { useLapMs, useTimerSample } from '@/hooks/useTimerSample';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import { usePbHaptic, useSolvePersonalBest } from '@/hooks/usePersonalBest';
+import { usePrepareResult } from '@/hooks/usePrepareResult';
 import { useReviewRequest } from '@/hooks/useReviewRequest';
 import { invertAlg } from '@/lib/invert-alg';
 import { FACE_COLOUR } from '@/lib/smart-cube/holding';
@@ -36,7 +37,7 @@ import { hasSolves } from '@/lib/solve/solve-library';
 import { remainingGuide } from '@/lib/test-cube-hints';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { useScreenHidden } from './KeptScreen';
-import { RecordLead, SolveNeighbours } from './SolveRecords';
+import { RecordLead } from './SolveRecords';
 import { SolveRecordsButton } from './SolveRecordsButton';
 import { cubeSolveStatus, DnfButton, ScrambleHead, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
 import { PenaltyButtons } from './SolvePenalty';
@@ -261,6 +262,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     cubeReady,
   };
   const on = solveScreenOf(flow);
+  // While the scramble waits, what the first result works out is made ahead.
+  usePrepareResult({ mode, ready: on === 'scramble' && scramble !== null && !hidden, history: solves.status === 'loading' ? undefined : solves.solves });
 
   // The timer screen has the page to itself but the header's back and
   // title: the rest steps aside (after the hold timer's own effect, so this one has the last word).
@@ -367,8 +370,6 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           label={t('solve.result.title')}
           cube={cubeView}
           lead={<RecordLead record={result} />}
-          // In the samples no way to the solve before: the row is the records' alone.
-          nav={sample === 'today' && <SolveNeighbours mode={mode} id={result.id} solves={solves.solves} />}
           // At the top right as on the solve's page: Share acts on the solve, not on the scramble or Next.
           corner={<ShareButton record={result} from="result" pb={pb} />}
           history={solves.status === 'loading' ? undefined : solves.solves}

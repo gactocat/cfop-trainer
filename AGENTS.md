@@ -67,6 +67,9 @@ the timer, and the times saved, while the page's thread is blocked, and a finger
 built app (Playwright): `verify-list-header.mts` (the list pages' header
 holding Random alone, and the row above the list what it shows and how it is
 drawn, opened directly and from the top page),
+`verify-result-first-view.mts` (right after a solve, by hand and with a smart cube, and a
+practice attempt: the figures and Next in a phone's first view, and no row to the solve
+before, in Chromium and WebKit),
 `verify-case-labels.mts` (labels on cases given, chosen in a list, made and
 deleted, a label's cases chosen there, and undone, in Chromium and WebKit),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
@@ -106,7 +109,9 @@ swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
 under the pointer), `verify-guide-text.mts` (guiding text has one look on
 the screens a guest comes to), `verify-hold-area-browser.mts` (a solve timed by hand
 starts from a hold on the cube as drawn or on the scramble, never on the
-background, and stops anywhere, in Chromium and WebKit), `verify-stats-records.mts`
+background, and stops anywhere, in Chromium and WebKit), `verify-prepare-result-browser.mts`
+(what the first result works out is made ahead on the scramble screen, and stops for a turn of the cube until
+that solve's result is over, in Chromium and WebKit), `verify-stats-records.mts`
 (the Stats page's Records with 0 to 10,000 solves: the averages there are solves
 enough for, and no other row, in Chromium and WebKit), `verify-activity-months.mts`
 (the months over Stats' activity grid: one cut by the grid's edge is not shown,
@@ -209,7 +214,7 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   Random and the neighbours is a label's cases, every case, or the selected
   cases, which have no label (`useCaseSelection`); a checkbox button beside the list's menu
   chooses any of these in the list (`useLabelPicking`). Labels are stored as the saved sets they once were.
-  A solve's result, a solve's page and a practice time's page have, at their
+  A solve's page and a practice time's page (not a result right after a solve) have, at their
   top, links to the records beside them in their list (older at the left,
   newer at the right, its order and favourites filter, no wrapping round;
   `RecordNeighbours`, `SolveNeighbours`). Links to an item's neighbours all
@@ -280,7 +285,9 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   table, outside the account document), wired in `solve-store.ts`, which
   keeps case practice's cube-timed attempts the same way (`pll-practice`, ...);
   `smart-cube/solve-session.ts` guides a scramble on the cube. See
-  `docs/solve.md`. A cross solve's result lists the shortest crosses
+  `docs/solve.md`. What a page's first result works out once is made ahead on the scramble
+  screen, in short pieces that give way to a turn or a press (`lib/prepare-result.ts`,
+  `usePrepareResult`). A cross solve's result lists the shortest crosses
   (`lib/solver/optimal-cross.ts`, in the scramble worker); a solve's Cross
   row, pair rows, OLL and PLL rows open their fewest moves in a dialog from a
   hint mark at the end of the row's moves (a check, or an amber bulb and how many fewer) (`lib/solver/optimal-f2l.ts`,
