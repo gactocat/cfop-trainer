@@ -490,7 +490,7 @@ async function check(browser: Browser, name: string, place: (typeof PLACES)[numb
     await realPress(page, touch, 'Space', 0, 0, 500, null);
     await sleep(200);
     await page.keyboard.press('Space');
-    await page.locator('[data-ui="PracticeResult.time"]').waitFor();
+    await page.locator(RESULT).first().waitFor();
     const lasted = await page.evaluate(([ms, order]) => window.hold.made('Space', 0, 0, ms, order), [ms, order] as const);
     overrun = Math.max(overrun, lasted - ms);
     await expectAfter(page, lasted >= HOLD_MS, `${name}, a practice's result, Space: ${Math.round(lasted)} ms, ${order}`);
