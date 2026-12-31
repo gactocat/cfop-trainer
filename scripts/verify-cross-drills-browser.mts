@@ -41,6 +41,8 @@ let lang: 'ja' | 'en' = 'ja';
 const m = () => MESSAGES[lang];
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const FRAME = holdingFrame('white-green');
+/** The inspection's count: today's digits, or the samples' frame at that moment. */
+const INSPECTION = '[data-ui="DigitsArea"], [data-sample][data-stage="inspection"]';
 
 // --- A stand-in Supabase (as verify-drills-browser)
 
@@ -160,7 +162,7 @@ async function scrambleAndReady(page: Page): Promise<string> {
   const back = page.getByRole('button', { name: m()['smartCube.test.hint.unscramble'], exact: true });
   const scramble = invertAlg((await back.getAttribute('title'))!);
   await hint(page, 'scramble').click();
-  await page.waitForSelector('[data-ui="DigitsArea"]', { timeout: 30_000 });
+  await page.waitForSelector(INSPECTION, { timeout: 30_000 });
   return scramble;
 }
 
@@ -274,8 +276,15 @@ async function planCube(browser: Browser, width: number, scheme: 'light' | 'dark
 
 // --- By hand
 
+/** The timer's round button, in the samples (docs/drills.md). */
+const RING = '[data-ui="TimerRing"]';
+/** The tap that starts the inspection: on that button, else on the scramble. */
+async function inspect(page: Page) {
+  await page.locator(await page.locator(RING).count() ? RING : '[data-ui="ScrambleMoves"]').click();
+  await page.waitForSelector(INSPECTION);
+}
 async function holdAndGo(page: Page) {
-  const box = (await page.locator('[data-ui="SolveFrame"]').boundingBox())!;
+  const box = (await page.locator(await page.locator(RING).count() ? RING : '[data-ui="SolveFrame"]').boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(500);
@@ -286,8 +295,7 @@ async function planHand(browser: Browser, width: number, scheme: 'light' | 'dark
   const { context, page } = await open(browser, 'developer', { width, scheme });
   await page.goto(`${BASE}/drills/cross-plan`);
   await page.waitForSelector('[data-ui="ScrambleMoves"]', { timeout: 30_000 });
-  await page.locator('[data-ui="ScrambleMoves"]').click();
-  await page.waitForSelector('[data-ui="DigitsArea"]');
+  await inspect(page);
   await page.waitForTimeout(1200);
   await shot(page, 'plan-hand-inspect');
   await holdAndGo(page);
@@ -295,6 +303,7 @@ async function planHand(browser: Browser, width: number, scheme: 'light' | 'dark
   await page.waitForTimeout(1500);
   await page.mouse.click(10, 300);
   await page.waitForSelector('[data-ui="CrossDrill.report"]');
+  await page.waitForTimeout(600); // A press sooner is taken for one of the stop's.
   await shot(page, 'plan-hand-report');
   await page.click('[data-ui="CrossDrill.solved"]');
   await result(page);
@@ -306,11 +315,11 @@ async function planHand(browser: Browser, width: number, scheme: 'light' | 'dark
   await shot(page, 'plan-hand-result');
   if (!full) { await context.close(); return; }
   await next(page);
-  await page.locator('[data-ui="ScrambleMoves"]').click();
-  await page.waitForSelector('[data-ui="DigitsArea"]');
+  await inspect(page);
   await holdAndGo(page);
   await page.waitForTimeout(800);
   await page.keyboard.press('Space');
+  await page.waitForTimeout(600);
   await page.click('[data-ui="CrossDrill.notSolved"]');
   await result(page);
   f = await figures(page);
@@ -369,11 +378,12 @@ async function neutralHand(browser: Browser) {
   const { context, page } = await open(browser, 'developer', { drills: { neutralSet: 'pair', neutralWay: 'choose' } });
   await page.goto(`${BASE}/drills/color-neutral`);
   await page.waitForSelector('[data-ui="ScrambleMoves"]', { timeout: 30_000 });
-  await page.locator('[data-ui="ScrambleMoves"]').click();
+  await inspect(page);
   await holdAndGo(page);
   await page.waitForTimeout(700);
   await page.keyboard.press('Space');
   await page.waitForSelector('[data-ui="CrossDrill.report"]');
+  await page.waitForTimeout(600); // A press sooner is taken for one of the stop's.
   // Choosing between two: the colour solved in.
   assert.equal(await page.locator('[data-ui="CrossDrill.report"] [role="img"]').count(), 2, 'the two colours to say');
   await page.locator('[data-ui="CrossDrill.report"] button').first().click();

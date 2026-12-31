@@ -639,7 +639,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.keyboard.up('Space');
     await page.waitForTimeout(ms);
     await page.keyboard.press('Space');
-    await page.waitForSelector('[data-ui="PracticeResult.time"]');
+    await page.waitForSelector(':is([data-ui="PracticeResult.time"], [data-practice] [data-ui="ResultTime"])');
   };
   await page.goto(`${BASE}/pll/T/practice?alg=alg-t`);
   await attempt(800);
@@ -648,7 +648,7 @@ for (const scheme of ['light', 'dark'] as const) {
   await shot(page, `practice-pb-mid-390-${scheme}`);
   await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
   await page.waitForTimeout(100);
-  assert.equal(await page.locator('[data-ui="PracticeResult.time"] [data-ui="BestTag"]').count(), 1, 'a practice PB has its Best tag');
+  assert.equal(await page.locator(':is([data-ui="PracticeResult.time"], [data-practice] [data-ui="ResultTime"]) [data-ui="BestTag"]').count(), 1, 'a practice PB has its Best tag');
   assert.equal(await page.locator('[data-ui="PbChip"]').count(), 0, 'no PB chip on a practice');
   await notPressed(page);
   await shot(page, `practice-pb-after-390-${scheme}`);
