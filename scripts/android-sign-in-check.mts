@@ -10,7 +10,7 @@
 // with every answer Google can give are in verify-app-sign-in.mts. A picture
 // beside each part. Fails at the end when any check did.
 import { setTimeout as sleep } from 'node:timers/promises';
-import { APP, adb, api, attach, check, evaluate, findView, finish, front, note, open, part, press, restart, screen, shell, shot, tap, until } from './android-device.mts';
+import { APP, adb, api, attach, check, evaluate, findView, finish, front, logcat, note, open, part, press, restart, screen, shell, shot, stop, tap, until } from './android-device.mts';
 import { FakeSupabase } from './fakes/supabase.mts';
 
 const [APK] = process.argv.slice(2);
@@ -61,6 +61,12 @@ async function account() {
 const kept = () => shell(`run-as ${APP} cat shared_prefs/cfop-session.xml`);
 const asked = (what: string) => server.asked.filter((line) => line.includes(what)).length;
 
+const PLAY = shell('dumpsys package com.google.android.gms').match(/versionName=\S+/)?.[0];
+/** Ends the app behind the home screen as the system does for want of memory, which it lets happen only once the app is at rest. */
+async function ended() {
+  for (let tries = 0; tries < 10; tries++) { shell(`am kill ${APP}`); await sleep(1000); if (!/^\d+$/.test(shell(`pidof ${APP}`))) return true; }
+  return false;
+}
 const chrome = api > 29 && shell('pm path com.android.chrome').startsWith('package:');
 /**
  * Opens an email's link as the mail app does: in the browser, which our server
@@ -87,7 +93,7 @@ if (chrome) {
   shell(`echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line`);
   shell('am set-debug-app --persistent com.android.chrome');
 }
-note('Android', `API ${api}, Chrome ${chrome ? shell('dumpsys package com.android.chrome').match(/versionName=\S+/)?.[0] : 'not used'}, Play services ${shell('dumpsys package com.google.android.gms').match(/versionName=\S+/)?.[0] ?? 'none'}`);
+note('Android', `API ${api}, Chrome ${chrome ? shell('dumpsys package com.android.chrome').match(/versionName=\S+/)?.[0] : 'not used'}, Play services ${PLAY ?? 'none'}`);
 note('install', adb('install', '-r', APK).trim());
 adb('reverse', `tcp:${PORT}`, `tcp:${PORT}`);
 
@@ -95,10 +101,14 @@ await part('the form', async () => {
   await open('first start');
   await until(`document.querySelector('main')?.innerText.trim()`, 25_000);
   await sleep(1500);
-  await evaluate(`Capacitor.nativePromise('Preferences', 'set', ${JSON.stringify({ key: 'cfop:guest:v1', value: JSON.stringify({ [PLL]: OWN }) })})`);
-  // Android writes it to its file a moment later.
-  await sleep(1500);
+  // Put into its file with the app ended, or what the app saves by itself could come after it.
+  stop(); await sleep(500);
+  const value = JSON.stringify({ [PLL]: OWN }).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const file = Buffer.from(`<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map><string name="cfop:guest:v1">${value}</string></map>\n`).toString('base64');
+  shell(`echo ${file} | run-as ${APP} sh -c 'base64 -d > shared_prefs/CapacitorStorage.xml'`);
   await restart('with something of its own');
+  const own = await evaluate<{ value: string | null }>(`Capacitor.nativePromise('Preferences', 'get', { key: 'cfop:guest:v1' })`);
+  check('the device has something of its own', own?.value?.includes('1.22'), own?.value?.slice(0, 200));
   await account();
   findView();
   shot('form');
@@ -112,7 +122,7 @@ await part('Google\'s sheet', async () => {
   const unavailable = 'Google’s sign-in needs Google Play services';
   const none = 'This device has no Google account that can be used';
   const closed = 'Google’s sign-in was closed';
-  if (/versionName/.test(shell('dumpsys package com.google.android.gms | grep -m1 versionName'))) {
+  if (PLAY) {
     // What Google shows for want of an account is Google's: a sheet or a page of its own to add one, or nothing.
     for (const end = Date.now() + 20_000; Date.now() < end && front() === APP && !/Google’s sign-in|no Google account/.test(await panel()); await sleep(700));
     await sleep(6000);
@@ -124,6 +134,7 @@ await part('Google\'s sheet', async () => {
     const told = await panel();
     const words = [none, closed, unavailable].filter((one) => told.includes(one));
     note('told', words);
+    note('Google said', logcat().split('\n').filter((line) => line.includes('Google\'s sign-in')));
     check('without a Google account it says what happened', words.length === 1 && words[0] !== unavailable, told.slice(0, 600));
   } else {
     check('without Google Play services it says so', await says(unavailable), (await panel()).slice(0, 600));
@@ -170,8 +181,7 @@ await part('a new password, the app ended before the link', async () => {
   await type(EMAIL, NEW); await submit();
   check('it says an email will come', await says('a password reset link will arrive'), (await panel()).slice(0, 300));
   shell('input keyevent KEYCODE_HOME'); await sleep(1500);
-  shell(`am kill ${APP}`); await sleep(1500);
-  check('the app is ended by the system', !/^\d+$/.test(shell(`pidof ${APP}`)), shell(`pidof ${APP}`));
+  check('the app is ended by the system', await ended());
   await openLink(); await sleep(1500);
   await attach();
   check('the link starts the app', front() === APP, front());
@@ -183,7 +193,7 @@ await part('a new password, the app ended before the link', async () => {
 
   // The task began with the link: from the recent apps Android starts the app with it again.
   shell('input keyevent KEYCODE_HOME'); await sleep(1500);
-  shell(`am kill ${APP}`); await sleep(1500);
+  check('ended once more', await ended());
   const codes = asked('?pkce');
   shell('input keyevent KEYCODE_APP_SWITCH'); await sleep(2500);
   shot('recent-apps');

@@ -3,6 +3,7 @@ package com.gactocat.cfoptrainer;
 import android.app.Activity;
 import android.content.Context;
 import android.os.CancellationSignal;
+import android.util.Log;
 import androidx.core.content.ContextCompat;
 import androidx.credentials.ClearCredentialStateRequest;
 import androidx.credentials.Credential;
@@ -57,16 +58,18 @@ class GoogleSignIn {
 
                 @Override
                 public void onError(GetCredentialException error) {
-                    call.reject("Google sign-in failed", why(error), new JSObject().put("said", error.getClass().getSimpleName() + ": " + error.getMessage()));
+                    String said = error.getClass().getSimpleName() + ": " + error.getMessage();
+                    Log.i("cfop", "Google's sign-in: " + said);
+                    call.reject("Google sign-in failed", why(error), new JSObject().put("said", said));
                 }
             }
         );
     }
 
     static String why(GetCredentialException error) {
-        // An app Google does not know (its signature is not registered, docs/android.md) is told so in the
-        // words of a sheet closed or of no account, with these numbers in them.
-        if (String.valueOf(error.getMessage()).matches("(?s).*\\[(16|28444)].*")) return null;
+        // An app Google does not know (its signature is not registered, docs/android.md) is told so as if the
+        // sheet was closed or there was no account, and only the words differ: "[16] Account reauth failed.", "[28444] …".
+        if (String.valueOf(error.getMessage()).matches("(?is).*(\\[28444]|reauth).*")) return null;
         if (error instanceof GetCredentialCancellationException) return "canceled";
         if (error instanceof NoCredentialException) return "no-account";
         if (error instanceof GetCredentialProviderConfigurationException || error instanceof GetCredentialUnsupportedException) return "unavailable";

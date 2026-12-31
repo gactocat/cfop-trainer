@@ -49,8 +49,8 @@ build with Supabase's settings; without them there is no sign-in.
   goes to Supabase as on the web. So a build needs `NEXT_PUBLIC_AUTH_GOOGLE=1` and
   `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID`, and Google needs an Android client for each key
   the app is signed with (`docs/auth/google-apple-setup.md`). For an app it does not
-  know Google answers as if the sheet was closed or there was no account, with
-  `[16]` or `[28444]` in its words: `why` takes those for a failure. An internal
+  know Google answers as if the sheet was closed or there was no account, but in
+  other words (`[16] Account reauth failed.`, `[28444]`): `why` takes those for a failure. An internal
   test's log has Google's words.
 - What Google's sheet can end in has words of its own: closed, no Google account,
   no Google Play services. Email stays open.
