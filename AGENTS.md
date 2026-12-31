@@ -435,6 +435,7 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   for Android's back button (`lib/back-stack.ts`). It signs in by email and with the
   system's Google sheet (`GoogleSignIn.java`), not yet with Apple; what a release takes
   from Gradle is locked in `app/gradle.lockfile`, each with an entry on `/licenses`.
+  Google Play's listing, its pictures and their rules are in `docs/google-play/`.
 - `ios/` — Capacitor project and native bridge. Generated public assets and
   config are ignored. Keep normal and native Next builds sequential.
 

@@ -49,6 +49,9 @@ for the devices left, then `--keep-shots`.
   image's washes 2.5 times as strong, or `bright`, a light one with dark words.
   Each says how the frame's edge is drawn round a light and a dark screen. Give
   the check the same options; it measures the words' contrast.
+- Google Play's pictures use the same words, order, layout and invented records
+  (`scripts/play-pictures.mts`, [google-play](../google-play/README.md)): look at them
+  after a change to any of these.
 - The images are not in Git: they are 201 MB, and en-US and ja alone 44 MB.
 
 ## Fonts

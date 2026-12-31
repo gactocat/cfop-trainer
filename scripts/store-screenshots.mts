@@ -21,6 +21,8 @@
 //   --theme <t>       dark (the default) or light, by the app's own setting
 //   --only <text,...> the shots whose name has one of these   --out <folder>   instead of docs/app-store/screenshots
 //   --sheets <folder> a contact sheet per device and language there
+//   --web <folder>    only this: put the records and the script that opens each shot in this copy of the app's web files,
+//                     and what to open in store-shots/shots.json (Google Play's pictures are taken in Chromium, play-pictures.mts)
 //   --wait <command>  run before each heavy step (the build, each simulator), to wait for a free machine
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -376,11 +378,8 @@ function buildApp(): string {
   return join(BUILT, 'Build/Products/Release-iphonesimulator/App.app');
 }
 
-/** The app's copy with the records and the driver, and without the analytics key. */
-function prepare(app: string, to: string): string {
-  const copy = join(to, 'App.app');
-  cpSync(app, copy, { recursive: true });
-  const web = join(copy, 'public');
+/** The app's web files with the records and the driver, and without the analytics key. */
+function prepareWeb(web: string) {
   mkdirSync(join(web, 'store-shots'));
   writeFileSync(join(web, 'store-shots/index.html'), SEED_PAGE);
   writeFileSync(join(web, 'store-shots/driver.js'), DRIVER);
@@ -397,6 +396,19 @@ function prepare(app: string, to: string): string {
     const code = readFileSync(file, 'utf8');
     if (/["']phc_\w{30,}["']/.test(code)) writeFileSync(file, code.replace(/(["'])phc_\w{30,}\1/g, '$1$1'));
   }
+}
+if (option('--web')) {
+  const web = resolve(option('--web')!);
+  prepareWeb(web);
+  writeFileSync(join(web, 'store-shots/shots.json'), JSON.stringify(SHOTS.map(({ name, path, records = 'cube' }) => ({ name, path, records }))));
+  process.exit(0);
+}
+
+/** The app's copy with these web files. */
+function prepare(app: string, to: string): string {
+  const copy = join(to, 'App.app');
+  cpSync(app, copy, { recursive: true });
+  prepareWeb(join(copy, 'public'));
   run('codesign', ['--force', '--sign', '-', '--preserve-metadata=entitlements', copy]);
   return copy;
 }

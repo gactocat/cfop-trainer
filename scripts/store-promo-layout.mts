@@ -47,6 +47,8 @@ export interface Device {
   headline: number; explain: number;
   /** The screen's width in the frame, the frame's thickness and the screen's corner. */
   screen: number; bezel: number; corner: number;
+  /** The screenshot's size, where it has another shape than the image (Google Play's). */
+  shot?: { width: number; height: number };
 }
 /**
  * The devices of store-screenshots.mts. A screen's width also says where the
@@ -59,7 +61,7 @@ export const DEVICES: Device[] = [
 ];
 
 /** A language's faces after Geist, which draws the Latin letters of all (Vietnamese too). */
-const FACES: Record<string, string> = { ja: 'NotoSansJP', 'zh-Hans': 'NotoSansSC', 'zh-Hant': 'NotoSansTC', th: 'NotoSansThai' };
+export const FACES: Record<string, string> = { ja: 'NotoSansJP', 'zh-Hans': 'NotoSansSC', 'zh-Hant': 'NotoSansTC', th: 'NotoSansThai' };
 /** From github.com/google/fonts at one commit, all under the SIL OFL 1.1: too large to keep in the repository. */
 const FONT_SOURCE = 'https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl';
 const FONT_FILES: Record<string, { path: string; sha256: string }> = {
@@ -197,7 +199,7 @@ function imageOf(d: Device, index: number, headline: number, lines: Words, local
     h1 { font-size: ${headline}px }
     .explain { font-size: ${d.explain}px; margin-top: ${d.explain * 0.7}px }
     .frame { top: ${d.frameTop}px; left: ${(d.width - outer) / 2}px; width: ${outer}px; padding: ${d.bezel}px; border-radius: ${d.corner + d.bezel}px ${d.corner + d.bezel}px 0 0; box-shadow: ${edge[look.theme](d.width / 1206)} }
-    .frame img { border-radius: ${d.corner}px ${d.corner}px 0 0; width: ${d.screen}px; height: ${Math.round(d.height * d.screen / d.width)}px }
+    .frame img { border-radius: ${d.corner}px ${d.corner}px 0 0; width: ${d.screen}px; height: ${Math.round((d.shot ?? d).height * d.screen / (d.shot ?? d).width)}px }
     </style>${under}
     <div class="words"><h1>${spans(lines.headline, false)}</h1><p class="explain">${spans(lines.explain, half)}</p></div>
     <div class="frame"><img></div>`;
@@ -205,7 +207,7 @@ function imageOf(d: Device, index: number, headline: number, lines: Words, local
 
 // --- The page in Chromium
 
-async function fontFile(name: string): Promise<Buffer> {
+export async function fontFile(name: string): Promise<Buffer> {
   const { path, sha256 } = FONT_FILES[name];
   const file = join(FONTS, basename(path));
   if (!existsSync(file)) {
