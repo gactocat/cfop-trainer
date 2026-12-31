@@ -2,8 +2,8 @@
 //   npm run build && npm start -- -p 3100
 //   node scripts/verify-turn-cube-browser.mts [base URL] [--only chromium|webkit]
 //
-// The 3D cube of the timer's screens with the round button (the samples,
-// docs/solve.md) turned by dragging, on a solve and a practice, in Chromium
+// The 3D cube of the timer's screens with the round button
+// (docs/solve.md) turned by dragging, on a solve and a practice, in Chromium
 // (by the mouse and by touch) and WebKit (by the mouse: Playwright's has no
 // held touch): a drag turns it and starts nothing, also one that ends on the
 // button; a tap does nothing; nothing is drawn once a drag is over. Turned, it
@@ -53,7 +53,7 @@ function inPage() {
   }
 }
 
-const stage = (page: Page) => page.evaluate(() => document.querySelector<HTMLElement>('[data-sample]')?.dataset.stage);
+const stage = (page: Page) => page.evaluate(() => document.querySelector<HTMLElement>('[data-ui="SolveFrame"]')?.dataset.stage);
 const PLAYER = '[data-ui="VirtualCube"] twisty-player';
 const view = (page: Page) => page.evaluate(async (PLAYER) => {
   const player = [...document.querySelectorAll<HTMLElement>(PLAYER)].find((e) => e.getBoundingClientRect().width > 0) as unknown as { experimentalModel: { twistySceneModel: { orbitCoordinates: { get(): Promise<View> } } } };
@@ -66,14 +66,14 @@ const watch = (page: Page) => page.evaluate((PLAYER) => {
   window.turned.watching = true;
   const next = async () => {
     const { latitude, longitude } = await player.experimentalModel.twistySceneModel.orbitCoordinates.get();
-    window.turned.views.push({ latitude, longitude, stage: document.querySelector<HTMLElement>('[data-sample]')?.dataset.stage });
+    window.turned.views.push({ latitude, longitude, stage: document.querySelector<HTMLElement>('[data-ui="SolveFrame"]')?.dataset.stage });
     if (window.turned.watching) requestAnimationFrame(next);
   };
   requestAnimationFrame(next);
 }, PLAYER);
 const watched = (page: Page) => page.evaluate(() => { window.turned.watching = false; return window.turned.views; });
 const apart = (a: View, b: View) => Math.hypot(a.latitude - b.latitude, (((a.longitude - b.longitude) % 360) + 540) % 360 - 180);
-const until = (page: Page, wanted: string) => page.waitForFunction((wanted) => document.querySelector<HTMLElement>('[data-sample]')?.dataset.stage === wanted, wanted, { timeout: 5000 }).then(() => true, () => false);
+const until = (page: Page, wanted: string) => page.waitForFunction((wanted) => document.querySelector<HTMLElement>('[data-ui="SolveFrame"]')?.dataset.stage === wanted, wanted, { timeout: 5000 }).then(() => true, () => false);
 const scrambled = (page: Page) => page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 4 && window.turned.draws > 0);
 const middle = async (page: Page, selector: string): Promise<Point> => {
   const box = (await page.locator(selector).filter({ visible: true }).last().boundingBox())!;

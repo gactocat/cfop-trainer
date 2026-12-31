@@ -156,7 +156,7 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
   guide?: CubeGuide | null;
   /** Not turned by dragging: where a press on the screen does something else (the solve's timer). Turned still again, it goes back to its own view. */
   still?: boolean;
-  /** The samples' screens: a view turned by dragging goes back to the standard one, smoothly, as this changes and as the cube is made still. */
+  /** A timer's screen (TimerFrame): a view turned by dragging goes back to the standard one, smoothly, as this changes and as the cube is made still. */
   view?: string;
   /** Float the back and left faces whole, not only their top rows: an F2L slot elsewhere than front-right. */
   wholeSides?: boolean;

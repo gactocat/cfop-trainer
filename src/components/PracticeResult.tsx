@@ -1,17 +1,8 @@
 'use client';
 
-// One practice attempt's result, laid out as a solve's (SolveResult): the
-// algorithm in a panel where a solve has its scramble (the case as its list
-// draws it, its name, the algorithm as practised), the 3D cube with the
-// solve's controls and the move timeline under it, the big clock, then
-// Moves, TPS and Recog as a solve's figures, and what can be done with it
-// (Next on the practice's result, the way to practise the case on a shared
-// one). Share and Delete act on the attempt, not on its algorithm, so they
-// sit above the panel as a solve's page has them above its scramble
-// (ResultHead): `lead` at the left (when it was recorded), `corner` at the
-// right. On a wide window, in two columns as a solve's result: the
-// algorithm and the cube on the left, the time, its figures and the
-// actions on the right, under the head across both.
+// The parts of a practice attempt's result (PracticeTimer.tsx lays them out
+// as a solve's): its replay on the 3D cube with the solve's controls, the
+// timeline, the algorithm as practised and the case's figure.
 //
 // The timeline runs from the first move to the last (Exec only; Recog is a
 // figure, not on it). With a smart cube it is in proportion to time
@@ -25,36 +16,26 @@
 // replay starts at the first move after the solve's short lead, and its
 // clock runs over Exec, the time a cube-timed practice records (first turn
 // to last), so it ends on the time recorded.
-//
-// The cube shows the case without the faces a practice floats beside it
-// (the hidden top rows): the result has the case's figure in the panel.
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useReplaySeek, useSeekGesture, type ReplaySeek } from '@/hooks/useReplaySeek';
 import { useT } from '@/hooks/useT';
 import { invertAlg } from '@/lib/invert-alg';
 import { rotationNeutral } from '@/lib/cube-rotation';
-import type { PracticeResult } from '@/lib/practice-log';
-import { practiceReplay, type PracticeReplay } from '@/lib/practice-replay';
+import type { PracticeReplay } from '@/lib/practice-replay';
 import { runScale } from '@/lib/practice-runs';
 import { getServerSnapshot as getServerSpeed, getSnapshot as getSpeed, setReplaySpeed, subscribe as subscribeSpeed, type ReplaySpeed } from '@/lib/replay-speed-store';
 import { displayRotation, type CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
-import { formatTimerTime } from '@/lib/solve/solve-stats';
 import { REPLAY_STEP_GAP, StepButtons, timelineSlider, useCubeSteps } from './CubeSteps';
-import { Figure, Figures } from './Figure';
 import { LastLayerPlayer } from './LastLayerPlayer';
 import { ReplaySpeedControl } from './ReplaySpeed';
-import { ReplayClock, ReplayClockContext, type ReplayClockMode } from './ReplayClock';
-import { PracticeRuns } from './PracticeRuns';
-import { JudgedTime } from './SolveEvaluation';
-import { DigitsArea } from './SolveScreens';
-import { TimerDigits } from './TimerDigits';
+import type { ReplayClockMode } from './ReplayClock';
 import type { TimeJudgement } from '@/lib/solve/solve-evaluation';
 import { STAGE_COLOUR } from './SolveStages';
-import { Icon, iconButtonClass, NOTICE_TEXT, Panel, PauseIcon, PLAY_BUTTON, PlayIcon, ReplayIcon, SkipIcon } from './ui';
+import { Icon, iconButtonClass, NOTICE_TEXT, PauseIcon, PLAY_BUTTON, PlayIcon, ReplayIcon, SkipIcon } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
-import { formatTps, shownPace } from '@/lib/shown-time';
+import { shownPace } from '@/lib/shown-time';
 
 /** Each practice's colour, as its stage on a solve's line. */
 export const PRACTICE_COLOUR: Record<TrainerPractice, string> = { pll: STAGE_COLOUR.pll, oll: STAGE_COLOUR.oll, f2l: STAGE_COLOUR.f2l1 };
@@ -205,21 +186,6 @@ export function AlgorithmMoves({ replay, at, follow = false, className = '' }: {
   );
 }
 
-/** The result's 3D cube, the case first, held as practised. */
-function PlayerCube({ player, practice, holding, className, onTap }: { player: Player; practice: TrainerPractice; holding: CubeHolding; className: string; onTap?: () => void }) {
-  const down = useRef<{ x: number; y: number } | null>(null);
-  return (
-    <div data-result-cube className={`relative shrink-0 ${onTap ? 'cursor-pointer' : ''} ${className}`}
-      onPointerDown={(event) => { down.current = { x: event.clientX, y: event.clientY }; }}
-      onClick={(event) => {
-        const from = down.current;
-        if (onTap && from && Math.hypot(event.clientX - from.x, event.clientY - from.y) < 8) onTap();
-      }}>
-      <VirtualCube practice={practice} holding={holding} guide={player.guide} hiddenRows={false} className="h-full w-full" />
-    </div>
-  );
-}
-
 /** The solve's play button: round and green, breathing a ring until it is first played. */
 function PlayButton({ player }: { player: Player }) {
   const { t } = useT();
@@ -255,95 +221,11 @@ export function Controls({ player }: { player: Player }) {
   );
 }
 
-/** The time, in the big clock, running with the replay. */
-function BigTime({ player, ms, pb }: { player: Player; ms: number; pb: boolean }) {
-  return (
-    <ReplayClockContext.Provider value={player.clock}>
-      <DigitsArea room={false} under={null}><PbTime pb={pb}><ReplayClock ms={ms} size="inherit" /></PbTime></DigitsArea>
-    </ReplayClockContext.Provider>
-  );
-}
-
 /** A personal best judged as a solve's is: its time the best of all. */
 export const PERSONAL_BEST: TimeJudgement = { look: 'best', rank: 1, of: 1 };
 
-/**
- * The time at the big timer's size; a personal best as a solve's result
- * shows one (JudgedTime): its glow and confetti as it first shows, then the Best tag.
- */
-function PbTime({ pb, children }: { pb: boolean; children: ReactNode }) {
-  return (
-    <div className="flex text-[4rem] sm:text-[6rem]">
-      <JudgedTime judgement={pb ? PERSONAL_BEST : null} fresh>
-        {children}
-      </JudgedTime>
-    </div>
-  );
-}
-
-const tpsOf = (result: PracticeResult) => formatTps(result.tps);
-
-/** The figures under the time, as a solve's (SolveFigures): Moves, TPS, and Recog with a cube. */
-function ResultFigures({ result }: { result: PracticeResult }) {
-  const { t } = useT();
-  return (
-    <Figures fill>
-      <Figure label={t('solve.moves')} value={result.moveCount ?? '-'} />
-      <Figure label="TPS" value={tpsOf(result)} />
-      {result.recognitionMs != null && <Figure label={t('trainer.cube.recognition')} value={formatTimerTime(result.recognitionMs, { recog: true })} />}
-    </Figures>
-  );
-}
-
 export const ALGORITHM_ICON = <Icon><path d="M4 7h16M4 12h16M4 17h10" /></Icon>;
 
-
-export interface PracticeResultViewProps {
-  practice: TrainerPractice;
-  holding: CubeHolding;
-  result: PracticeResult;
-  /** Under the figures: Next on the practice's result, the way to practise the case on a shared attempt. */
-  actions?: ReactNode;
-  /** At the top left, over the panel (when the time was recorded). */
-  lead?: ReactNode;
-  /** At the top right, over the panel (Share and Delete on a recorded attempt). */
-  corner?: ReactNode;
-  /** A personal best (the practice's result, not a recorded or shared attempt): the time's Best tag and its moment. */
-  pb?: boolean;
-  /** The times beside this one (RecordNeighbours), in a row over the lead and the corner. */
-  nav?: ReactNode;
-}
-
-/** The lead and the corner in a row of their own over the panel, as a solve's (ResultHead); none when there is neither. */
-function ResultHead({ lead, corner, nav, className = '' }: { lead?: ReactNode; corner?: ReactNode; nav?: ReactNode; className?: string }) {
-  if (!lead && !corner) return null;
-  const row = (
-    <div data-ui="PracticeResult.head" className={`flex min-h-control items-center justify-between gap-item ${nav ? '' : `-mx-pair -mt-pair -mb-pair self-stretch ${className}`}`}>
-      {lead ?? <span />}
-      {corner}
-    </div>
-  );
-  if (!nav) return row;
-  return (
-    <div className={`-mx-pair -mt-pair -mb-pair flex flex-col gap-part self-stretch ${className}`}>
-      <div className="-mx-pair -mt-pair">{nav}</div>
-      {row}
-    </div>
-  );
-}
-
-export function PracticeResultView(props: PracticeResultViewProps) {
-  const { result, holding } = props;
-  const replay = useMemo(() => practiceReplay({
-    holding: result.cube?.holding ?? holding, solution: result.solution, seconds: result.seconds, recognitionMs: result.recognitionMs, cube: result.cube,
-  }), [result, holding]);
-  // An algorithm the cube cannot follow (a repeat written as (r' D r U2)5): the result without its replay.
-  if (!replay) return <PlainResult {...props} />;
-  // A new attempt, a new player.
-  return <ResultBody key={result.key} {...props} replay={replay} />;
-}
-
-type Props = PracticeResultViewProps & { replay: PracticeReplay };
 
 // --- Without a smart cube: one line
 
@@ -384,82 +266,6 @@ export function Timeline({ player, practice }: { player: Player; practice: Train
       {line(true)}
       <span aria-hidden data-ui="PracticeResult.knob" className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-600 bg-white shadow-sm dark:bg-zinc-900"
         style={{ left: `${share * 100}%`, opacity: knob ? 1 : 0, transition: `left ${ms}ms ${ease}, opacity 200ms` }} />
-    </div>
-  );
-}
-
-// --- The result
-
-
-/** The case's name over its moves: words alone, no fill, as nothing happens on a press (the result screens show what can be pressed by its shape). */
-export const CaseName = ({ name }: { name: string }) => <p data-ui="PracticeResult.case" className="text-read leading-5 font-semibold text-body">{name}</p>;
-
-/**
- * The result's cube as a solve's result's (RESULT_CUBE in SolveScreens.tsx):
- * its player (1.21 times the box) from a phone's 10rem to 18rem, less where the
- * window is low; on a wide window as large as its column lets it.
- */
-const CUBE = '[--cube-fill:1] wide:[--cube-fill:0] [--result-most:calc(clamp(10rem,min(40vw,30dvh),18rem)/1.21)] size-(--result-cube) wide:size-[clamp(10rem,min(28vw,42dvh),20rem)]';
-
-/** All but the cube, with an algorithm of two lines: a smart cube's moves on their line, or the line alone. */
-const CUBE_REST = { timed: '[--result-rest:36.6875rem]', line: '[--result-rest:33.5625rem]' } as const;
-
-function ResultBody({ practice, holding, result, replay, actions, lead, corner, pb, nav }: Props) {
-  const { t } = useT();
-  const player = usePlayer(replay);
-  const h = result.cube?.holding ?? holding;
-  return (
-    <div data-ui="PracticeResult" className="mx-auto flex w-full flex-col items-center gap-area self-center wide:grid wide:max-w-4xl wide:grid-cols-2 wide:items-center wide:gap-x-group">
-      <ResultHead lead={lead} corner={corner} nav={nav} className="wide:col-span-2" />
-      <div className="flex w-full flex-col items-center gap-area">
-        <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} className="w-full">
-          <div className="flex items-start gap-part">
-            <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
-            <div className="min-w-0 flex-1">
-              <CaseName name={result.name} />
-              {/* A smart cube's timeline has the moves made in order, the one the cube is at lit; without one, it is lit here. */}
-              <AlgorithmMoves replay={replay} at={player.current < 0 ? -1 : player.step} follow={!replay.timed} className="mt-pair" />
-            </div>
-          </div>
-        </Panel>
-        <div className="flex w-full flex-col items-center gap-item wide:gap-part">
-          <PlayerCube player={player} practice={practice} holding={h} onTap={player.toggle} className={`${CUBE} ${CUBE_REST[replay.timed ? 'timed' : 'line']}`} />
-          {replay.timed ? <PracticeRuns player={player} practice={practice} /> : <Timeline player={player} practice={practice} />}
-          <Controls player={player} />
-        </div>
-      </div>
-      <div data-ui="PracticeResult.time" className="flex w-full flex-col items-center gap-area">
-        <div className="flex w-full flex-col items-center gap-item wide:gap-area">
-          <BigTime player={player} ms={result.seconds * 1000} pb={pb ?? false} />
-          <ResultFigures result={result} />
-        </div>
-        {actions}
-      </div>
-    </div>
-  );
-}
-
-/** A result with no replay: the algorithm's panel, the time, its figures and the actions. */
-function PlainResult({ practice, holding, result, actions, lead, corner, pb, nav }: PracticeResultViewProps) {
-  const { t } = useT();
-  const h = result.cube?.holding ?? holding;
-  return (
-    <div data-ui="PracticeResult" className="mx-auto flex w-full max-w-md flex-col items-center gap-area self-center">
-      <ResultHead lead={lead} corner={corner} nav={nav} />
-      <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} className="w-full">
-        <div className="flex items-start gap-part">
-          <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
-          <div className="min-w-0 flex-1">
-            <CaseName name={result.name} />
-            <p translate="no" className="mt-pair font-mono text-note leading-5 break-words text-faint">{result.solution}</p>
-          </div>
-        </div>
-      </Panel>
-      <DigitsArea room={false} under={null}>
-        <PbTime key={result.key} pb={pb ?? false}><TimerDigits ms={result.seconds * 1000} size="inherit" /></PbTime>
-      </DigitsArea>
-      <ResultFigures result={result} />
-      {actions}
     </div>
   );
 }

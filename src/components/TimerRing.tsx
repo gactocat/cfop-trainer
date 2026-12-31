@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 
-// SAMPLE, this branch only: the timer's round button (TimerRing), a disc that
+// The timer's round button (TimerRing), a disc that
 // is pressed in a ring that is the meter, a gap between them as a camera's
 // shutter has it. Where nothing is pressed (a solve running, a smart cube)
 // there is no disc, so a disc always says "press here".
@@ -33,7 +33,7 @@ function run(edge: HTMLElement, second: boolean, timing: KeyframeAnimationOption
  * `lateMs` on in the colour of a warning. Without motion, in `steps`, or
  * full at once.
  */
-export function OutlineFill({ ms, since, lateMs, steps, className }: { ms: number; since?: number; lateMs?: number; steps?: number; className: string }) {
+export function RingFill({ ms, since, lateMs, steps, className }: { ms: number; since?: number; lateMs?: number; steps?: number; className: string }) {
   const host = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const timing: KeyframeAnimationOptions = { duration: ms, fill: 'both', ...(still() ? { easing: steps ? `steps(${steps})` : 'step-start' } : {}) };
@@ -52,7 +52,7 @@ export function OutlineFill({ ms, since, lateMs, steps, className }: { ms: numbe
 }
 
 /** The whole ring in the meter's place. */
-export function OutlineWhole({ className = '' }: { className?: string }) {
+export function RingWhole({ className = '' }: { className?: string }) {
   return <span aria-hidden className={`to-meter ${className}`}><Path /></span>;
 }
 
@@ -86,7 +86,7 @@ export function TimerRing({ label, onPress, down = false, track, meter, children
       </span>
       <Path className={`to-track ${track ? '' : 'to-gone'}`} />
       {meter}
-      {onPress && <div data-ui="TimerRing.area" data-press-near role="button" tabIndex={0} aria-label={label} onPointerDown={press} className="to-area press-none" />}
+      {onPress && <div data-ui="TimerRing.area" role="button" tabIndex={0} aria-label={label} onPointerDown={press} className="to-area press-none" />}
       <div className="to-inside">{children}</div>
     </div>
   );

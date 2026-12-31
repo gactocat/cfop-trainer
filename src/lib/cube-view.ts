@@ -1,4 +1,4 @@
-// SAMPLE, this branch only: a cube turned by dragging (cubing.js's own drag,
+// A cube turned by dragging (cubing.js's own drag,
 // with its momentum) goes back to its standard view, white on top and green in
 // front, in one smooth turn. Nothing here runs, and no frame is drawn, for a
 // cube nobody dragged.

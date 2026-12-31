@@ -11,7 +11,6 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useT } from '@/hooks/useT';
-import { useTimerSample } from '@/hooks/useTimerSample';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import {
   byColour, coloursOf, crossSummary, doneColours, easiest, fewestByColour, readCrossTurns, shapeDone, STILL_ENDS_MS,
@@ -20,7 +19,7 @@ import {
 import {
   addCrossAttempt, getServerSnapshot, getSnapshot, newId, setDrillSettings, subscribe, type CrossAttempt, type CrossDrill as Drill,
 } from '@/lib/drills/drill-store';
-import { handTime, pressMoment, toneOf } from '@/lib/hold-timer';
+import { handTime, pressMoment } from '@/lib/hold-timer';
 import { onlyStops, pressesSettle } from '@/lib/stop-press';
 import { invertAlg } from '@/lib/invert-alg';
 import { selectionHaptic } from '@/lib/haptics';
@@ -38,17 +37,17 @@ import { remainingGuide } from '@/lib/test-cube-hints';
 import { COLOUR_LABEL, CrossColourMark, CubeColourMark } from '../CubeColourMark';
 import { Figure, Figures } from '../Figure';
 import { rotatedSteps, useStepsPlay, type PlaySteps } from '../OptimalCross';
-import { cubeSolveStatus, DigitsArea, ScrambleHead, SolveFrame, useNow } from '../SolveScreens';
+import { cubeSolveStatus, ScrambleHead } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { TimerDigits, timerDigitsEm } from '../TimerDigits';
-import { ResultRows, SampleTime } from '../TimerSamples';
+import { ResultRows, ResultDigits } from '../SolveTimer';
 import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, iconButtonClass, KeyHint, Loader, NextIcon, Panel, PlayIcon, primaryIconButtonClass, Segmented, StopIcon, Switch, NOTICE_TEXT } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { ColumnChart, RowChart, type KeyItem, type Row } from './CrossDrillCharts';
-import { DrillResultGuide, DrillUseGuide, GUIDED_ROOM, USE_GUIDES } from './DrillGuide';
-import { drillLapMs, DrillSample, DrillSampleSwitch } from './DrillSample';
+import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
+import { drillLapMs, DrillTimer } from './DrillTimer';
 import { useDevOnly } from './F2LLookaheadDrill';
 
 // The cross drills (developer mode only for now, docs/drills.md), one set
@@ -170,7 +169,6 @@ function CrossScreens({ drill }: { drill: Drill }) {
   const [report, setReport] = useState<{ planMs: number | null; execMs: number } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const strip = useSideStrip();
-  const sample = useTimerSample();
 
   const record = useCallback((fields: Pick<CrossAttempt, 'by' | 'colour' | 'solved' | 'broke' | 'madeAt' | 'moves' | 'planMs' | 'execMs'>, turns: Result['turns']) => {
     if (!start || !scramble) return;
@@ -258,7 +256,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
       setInspecting(null);
     },
     onStop: (at) => {
-      if (sample !== 'today') pressesSettle(at);
+      pressesSettle(at);
       if (run?.by === 'hand') setReport({ planMs: run.planMs, execMs: handTime(run.since, at, performance.now()) });
       setRun(null);
     },
@@ -325,65 +323,8 @@ function CrossScreens({ drill }: { drill: Drill }) {
     );
   }
 
-  const cubeView = blind ? <Blindfold /> : (() => {
-    const state = connected && cube.state ? cube.state : start?.state;
-    if (!state) return null;
-    const move = connected && screen?.phase === 'scramble' ? screen.nextMove : { frame: settings.frame, alg: '' };
-    return <VirtualCube practice={null} holding={null} guide={{ state, move }} still className="h-full w-full" />;
-  })();
-  // The guide band keeps its place, hidden, from the inspection to the report, so the cube stays as large.
-  const ROOM = GUIDED_ROOM;
-  const hiddenGuide = <DrillUseGuide guide={useGuide} hidden />;
-
-  if (report && sample === 'today') {
-    // By hand: the timer stopped, say whether it is done (choosing, in which colour).
-    return (
-      <SolveFrame label={t('drills.cross.report')} guide={hiddenGuide} cube={<Blindfold open />} cubeSize="large" className={ROOM}
-        head={(
-          <DigitsArea over={badge} under={report.planMs !== null && <span className="text-faint">{t('drills.cross.planned', { time: formatSolveTime(report.planMs) })}</span>}>
-            <TimerDigits ms={report.execMs} />
-          </DigitsArea>
-        )}
-        tail={<Report way={way} colours={wanted} onSay={(colour, solved) => record({ by: 'hand', colour, solved, planMs: report.planMs, execMs: report.execMs }, null)} />}
-      />
-    );
-  }
-
-  if (sample === 'today' && (run || inspectionSince !== null || (hold.phase !== 'idle'))) {
-    const holding = run === null && (hold.phase === 'pressed' || hold.phase === 'armed');
-    const target = plan && s.crossTarget && fewest[wanted[0]] !== undefined ? fewest[wanted[0]]! : null;
-    const under = run ? (cubeRunning ? t(plan ? 'drills.cross.running.blind' : 'drills.cross.running.cube') : (
-      <>
-        <span className="keyboard:hidden">{t('drills.cross.running.touch')}</span>
-        <span className="hidden keyboard:inline">{t('drills.cross.running.hand')}</span>
-      </>
-    ))
-      : timeUp ? t('drills.cross.timeUp')
-        : target !== null ? t('drills.cross.target', { count: target }) : null;
-    return (
-      <SolveFrame
-        label={t('drills.cross.planning')}
-        guide={hiddenGuide}
-        onPress={cubeRunning ? (event) => { onlyStops(event.nativeEvent); finish.current(); } : run === null && !connected ? hold.pressProps.onPointerDown : undefined}
-        cube={cubeView}
-        cubeSize="large"
-        className={ROOM}
-        head={(
-          <DigitsArea over={badge} under={under && <span className={timeUp && !run ? NOTICE_TEXT : run ? 'text-secondary' : 'text-faint'}>{under}</span>}>
-            {run ? <Running since={run.since} /> : holding ? <TimerDigits ms={0} tone={toneOf(hold.phase)} />
-              : <Countdown since={inspectionSince ?? 0} limitMs={limitMs} />}
-          </DigitsArea>
-        )}
-        tail={cubeRunning ? (
-          <button type="button" onClick={() => finish.current()} className={buttonClass('secondary')}>{t(plan ? 'drills.cross.end' : 'drills.cross.giveUp')}</button>
-        ) : null}
-      />
-    );
-  }
-
   const controls = plan ? (
     <div data-ui="CrossDrill.controls" className="flex w-full flex-wrap items-center justify-center gap-x-part gap-y-item">
-      {sample === 'today' && <div className="flex w-full justify-center">{badge}</div>}
       <Segmented label={t('drills.cross.shape')} value={shape} onChange={(value: CrossShape) => setDrillSettings({ crossShape: value })}
         options={[{ value: 'cross', label: 'Cross' }, { value: 'xcross', label: X_CROSSES[0] }]} />
       <Segmented label={t('drills.cross.limit')} value={String(s.crossLimit)} onChange={(value) => setDrillSettings({ crossLimit: value === '0' ? 0 : 15 })}
@@ -395,7 +336,6 @@ function CrossScreens({ drill }: { drill: Drill }) {
     </div>
   ) : (
     <div data-ui="CrossDrill.controls" className="flex w-full flex-wrap items-center justify-center gap-x-part gap-y-item">
-      {sample === 'today' && <div className="flex w-full justify-center">{badge}</div>}
       <Segmented label={t('drills.neutral.set')} value={s.neutralSet} onChange={(value: ColourSet) => setDrillSettings({ neutralSet: value })}
         options={[{ value: 'one', label: t('drills.neutral.one') }, { value: 'pair', label: t('drills.neutral.pair') }, { value: 'all', label: t('drills.neutral.all') }]} />
       <Segmented label={t('drills.neutral.way')} value={way} onChange={(value: NeutralWay) => setDrillSettings({ neutralWay: value })}
@@ -408,68 +348,36 @@ function CrossScreens({ drill }: { drill: Drill }) {
   const cubeStatus = byCube && scramble ? cubeSolveStatus(screen, cube.state !== null) : null;
   // How to start without a cube is the guide band's.
   const status = cubeStatus ? (cubeStatus === 'solve.cube.syncing' || cubeStatus === 'solve.cube.routing' ? <Loader label={t(cubeStatus)} /> : t(cubeStatus)) : null;
-  if (sample !== 'today') {
-    const state = connected && cube.state ? cube.state : start?.state;
-    const target = plan && s.crossTarget && inspectionSince !== null && fewest[wanted[0]] !== undefined ? fewest[wanted[0]]! : null;
-    const waiting = !run && !report && inspectionSince === null && hold.phase === 'idle';
-    return (
-      <>
-        <DrillSampleSwitch />
-        <DrillSample view={scramble ?? ''} by={connected && run?.by !== 'hand' ? 'cube' : 'hand'} frame={t(plan ? 'drills.cross.title' : 'drills.neutral.title')} label={t('drills.cross.planning')}
-          over={(
-            <div className={`flex flex-col gap-part ${waiting ? '' : 'invisible'}`}>
-              <DrillUseGuide guide={useGuide} />
-              {controls}
-            </div>
-          )}
-          head={(
-            <ScrambleHead action={<CubeConnection />} scramble={scramble} failed={failed} tokens={tokens} done={done} undo={byCube && screen?.phase === 'scramble' ? screen.undo : ''} rerouted={rerouted}
-              lines={3} title={t('solve.scramble.section')} foot={<div className="mt-pair flex justify-center">{badge}</div>} />
-          )}
-          guide={state ? { state, move: connected && screen?.phase === 'scramble' ? screen.nextMove : { frame: settings.frame, alg: '' } } : null}
-          cover={blind && <Blindfold open={report !== null} />}
-          ready={byCube ? cubeReady : scramble !== null} inspect={tapToInspect} inspectionSince={inspectionSince} limitMs={limitMs} timingSince={run?.since ?? null} hold={hold.phase}
-          lapMs={drillLapMs(data.cross.filter((a) => a.drill === drill && a.shape === shape).map((a) => a.execMs))}
-          onPress={connected || run || !scramble ? undefined : tapToInspect ? (event) => { event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); } : hold.pressProps.onPointerDown}
-          onStop={cubeRunning ? (event) => { onlyStops(event.nativeEvent); finish.current(); } : undefined}
-          row={cubeRunning ? <button type="button" onClick={() => finish.current()} className={buttonClass('secondary')}>{t(plan ? 'drills.cross.end' : 'drills.cross.giveUp')}</button>
-            : timeUp && !run ? <span className={`text-read ${NOTICE_TEXT}`}>{t('drills.cross.timeUp')}</span>
-              : target !== null && !run ? <span className="text-read text-faint">{t('drills.cross.target', { count: target })}</span>
-                : status && waiting && <span className={GUIDE}>{status}</span>}
-          result={report && (
-            <ResultRows over={report.planMs !== null && t('drills.cross.planned', { time: formatSolveTime(report.planMs) })}
-              time={<SampleTime em={timerDigitsEm({ ms: report.execMs })}><TimerDigits size="inherit" ms={report.execMs} /></SampleTime>}
-              buttons={<Report way={way} colours={wanted} onSay={(colour, solved) => record({ by: 'hand', colour, solved, planMs: report.planMs, execMs: report.execMs }, null)} />} />
-          )} />
-      </>
-    );
-  }
+  const state = connected && cube.state ? cube.state : start?.state;
+  const target = plan && s.crossTarget && inspectionSince !== null && fewest[wanted[0]] !== undefined ? fewest[wanted[0]]! : null;
+  const waiting = !run && !report && inspectionSince === null && hold.phase === 'idle';
   return (
-    <SolveFrame
-      label={t(plan ? 'drills.cross.title' : 'drills.neutral.title')}
-      guide={<DrillUseGuide guide={useGuide} />}
-      onPress={tapToInspect ? (event) => { event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); } : undefined}
-      pressNear
-      cube={cubeView}
-      cubeSize="large"
-      className={ROOM}
-      head={(
-        <ScrambleHead
-          toolbar={controls}
-          toolbarWidth="panel"
-          action={<CubeConnection />}
-          scramble={scramble}
-          failed={failed}
-          tokens={tokens}
-          done={done}
-          undo={byCube && screen?.phase === 'scramble' ? screen.undo : ''}
-          rerouted={rerouted}
-          status={status}
-          lines={3}
-          title={t('solve.scramble.section')}
-        />
+    <DrillTimer view={scramble ?? ''} by={connected && run?.by !== 'hand' ? 'cube' : 'hand'} frame={t(report ? 'drills.cross.report' : plan ? 'drills.cross.title' : 'drills.neutral.title')} label={t('drills.cross.planning')}
+      over={(
+        <div className={`flex flex-col gap-part ${waiting ? '' : 'invisible'}`}>
+          <DrillUseGuide guide={useGuide} />
+          {controls}
+        </div>
       )}
-    />
+      head={(
+        <ScrambleHead action={<CubeConnection />} scramble={scramble} failed={failed} tokens={tokens} done={done} undo={byCube && screen?.phase === 'scramble' ? screen.undo : ''} rerouted={rerouted}
+          lines={3} title={t('solve.scramble.section')} foot={<div className="mt-pair flex justify-center">{badge}</div>} />
+      )}
+      guide={state ? { state, move: connected && screen?.phase === 'scramble' ? screen.nextMove : { frame: settings.frame, alg: '' } } : null}
+      cover={blind && <Blindfold open={report !== null} />}
+      ready={byCube ? cubeReady : scramble !== null} inspect={tapToInspect} inspectionSince={inspectionSince} limitMs={limitMs} timingSince={run?.since ?? null} hold={hold.phase}
+      lapMs={drillLapMs(data.cross.filter((a) => a.drill === drill && a.shape === shape).map((a) => a.execMs))}
+      onPress={connected || run || !scramble ? undefined : tapToInspect ? (event) => { event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); } : hold.pressProps.onPointerDown}
+      onStop={cubeRunning ? (event) => { onlyStops(event.nativeEvent); finish.current(); } : undefined}
+      row={cubeRunning ? <button type="button" onClick={() => finish.current()} className={buttonClass('secondary')}>{t(plan ? 'drills.cross.end' : 'drills.cross.giveUp')}</button>
+        : timeUp && !run ? <span className={`text-read ${NOTICE_TEXT}`}>{t('drills.cross.timeUp')}</span>
+          : target !== null && !run ? <span className="text-read text-faint">{t('drills.cross.target', { count: target })}</span>
+            : status && waiting && <span className={GUIDE}>{status}</span>}
+      result={report && (
+        <ResultRows over={report.planMs !== null && t('drills.cross.planned', { time: formatSolveTime(report.planMs) })}
+          time={<ResultDigits em={timerDigitsEm({ ms: report.execMs })}><TimerDigits size="inherit" ms={report.execMs} /></ResultDigits>}
+          buttons={<Report way={way} colours={wanted} onSay={(colour, solved) => record({ by: 'hand', colour, solved, planMs: report.planMs, execMs: report.execMs }, null)} />} />
+      )} />
   );
 }
 
@@ -499,19 +407,6 @@ function Blindfold({ open = false }: { open?: boolean }) {
       <span className={`px-area text-center ${GUIDE}`}>{t(open ? 'drills.cross.check' : 'drills.cross.eyesClosed')}</span>
     </div>
   );
-}
-
-function Running({ since }: { since: number }) {
-  const now = useNow(true);
-  return <TimerDigits ms={Math.max(0, now - since)} />;
-}
-
-/** The inspection: seconds left of the limit, or gone by with none. */
-function Countdown({ since, limitMs }: { since: number; limitMs: number }) {
-  const now = useNow(true);
-  const gone = Math.max(0, now - since);
-  const text = limitMs > 0 ? String(Math.max(0, Math.ceil((limitMs - gone) / 1000))) : String(Math.floor(gone / 1000));
-  return <TimerDigits text={text} />;
 }
 
 /** By hand: solved or not (choosing, solved in which colour). */
