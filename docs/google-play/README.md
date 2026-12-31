@@ -12,12 +12,14 @@ so a script can take them later.
 
 | File | Limit | What it is |
 | --- | --- | --- |
-| `title.txt` | 30 | The app's name, "CFOP Trainer" |
-| `title_app.txt` | 30 | The other proposal, "CFOP Trainer App". The one not chosen goes |
+| `title.txt` | 30 | "CFOP Trainer App" in every language, as in the App Store |
 | `short_description.txt` | 80 | One line, shown before the full text is opened |
 | `full_description.txt` | 4000 | The full text |
 
-They come from `docs/app-store/metadata`, changed where the Android app or
+The owner chose the name on December 31, 2026. As on iOS the store alone says "App": the name
+under the icon and the logo in the app are "CFOP Trainer".
+
+The texts come from `docs/app-store/metadata`, changed where the Android app or
 Google's rules differ:
 
 - An account is made with Google or an email address; Apple's sign-in is not in the
@@ -34,7 +36,7 @@ we rule out ([i18n.md](../i18n.md)), and that every language makes the same poin
 | Picture | Google asks | Ours |
 | --- | --- | --- |
 | Icon | 512x512, 32-bit PNG, at most 1 MB | The app's icon, square: Google rounds it |
-| Feature graphic | 1024x500, JPEG or 24-bit PNG without alpha | The cube and the name |
+| Feature graphic | 1024x500, JPEG or 24-bit PNG without alpha | The app's logo, as its top page draws it |
 | Phone | 2 to 8, 9:16 or 16:9, 320 to 3840 px a side, at most 8 MB | 6, 1440x2560, the App Store's words and order |
 | 7-inch tablet | Up to 8, 9:16 or 16:9 | 6 screens alone, 1206x2144 |
 | 10-inch tablet | Up to 8, at least 4 to be shown to large screens, 1080 to 7680 px a side | 6 screens alone, 2560x1440 |

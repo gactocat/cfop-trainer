@@ -12,8 +12,10 @@ import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '../docs/google-play/metadata');
 const LANGUAGES = ['en-US', 'ja-JP', 'de-DE', 'es-419', 'fr-FR', 'th', 'vi', 'zh-CN', 'zh-TW'];
-/** In characters, a wide one counted as one (Google's help says so). The owner chooses one of the two titles. */
-const LIMITS = { title: 30, title_app: 30, short_description: 80, full_description: 4000 } as const;
+/** In characters, a wide one counted as one (Google's help says so). */
+const LIMITS = { title: 30, short_description: 80, full_description: 4000 } as const;
+/** The name in every language, which the App Store has too. */
+const TITLE = 'CFOP Trainer App';
 const TRADEMARK = /rubik|rubic|รูบิ[คก]|zauberwürfel|ルービック|鲁比克|魯比克/i;
 const PLATFORM = /\b(ios|ipados|iphone|ipad|apple|app store|mac|macos|windows|web ?site)\b|アップル|苹果|蘋果/i;
 const EMOJI = /\p{Extended_Pictographic}|[★☆]/u;
@@ -40,6 +42,7 @@ for (const language of LANGUAGES) {
     need(loud.length === 0, `${name} has words in capitals: ${loud.join(', ')}`);
     return `${name} ${length}`;
   });
+  need(read('title') === TITLE, `is called ${read('title')}, not ${TITLE}`);
   const short = read('short_description');
   need(!short.includes('\n') && !read('full_description').includes(short), 'the short text has two lines, or stands in the full one');
   // A sentence alone ends without a full stop.

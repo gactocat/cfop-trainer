@@ -150,23 +150,32 @@ function write(file: string, picture: Buffer, width: number, height: number, { a
 }
 const MB = 1024 * 1024;
 
-/** 1024 x 500: the cube of the icon in the light of its colours, and the name. Its middle holds all, as Google Play may cut the edges. */
-async function featureGraphic(browser: Browser): Promise<Buffer> {
-  const page = await browser.newPage({ viewport: { width: 1024, height: 500 } });
-  await page.route('**/*', async (route) => (new URL(route.request().url()).pathname === '/font' ? route.fulfill({ contentType: 'font/ttf', body: await fontFile('Geist') })
-    : route.fulfill({ contentType: 'text/html', body: `<!doctype html><meta charset="utf-8"><style>
-    @font-face { font-family: Geist; src: url(/font); font-weight: 100 900 }
-    * { margin: 0 }
-    body { width: 1024px; height: 500px; overflow: hidden; background: #0f172a; display: flex; align-items: center; justify-content: center; gap: 56px; position: relative }
-    .light { position: absolute; width: 520px; height: 520px; border-radius: 50%; filter: blur(90px); opacity: .5 }
-    svg { position: relative; height: 270px }
-    h1 { position: relative; font: 700 76px/1.1 Geist; letter-spacing: -.03em; color: #fff }
-    </style><div class="light" style="left: -120px; top: 60px; background: ${STICKER_COLOURS.blue}"></div><div class="light" style="right: -140px; top: -120px; background: ${STICKER_COLOURS.red}"></div>
-    ${readFileSync('public/logo.svg', 'utf8')}<h1>CFOP<br>Trainer</h1>` })));
-  await page.goto('http://graphic.test/');
+/** 1024 x 500: the logo as the app's top page draws it in the dark, large, in the light of its colours. Its middle holds all, as Google Play may cut the edges. */
+async function featureGraphic(browser: Browser, base: string): Promise<Buffer> {
+  const context = await browser.newContext({ viewport: { width: 1024, height: 500 }, locale: 'en-US', colorScheme: 'dark', serviceWorkers: 'block' });
+  await context.route((url) => !url.href.startsWith(base), (route) => route.abort());
+  await context.addInitScript(native, { platform: 'android' as const });
+  const page = await context.newPage();
+  await page.goto(`${base}/`);
+  await page.locator('[data-ui="LandingPage"] h1').waitFor();
+  await page.evaluate(({ blue, red }) => {
+    const logo = document.querySelector('[data-ui="LandingPage"] h1')!.cloneNode(true) as HTMLElement;
+    logo.style.cssText = '--h: 216px; position: relative; gap: 52px';
+    const light = (colour: string, place: string) => {
+      const one = document.createElement('div');
+      one.style.cssText = `position: absolute; width: 520px; height: 520px; border-radius: 50%; filter: blur(90px); opacity: .5; background: ${colour}; ${place}`;
+      return one;
+    };
+    document.body.style.cssText = 'margin: 0; width: 1024px; height: 500px; min-height: 0; overflow: hidden; background: #0f172a; display: flex; flex-direction: row; align-items: center; justify-content: center; position: relative';
+    document.body.replaceChildren(light(blue, 'left: -120px; top: 60px'), light(red, 'right: -140px; top: -120px'), logo);
+  }, STICKER_COLOURS);
+  const image = page.locator('h1 img');
+  await image.evaluate((one: HTMLImageElement) => one.decode());
   await page.evaluate(() => document.fonts.ready);
+  const { x, y, width, height } = (await page.locator('h1').boundingBox())!;
+  assert.ok(x > 110 && y > 110 && x + width < 1024 - 110 && y + height < 500 - 110, `the logo at ${[x, y, width, height]}: too near the edges`);
   const picture = await page.screenshot();
-  await page.close();
+  await context.close();
   return picture;
 }
 
@@ -180,7 +189,11 @@ try {
     const icon = readFileSync('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png');
     write(join(OUT, 'icon.png'), ffmpeg(icon, '-vf', 'scale=512:512:flags=lanczos'), 512, 512, { alpha: true, most: MB });
   }
-  if (kinds.includes('graphic')) write(join(OUT, 'featureGraphic.png'), await featureGraphic(browser), 1024, 500, { most: 15 * MB });
+  if (kinds.includes('graphic')) {
+    const site = await serve(WEB);
+    write(join(OUT, 'featureGraphic.png'), await featureGraphic(browser, site.base), 1024, 500, { most: 15 * MB });
+    site.close();
+  }
   if (kinds.some((kind) => kind === 'phone' || kind in TABLETS)) {
     const web = join(temporary, 'web');
     cpSync(WEB, web, { recursive: true });
