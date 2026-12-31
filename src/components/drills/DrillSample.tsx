@@ -113,7 +113,7 @@ export function DrillSample({ way, frame, over, head, guide, cover, onStop, row,
         {result ?? (
           <>
             <DrillRing {...ring} />
-            <div className="flex min-h-control w-full items-center justify-center text-center">{row}</div>
+            <div className="flex min-h-10 w-full items-center justify-center text-center">{row}</div>
           </>
         )}
       </div>

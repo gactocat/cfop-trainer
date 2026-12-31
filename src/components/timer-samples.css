@@ -54,8 +54,11 @@
 .tc.tc-page { --tc-buttons: 0px; --tc-date: 0px; --tc-timing: 0px; }
 .tc:has(> .tc-over-all) { --tc-more: 7.5rem; }
 /* A drill: no result in the timer's room but a word on how it went; its guide band and controls over the panel take from the ring and the cube, and a low window scrolls. */
-.tc.tc-drill { --tc-replay: 0px; --tc-table: var(--spacing-control); --tc-result: 0px; touch-action: pan-y; }
-.tc.tc-drill-over { --tc-more: 11.5rem; --to-width: clamp(8rem, 0.2 * var(--solve-page-room) / var(--solve-zoom, 1), 14rem); }
+.tc.tc-drill { --tc-more: 2rem; --tc-replay: 0px; --tc-table: 2.5rem; --tc-result: 0px; touch-action: pan-y; }
+.tc.tc-drill-over { --tc-more: 13rem; --to-width: clamp(8rem, 0.23 * var(--solve-page-room) / var(--solve-zoom, 1), 14rem); }
+/* What is asked after it, from edge to edge as a result's buttons. */
+.tc-drill [data-ui="CrossDrill.report"] { width: 100%; }
+.tc-drill [data-ui="CrossDrill.report"] > button { flex: 1 1 auto; height: var(--spacing-row); }
 @media (max-width: 359.98px) { .tc { --tc-pad: 0.5rem; } }
 @media (min-width: 40rem) and (min-height: 30rem) { .tc { --tc-time: 6rem; } }
 @media (min-width: 40rem) { .tc { --tc-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + 3rem); } }
