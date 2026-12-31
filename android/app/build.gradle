@@ -42,6 +42,12 @@ android {
     }
 }
 
+// What a release brings of others is written down in gradle.lockfile, which the Licenses page is checked
+// against (docs/licenses.md); a build that would bring anything else stops. After a change of a version:
+// ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --write-locks
+configurations.matching { it.name == 'releaseRuntimeClasspath' }.configureEach { resolutionStrategy.activateDependencyLocking() }
+dependencyLocking { lockMode = LockMode.STRICT }
+
 repositories {
     flatDir{
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'

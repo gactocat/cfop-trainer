@@ -33,6 +33,7 @@ is('android:versionName', internal ? `1.0-internal.${code}` : '1.0');
 is('android:minSdkVersion', '29');
 is('android:targetSdkVersion', '36');
 check('it cannot be debugged', !/android:debuggable="true"/.test(manifest));
+check('it asks no server without TLS (a debug app may)', !/networkSecurityConfig|usesCleartextTraffic="true"/.test(manifest));
 const features = manifest.match(/<uses-feature[^>]*>/g) ?? [];
 check('no hardware is required', features.length >= 5 && features.every((feature) => feature.includes('android:required="false"')), features.map((feature) => feature.match(/name="android\.hardware\.([^"]*)"/)?.[1] ?? feature));
 const permissions = (manifest.match(/<uses-permission[^>]*>/g) ?? []).map((line) => `${line.match(/name="(?:android\.permission\.)?([^"]*)"/)?.[1]}${line.match(/maxSdkVersion="(\d+)"/)?.[1].replace(/^/, ' up to ') ?? ''}`);

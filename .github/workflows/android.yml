@@ -1,6 +1,6 @@
 # A trial on the branch gactocat/android only, never on main: the Android
-# project built as a debug app (no signing key, no Supabase settings) and
-# checked in emulators (docs/android.md). For Google Play: android-internal.yml.
+# project built as a debug app (no signing key; accounts on a made-up Supabase
+# only) and checked in emulators (docs/android.md). For Google Play: android-internal.yml.
 name: Android trial
 
 on:
@@ -80,6 +80,8 @@ jobs:
         run: |
           npm run build:ios:web && node scripts/verify-no-cube-trial.mts out && npx cap sync android
           cd android
+          ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --write-locks > ../dependencies.txt || { tail -40 ../dependencies.txt; exit 1; }
+          cp app/gradle.lockfile ..
           refuses() { if ./gradlew "${@:2}" > refused.txt 2>&1; then echo "Not refused: ${*:2}"; exit 1; fi; grep "$1" refused.txt || { tail -40 refused.txt; exit 1; }; }
           refuses "names no upload key" bundleRelease -PcfopVersionCode=1
           export ANDROID_UPLOAD_KEYSTORE="$RUNNER_TEMP/run.jks" ANDROID_UPLOAD_PASSWORD=of-this-run
@@ -88,15 +90,60 @@ jobs:
           refuses "An internal test has" bundleRelease -PcfopVersionCode=1 -PcfopInternalTest
           ./gradlew bundleRelease -PcfopVersionCode=1
           cd .. && node scripts/android-bundle-check.mts android/app/build/outputs/bundle/release/app-release.aab 1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependencies
+          path: |
+            dependencies.txt
+            gradle.lockfile
+          retention-days: 7
 
+  # The same with every sign-in on, and for a server the check itself is (scripts/fakes/supabase.mts).
+  build-accounts:
+    if: ${{ !contains(github.event.head_commit.message, 'apk-from:') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: The app with accounts
+        env:
+          NEXT_PUBLIC_CUBE_TRIAL: 1
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: stand-in
+          NEXT_PUBLIC_AUTH_GOOGLE: 1
+          NEXT_PUBLIC_AUTH_APPLE: 1
+          NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: web.apps.googleusercontent.com
+        run: |
+          npm run build:ios:web && npx cap sync android
+          cd android && ./gradlew assembleDebug
+          mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/accounts.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-accounts
+          path: apk
+          retention-days: 14
+
+  # At most six jobs at once with those of `sign-in`. "only: sign-in" in the commit's message leaves these out.
   look:
     needs: build
-    if: ${{ !cancelled() && needs.build.result != 'failure' }}
+    if: ${{ !cancelled() && needs.build.result != 'failure' && !contains(github.event.head_commit.message, 'only: sign-in') }}
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         include:
           # The lowest version proposed: as its image comes (WebView 74), and with a WebView as phones get from Play.
@@ -130,6 +177,53 @@ jobs:
         run: |
           mkdir -p shots/${{ matrix.name }}
           timeout 20 "$ANDROID_HOME/platform-tools/adb" logcat -d -t 4000 > shots/${{ matrix.name }}/logcat.txt || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.name }}
+          path: shots
+          retention-days: 7
+
+  # Signing in, with what Android itself does for it (docs/android.md, Signing in).
+  sign-in:
+    needs: build-accounts
+    if: ${{ !cancelled() && needs.build-accounts.result != 'failure' }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Without Google Play services, then with them and Chrome, and no Google account on any.
+          - { name: sign-in-29, image: 'android-29;default', size: 720x1600, density: 320, webview: true }
+          - { name: sign-in-31, image: 'android-31;google_apis', size: 1080x2280, density: 420 }
+          - { name: sign-in-37, image: 'android-37[^;]*;google_apis', size: 1080x2400, density: 420 }
+    env:
+      ANDROID_AVD_HOME: /home/runner/avd
+      GH_TOKEN: ${{ github.token }}
+      MESSAGE: ${{ github.event.head_commit.message }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          from=$(echo "$MESSAGE" | sed -n 's/.*apk-from: *\([0-9]*\).*/\1/p' | head -1)
+          gh run download "${from:-$GITHUB_RUN_ID}" -n apk-accounts
+      - uses: ./.github/actions/android-emulator
+        with:
+          image: ${{ matrix.image }}
+          size: ${{ matrix.size }}
+          density: ${{ matrix.density }}
+          webview: ${{ matrix.webview }}
+      - name: Check
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node --import ./scripts/register-src-alias.mjs scripts/android-sign-in-check.mts accounts.apk shots/${{ matrix.name }}
+      - if: always()
+        run: |
+          mkdir -p shots/${{ matrix.name }}
+          timeout 20 "$ANDROID_HOME/platform-tools/adb" logcat -d -t 6000 > shots/${{ matrix.name }}/logcat.txt || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
