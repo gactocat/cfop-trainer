@@ -58,7 +58,10 @@
 @media (max-height: 37.99rem) { .tc { --tc-gap: var(--spacing-item); } }
 @media (orientation: portrait) and (min-height: 45rem) {
   .tc:is([data-by="cube"], [data-practice]) { --tc-replay: calc(5.5rem + var(--tc-gap)); }
+  /* A smart cube's moves on their line take more: with the room for it alone. */
+  .tc[data-practice][data-by="cube"] { --tc-replay: 0px; }
 }
+@media (orientation: portrait) and (min-height: 56rem) { .tc[data-practice][data-by="cube"] { --tc-replay: calc(8.625rem + var(--tc-gap)); } }
 
 .tc { min-height: var(--tc-room); display: flex; flex-direction: column; align-items: center; gap: var(--tc-gap); }
 .tc > * { order: 3; }
@@ -140,7 +143,8 @@
   .tc-replay { position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + var(--tc-cube) - 1px); margin-block: calc(-1 * var(--spacing-item)); padding-block: var(--spacing-item); box-shadow: 0 calc(-1 * var(--spacing-item)) 0 var(--surface); }
 }
 /* In the timer's room, over the time. */
-@media (orientation: portrait) and (min-height: 45rem) { .tc-side > .tc-replay { order: 2; } }
+@media (orientation: portrait) and (min-height: 45rem) { .tc:not([data-practice][data-by="cube"]) > .tc-side > .tc-replay { order: 2; } }
+@media (orientation: portrait) and (min-height: 56rem) { .tc-side > .tc-replay { order: 2; } }
 @media (orientation: portrait) and (min-width: 620px) and (min-height: 880px) {
   .tc[data-replay] > .tc-cube { --tc-behind: var(--background); }
 }
