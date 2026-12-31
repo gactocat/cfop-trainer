@@ -2,7 +2,11 @@
 // ahead: on the scramble screen, with nobody turning, pressing or timing, in
 // pieces short enough that nothing on the screen waits for one.
 //
-// - It begins once the screen has been quiet for a moment, its 3D cube drawn.
+// - It begins once the screen has been quiet for a moment, its 3D cube drawn,
+//   and goes on in the page's idle moments. Where those are rare (Android's
+//   WebView gave three a second) a piece no longer waits for one after a
+//   moment, so all is made within a few seconds.
+// - A piece ends at the next step when a press or a key waits to be heard.
 // - A press or a key stops it; with no solve begun by it, it goes on once
 //   quiet again (a press on the smart cube's button begins none).
 // - A turn of the cube stops it until the solve it leads to and its result
@@ -22,10 +26,12 @@ export interface PrepareEnv {
   now(): number;
   /** Run `work` after `ms`; returns how to call it off. */
   after(ms: number, work: () => void): () => void;
-  /** Run `work` once the page has nothing else to do, with how long that lasts; returns how to call it off. */
+  /** Run `work` once the page has nothing else to do, or after a moment without that, with how long it has; returns how to call it off. */
   idle(work: (remaining: () => number) => void): () => void;
   /** The screen has drawn what it shows. */
   drawn(): boolean;
+  /** A press or a key waits for the page, as far as the browser tells. */
+  pressWaits(): boolean;
 }
 
 /** What holds it off. */
@@ -123,7 +129,9 @@ export class ResultPreparer {
   private next() {
     this.calledOff = this.env.idle((remaining) => {
       this.calledOff = null;
-      this.piece(remaining());
+      // Once heard it holds this off itself; had it been nothing for it, the next piece comes as soon.
+      if (this.env.pressWaits()) this.next();
+      else this.piece(remaining());
     });
   }
 
@@ -137,7 +145,7 @@ export class ResultPreparer {
       this.working = true;
       this.watch.began?.();
     }
-    while (!done && this.env.now() < until) done = this.left.next().done;
+    while (!done && this.env.now() < until && !this.env.pressWaits()) done = this.left.next().done;
     if (!this.working) return;
     this.watch.piece?.(this.env.now() - began);
     if (!done) { this.next(); return; }

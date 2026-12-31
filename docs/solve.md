@@ -763,6 +763,10 @@ twice that with 300 older solves. So the scramble screen makes it ahead
   drawn, in the page's idle moments, in pieces of about 6 ms however slow the
   device. One step cannot be cut: the first date of a language (about 5 ms on a
   Mac).
+- Android's WebView gives few idle moments (on a real phone three a second, so
+  0.75 s of work took 38 s). So a piece waits 30 ms for one at the most, as long as
+  Safari, which does not tell when it is idle, waits between two. A press that
+  waits to be heard ends a piece at its step, where the browser tells of it.
 - A turn of the cube stops it until the solve and its result are over: the
   scramble is being made. The inspection and the timer stop it too. A press or
   a key that begins neither (the smart cube's button) only holds it off until

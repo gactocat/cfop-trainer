@@ -10,7 +10,7 @@ import { resultWork } from '@/lib/solve/result-work';
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 
-/** Between two pieces where the browser does not tell when it is idle (Safari and the iOS app). */
+/** Between two pieces at the most: where the browser does not tell when it is idle (Safari and the iOS app), or is not for longer. */
 const APART_MS = 30;
 
 const page: PrepareEnv = {
@@ -21,7 +21,7 @@ const page: PrepareEnv = {
   },
   idle(work) {
     if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback((deadline) => work(() => deadline.timeRemaining()));
+      const id = window.requestIdleCallback((deadline) => work(() => (deadline.didTimeout ? APART_MS : deadline.timeRemaining())), { timeout: APART_MS });
       return () => window.cancelIdleCallback(id);
     }
     return page.after(APART_MS, () => work(() => APART_MS));
@@ -30,6 +30,8 @@ const page: PrepareEnv = {
     const player = document.querySelector<HTMLElement>('main twisty-player');
     return player !== null && hasDrawn(player);
   },
+  // Chromium alone tells; elsewhere a press waits for the piece under way, 6 ms or a step more.
+  pressWaits: () => (navigator as Navigator & { scheduling?: { isInputPending?(): boolean } }).scheduling?.isInputPending?.() ?? false,
 };
 
 /**

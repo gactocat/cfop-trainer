@@ -8,6 +8,9 @@
 //
 // - Left alone on the scramble screen, it is made by itself, told by its first
 //   step: the date's words and patterns loaded with no result on the page.
+// - With no idle moment at all, as good as Android's WebView: all of it is made
+//   within a few seconds, in short pieces, none while a finger is down and none
+//   once its press has begun the inspection.
 // - With the page's idle moments handed out by this script, one step for each:
 //   a turn of the cube in the middle, and no step is taken until the solve
 //   and its result are over; the next scramble goes on with the rest.
@@ -26,6 +29,10 @@ type Hooks = {
   __ahead: number;
   /** The idle callbacks waiting for this script. */
   __idle: Map<number, IdleRequestCallback>;
+  /** With no idle moments: when each piece began and how long it took. */
+  __pieces: [at: number, ms: number][];
+  /** When a finger came down, and when the inspection was on. */
+  __down: number;
   __devCube: { connect(): Promise<void>; turn(moves: string): boolean };
 };
 
@@ -44,6 +51,21 @@ function hooks(ownIdle: boolean) {
   let last = 0;
   window.requestIdleCallback = (work) => { w.__idle.set(++last, work); return last; };
   window.cancelIdleCallback = (id) => { w.__idle.delete(id); };
+}
+
+/** A page that is never idle: what waits for it with a time limit comes when that is over, and what has none never. */
+function neverIdle() {
+  const w = window as unknown as Hooks;
+  w.__pieces = [];
+  window.requestIdleCallback = (work, options) => (options?.timeout === undefined ? 0 : window.setTimeout(() => {
+    let own = false;
+    const at = performance.now();
+    work({ get didTimeout() { own = true; return true; }, timeRemaining: () => 0 });
+    // The offline pages wait with a limit too, of seconds.
+    if (own && options.timeout! < 1000) w.__pieces.push([at, performance.now() - at]);
+  }, options.timeout));
+  window.cancelIdleCallback = (id) => { window.clearTimeout(id); };
+  window.addEventListener('pointerdown', () => { w.__down = performance.now(); }, true);
 }
 
 async function open(page: Page) {
@@ -96,6 +118,40 @@ for (const type of [chromium, webkit]) {
     await open(page);
     await page.waitForFunction(() => (window as unknown as Hooks).__ahead > 0, null, { timeout: 20_000 })
       .catch(() => assert.fail(`${name}: left alone on the scramble screen, nothing is made ahead`));
+    await page.close();
+  }
+
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.addInitScript(neverIdle);
+    await open(page);
+    const pieces = () => page.evaluate(() => (window as unknown as Hooks).__pieces);
+    /** Until no piece has come for a while: where it was done. */
+    const over = async () => {
+      for (let last = -1; ; await page.waitForTimeout(700)) { const now = (await pieces()).length; if (now > 0 && now === last) return; last = now; }
+    };
+    await page.waitForFunction(() => (window as unknown as Hooks).__pieces.length > 2, null, { timeout: 20_000 })
+      .catch(() => assert.fail(`${name}: with no idle moment, nothing is made ahead`));
+    // A finger comes down in the middle, and stays: a hold.
+    const place = (await page.locator('main [data-press-near]').first().boundingBox())!;
+    await page.mouse.move(place.x + place.width / 2, place.y + place.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(QUIET);
+    const [held, down] = await page.evaluate(() => { const w = window as unknown as Hooks; return [w.__pieces.filter(([at]) => at > w.__down).length, w.__down]; });
+    assert.ok(down > 0 && held === 0, `${name}: with no idle moment, ${held} pieces while a finger is down`);
+    await page.mouse.up();
+    await page.locator('[data-ui="TimerHead.label"]').waitFor();
+    await page.waitForTimeout(QUIET);
+    assert.equal(await page.evaluate(() => { const w = window as unknown as Hooks; return w.__pieces.filter(([at]) => at > w.__down).length; }), 0, `${name}: nor in the inspection`);
+    await page.reload();
+    await page.locator('main [data-ui="ScrambleMoves"]:not(:empty)').first().waitFor();
+    await over();
+    const all = await pieces();
+    const took = all.at(-1)![0] - all[0][0];
+    // The rule: 6 ms and a step, 30 ms after the one before. The pauses are what the limit is for.
+    const pauses = all.slice(1).map(([at], i) => at - all[i][0] - all[i][1]).sort((a, b) => a - b);
+    assert.ok(all.length > 3 && pauses[pauses.length >> 1] < 60, `${name}: with no idle moment, a pause of ${pauses[pauses.length >> 1]} ms between two pieces`);
+    console.log(`${name}: with no idle moment, made in ${Math.round(took)} ms by ${all.length} pieces`);
     await page.close();
   }
 

@@ -155,14 +155,14 @@ function page({ step = 1, room = 50 } = {}) {
   let waiting: { at: number; work: () => void }[] = [];
   const pieces: { at: number; ms: number }[] = [];
   const events: string[] = [];
-  const state = { drawn: true, left: 30, made: 0 };
+  const state = { drawn: true, left: 30, made: 0, pressAt: Infinity };
   const after = (ms: number, work: () => void) => {
     const entry = { at: now + ms, work };
     waiting.push(entry);
     return () => { waiting = waiting.filter((w) => w !== entry); };
   };
   const preparer = new ResultPreparer(
-    { now: () => now, after, idle: (work) => after(5, () => work(() => room)), drawn: () => state.drawn },
+    { now: () => now, after, idle: (work) => after(5, () => work(() => room)), drawn: () => state.drawn, pressWaits: () => now >= state.pressAt },
     {
       opened: () => events.push('opened'), began: () => events.push(`began ${now}`), piece: (ms) => pieces.push({ at: now, ms }),
       stopped: (by) => events.push(`stopped by ${by}`), ended: () => events.push('ended'),
@@ -256,6 +256,24 @@ function page({ step = 1, room = 50 } = {}) {
   p.preparer.setOpen(true);
   p.run(5000);
   check('... until the scramble screen is back', p.state.made === 30);
+}
+{
+  const p = page();
+  p.preparer.setOpen(true);
+  // In the middle of the first piece.
+  p.state.pressAt = 507;
+  p.run(507);
+  const made = p.state.made;
+  check('a press that waits to be heard ends the piece at its step', p.pieces.length === 1 && p.pieces[0].ms === 2, p.pieces);
+  p.run(200);
+  check('... and no other begins before it is', p.state.made === made && p.pieces.length === 1, p.pieces);
+  p.preparer.press();
+  p.state.pressAt = Infinity;
+  p.preparer.release();
+  p.run(400);
+  check('... nor for a moment after', p.state.made === made);
+  p.run(2000);
+  check('... then the rest', p.state.made === 30 && p.events.at(-1) === 'ended', p.events);
 }
 {
   const p = page();
