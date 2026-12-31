@@ -192,10 +192,12 @@ async function waysOut(browser: Browser, inspection: boolean) {
 }
 
 /** Everything the ring can say, put where it says it, in every language's own font. */
-async function inside(browser: Browser, size: { width: number; height: number }) {
+async function inside(browser: Browser, size: { width: number; height: number; ring?: string }) {
   const page = await open(browser, '/solve/cfop', {}, size);
   await scrambleComes(page);
   await page.locator(`${LINE} [data-ui="TimerRing.next"]`).waitFor({ timeout: LONG });
+  // A ring of a drill's, as those are for developers' accounts.
+  if (size.ring) await page.locator(FRAME).evaluate((frame, ring) => (frame as HTMLElement).style.setProperty('--to-width', ring), size.ring);
   const keys = (Object.keys(words) as (keyof typeof words)[]).filter((key) => /^timer\.(inspect|hold|release|scramble|setup|turn)(\.key)?$/.test(key));
   assert.equal(keys.length, 8, 'what the ring says: the action by hand (a finger, a key), let go, the scramble, the setup, the turn');
   const said = LOCALES.flatMap((locale) => keys.map((key) => ({ locale, key, text: messages[locale][key] })));
@@ -215,7 +217,7 @@ async function inside(browser: Browser, size: { width: number; height: number })
       return lines > 2 || far > ring.width / 2 - 6 ? [`${locale} ${key} "${text}": ${lines} lines, ${Math.round(far)} of ${Math.round(ring.width / 2)} px from the middle`] : [];
     });
   }, { LINE, said });
-  assert.deepEqual(wrong, [], `${browser.browserType().name()}, ${size.width} x ${size.height}: outside the ring or on more than two lines`);
+  assert.deepEqual(wrong, [], `${browser.browserType().name()}, ${size.width} x ${size.height}${size.ring ? `, a ring of ${size.ring}` : ''}: outside the ring or on more than two lines`);
   await page.context().close();
 }
 
@@ -233,7 +235,7 @@ for (const type of [chromium, webkit]) {
     ...['/pll/T', '/f2l/F2L-1'].flatMap((path) => [true, false].map((setup) => () => practiceStarts(browser, path, setup))),
     () => waysOut(browser, true),
     () => waysOut(browser, false),
-    ...[{ width: 320, height: 568 }, { width: 360, height: 672 }, { width: 568, height: 320 }, { width: 1280, height: 720 }].map((size) => () => inside(browser, size)),
+    ...[{ width: 320, height: 568 }, { width: 360, height: 672 }, { width: 568, height: 320 }, { width: 1280, height: 720 }, { width: 320, height: 568, ring: '8rem' }].map((size) => () => inside(browser, size)),
   ];
   await Promise.all([0, 1, 2].map(async () => {
     for (let run = runs.shift(); run; run = runs.shift()) {
