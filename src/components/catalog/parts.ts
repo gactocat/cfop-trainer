@@ -629,7 +629,7 @@ export const PARTS = {
   'record-line': {
     group: 'records', name: ['記録の日時と操作', 'Record line'],
     code: ['RecordLine', 'DeleteRecord'], ui: ['RecordLine', 'RecordLine.when', 'RecordLine.delete'], file: 'src/components/RecordLine.tsx',
-    use: ['パネルの右上で、いつ、どう計ったかと、星、共有、削除。', 'Over the panel, at the right: when and how it was timed, the star, Share and Delete.'],
+    use: ['パネルの上の 1 行。左に星と、いつ、どう計ったか、右に共有と削除。', 'A line over the panel: at the left the star and when and how it was timed, at the right Share and Delete.'],
     where: ['solve', 'random', 'records'],
     variants: { hand: '手', cube: 'スマートキューブ', practice: '練習' },
   },

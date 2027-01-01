@@ -150,7 +150,7 @@ const places = (page: Page, root: string) => page.evaluate(async (root) => {
       scrolled: scrollY,
       time: bottom(part.querySelector('[data-ui="TimerDigits"]')),
       figures: Object.fromEntries([...part.querySelectorAll('[data-ui="Figure"]')].map((f) => [f.querySelector('dt')!.textContent, bottom(f)])),
-      inspection: bottom(part.querySelector('[data-ui="ResultTime.over"]')),
+      inspection: bottom(part.querySelector('[data-ui="ResultTime.inspection"]')),
       next: bottom([...part.querySelectorAll('button')].find((b) => /bg-emerald-600/.test(b.className) && b.textContent)),
       row: document.querySelectorAll('main [data-ui="RecordNeighbours"]').length,
     };

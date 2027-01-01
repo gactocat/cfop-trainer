@@ -142,7 +142,7 @@ screen is on and what the timer shows are worked out in
   scrambled cube without them, as a solve timed by hand does; one timed by
   hand keeps no scramble orientation, so it is shown held as the kind's
   setting has it. The stepping and its buttons are `CubeSteps`. Then the
-  time (with its penalty), +2 and DNF under it for a solve timed by hand
+  time (with its penalty), +2 and DNF at its upper right for a solve timed by hand
   (the result's alone; a smart cube's solve needs neither), moves, TPS, inspection and the cross colour read
   (a square of the colour, named in English in every language as the
   figures' names are, White or Green, on hover and for screen readers, as
@@ -264,14 +264,22 @@ screen is on and what the timer shows are worked out in
   back).
 - Moves and TPS (cube solves): moves counted as in practice (turns of one
   face in a row merged, a slice one move), TPS over the whole time.
-- +2 and DNF: buttons under a hand-timed solve's time on the result set or
-  take off a penalty (one at a time), whether the inspection set it or not;
+- +2 and DNF: a small switch at the upper right of a hand-timed solve's time on
+  the result (`PenaltySwitch`, 26 px tall on purpose, pressed over 44) sets or
+  takes off a penalty (one at a time), whether the inspection set it or not. Its
+  place is measured from the column, so it stays as the digits change with it, and
+  no + is drawn after them there. Space presses the one that has the focus and
+  does not go on to the next solve; a press by mouse or touch leaves no focus
+  (`scripts/verify-result-actions-browser.mts`);
   a smart cube's solve has none (the inspection still sets its own). A solve's page in the
   records only shows it.
-  A +2 shows as "8.90+" (two seconds added), a DNF as "DNF" with the measured
-  time under it. Cube data stays as it was.
+  Elsewhere a +2 shows as "8.90+" (two seconds added); a DNF is "DNF" with the measured
+  time small over it. How long a solve by hand was inspected ends the line of
+  the averages. Cube data stays as it was.
 - Favourite: a star at the top left of the result and of a solve's page,
-  before when it was recorded and how it was timed (`RecordLead`), marks
+  before when it was recorded and how it was timed (`RecordLine`, which has Share
+  and Delete at its right; Delete asks first, and after a result just made goes on
+  to the next scramble), marks
   the solve as a favourite or takes it off (`favorite: true` on the record,
   absent otherwise), saved without a word as a penalty is. Filled in the
   algorithms' star colour when on. In the records a favourite has a small
@@ -649,9 +657,9 @@ its cube back as it goes, before the next gives its own, and both before the pag
   averages and the figures. ao5 and ao12 are the line under the
   time, never in a row with this solve's own figures. With a smart
   cube, a row of figures (Moves, TPS, Inspection, Cross) and Next follow. By hand
-  there is no table: the inspection is a small line over the time (under the
-  averages it read as a third one), and +2, DNF and Next follow. In one column
-  on a wide row a smart cube's figures and Next share a line, so no button is a long bar.
+  there is no table: the inspection ends the averages' line, a little apart from them.
+  Next stands alone in the middle of the foot, its arrow after the word (case practice's
+  Again has its round arrow before it), at least 120 px wide.
 - The moves stand 12 px under their title's row, and the panel is as low as two
   lines of them, also with one. Only below 360 px has a solve's panel three.
   Moves of up to 24 characters (about nine) stand on one line, longer ones on two,

@@ -151,7 +151,7 @@ export function ResultDigits({ em, children }: { em: number; children: ReactNode
 }
 
 /** A time of two digits before the point: what the penalty's place is measured by. */
-const TWO_DIGITS_EM = timerDigitsEm({ ms: 88_888 });
+const TWO_DIGITS_EM = timerDigitsEm({ ms: 12_345 });
 
 /**
  * A result's rows, in the timer's room: the time with its averages, the

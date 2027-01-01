@@ -73,6 +73,9 @@ result's in its place, and no row to the solve before; with a cube the row with 
 replay, in Chromium and WebKit),
 `verify-record-cube-browser.mts` (a solve's page and a practice time's, however come to: the cube is that
 record's, never missing, one player kept from a record to the one beside, in Chromium and WebKit),
+`verify-result-actions-browser.mts` (a result just made: +2 and DNF on its penalty switch, one at a
+time and taken back, Space there by keyboard alone, nothing of the time's part over another, and a
+solve or an attempt deleted in no list and no average, in Chromium and WebKit),
 `verify-cube-start-browser.mts` (a smart cube's start: how to start under the time until the first
 turn, DNF from it on, an inspection too long, leaving before it with nothing saved, and all the ring
 says inside it in every language, in Chromium and WebKit),

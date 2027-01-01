@@ -25,9 +25,12 @@
   /* The column. */
   --td-w: min(var(--td-wide) / var(--solve-zoom, 1), 35.5rem);
   --td-more: 0px;
+  /* The records beside this one, over the line (RecordNeighbours). */
+  --td-beside: calc(var(--spacing-row) + var(--spacing-item) + 1px + var(--spacing-part));
   --td-gap: var(--spacing-area);
-  /* The record's line, whose buttons have air of their own over and under their drawing; and the same room, where the line is not there. */
-  --td-line: calc(var(--spacing-control) + var(--spacing-pair) - var(--spacing-item));
+  /* The record's line with the gap under it, drawn up into the page's margin; and the same room, where the line is not there. */
+  --td-up: var(--spacing-item);
+  --td-line: calc(var(--spacing-control) + var(--spacing-item) - var(--td-up));
   --td-band: var(--td-line);
   /* The panel: its name's row and two lines of moves. */
   --td-moves: 3rem;
@@ -36,7 +39,7 @@
   /* The digits: a line over them, their height, and the averages under them. */
   --td-over: calc(1rem + var(--spacing-pair));
   /* The middle of what stands there on a result. */
-  --td-over-mid: 0.4375rem;
+  --td-over-mid: 0.3125rem;
   --td-time: clamp(3.5rem, 0.1 * var(--solve-page-room) / var(--solve-zoom, 1) + 0.5rem, 6rem);
   --td-average: calc(var(--spacing-item) + 1.25rem);
   --td-figures: 3.0625rem;
@@ -62,9 +65,11 @@
 /* By hand a solve has no figures. */
 .td[data-by="hand"]:not([data-practice], .tc-drill, .tc-page) { --td-rows: calc(var(--td-gap) + var(--spacing-control)); }
 .td.tc-page { --td-rows: calc(var(--td-gap) + var(--td-figures)); }
+/* A smart cube's result has two columns there, and a cube of its own size: until then no room is kept for its figures. */
+@media (min-width: 900px) and (min-height: 45rem) { .td[data-by="cube"]:not([data-practice], .tc-drill, .tc-page, .tc-tall) { --td-rows: calc(var(--td-gap) + var(--spacing-control)); } }
 /* By hand a page has nothing under the averages; where a smart cube's has two columns, and so places of its own, the cube takes that room. */
 @media (min-width: 900px) and (min-height: 45rem) { .td.tc-page[data-by="hand"]:not([data-practice]) { --td-rows: 0px; } }
-.td:has(> .tc-over-all:not(:empty)) { --td-more: calc(var(--spacing-row) + var(--spacing-part)); }
+.td:has(> .tc-over-all:not(:empty)) { --td-more: var(--td-beside); --td-up: var(--spacing-pair); }
 .td:has(> .tc-when) { --td-band: 0px; }
 .td:is(.tc-drill, .tc-page:not(:has(> .tc-when))) { --td-line: 0px; }
 @media (max-width: 359.98px) { .td:not([data-practice]) { --td-moves: 4.5rem; } }
@@ -85,7 +90,7 @@
 .td > .tc-over-all, .td > .tc-when { width: 100%; order: 0; flex: none; }
 .td > .tc-over-all { margin-bottom: var(--spacing-part); }
 .td > .tc-over-all:empty { display: none; }
-.td > .tc-when { margin-block: calc(-1 * var(--spacing-item)) var(--spacing-pair); height: var(--spacing-control); display: flex; justify-content: flex-end; }
+.td > .tc-when { margin-block: calc(-1 * var(--td-up)) var(--spacing-item); height: var(--spacing-control); display: flex; align-items: center; }
 .td:not(.td-opened) > .tc-when { animation: tc-come 160ms ease-out; }
 .td > .tc-head { order: 1; position: relative; z-index: 1; flex: none; width: 100%; height: var(--td-top); transition: opacity 140ms ease-out, visibility 0s; }
 /* After the rule above, whose transition it replaces. */
@@ -215,7 +220,7 @@
     align-items: start;
     gap: 0 var(--spacing-group);
   }
-  .td.td.td:has(> .tc-over-all:not(:empty)) { --td-more: 3.5rem; }
+  .td.td.td:has(> .tc-over-all:not(:empty)) { --td-more: var(--td-beside); }
   .td.td.td.tc-drill-over { --td-more: 6.75rem; }
   .td > .tc-over-all { grid-area: 1 / 1 / 2 / -1; }
   .td > :not(.tc-over-all, .tc-cube), .td > .tc-side > * { grid-column: 2; min-width: 0; }
@@ -258,10 +263,10 @@
     align-items: start;
     gap: 0 var(--spacing-group);
   }
-  .td.td.td.tc-tall:has(> .tc-over-all) { --td-nav: 3.5rem; }
+  .td.td.td.tc-tall:has(> .tc-over-all:not(:empty)) { --td-nav: var(--td-beside); }
   .td.td.td.tc-tall[data-solve-fit="set"] { --solve-zoom: clamp(1, min(tan(atan2(var(--td-page), var(--td-set))), tan(atan2(var(--td-wide), 62rem))), 1.75); }
   .td.tc-tall > .tc-over-all { grid-area: 1 / 1 / 2 / -1; }
-  .td.tc-tall > .tc-when { grid-area: 2 / 1 / -1 / 2; position: sticky; top: calc(var(--td-hold-at) - var(--spacing-item)); }
+  .td.tc-tall > .tc-when { grid-area: 2 / 1 / -1 / 2; position: sticky; top: calc(var(--td-hold-at) - var(--td-up)); }
   .td.tc-tall > .tc-head { grid-area: 2 / 1 / -1 / 2; margin-top: var(--td-line); position: sticky; top: calc(var(--td-hold-at) + var(--td-line)); }
   .td.td.tc-tall > .tc-cube { grid-area: 2 / 1 / -1 / 2; margin: var(--td-at) 0 0; background: none; z-index: 0; top: calc(var(--td-hold-at) + var(--td-at)); }
   .td.tc-tall > .tc-side > * { grid-column: 2; min-width: 0; }

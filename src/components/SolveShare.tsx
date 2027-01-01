@@ -24,7 +24,7 @@ import { formatShareTime } from '@/lib/solve/solve-stats';
 import type { CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { AppModal } from './AppModal';
-import { buttonClass, Icon, iconButtonClass, Loader } from './ui';
+import { buttonClass, Icon, Loader } from './ui';
 
 /** The scales times are shown at: the link and the post follow them. */
 const useShownScales = () => useSyncExternalStore(subscribeShownScales, getShownScales, getShownScalesServer);
@@ -315,7 +315,11 @@ function ShareDialogButton({ subject, className }: { subject: ShareSubject; clas
 
   return (
     <span className="relative inline-flex">
-      <button data-ui="SolveShare.button" type="button" onClick={press} aria-label={t('solve.share')} title={t('solve.share')} className={`${iconButtonClass()} ${className}`}>{SHARE_ICON}</button>
+      {/* Named as well as drawn, and framed as a button: the one way out of the screen with the solve. */}
+      <button data-ui="SolveShare.button" type="button" onClick={press} className={`${buttonClass('secondary')} ${className}`}>
+        {SHARE_ICON}
+        {t('solve.share')}
+      </button>
       <span role="status" data-ui="SolveShare.note"
         className={`pointer-events-none absolute top-full right-0 z-10 mt-pair w-max max-w-56 rounded-control bg-zinc-800 px-item py-pair text-note leading-4 text-white shadow-sm transition-opacity dark:bg-zinc-700 ${note ? 'opacity-100' : 'opacity-0'}`}>
         {note ? t(note) : ''}

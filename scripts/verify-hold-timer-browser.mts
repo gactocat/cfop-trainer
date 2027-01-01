@@ -583,7 +583,7 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
   const acts = async (text: string, where: string) => {
     checks++;
     if (PENALTY[text]) want[want.length - 1] = PENALTY[text];
-    const done = PENALTY[text] ? page.waitForFunction((label) => [...document.querySelectorAll('[data-ui="PenaltyButtons"] button')].some((b) => b.textContent?.trim() === label && b.getAttribute('aria-pressed') === 'true'), text, { timeout: 5000 })
+    const done = PENALTY[text] ? page.waitForFunction((label) => [...document.querySelectorAll('[data-ui="PenaltySwitch"] button')].some((b) => b.textContent?.trim() === label && b.getAttribute('aria-pressed') === 'true'), text, { timeout: 5000 })
       : result.waitFor({ state: 'detached', timeout: 5000 });
     await done.catch(() => { failures.push(`${where}: a new press on ${text} did nothing`); });
     await goOn();

@@ -236,6 +236,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-flat-player.mts <site>',
           'verify-prepare-result-browser.mts <site>',
           'verify-record-cube-browser.mts <site>',
+          'verify-result-actions-browser.mts <site>',
         ],
       },
     ],

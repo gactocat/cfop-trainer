@@ -9,9 +9,9 @@ import { buttonClass, DeleteIcon, iconButtonClass } from './ui';
 
 /**
  * What belongs to a record and not to its time or to what comes next, in one
- * line over its scramble or algorithm, at the right: when it was made and what
- * timed it, its star, Share and Delete. The same on a result just made and on
- * a record opened later. Its buttons are quiet icons, as far apart as a finger needs.
+ * line over its scramble or algorithm: at the left its star, when it was made and
+ * what timed it, at the right Share and Delete. The same on a result just made and
+ * on a record opened later. At the ends the star's and the bin's drawings, not their boxes, are in line with the panel.
  */
 export function RecordLine({ at, by, star, share, remove }: {
   /** When it was recorded. */
@@ -23,13 +23,15 @@ export function RecordLine({ at, by, star, share, remove }: {
 }) {
   const { intl } = useT();
   return (
-    <div data-ui="RecordLine" className="flex min-w-0 items-center">
-      <p data-ui="RecordLine.when" className="flex items-center gap-pair whitespace-nowrap text-note text-faint">
-        <span className="tabular-nums">{new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at))}</span>
-        <TimerBadge record={{ timer: by }} />
-      </p>
-      {/* The last icon's drawing, not its box, ends with the panel. */}
-      <div className="-mr-item ml-pair flex items-center gap-pair pointer-coarse:gap-part">{star}{share}{remove}</div>
+    <div data-ui="RecordLine" className="flex w-full min-w-0 items-center justify-between gap-item">
+      <div className={`flex min-w-0 items-center ${star ? '-ml-item' : ''}`}>
+        {star}
+        <p data-ui="RecordLine.when" className="flex min-w-0 items-center gap-pair text-note text-faint">
+          <span className="tabular-nums">{new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at))}</span>
+          <TimerBadge record={{ timer: by }} />
+        </p>
+      </div>
+      <div className={`flex shrink-0 items-center gap-pair ${remove ? '-mr-item' : ''}`}>{share}{remove}</div>
     </div>
   );
 }

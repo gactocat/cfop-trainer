@@ -203,7 +203,7 @@ async () => {
 
   // Star and Delete, pressed anyway.
   const before = writes.length;
-  for (const button of ['FavoriteButton', 'SolveRecordPage.delete']) {
+  for (const button of ['FavoriteButton', 'RecordLine.delete']) {
     const control = page.locator(`[data-ui="${button}"]`);
     assert.ok(await control.isDisabled(), `${button} is off`);
     await control.click({ force: true });

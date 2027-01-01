@@ -282,14 +282,14 @@ const cases: Record<string, (d: Device) => Promise<void>> = {
     await solve(d);
     // A click right after the stop is taken for the stop's own (useHoldTimer).
     await d.page.waitForTimeout(800);
-    await d.page.locator('[data-ui="PenaltyButtons"] button').first().click();
+    await d.page.locator('[data-ui="PenaltySwitch"] button').first().click();
     await d.page.locator('[data-ui="FavoriteButton"]').first().click();
     await arrives(d);
     const [kept] = d.solvesOf(ANN);
     assert.deepEqual([kept.penalty, kept.favorite], ['plus2', true], 'the penalty and the star are kept');
     await d.visit(`/solve/cfop/records/detail?id=${kept.id}`);
-    await d.page.locator('[data-ui="SolveRecordPage.delete"]').click();
-    await d.page.locator('[data-ui="SolveRecordPage.deleteConfirm"]').click();
+    await d.page.locator('[data-ui="RecordLine.delete"]').click();
+    await d.page.locator('[data-ui="RecordLine.deleteConfirm"]').click();
     await until('it is deleted', () => d.solvesOf(ANN).length === 0);
     await d.visit('/solve/cfop/records');
     await d.page.waitForTimeout(1500);
@@ -445,8 +445,8 @@ const cases: Record<string, (d: Device) => Promise<void>> = {
     assert.deepEqual([await d.page.locator(OFFER).count(), await d.page.locator(ROW).count()], [0, 2], 'not offered again, nothing doubled');
     // One deleted in the account does not come back.
     await d.visit(`/solve/cfop/records/detail?id=${wanted[0].id}`);
-    await d.page.locator('[data-ui="SolveRecordPage.delete"]').click();
-    await d.page.locator('[data-ui="SolveRecordPage.deleteConfirm"]').click();
+    await d.page.locator('[data-ui="RecordLine.delete"]').click();
+    await d.page.locator('[data-ui="RecordLine.deleteConfirm"]').click();
     await until('it is deleted', () => d.solvesOf(ANN).length === 1);
     await d.visit('/solve/cfop/records');
     await quiet(d);

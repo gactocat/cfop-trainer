@@ -226,7 +226,7 @@ function Judged({ judgement, fresh, children }: { judgement: TimeJudgement; fres
     <span data-ui="ResultTime.judged" data-look={look} className={`relative isolate inline-flex ${over ? 'z-[3]' : ''}`}>
       {play ? <Glow>{children}</Glow> : children}
       {look === 'best' && <BestTag size="lg" pop={play} delay={EVALUATION_LOOK.leadMs + 150} />}
-      {play && look === 'best' && (
+      {over && look === 'best' && (
         <span aria-hidden data-ui="ResultTime.moment" className="eval-moment pointer-events-none absolute inset-0"><Confetti /></span>
       )}
     </span>

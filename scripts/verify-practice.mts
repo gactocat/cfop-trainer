@@ -238,6 +238,9 @@ randomTimes.add('Z', { auf: 'U0', algorithm: 'L U' }, 3);
 ok(saved.join() === 'register Z L U,time 3 to new (random)', 'a case without algorithms gets its preset registered');
 saved.length = 0;
 ok(randomTimes.add('T', used, 0) === null && saved.length === 0, 'no time is saved for nothing');
+randomTimes.remove(randomTimes.add('Y', { id: 'b1', auf: 'U0', algorithm: 'F R' }, 3)!);
+ok(saved.join() === 'time 3 to b1 (random),no t1 in b1', 'an attempt deleted takes its time from the algorithm it went to');
+saved.length = 0;
 
 // --- The AUF choice
 ok(aufStartOf({ randomAuf: true }) === 'random', 'saved random AUF reads as random');
