@@ -60,16 +60,16 @@ const wanted = (option('--pictures') ?? '1,2,3,4,5,6').split(',').map(Number);
  * A device's window in CSS px, as tall as what a picture shows of it, so no
  * page ends in the middle of something: between two rows of the PLL list's
  * cases, and under the top page's tiles. `windows`, a shot's own where one size does
- * not do for all: of the same shape, or on a phone taller than is shown. `pixels`, the picture's size on a tablet.
+ * not do for all: of the picture's shape, or taller than is shown. `pixels`, the picture's size on a tablet.
  */
 interface Size { width: number; height: number }
 interface Screen extends Size { folder: string; windows?: Record<string, Size>; pixels?: Size }
 /** A phone's pixels for each of CSS. */
 const SCALE = 3;
-// A solve's page: its cube is as much larger as the window is taller, so its table ends under a row. A case's: a large phone's, whose first algorithm is whole.
+// A solve's page (on the 7-inch too): its cube is as much larger as the window is taller, so its table ends under a row. A case's: a large phone's, whose first algorithm is whole.
 const PHONE: Screen = { folder: 'phoneScreenshots', width: 412, height: 640, windows: { '02-stages': { width: 412, height: 665 }, '04-case': { width: 450, height: 699 } } };
 const TABLETS: Record<string, Screen> = {
-  seven: { folder: 'sevenInchScreenshots', width: 684, height: 1216, pixels: { width: 1368, height: 2432 }, windows: { '02-stages': { width: 603, height: 1072 } } },
+  seven: { folder: 'sevenInchScreenshots', width: 684, height: 1216, pixels: { width: 1368, height: 2432 }, windows: { '02-stages': { width: 684, height: 1233 } } },
   ten: {
     folder: 'tenInchScreenshots', width: 1344, height: 756, pixels: { width: 2560, height: 1440 },
     windows: { '05-list': { width: 1248, height: 702 }, '03-stats': { width: 1248, height: 702 } },
@@ -161,6 +161,8 @@ const faults: string[] = [];
 /** The app's screens in a language on a device, in the store's order. */
 async function screens(browser: Browser, base: string, all: Shot[], language: string, kind: string, screen: Screen): Promise<Buffer[]> {
   const { words, browser: locale } = LANGUAGES[language];
+  /** How much of a window its picture shows. */
+  const shownOf = ({ width, height }: Size) => Math.min(height, Math.round(width * screen.height / screen.width));
   /** A window of a size, its scale the one that gives the picture's pixels. */
   const openWindow = async ({ width, height }: Size) => {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: screen.pixels ? screen.pixels.width / width : SCALE, isMobile: true, hasTouch: true, locale, colorScheme: look.theme, serviceWorkers: 'block' });
@@ -168,7 +170,7 @@ async function screens(browser: Browser, base: string, all: Shot[], language: st
     await context.route((url) => !url.href.startsWith(base), (route) => route.abort());
     await context.addInitScript(native, { platform: 'android' as const });
     await context.addInitScript(asOnAPhone);
-    await context.addInitScript((shown) => { Object.assign(window, { shownHeight: shown }); }, screen.pixels ? height : Math.min(height, Math.round(width * screen.height / screen.width)));
+    await context.addInitScript((shown) => { Object.assign(window, { shownHeight: shown }); }, shownOf({ width, height }));
     if (FACES[words]) await context.addInitScript(letters, FACES[words]);
     return context.newPage();
   };
@@ -193,7 +195,7 @@ async function screens(browser: Browser, base: string, all: Shot[], language: st
     one.records = shot.records === 'cube' ? 'cube' : '';
     await open(one.page, `${shot.path.replace(/\/$/, '')}/`, `${words}/${kind}/${name}`);
     faults.push(...(await one.page.evaluate(cutWords)).map((what) => `${language} ${kind} ${index + 1}: ${what}`));
-    pictures[index] = await one.page.screenshot();
+    pictures[index] = await one.page.screenshot(screen.pixels ? { clip: { x: 0, y: 0, width: size.width, height: shownOf(size) } } : {});
   }
   for (const { page } of windows.values()) await page.context().close();
   return pictures;

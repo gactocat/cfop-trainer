@@ -161,14 +161,16 @@ const SHOTS: Shot[] = [
       await steps({ 1: true, 5: false });
       const box = async (selector: string) => (await see(selector)).getBoundingClientRect();
       const header = (await box('[data-ui="AppHeader"]')).bottom;
-      // Two columns: the whole table. One: until the cube, which stays in view, would begin to hide the time.
+      // Two columns: the whole table. One: until the scramble is gone, and then on as far as the cube and the buttons, which stay in view, leave the time whole.
       if (device === 'ten') window.scrollBy({ top: (await see('[data-ui="SolveStages"]')).closest('[data-ui="Panel"]')!.getBoundingClientRect().bottom + 8 - window.innerHeight, behavior: 'instant' });
-      else window.scrollBy({ top: (await box('[data-ui="ResultCube"]')).top - header, behavior: 'instant' });
+      else window.scrollBy({ top: (await box('[data-ui="ScrambleHead"]')).bottom - header, behavior: 'instant' });
       await sleep(500);
       const time = await box('[data-ui="ResultTime.digits"]');
-      const over = device === 'ten' ? header : Math.max(...await Promise.all(['ResultCube', 'ReplayControls'].map(async (name) => { const part = await box(`[data-ui="${name}"]`); return part.top < time.top ? part.bottom : 0; })));
+      const over = device === 'ten' ? header : Math.max(...await Promise.all(['ResultCube', 'ReplayButtons'].map(async (name) => { const part = await box(`[data-ui="${name}"]`); return part.top < time.top ? part.bottom : 0; })));
       if (time.top < over || time.bottom > window.innerHeight) throw new Error(`the time at ${time.top} to ${time.bottom} is not whole under ${over}`);
-      return device === 'ten' ? 0 : (await box('[data-ui="BestTag"]')).top - over;
+      // The cube goes up to the header first, then the time under what stays: until its Best would.
+      const cube = (await box('[data-ui="ResultCube"]')).top - header;
+      return device === 'ten' ? 0 : cube + (await box('[data-ui="BestTag"]')).top - over;
     },
   },
   { name: '03-stats', path: '/stats' },
