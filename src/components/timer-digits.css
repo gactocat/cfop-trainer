@@ -165,6 +165,8 @@
 .td-penalty { position: absolute; z-index: 1; top: var(--td-over-mid); right: max(0px, 50% - max(8.75rem, 0.5 * var(--two-em) * min(var(--td-time), var(--td-w) / var(--two-em)) + var(--spacing-part))); translate: 0 -50%; display: flex; }
 
 /* A smart cube's result: the cube and the replay's buttons under it stay in view as the stages pass under them. */
+/* The cube's ground ends where the line over the digits begins: what stands there keeps clear of it. */
+.td[data-replay] { --td-over-mid: 0.625rem; }
 .td[data-replay] > .tc-cube { position: sticky; z-index: 3; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1)); background: var(--background); }
 .td[data-replay]:not([data-practice]) .tc-cube-box { clip-path: inset(-20% -20% 0); }
 .td .tc-replay { width: 100%; display: flex; justify-content: center; background: var(--background); position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + var(--td-cube) - 1px); padding-bottom: var(--spacing-item); margin-bottom: var(--spacing-item); }

@@ -174,7 +174,7 @@ async function screen(browser: Browser, name: string, [width, height]: readonly 
     check(await until(page, 'result'), `${where}: a press on the cube does not stop`);
     await isStandard('stopped on the cube');
     await turns('the result', 'result');
-    await page.locator('.tc-buttons button').last().click();
+    await page.locator('.td-next button').last().click();
     check(await until(page, 'rest'), `${where}: Next`);
     await scrambled(page);
     await isStandard('Next');
