@@ -223,7 +223,8 @@ export function PracticeTimer({ practice, holding, by, label, of, view, guide = 
   result: { result: PracticeResult; pb: boolean; again?: ReactNode; corner: ReactNode; actions?: ReactNode } | null;
 }) {
   const { t } = useT();
-  const digits = useTimerLook() !== 'ring';
+  const look = useTimerLook();
+  const digits = look !== 'ring';
   const problem = useCubeProblem();
   const replay = useReplayOf(result?.result ?? null, holding);
   const tone = toneOf(hold);
@@ -233,9 +234,9 @@ export function PracticeTimer({ practice, holding, by, label, of, view, guide = 
     : !ready ? null : stage === 'rest' ? [t('timer.hold'), t('timer.hold.key')] : stage === 'ready' ? [t('timer.release'), t('timer.release')] : null;
   return (
     <TimerFrame by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} view={view} of={of} onStop={onStop}
-      head={result ? <AlgorithmPanel practice={practice} holding={holding} result={result.result} replay={replay} action={result.again} named={named} /> : head}>
+      head={result ? <AlgorithmPanel practice={practice} holding={holding} result={result.result} replay={replay} action={look === 'c' ? <div className="flex items-center gap-item">{result.corner}{result.again}</div> : result.again} named={named} /> : head}>
       {result ? (() => {
-        const props = { practice, stats, ...result, lead: digits && <AttemptLead result={result.result} /> };
+        const props = { practice, stats, ...result, lead: digits && <AttemptLead result={result.result} />, corner: look !== 'c' && result.corner };
         return replay ? <PlayedAttempt key={result.result.key} {...props} replay={replay} /> : <AttemptRows key={result.result.key} {...props} />;
       })() : (
         <div className="tc-timer">

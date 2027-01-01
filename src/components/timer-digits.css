@@ -63,10 +63,6 @@
   .td { --td-gap: var(--spacing-item); --td-rows: calc(var(--td-gap) + var(--spacing-control)); }
   .td.tc-page { --td-rows: 0px; }
   .td .tc-result > .tc-lines:not(:has(.tc-buttons)) { order: 2; }
-  .td.td .td-last { grid-template-rows: auto auto; }
-  .td.td .td-last > .td-penalty { grid-area: 1 / 1; justify-content: flex-start; }
-  .td.td .td-last[data-penalty] > .td-next { grid-area: 1 / 2 / 2 / 4; justify-self: end; }
-  .td.td .td-last[data-penalty] > .td-share { grid-area: 2 / 2 / 3 / 4; justify-self: end; }
 }
 @media (min-width: 37.5rem) and (orientation: portrait), (min-width: 37.5rem) and (min-height: 45rem) {
   .td.td[data-solve-fit="set"] {
@@ -142,26 +138,35 @@
 .td .tc-table { width: 100%; }
 .td .tc-buttons { width: 100%; display: flex; justify-content: center; gap: var(--spacing-item); }
 /*
- * The last row stands on both edges of the panel: the star and the date, Share, and Next at the end. +2 and DNF have
- * the room a smart cube's figures have, so it is in one place by hand and with one.
+ * The last row, in one of three ways (`data-row`), under +2 and DNF, which have the room a smart cube's figures have,
+ * so that it is in one place by hand and with one.
+ * a: the star and the date at the left edge, Next in the middle under the digits, Share at the right edge.
+ * b: Share and Next side by side in the middle, the date in a line of its own under them.
+ * c: as a, with Share in the panel's head.
  */
-.td-last { width: 100%; margin-top: var(--td-gap); display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--spacing-item); }
+.td-last { width: 100%; margin-top: var(--td-gap); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: var(--spacing-item); }
 .td-last > :empty { display: none; }
 .td-last > * { grid-row: 2; min-width: 0; }
-.td-penalty { grid-area: 1 / 1 / 2 / -1; display: flex; justify-content: center; }
+.td-penalty { grid-area: 1 / 1 / 2 / -1; display: flex; justify-content: center; align-items: center; }
 .td-last[data-penalty] { grid-template-rows: var(--td-figures) auto; row-gap: var(--td-gap); }
 .td-lead { grid-column: 1; container-type: inline-size; margin-left: calc(-1 * var(--spacing-item)); min-height: var(--spacing-control); position: relative; }
 .td-lead:not(:has([data-ui="RecordLead"])) { margin-left: 0; display: flex; align-items: center; }
-.td-share { grid-column: 2; }
-.td-next { grid-column: 3; display: flex; }
-/* Where the date has no room beside them it is shorter, then under the star. */
+.td-next { grid-column: 2; display: flex; }
+.td-share { grid-column: 3; justify-self: end; }
+/* Where the date has no room beside Next it is shorter, then under the star. */
 @container (max-width: 10.25rem) { .td-lead .td-when { display: none; } .td-lead .td-when-short { display: inline; } }
 @container (max-width: 7.25rem) { .td-lead [data-ui="RecordLead"] > :last-child { position: absolute; top: 100%; left: var(--spacing-item); white-space: nowrap; } }
-/* The other way: +2 and DNF at one edge, Next at the other, and the date and Share under them. */
-.td-last[data-penalty="edges"] { grid-template-rows: auto auto; }
-.td-last[data-penalty="edges"] > .td-penalty { grid-area: 1 / 1; justify-content: flex-start; }
-.td-last[data-penalty="edges"] > .td-next { grid-area: 1 / 2 / 2 / 4; justify-self: end; }
-.td-last[data-penalty="edges"] > .td-share { grid-area: 2 / 2 / 3 / 4; justify-self: end; }
+.td-last[data-row="b"] { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spacing-part) var(--spacing-item); }
+.td-last[data-row="b"] > .td-penalty { width: 100%; height: var(--td-figures); margin-bottom: calc(var(--td-gap) - var(--spacing-part)); }
+.td-last[data-row="b"] > .td-lead { order: 1; width: 100%; margin: 0; display: flex; align-items: center; justify-content: center; }
+/* On a low window +2 and DNF stand in Next's row, and the date under it. */
+@media (max-height: 37.99rem) {
+  .td-last[data-penalty] { grid-template-rows: auto auto; }
+  .td-last[data-penalty] > .td-penalty { grid-area: 1 / 1; justify-content: flex-start; }
+  .td-last[data-penalty] > :is(.td-next, .td-share) { grid-row: 1; }
+  .td-last[data-penalty] > .td-lead { grid-column: 1 / -1; }
+  .td-last[data-row="b"][data-penalty] > .td-penalty { width: auto; height: auto; margin: 0; }
+}
 
 /* A smart cube's result: the cube and the replay's buttons under it stay in view as the stages pass under them. */
 .td[data-replay] > .tc-cube { position: sticky; z-index: 3; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1)); background: var(--background); }

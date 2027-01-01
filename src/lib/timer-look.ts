@@ -1,21 +1,22 @@
-// A trial on this branch only, not for main: which look the timer has, its round button (`ring`) or the
-// digits alone, with a result's +2 and DNF under the time (`digits`) or at the edge, Next across from them
-// (`edges`). Chosen on the screen (TimerLookSwitch) and kept on the device.
+// A trial on this branch only, not for main: how the last row of a result in the digits' look stands. `a`: the
+// date, Next in the middle and Share at the end; `b`: Share and Next side by side, the date under them; `c`: Share
+// in the panel's head. Chosen on the screen (TimerLookSwitch) and kept on the device. `ring`, the timer with its
+// round button, is not offered: it is there to be measured against.
 
-export const TIMER_LOOKS = ['digits', 'ring', 'edges'] as const;
+export const TIMER_LOOKS = ['a', 'b', 'c', 'ring'] as const;
 export type TimerLook = (typeof TIMER_LOOKS)[number];
 
-const KEY = 'cfop:timer-look';
+const KEY = 'cfop:timer-last-row';
 const listeners = new Set<() => void>();
 let look: TimerLook | null = null;
 
-export const getServerSnapshot = (): TimerLook => 'digits';
+export const getServerSnapshot = (): TimerLook => 'a';
 export function getSnapshot(): TimerLook {
   if (look === null) {
     try {
-      look = TIMER_LOOKS.find((name) => name === localStorage.getItem(KEY)) ?? 'digits';
+      look = TIMER_LOOKS.find((name) => name === localStorage.getItem(KEY)) ?? 'a';
     } catch {
-      look = 'digits';
+      look = 'a';
     }
   }
   return look;

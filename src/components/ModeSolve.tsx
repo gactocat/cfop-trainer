@@ -43,6 +43,7 @@ import { PenaltyButtons } from './SolvePenalty';
 import { ShareButton } from './SolveShare';
 import { SolveScale } from './SolveScale';
 import { SolveTimer } from './SolveTimer';
+import { useTimerLook } from './TimerLook';
 import { SolveToolbar } from './SolveToolbar';
 import { buttonClass, KeyHint, Loader, NextIcon, primaryIconButtonClass } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
@@ -313,6 +314,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     />
   );
   const tryAgain = <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary')}>{t('solve.tryAgain')}</button>;
+  const share = result && <ShareButton record={result} from="result" pb={pb} />;
+  const shareInHead = useTimerLook() === 'c';
   const nextButton = (
     <button type="button" onClick={goNext} className={buttonClass('primary')}>
       {t('trainer.noScramble.next')}
@@ -350,7 +353,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
         onPress={withCube || !scramble || timer !== null ? undefined
           : tapToInspect ? (event) => { if (!event.isPrimary) return; event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); }
             : hold.pressProps.onPointerDown}
-        head={result ? <ScrambleHead scramble={result.scramble} tokens={result.scramble.split(' ')} done={null} lines={3} title={t('solve.scramble.section')} action={tryAgain} /> : scrambleHead}
+        head={result ? <ScrambleHead scramble={result.scramble} tokens={result.scramble.split(' ')} done={null} lines={3} title={t('solve.scramble.section')} action={shareInHead ? <div className="flex items-center gap-item">{share}{tryAgain}</div> : tryAgain} /> : scrambleHead}
         scramble={scramble}
         guide={guide || null}
         lapMs={lapMs}
@@ -360,7 +363,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
         result={result && {
           record: result,
           lead: <RecordLead record={result} />,
-          corner: <ShareButton record={result} from="result" pb={pb} />,
+          corner: !shareInHead && share,
           penalty: result.timer === 'hand' && <PenaltyButtons record={result} />,
           actions: !strip && nextButton,
         }}

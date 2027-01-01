@@ -21,7 +21,7 @@ export function TimerLookSwitch() {
   if (!mounted || hidden) return null;
   return createPortal(
     <div data-ui="TimerLookSwitch" data-timer-hide className="timer-look">
-      <Segmented<TimerLook> label={ja ? '画面' : 'Look'} value={look} onChange={setTimerLook}
-        options={[{ value: 'ring', label: ja ? '今の画面' : 'Now' }, { value: 'digits', label: ja ? '数字だけ' : 'Digits' }, { value: 'edges', label: ja ? '両端' : 'Edges' }]} />
+      <Segmented<TimerLook> label={ja ? '最後の行' : 'Last row'} value={look} onChange={setTimerLook}
+        options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }]} />
     </div>, document.body);
 }

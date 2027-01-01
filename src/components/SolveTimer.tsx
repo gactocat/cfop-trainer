@@ -158,7 +158,7 @@ export function ResultDigits({ em, children }: { em: number; children: ReactNode
  * Share. `over`: small and quiet over the time (a DNF's time measured, the
  * inspection of a solve by hand). In the digits' look no button is wider than its
  * words: +2 and DNF (`penalty`) under the time they belong to, and Next (`next`)
- * ends the last row, which stands on both edges of the panel.
+ * in the last row with the date and Share (timer-digits.css, `data-row`).
  */
 export function ResultRows({ over, time, averages, table, buttons, penalty, next, lead, corner }: {
   over?: ReactNode;
@@ -189,7 +189,7 @@ export function ResultRows({ over, time, averages, table, buttons, penalty, next
         </div>
       )}
       {ring ? (lead || corner) && <div data-ui="ResultHead" className="tc-date">{lead ?? <span />}{corner}</div> : (penalty || next || lead || corner) && (
-        <div data-ui="ResultHead" data-penalty={penalty ? look : undefined} className="td-last">
+        <div data-ui="ResultHead" data-row={look} data-penalty={penalty ? '' : undefined} className="td-last">
           {penalty && <div className="td-penalty">{penalty}</div>}
           <div className="td-lead">{lead}</div>
           {corner && <div className="td-share">{corner}</div>}
