@@ -213,7 +213,8 @@
     --td-column: min(30rem, (var(--td-wide) / var(--solve-zoom, 1) - var(--spacing-group)) / 2);
     --td-w: var(--td-column);
     --td-time: clamp(3.5rem, 0.16 * var(--solve-page-room) / var(--solve-zoom, 1), 6rem);
-    --td-cube: max(6rem, min(var(--td-column) / 1.08, var(--td-in) / 1.04));
+    /* The player is drawn 1.16 times its box (VirtualCube's FILL): no further than the page's own margins over and under it, which the page would scroll to. */
+    --td-cube: max(6rem, min(var(--td-column) / 1.08, var(--td-in) / 1.04, (var(--td-in) + 1.75rem) / 1.16));
     /* From the panel to the line over the digits. */
     --td-down: max(var(--td-gap), 0.5 * var(--td-in) - 0.5 * var(--td-time) - var(--td-over) - var(--td-head));
     --td-head: var(--td-top);
