@@ -367,6 +367,31 @@ screen is on and what the timer shows are worked out in
   algorithms' star colour when on. In the records a favourite has a small
   star before its date.
 
+### While the browser's bar moves
+
+On a phone and a tablet the browser's bar goes as the page is scrolled down and
+comes back as it is scrolled up, and `dvh` follows it at every frame. The cubes
+were sized by it, so a solve's cube went from 99 to 160 px and back on a phone
+(390 x 664 to 745), made and drawn anew each time. All of a solve's and a
+practice's sizes now come from heights that stay:
+
+- `svh`, the window's height with the bar shown. WebViews and browsers that
+  know `dvh` know it too (Safari 15.4, Chromium 108), so it needs no fallback.
+- `--window-room` (`globals.css`), the smaller of `100svh` and `100dvh` less the
+  safe area at the top, wherever that area is taken away. On iPhone Duo's inner
+  display the page reaches under the status bar once the bar is gone, and Safari
+  then gives it a safe area it did not have before (0, then 33 px of the 83 it is
+  taller). `svh` less that area made the cube smaller, 255 to 215 px. In the app,
+  which has no bar, `svh` and `dvh` are one and it is the height less the area, as before.
+
+Safari's media queries on the height go by `svh` already (seen on simulators
+with iOS 27.2: iPhone, iPhone Duo, iPad). Without a bar that moves every size is
+as it was. A new size of these screens takes `svh` or `--window-room`, never `dvh`:
+`scripts/verify-steady-cube-browser.mts`.
+
+With the bar gone the cube is as large as with it, so on a phone it no longer
+grows into the room the bar leaves.
+
 ## Stages
 
 `lib/solve/cfop-split.ts` reads the stages from the state after every turn:

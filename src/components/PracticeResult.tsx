@@ -400,7 +400,7 @@ const CaseName = ({ name }: { name: string }) => <p data-ui="PracticeResult.case
  * its player (1.21 times the box) from a phone's 10rem to 18rem, less where the
  * window is low; on a wide window as large as its column lets it.
  */
-const CUBE = '[--cube-fill:1] wide:[--cube-fill:0] [--result-most:calc(clamp(10rem,min(40vw,30dvh),18rem)/1.21)] size-(--result-cube) wide:size-[clamp(10rem,min(28vw,42dvh),20rem)]';
+const CUBE = '[--cube-fill:1] wide:[--cube-fill:0] [--result-most:calc(clamp(10rem,min(40vw,30svh),18rem)/1.21)] size-(--result-cube) wide:size-[clamp(10rem,min(28vw,42svh),20rem)]';
 
 /** All but the cube, with an algorithm of two lines: a smart cube's moves on their line, or the line alone. */
 const CUBE_REST = { timed: '[--result-rest:36.6875rem]', line: '[--result-rest:33.5625rem]' } as const;

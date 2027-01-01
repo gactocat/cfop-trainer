@@ -70,6 +70,8 @@ drawn, opened directly and from the top page),
 `verify-result-first-view.mts` (right after a solve, by hand and with a smart cube, and a
 practice attempt: the figures and Next in a phone's first view, and no row to the solve
 before, in Chromium and WebKit),
+`verify-steady-cube-browser.mts` (a solve's and a practice's 3D cube as the browser's bar goes and comes while
+a page is scrolled: one size, never drawn for it, and fitted anew to a window really resized, in Chromium and WebKit),
 `verify-case-labels.mts` (labels on cases given, chosen in a list, made and
 deleted, a label's cases chosen there, and undone, in Chromium and WebKit),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,

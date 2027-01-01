@@ -88,6 +88,18 @@
 }
 
 /*
+ * The window's height under the status bar for a solve's and a practice's
+ * sizes, the same while the browser's bar goes and comes as the page is
+ * scrolled: svh is the height with the bar. Without it Safari has the page
+ * under the status bar too and says so as the safe area at the top, which is
+ * then no part of svh to take away; in the app, where there is no bar, it is
+ * (docs/solve.md, While the browser's bar moves).
+ */
+:root {
+  --window-room: min(100svh, 100dvh - env(safe-area-inset-top));
+}
+
+/*
  * A solve's and a practice's sizes on a tall wide window (SolveScreens.tsx, SolveScale). Its
  * frame is the phone's, grown as a whole by --solve-zoom: text, panels,
  * buttons, the stages and the gaps between them keep the phone's proportions.
@@ -124,7 +136,7 @@
      * 1 at least, 1.75 at most. tan(atan2(a, b)) is a / b as a number.
      */
     --solve-zoom-result: clamp(1, min(
-      tan(atan2(100dvh - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom), 50rem)),
+      tan(atan2(var(--window-room) - 9rem - env(safe-area-inset-bottom), 50rem)),
       tan(atan2(100dvw - 4rem - 2 * var(--solve-inset), 66rem))
     ), 1.75);
     --solve-zoom: var(--solve-zoom-result);
@@ -134,12 +146,12 @@
     --solve-head: calc(var(--solve-room) * var(--solve-zoom));
     --solve-foot: calc(5rem * var(--solve-zoom));
     /* The cube a result's is no larger than: as large as it was stacked under the scramble on a screen around the cube, 18rem at least unless the window is too low for it. */
-    --solve-cube: max(min(18rem, calc(100dvh - 10rem - var(--solve-foot) - var(--solve-head))), min(50dvh, calc(100dvh - 12rem - var(--solve-foot) - var(--solve-head)), calc(50vw - 5rem - var(--solve-inset))));
+    --solve-cube: max(min(18rem, calc(100svh - 10rem - var(--solve-foot) - var(--solve-head))), min(50svh, calc(100svh - 12rem - var(--solve-foot) - var(--solve-head)), calc(50vw - 5rem - var(--solve-inset))));
     --solve-result-cube: min(var(--solve-cube), calc(24rem * var(--solve-zoom)));
     --solve-column: max(min(calc(30rem * var(--solve-zoom)), calc(50vw - 4rem - var(--solve-inset))), var(--solve-result-cube));
     --solve-result-cube-in: calc(var(--solve-result-cube) / var(--solve-zoom));
     --solve-column-in: calc(var(--solve-column) / var(--solve-zoom));
-    --solve-frame-in: calc((100dvh - 9rem) / var(--solve-zoom));
+    --solve-frame-in: calc((100svh - 9rem) / var(--solve-zoom));
   }
   /*
    * A screen around the cube in two columns (SolveFrame, BESIDE: the
@@ -153,7 +165,7 @@
    * 1.75 at most. The panel is no wider than 30rem zoomed (--solve-column).
    */
   [data-solve-fit="set"] {
-    --solve-under: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
+    --solve-under: calc(var(--window-room) - var(--app-header) - var(--spacing-area) - max(var(--spacing-area), env(safe-area-inset-bottom)));
     --solve-set: calc(var(--solve-room) + var(--solve-tail) + 2 * var(--surface-room) + 2px);
     --solve-zoom: clamp(1, min(
       tan(atan2(var(--solve-under), var(--solve-set))),
@@ -201,7 +213,7 @@
  */
 @media (orientation: landscape) {
   [data-solve-columns] {
-    --beside-under: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
+    --beside-under: calc(var(--window-room) - var(--app-header) - var(--spacing-area) - max(var(--spacing-area), env(safe-area-inset-bottom)));
     --beside-width: min(100vw - max(1rem, env(safe-area-inset-left)) - max(1rem, env(safe-area-inset-right)), 72rem * var(--solve-zoom));
     --beside-cube: min(var(--beside-under) - (2 * var(--surface-room) + 2px) * var(--solve-zoom), var(--beside-width) / 2 - 2.5rem * var(--solve-zoom));
   }
@@ -222,7 +234,7 @@
   :root {
     --solve-zoom-result: clamp(1, min(
       tan(atan2(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right), 38.75rem)),
-      tan(atan2(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom), 55rem))
+      tan(atan2(var(--window-room) - env(safe-area-inset-bottom), 55rem))
     ), 1.75);
     --solve-zoom: var(--solve-zoom-result);
     --solve-room: 13rem;
@@ -232,14 +244,14 @@
   :root, [data-solve-fit="set"] {
     --solve-head: calc(var(--solve-room) * var(--solve-zoom));
     --solve-foot: calc(5rem * var(--solve-zoom));
-    --solve-cube: max(18rem, min(45dvh, calc(100dvh - 12rem - var(--solve-foot) - var(--solve-head)), 70vw));
-    --solve-top: max(1.5rem, calc((100dvh - 9rem - var(--solve-head) - var(--solve-foot) - var(--solve-cube)) / 2));
+    --solve-cube: max(18rem, min(45svh, calc(100svh - 12rem - var(--solve-foot) - var(--solve-head)), 70vw));
+    --solve-top: max(1.5rem, calc((100svh - 9rem - var(--solve-head) - var(--solve-foot) - var(--solve-cube)) / 2));
     --solve-cube-in: calc(var(--solve-cube) / var(--solve-zoom));
     --solve-top-in: calc(var(--solve-top) / var(--solve-zoom));
-    --solve-frame-in: calc((100dvh - 9rem) / var(--solve-zoom));
+    --solve-frame-in: calc((100svh - 9rem) / var(--solve-zoom));
   }
   [data-solve-fit="set"] {
-    --solve-under: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
+    --solve-under: calc(var(--window-room) - var(--app-header) - var(--spacing-area) - max(var(--spacing-area), env(safe-area-inset-bottom)));
     --solve-set: calc(var(--solve-room) + 2rem + var(--solve-tail) + 2px);
     --solve-cube: var(--solve-cube-kept);
     --solve-zoom: clamp(1, min(
@@ -269,7 +281,7 @@
  * frame; 9rem at least.
  */
 :root {
-  --solve-page-room: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom), var(--test-cube-inset, 0px)));
+  --solve-page-room: calc(var(--window-room) - var(--app-header) - var(--spacing-area) - max(var(--spacing-area), env(safe-area-inset-bottom), var(--test-cube-inset, 0px)));
   --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 16rem - 2 * var(--surface-room) - 2px), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
 }
 /*
@@ -285,7 +297,7 @@
 }
 @media (orientation: portrait) {
   [data-result-cube] {
-    --result-cube: max(5rem, min(var(--result-most), calc(100dvh - env(safe-area-inset-top) - max(var(--spacing-item), env(safe-area-inset-bottom)) - var(--result-rest))));
+    --result-cube: max(5rem, min(var(--result-most), calc(var(--window-room) - max(var(--spacing-item), env(safe-area-inset-bottom)) - var(--result-rest))));
   }
 }
 /*

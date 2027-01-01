@@ -143,7 +143,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
     ],
   },
 
-  // The browser's own translation and the app's languages.
+  // The browser's own translation and the app's languages. And the cube while the browser's bar moves, as this job has the time.
   languages: {
     browsers: true,
     parts: [
@@ -154,6 +154,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-locale-pages.mts <site>',
           'verify-language-change.mts <site>',
           'verify-one-language.mts <site>',
+          'verify-steady-cube-browser.mts <site>',
         ],
       },
     ],

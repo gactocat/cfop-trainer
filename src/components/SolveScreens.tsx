@@ -291,7 +291,7 @@ export function SolveFrame({ label, guide, head, cube, cubeSize, tail, onPress, 
       aria-label={label}
       onPointerDown={onPress ? (event) => { if (screenPress(event) && (!pressNear || (pressNear === 'parts' ? partPress : nearPress)(event))) onPress(event); } : undefined}
       onContextMenu={onPress ? (event) => event.preventDefault() : undefined}
-      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-area p-surface max-[375px]:p-part max-[360px]:p-item ${frame} ${className} ${aroundCube ? 'min-h-[var(--solve-page-room)]' : 'min-h-[calc(100dvh-9rem)]'} ${onPress
+      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-area p-surface max-[375px]:p-part max-[360px]:p-item ${frame} ${className} ${aroundCube ? 'min-h-[var(--solve-page-room)]' : 'min-h-[calc(100svh-9rem)]'} ${onPress
         ? `${pressNear ? '' : 'cursor-pointer'} select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]`
         : ''}`}
     >
@@ -588,7 +588,7 @@ const SCRAMBLE_ICON = (
  * what is under it. `rest` is the height of all that, with a scramble of two
  * lines: a cube's solve has the replay's controls, one by hand +2 and DNF.
  */
-const RESULT_CUBE = '[--cube-fill:1] wide:[--cube-fill:0] [--result-most:calc(clamp(10rem,min(40vw,32dvh),22rem)/1.21)] size-[calc(var(--result-cube)/var(--solve-zoom,1))]';
+const RESULT_CUBE = '[--cube-fill:1] wide:[--cube-fill:0] [--result-most:calc(clamp(10rem,min(40vw,32svh),22rem)/1.21)] size-[calc(var(--result-cube)/var(--solve-zoom,1))]';
 const RESULT_REST = {
   replay: '[--result-rest:35.875rem]',
   still: '[--result-rest:32.375rem]',
@@ -677,7 +677,7 @@ const WIDE = {
   scramble: 'wide:[grid-area:scramble] wide:max-w-none',
   cube: 'wide:[grid-area:cube] wide:self-start wide:max-w-none tall-wide:self-center',
   // Leaving the right column 20rem (28rem with the margins, padding and gap) on a narrow landscape window; stacked under the scramble, in step with the right column (--solve-result-cube).
-  cubeSize: 'wide:size-[min(22rem,calc(100dvh-11rem),calc(100vw-28rem))] tall-wide:size-[var(--solve-result-cube-in)]',
+  cubeSize: 'wide:size-[min(22rem,calc(100svh-11rem),calc(100vw-28rem))] tall-wide:size-[var(--solve-result-cube-in)]',
   // Centred on the cube beside it when flat.
   time: 'wide:[grid-area:time]',
   timeFlat: 'tall-wide:self-center',
