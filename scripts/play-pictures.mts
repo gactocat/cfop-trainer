@@ -252,7 +252,8 @@ async function featureGraphic(browser: Browser, base: string): Promise<Buffer> {
 const wait = option('--wait');
 if (wait) execFileSync('sh', ['-c', wait], { stdio: 'inherit' });
 const started = Date.now();
-const browser = await chromium.launch();
+// Else Linux sets letters on whole px, unevenly, as no phone does.
+const browser = await chromium.launch({ args: ['--font-render-hinting=none', '--enable-font-subpixel-positioning'] });
 try {
   if (kinds.includes('icon')) {
     // A full square: Google Play rounds it itself.
