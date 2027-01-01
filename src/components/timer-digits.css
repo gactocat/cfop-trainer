@@ -44,9 +44,6 @@
   --td-free: max(0px, var(--td-left) - var(--td-most));
   --td-air-over: calc(0.3 * var(--td-free));
   --td-air-under: calc(0.25 * var(--td-free));
-  --td-digits: min(var(--td-time), var(--td-w) / var(--digits-em, 3.5));
-  /* While the time runs: a fifth larger, less where a time of this length has no room for that. */
-  --td-grow: min(1.2, tan(atan2(var(--td-w), var(--digits-em, 3.5) * var(--td-digits))));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -56,6 +53,8 @@
 [data-theme="dark"] .td { --td-quiet: var(--color-zinc-500); }
 .td.td[data-solve-fit="set"] { --solve-zoom: 1; }
 .td.tc-page { --td-rows: calc(var(--td-gap) + var(--td-figures)); }
+/* By hand a page has nothing under the averages; where a smart cube's has two columns, and so places of its own, the cube takes that room. */
+@media (min-width: 900px) and (min-height: 45rem) { .td.tc-page[data-by="hand"]:not([data-practice]) { --td-rows: 0px; } }
 .td:has(> :is(.tc-over-all, .tc-when)) { --td-more: 7.5rem; }
 @media (max-width: 359.98px) { .td:not([data-practice]) { --td-moves: 4.5rem; } }
 /* On a low window the rows are closer; on the lowest a smart cube's figures, and by hand the date, follow under the window's foot. */
@@ -106,6 +105,11 @@
 .td-face:has(.td-area:focus-visible) .tc-digits { outline: 2px solid var(--color-emerald-500); outline-offset: 6px; border-radius: var(--radius-control); }
 
 /* The digits in one place, the inspection's name over them, and the next action under. */
+.td :is(.tc-digits, .tc-time) {
+  --td-digits: min(var(--td-time), var(--td-w) / var(--digits-em, 3.5));
+  /* While the time runs: a fifth larger, less where a time of this length has no room for that. */
+  --td-grow: min(1.2, tan(atan2(var(--td-w), var(--digits-em, 3.5) * var(--td-digits))));
+}
 .td .tc-over { height: var(--td-over); display: flex; line-height: 1rem; }
 .td :is(.tc-over, .tc-digits, .td-hold) { pointer-events: none; }
 .td :is(.tc-digits, .tc-time) { position: relative; flex: none; height: var(--td-time); display: flex; align-items: center; line-height: 1; font-size: var(--td-digits); }
