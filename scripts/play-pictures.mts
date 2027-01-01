@@ -19,6 +19,7 @@
 //   --web <folder>     the apps' web files (out); they are copied, not changed
 //   --out <folder>     needed: outside the repository, the pictures are not in Git
 //   --language <l,...> some of LANGUAGES (else all)     --only <kinds>  of phone,seven,ten,graphic,icon
+//   --pictures <n,...> some of the six, to look at one again
 //   --theme <t> --backdrop <name>  as store-promo.mts
 //   --wait <command>   run before the browser starts, to wait for a free machine
 import assert from 'node:assert/strict';
@@ -28,7 +29,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
-import { chromium, type Browser } from 'playwright';
+import { chromium, type Browser, type Page } from 'playwright';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import { native } from './fakes/app-native.mts';
 import { type Device, FACES, fontFile, IMAGES, openSheet, readLook, readWords } from './store-promo-layout.mts';
@@ -52,20 +53,31 @@ const KINDS = ['phone', 'seven', 'ten', 'graphic', 'icon'] as const;
 const kinds = (option('--only') ?? KINDS.join()).split(',');
 for (const kind of kinds) assert.ok(KINDS.includes(kind as (typeof KINDS)[number]), `--only ${kind}: not one of ${KINDS}`);
 
+/** The pictures asked for, 1 to 6. */
+const wanted = (option('--pictures') ?? '1,2,3,4,5,6').split(',').map(Number);
+
 /**
- * A device's window in CSS px and its pixels for each; `as`, the App Store's
- * device whose ways to a shot it takes (how far a page is scrolled).
+ * A device's window in CSS px, as tall as what a picture shows of it, so no
+ * page ends in the middle of something: between two rows of the PLL list's
+ * cases, and under the top page's tiles. `windows`, a shot's own where one size does
+ * not do for all: of the same shape, or on a phone taller than is shown. `pixels`, the picture's size on a tablet.
  */
-interface Screen { folder: string; width: number; height: number; scale: number; as: string; touch: boolean }
-const PHONE: Screen = { folder: 'phoneScreenshots', width: 412, height: 892, scale: 3, as: 'phone', touch: true };
+interface Size { width: number; height: number }
+interface Screen extends Size { folder: string; windows?: Record<string, Size>; pixels?: Size }
+/** A phone's pixels for each of CSS. */
+const SCALE = 3;
+// A solve's page: its cube is as much larger as the window is taller, so its table ends under a row. A case's: a large phone's, whose first algorithm is whole.
+const PHONE: Screen = { folder: 'phoneScreenshots', width: 412, height: 640, windows: { '02-stages': { width: 412, height: 665 }, '04-case': { width: 450, height: 699 } } };
 const TABLETS: Record<string, Screen> = {
-  seven: { folder: 'sevenInchScreenshots', width: 603, height: 1072, scale: 2, as: 'phone', touch: true },
-  ten: { folder: 'tenInchScreenshots', width: 1280, height: 720, scale: 2, as: 'ipad-13', touch: true },
+  seven: { folder: 'sevenInchScreenshots', width: 684, height: 1216, pixels: { width: 1368, height: 2432 }, windows: { '02-stages': { width: 603, height: 1072 } } },
+  ten: {
+    folder: 'tenInchScreenshots', width: 1344, height: 756, pixels: { width: 2560, height: 1440 },
+    windows: { '05-list': { width: 1248, height: 702 }, '03-stats': { width: 1248, height: 702 } },
+  },
 };
 /** The phone's image, 9:16: its words take a fifth of the height at the most. No bezel: a card, not a device. */
 const IMAGE: Device = {
-  folder: 'phoneScreenshots', width: 1440, height: 2560, top: 104, frameTop: 690, headline: 130, explain: 50, screen: 1180, bezel: 0, corner: 56,
-  shot: { width: PHONE.width, height: PHONE.height },
+  folder: 'phoneScreenshots', width: 1440, height: 2560, top: 104, frameTop: 690, headline: 130, explain: 50, screen: 1204, bezel: 0, corner: 56,
 };
 /** Google: "Taglines should not take up more than 20% of the image." */
 const WORDS = 0.2;
@@ -104,34 +116,86 @@ function letters(face: string) {
   if (document.head) begin(); else document.addEventListener('readystatechange', begin, { once: true });
 }
 
+/**
+ * Words the window or a part of it cuts off at their side, or that do not fit where they
+ * are and end in "…": in no picture. It is run in the page.
+ */
+function cutWords(): string[] {
+  const found: string[] = [];
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  while (walk.nextNode()) {
+    const text = walk.currentNode.textContent!.trim(), parent = walk.currentNode.parentElement!;
+    if (!text || !parent.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || parent.closest('script, style, .sr-only')) continue;
+    range.selectNodeContents(walk.currentNode);
+    const { left, right, top, bottom, width, height } = range.getBoundingClientRect();
+    if (width < 2 || height < 2 || bottom < 0 || top > window.innerHeight) continue;
+    let aside = false;
+    for (let box: HTMLElement | null = parent; box && box !== document.body; box = box.parentElement) {
+      const { overflowX } = getComputedStyle(box);
+      if (overflowX === 'visible') continue;
+      // What is scrolled sideways, as the activity grid to its latest weeks, goes on at its edge.
+      if (overflowX !== 'hidden' && overflowX !== 'clip') { aside = true; break; }
+      const edge = box.getBoundingClientRect();
+      if (left < edge.left - 1 || right > edge.right + 1) { found.push(`${text}: cut by ${box.dataset.ui ?? box.tagName}`); break; }
+    }
+    if (!aside && (left < -0.5 || right > document.documentElement.clientWidth + 0.5)) found.push(`${text}: outside the window`);
+  }
+  return found;
+}
+
+/**
+ * A machine without a GPU, as GitHub's, draws the 3D cubes flat (lib/cube-look.ts), phones
+ * raised and lit. So the renderer is told by a phone's name, and the cubes are as there.
+ */
+function asOnAPhone() {
+  const UNMASKED_RENDERER = 37446;
+  for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) {
+    const asked = prototype.getParameter;
+    prototype.getParameter = function (this: WebGLRenderingContext, name: number) { return name === UNMASKED_RENDERER ? 'Mali-G710' : asked.call(this, name); };
+  }
+}
+
+/** What is wrong with the pictures, told once all are made. */
+const faults: string[] = [];
 /** The app's screens in a language on a device, in the store's order. */
-async function screens(browser: Browser, base: string, all: Shot[], language: string, screen: Screen): Promise<Buffer[]> {
+async function screens(browser: Browser, base: string, all: Shot[], language: string, kind: string, screen: Screen): Promise<Buffer[]> {
   const { words, browser: locale } = LANGUAGES[language];
-  const context = await browser.newContext({ viewport: { width: screen.width, height: screen.height }, deviceScaleFactor: screen.scale, isMobile: screen.touch, hasTouch: screen.touch, locale, colorScheme: look.theme, serviceWorkers: 'block' });
-  context.setDefaultTimeout(45_000);
-  await context.route((url) => !url.href.startsWith(base), (route) => route.abort());
-  await context.addInitScript(native, { platform: 'android' as const });
-  if (FACES[words]) await context.addInitScript(letters, FACES[words]);
-  const page = await context.newPage();
-  const open = async (path: string, shot: string) => {
+  /** A window of a size, its scale the one that gives the picture's pixels. */
+  const openWindow = async ({ width, height }: Size) => {
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: screen.pixels ? screen.pixels.width / width : SCALE, isMobile: true, hasTouch: true, locale, colorScheme: look.theme, serviceWorkers: 'block' });
+    context.setDefaultTimeout(45_000);
+    await context.route((url) => !url.href.startsWith(base), (route) => route.abort());
+    await context.addInitScript(native, { platform: 'android' as const });
+    await context.addInitScript(asOnAPhone);
+    await context.addInitScript((shown) => { Object.assign(window, { shownHeight: shown }); }, screen.pixels ? height : Math.min(height, Math.round(width * screen.height / screen.width)));
+    if (FACES[words]) await context.addInitScript(letters, FACES[words]);
+    return context.newPage();
+  };
+  const open = async (page: Page, path: string, shot: string) => {
     await page.goto(`${base}/robots.txt`);
     await page.evaluate((what) => { localStorage.setItem('native:store-shots', what); localStorage.removeItem('native:store-shots-ready'); }, shot);
     await page.goto(base + path);
     const said = await (await page.waitForFunction(() => localStorage.getItem('native:store-shots-ready'))).jsonValue();
     assert.equal(said, shot, `${shot}: ${said}`);
   };
+  const windows = new Map<string, { page: Page; records: string }>();
   const pictures: Buffer[] = [];
-  let records = '';
-  for (const { shot: name } of IMAGES) {
+  for (const [index, { shot: name }] of IMAGES.entries()) {
+    if (!wanted.includes(index + 1)) continue;
     const shot = all.find((one) => one.name === name)!;
-    if (records !== shot.records) await open('/store-shots/', `${words}/${screen.as}/${shot.records}`);
-    records = shot.records;
-    await open(`${shot.path.replace(/\/$/, '')}/`, `${words}/${screen.as}/${name}`);
-    pictures.push(await page.screenshot());
-    // It timed a solve of its own: the records anew for the next.
-    if (shot.records !== 'cube') records = '';
+    const size = screen.windows?.[name] ?? screen;
+    const key = `${size.width}x${size.height}`;
+    if (!windows.has(key)) windows.set(key, { page: await openWindow(size), records: '' });
+    const one = windows.get(key)!;
+    if (one.records !== shot.records) await open(one.page, '/store-shots/', `${words}/${kind}/${shot.records}`);
+    // A shot with records of its own times a solve: they are put there anew for the next.
+    one.records = shot.records === 'cube' ? 'cube' : '';
+    await open(one.page, `${shot.path.replace(/\/$/, '')}/`, `${words}/${kind}/${name}`);
+    faults.push(...(await one.page.evaluate(cutWords)).map((what) => `${language} ${kind} ${index + 1}: ${what}`));
+    pictures[index] = await one.page.screenshot();
   }
-  await context.close();
+  for (const { page } of windows.values()) await page.context().close();
   return pictures;
 }
 
@@ -149,6 +213,10 @@ function write(file: string, picture: Buffer, width: number, height: number, { a
   made.push(file);
 }
 const MB = 1024 * 1024;
+/** A device's six beside each other, to look at: not for the store. */
+function sheet(folder: string, file: string, columns: number) {
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', '1', '-i', join(folder, '%d.png'), '-vf', `scale=${columns === 3 ? 1280 : 640}:-1:flags=lanczos,tile=${columns}x${IMAGES.length / columns}:padding=12:color=0x808080`, '-frames:v', '1', file]);
+}
 
 /** 1024 x 500: the logo as the app's top page draws it in the dark, large, in the light of its colours. Its middle holds all, as Google Play may cut the edges. */
 async function featureGraphic(browser: Browser, base: string): Promise<Buffer> {
@@ -202,13 +270,14 @@ try {
     const site = await serve(web);
     for (const language of languages) {
       const folder = join(OUT, language, 'images');
-      if (kinds.includes('phone')) {
-        const pictures = await screens(browser, site.base, all, language, PHONE);
+      const phone = async () => {
+        const pictures = await screens(browser, site.base, all, language, 'phone', PHONE);
         const words = readWords(LANGUAGES[language].words);
         const { page, draw, headlineSize } = await openSheet(browser, LANGUAGES[language].words, look);
         const size = await headlineSize(IMAGE);
-        for (const [index, { key }] of IMAGES.entries()) {
-          const { headline, explain, gap } = await draw(IMAGE, index, size, words[key], ffmpeg(pictures[index], '-vf', `scale=${IMAGE.screen}:-1:flags=lanczos`));
+        for (const [index, { key, shot }] of IMAGES.entries()) {
+          if (!pictures[index]) continue;
+          const { headline, explain, gap } = await draw({ ...IMAGE, shot: PHONE.windows?.[shot] ?? PHONE }, index, size, words[key], ffmpeg(pictures[index], '-vf', `scale=${IMAGE.screen}:-1:flags=lanczos`));
           const lines = [...headline, ...explain];
           const tall = Math.max(...lines.map((line) => line.bottom)) - Math.min(...lines.map((line) => line.top));
           assert.ok(tall <= IMAGE.height * WORDS, `${language} ${key}: words over ${Math.round(tall)} px of ${IMAGE.height}`);
@@ -216,11 +285,15 @@ try {
           write(join(folder, PHONE.folder, `${index + 1}.png`), await page.screenshot(), IMAGE.width, IMAGE.height, { most: 8 * MB });
         }
         await page.close();
-      }
-      for (const [kind, screen] of Object.entries(TABLETS)) {
-        if (!kinds.includes(kind)) continue;
-        for (const [index, picture] of (await screens(browser, site.base, all, language, screen)).entries()) write(join(folder, screen.folder, `${index + 1}.png`), picture, screen.width * screen.scale, screen.height * screen.scale, { most: 8 * MB });
-      }
+      };
+      const tablet = async (kind: string, screen: Screen) => {
+        for (const [index, picture] of (await screens(browser, site.base, all, language, kind, screen)).entries()) {
+          if (picture) write(join(folder, screen.folder, `${index + 1}.png`), picture, screen.pixels!.width, screen.pixels!.height, { most: 8 * MB });
+        }
+      };
+      // Side by side: most of it is waiting.
+      await Promise.all([...(kinds.includes('phone') ? [phone()] : []), ...Object.entries(TABLETS).filter(([kind]) => kinds.includes(kind)).map(([kind, screen]) => tablet(kind, screen))]);
+      for (const [kind, screen] of Object.entries({ phone: PHONE, ...TABLETS })) if (kinds.includes(kind) && wanted.length === IMAGES.length) sheet(join(folder, screen.folder), join(OUT, language, `sheet-${kind}.png`), kind === 'ten' ? 3 : 6);
       console.log(`${language}: ${Math.round((Date.now() - started) / 1000)} s`);
     }
     site.close();
@@ -229,3 +302,4 @@ try {
   await browser.close();
 }
 console.log(`${made.length} pictures in ${OUT}`);
+assert.deepEqual(faults, []);

@@ -38,7 +38,7 @@ we rule out ([i18n.md](../i18n.md)), and that every language makes the same poin
 | Icon | 512x512, 32-bit PNG, at most 1 MB | The app's icon, square: Google rounds it |
 | Feature graphic | 1024x500, JPEG or 24-bit PNG without alpha | The app's logo, as its top page draws it |
 | Phone | 2 to 8, 9:16 or 16:9, 320 to 3840 px a side, at most 8 MB | 6, 1440x2560, the App Store's words and order |
-| 7-inch tablet | Up to 8, 9:16 or 16:9 | 6 screens alone, 1206x2144 |
+| 7-inch tablet | Up to 8, 9:16 or 16:9 | 6 screens alone, 1368x2432 |
 | 10-inch tablet | Up to 8, at least 4 to be shown to large screens, 1080 to 7680 px a side | 6 screens alone, 2560x1440 |
 
 ```bash
@@ -50,8 +50,20 @@ node --import ./scripts/register-src-alias.mjs scripts/play-pictures.mts --out <
 stand at the top of the script. It makes the screens in Chromium, with the App
 Store's invented records and its ways to each screen (`store-screenshots.mts --web`),
 and lays them out with `store-promo-layout.mts`. It needs no Android SDK and no
-emulator, checks each picture's size, and like the App Store's
-([promo.md](../app-store/promo.md)) the pictures are not in Git.
+emulator, and like the App Store's ([promo.md](../app-store/promo.md)) the pictures
+are not in Git. On GitHub's machines, a job for each language, the pictures as artifacts:
+
+```bash
+gh workflow run android-play-pictures.yml --ref gactocat/android   # -f languages=ja-JP for some
+```
+
+The script fails on a picture of another size, with words cut at a side, or whose end
+goes through words or a drawing. So each window is as tall as what its picture shows, and
+some screens have a window of their own (`PHONE` and `TABLETS` at the top of it). Where the App
+Store's way to a screen does not do here, the shot has one for Google Play (`play` in
+`store-screenshots.mts`): a solve's page with its time whole and the replay at its end, and
+on tablets a case before its algorithm begins. The 3D cubes are lit as on a phone, not
+flat as a machine without a GPU draws them.
 
 They differ from the App Store's in this: the phone's words take a fifth of the
 picture at most, no device is drawn round the screen, and the tablets' pictures have

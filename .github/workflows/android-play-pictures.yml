@@ -1,0 +1,86 @@
+# Google Play's pictures (docs/google-play/README.md), a job for each language, as
+# artifacts to be looked at: nothing goes to Google Play. Started by hand:
+#   gh workflow run android-play-pictures.yml --ref gactocat/android -f languages=ja-JP,de-DE
+name: Google Play's pictures
+
+on:
+  workflow_dispatch:
+    inputs:
+      languages:
+        description: Play Console's codes with commas between them
+        default: en-US,ja-JP,de-DE,es-419,fr-FR,th,vi,zh-CN,zh-TW
+  # Makes GitHub know this file, which it starts by hand only then or on main. The jobs are left out.
+  push:
+    branches: [gactocat/android]
+    paths: ['.github/workflows/android-play-pictures.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-pictures
+
+jobs:
+  # With accounts on a made-up server, as the app in the store has them: the top page has their row.
+  web:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      languages: ${{ steps.languages.outputs.list }}
+    steps:
+      - id: languages
+        env:
+          LANGUAGES: ${{ inputs.languages }}
+        run: |
+          [[ "$LANGUAGES" =~ ^[A-Za-z0-9,-]+$ ]] || { echo '::error::Languages are codes with commas between them'; exit 1; }
+          echo "list=$(jq -cn --arg all "$LANGUAGES" '$all | split(",")')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - env:
+          NEXT_PUBLIC_SUPABASE_URL: https://stand-in.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: stand-in
+          NEXT_PUBLIC_AUTH_GOOGLE: 1
+          NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: web.apps.googleusercontent.com
+        run: npm run build:ios:web && node scripts/verify-no-cube-trial.mts out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: out
+          retention-days: 1
+
+  pictures:
+    needs: web
+    name: ${{ matrix.language }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        language: ${{ fromJSON(needs.web.outputs.languages) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg; }
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: out }
+      - env:
+          LANGUAGE: ${{ matrix.language }}
+        run: timeout 600 node --no-warnings --import ./scripts/register-src-alias.mjs scripts/play-pictures.mts --out "$RUNNER_TEMP/pictures" --language "$LANGUAGE" --only phone,seven,ten
+      # Also those of a run that found a fault, to see it.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures-${{ matrix.language }}
+          path: ${{ runner.temp }}/pictures
+          retention-days: 14

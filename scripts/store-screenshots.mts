@@ -87,6 +87,8 @@ interface Hands {
   space: (type: 'keydown' | 'keyup', at?: number) => number;
   /** Where each line of words on the page stands in the window. */
   lines: () => { top: number; bottom: number }[];
+  /** Waits until the cube's step buttons (to the start, back, play, forward, to the end) can be pressed, or not, as said of some of them by their place; else the shot fails. */
+  steps: (can: Record<number, boolean>) => Promise<void>;
   /** From now on a new record is dated as the newest invented solve, not after the bar's 9:41. */
   date: () => void;
 }
@@ -96,7 +98,9 @@ interface Hands {
  * (`before`), for a shot that times one itself.
  */
 type Records = 'cube' | 'before';
-interface Shot { name: string; path: string; /** On an iPad another page. */ iPadPath?: string; records?: Records; act?: (hands: Hands) => Promise<void> }
+interface Shot { name: string; path: string; /** On an iPad another page. */ iPadPath?: string; records?: Records; act?: (hands: Hands) => Promise<void>;
+  /** In Google Play's windows (play-pictures.mts: `phone`, `seven` and `ten`) in place of `act`, where they need another way; gives how much further the page may be scrolled, so that its end cuts nothing. */
+  play?: (hands: Hands) => Promise<number | void> }
 const SHOTS: Shot[] = [
   {
     name: '01-result', path: '/solve/cfop/records',
@@ -148,6 +152,24 @@ const SHOTS: Shot[] = [
       await sleep(1000);
       if (await row() > 1) throw new Error('the row of figures is half under the replay');
     },
+    // The time whole and the solve's own, so the replay at its end, and as much of the stages as there is room for.
+    play: async ({ device, press, see, sleep, steps }) => {
+      await press('[data-ui="SolveRow"] a');
+      await see('[data-ui="SolveStages"]');
+      await steps({ 1: false, 5: true });
+      for (let i = 0; i < 7; i++) { await press('[data-ui="ReplayControls"] [data-ui="StepButtons"] button:last-of-type'); await sleep(400); }
+      await steps({ 1: true, 5: false });
+      const box = async (selector: string) => (await see(selector)).getBoundingClientRect();
+      const header = (await box('[data-ui="AppHeader"]')).bottom;
+      // Two columns: the whole table. One: until the cube, which stays in view, would begin to hide the time.
+      if (device === 'ten') window.scrollBy({ top: (await see('[data-ui="SolveStages"]')).closest('[data-ui="Panel"]')!.getBoundingClientRect().bottom + 8 - window.innerHeight, behavior: 'instant' });
+      else window.scrollBy({ top: (await box('[data-ui="ResultCube"]')).top - header, behavior: 'instant' });
+      await sleep(500);
+      const time = await box('[data-ui="ResultTime.digits"]');
+      const over = device === 'ten' ? header : Math.max(...await Promise.all(['ResultCube', 'ReplayControls'].map(async (name) => { const part = await box(`[data-ui="${name}"]`); return part.top < time.top ? part.bottom : 0; })));
+      if (time.top < over || time.bottom > window.innerHeight) throw new Error(`the time at ${time.top} to ${time.bottom} is not whole under ${over}`);
+      return device === 'ten' ? 0 : (await box('[data-ui="BestTag"]')).top - over;
+    },
   },
   { name: '03-stats', path: '/stats' },
   {
@@ -160,6 +182,19 @@ const SHOTS: Shot[] = [
       await press('[data-ui="StepButtons.play"]');
       await press('[data-ui="StepButtons"] button:nth-of-type(1)');
       for (let i = 0; i < 7; i++) { await sleep(500); await press('[data-ui="StepButtons"] button:nth-of-type(4)'); }
+    },
+    // The phone's in the middle of the algorithm, as its words say; the tablets' have none, and show the case itself.
+    play: async ({ device, press, see, sleep, steps }) => {
+      await press('[data-ui="AlgorithmRow.play"]');
+      await see('[data-ui="CaseDetail.player"]');
+      await steps({ 1: true });
+      await press('[data-ui="StepButtons.play"]');
+      await press('[data-ui="StepButtons"] button:nth-of-type(1)');
+      await steps({ 1: false, 5: true });
+      if (device === 'phone') for (let i = 0; i < 7; i++) { await sleep(500); await press('[data-ui="StepButtons"] button:nth-of-type(4)'); }
+      // Long enough for a playback that was not stopped to show.
+      await sleep(1500);
+      await steps({ 1: device === 'phone', 5: true });
     },
   },
   { name: '05-list', path: '/pll' },
@@ -316,7 +351,7 @@ try {
 
 const DRIVER = `(async () => {
 ${NATIVE}
-const SHOTS = {${SHOTS.map((s) => `${JSON.stringify(s.name)}: { act: ${s.act ? s.act.toString() : 'null'} }`).join(',\n')}};
+const SHOTS = {${SHOTS.map((s) => `${JSON.stringify(s.name)}: { act: ${s.act?.toString() ?? 'null'}, play: ${s.play?.toString() ?? 'null'} }`).join(',\n')}};
 try {
   const [locale, device, name] = (await get('store-shots') ?? '').split('/');
   const shot = SHOTS[name];
@@ -340,6 +375,11 @@ try {
     Object.defineProperty(event, 'timeStamp', { value: at });
     document.body.dispatchEvent(event);
     return at;
+  };
+  const steps = async (can) => {
+    const as = () => { const all = [...document.querySelectorAll('[data-ui="StepButtons"] button')]; return Object.entries(can).every(([at, pressed]) => all[at - 1]?.disabled === !pressed); };
+    for (let i = 0; i < 150; i++) { if (as()) return; await sleep(100); }
+    throw new Error('the step buttons are not as they should be: ' + JSON.stringify(can));
   };
   const date = () => {
     const Clock = Date;
@@ -365,10 +405,26 @@ try {
     const cut = (by) => all.some((line) => line.top - by < window.innerHeight && line.bottom - by > window.innerHeight - 6);
     for (let by = 0; by <= free; by++) if (!cut(by)) { window.scrollTo({ top: by, behavior: 'instant' }); return; }
   };
+  // Google Play's: scrolled a little until the picture's end (on a phone over the window's) goes through no words, drawing or
+  // button, nor through a row of a table; where none is so, through none of the first two.
+  const playing = ['phone', 'seven', 'ten'].includes(device);
+  const clear = (more) => {
+    const foot = window.shownHeight ?? window.innerHeight;
+    const boxes = (selector) => [...document.querySelectorAll('main ' + selector)].map((one) => one.getBoundingClientRect()).filter((box) => box.width > 4 && box.height > 4);
+    const drawn = [...lines(), ...['svg', 'img', 'canvas', 'twisty-player'].flatMap(boxes)], pressed = ['a', 'button'].flatMap(boxes);
+    const rows = boxes('[role="row"]').map(({ top, bottom }) => ({ top: top + 2, bottom: bottom - 2 }));
+    const cuts = (all, by, room = 1) => all.some((box) => box.top - by < foot && box.bottom - by > foot - room);
+    const header = document.querySelector('[data-ui="AppHeader"]');
+    const free = typeof more === 'number' ? more : header ? Math.min(...lines().map((line) => line.top)) - header.getBoundingClientRect().bottom - 10 : 0;
+    for (const [all, room] of [[[...drawn, ...pressed, ...rows], 3], [[...drawn, ...rows], 1], [drawn, 3], [drawn, 1]]) for (let by = 0; by <= free; by++) if (!cuts(all, by, room)) { window.scrollBy({ top: by, behavior: 'instant' }); return; }
+    const places = (by) => drawn.filter((box) => cuts([box], by)).map(({ top, bottom }) => Math.round(top) + '-' + Math.round(bottom)).join(' ');
+    throw new Error('the end at ' + foot + ' cuts ' + places(0) + '; scrolled by ' + free + ', ' + places(free));
+  };
   await see('main');
   await sleep(2500);
-  if (shot.act) await shot.act({ device, sleep, see, press, end, space, date, lines });
-  tidy();
+  const act = playing && shot.play || shot.act;
+  const more = act && await act({ device, sleep, see, press, end, space, date, lines, steps });
+  if (playing) clear(more); else tidy();
   // The cubes drawn, what arrives arrived, the scroll bar gone.
   await sleep(3000);
   await set('store-shots-ready', [locale, device, name].join('/'));
