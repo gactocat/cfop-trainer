@@ -18,8 +18,15 @@
 .td {
   /* The digits before there is a time: quieter than any word. */
   --td-quiet: var(--color-zinc-400);
+  /*
+   * The window with the browser's bars shown, whatever they do: as the page scrolls Safari's comes and goes, and
+   * sizes by what is left then (dvh) would draw the cube anew at each step of it. The limits below are the same,
+   * since a media query's height is this one in Safari.
+   */
+  --td-window: 100vh;
+  --solve-page-room: calc(var(--td-window) - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom), var(--test-cube-inset, 0px)));
   --td-in: calc(var(--solve-page-room) / var(--solve-zoom, 1) - var(--td-more, 0px));
-  --td-page: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
+  --td-page: calc(var(--td-window) - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
   --td-wide: calc(100vw - max(var(--spacing-area), env(safe-area-inset-left)) - max(var(--spacing-area), env(safe-area-inset-right)));
   /* The column. */
   --td-w: min(var(--td-wide) / var(--solve-zoom, 1), 35.5rem);
@@ -50,6 +57,7 @@
   min-height: calc(var(--solve-page-room) / var(--solve-zoom, 1));
   max-width: 35.5rem;
 }
+@supports (height: 100svh) { .td { --td-window: 100svh; } }
 [data-theme="dark"] .td { --td-quiet: var(--color-zinc-500); }
 .td.td[data-solve-fit="set"] { --solve-zoom: 1; }
 .td.tc-page { --td-rows: calc(var(--td-gap) + var(--td-figures)); }

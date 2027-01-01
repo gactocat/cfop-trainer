@@ -662,6 +662,10 @@ its cube back as it goes, before the next gives its own, and both before the pag
 - A solve's page is laid out as its result, its neighbours over everything.
   A window resized keeps all it shows, and the time runs on: the layout is CSS
   alone. `scripts/verify-timer-places.mts` checks the columns, the places and the lines of moves.
+  In the digits' look it is sized by the window with the browser's bars shown (`svh`),
+  so the cube keeps its size as Safari's bar comes and goes: of what a page is sized by
+  only `dvh` and `innerHeight` follow the bar, a media query's height does not (read in
+  iOS 27's Safari). `scripts/verify-browser-bar.mts` checks it.
 - The cube is turned by dragging while waiting, in the inspection and on the
   result, with cubing.js's own drag as elsewhere in the app, so a press on it
   starts nothing. `lib/cube-view.ts` turns it back to the standard view (white on
