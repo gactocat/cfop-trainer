@@ -1289,7 +1289,10 @@ on the same clock as the moves while it plays, then where the cube stands
 (the time its last move was made) when paused, stepped, sought, sent to a
 stage or a stage's row plays; a shade lighter (zinc-500) all that time, so
 a time on the way does not read as the result. Before the replay is first
-used, and at its end, it shows the time recorded, in its own colour. The
+used, at its end, and whenever it stands still at its start, it shows the
+time recorded, in its own colour: a result never reads 0.000. While the knob
+is in the hand the clock goes with it, at the very start too, and reads the
+time recorded once it is let go there. The
 recorded time is laid under it unseen, so the digits keep its width and
 place. A time with +2 or DNF, a solve timed by hand and a shortest cross
 on the cube (no times) keep the time recorded. The line lights up to where the replay is, and all of it, the names' row

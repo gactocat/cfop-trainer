@@ -58,6 +58,7 @@ export function useReplaySeek({ times, step, live, pace, lead, setLive, place }:
       setLive(at.current <= first ? lead() : performance.now() - at.current / pace);
     }
     from.current = null;
+    held.hold(false);
   };
   return {
     held,
@@ -69,6 +70,7 @@ export function useReplaySeek({ times, step, live, pace, lead, setLive, place }:
       const now = live !== null ? Math.min(end, Math.max(first, (performance.now() - live) * pace)) : held.get() ?? times[step];
       from.current = { ms: now, step, live: live !== null };
       setLive(null);
+      held.hold(true);
       goTo(share);
     },
     move: goTo,

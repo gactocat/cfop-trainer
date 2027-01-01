@@ -119,7 +119,7 @@ async function checkCube(page: Page, shown: Shown, step: number, where: string) 
 }
 
 const worst: Record<string, number> = {};
-/** The knob is under `x` (held inside the line), and the clock, the slider and the step are that time's. */
+/** The knob is under `x` (held inside the line), and the clock, the slider and the step are that time's; let go at the start, the clock is the time recorded. */
 async function checkAt(page: Page, shown: Shown, box: Box, x: number, how: string, where: string) {
   const now = await read(page, shown);
   const inside = Math.min(box.width, Math.max(0, x - box.left));
@@ -131,7 +131,8 @@ async function checkAt(page: Page, shown: Shown, box: Box, x: number, how: strin
   const ms = first + (nearEnd / box.width) * (end - first);
   const pixel = (end - first) / box.width;
   assert.ok(Math.abs(now.ms - Math.max(0, ms)) <= pixel + 2, `${where}: at ${now.ms} ms, not ${ms.toFixed(0)}`);
-  assert.ok(Math.abs(now.clock - Math.max(0, ms)) <= pixel + 2, `${where}: the clock reads ${now.clock} ms, not ${ms.toFixed(0)}`);
+  const clock = nearEnd === 0 && (how === 'click' || how === 'tap') ? end : Math.max(0, ms);
+  assert.ok(Math.abs(now.clock - clock) <= pixel + 2, `${where}: the clock reads ${now.clock} ms, not ${clock.toFixed(0)}`);
   const steps = [ms - pixel, ms, ms + pixel].map((at) => stepAtTime(shown.times, nearEnd === 0 ? first : nearEnd === box.width ? end : at));
   assert.ok(steps.includes(now.step), `${where}: at move ${now.step}, not ${steps[1]}`);
   return now;
