@@ -151,14 +151,25 @@
 .td-last[data-penalty] { grid-template-rows: var(--td-figures) auto; row-gap: var(--td-gap); }
 .td-lead { grid-column: 1; container-type: inline-size; margin-left: calc(-1 * var(--spacing-item)); min-height: var(--spacing-control); position: relative; }
 .td-lead:not(:has([data-ui="RecordLead"])) { margin-left: 0; display: flex; align-items: center; }
+.td-lead :is(.td-when, .td-when-short) { white-space: nowrap; }
 .td-next { grid-column: 2; display: flex; }
 .td-share { grid-column: 3; justify-self: end; }
-/* Where the date has no room beside Next it is shorter, then under the star. */
+/* Where the date has no room beside Next it is shorter, then without the sign of what timed it, then under the star. */
 @container (max-width: 10.25rem) { .td-lead .td-when { display: none; } .td-lead .td-when-short { display: inline; } }
-@container (max-width: 7.25rem) { .td-lead [data-ui="RecordLead"] > :last-child { position: absolute; top: 100%; left: var(--spacing-item); white-space: nowrap; } }
+@container (max-width: 7.75rem) { .td-lead:has([data-ui="RecordLead"]) [data-ui="TimerBadge"] { display: none; } }
+@container (max-width: 5.1rem) { .td-lead [data-ui="TimerBadge"] { display: none; } }
+@container (max-width: 6rem) { .td-lead [data-ui="RecordLead"] > :last-child { position: absolute; top: 100%; left: var(--spacing-item); white-space: nowrap; } }
 .td-last[data-row="b"] { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spacing-part) var(--spacing-item); }
 .td-last[data-row="b"] > .td-penalty { width: 100%; height: var(--td-figures); margin-bottom: calc(var(--td-gap) - var(--spacing-part)); }
 .td-last[data-row="b"] > .td-lead { order: 1; width: 100%; margin: 0; display: flex; align-items: center; justify-content: center; }
+/* Share is its sign alone where its word has no room: in the last row in Spanish and French, and in the panel's head, beside another button. */
+.td-last > .td-share { container-type: inline-size; justify-self: stretch; display: flex; justify-content: flex-end; }
+.td-last[data-row="b"] > .td-share { container-type: normal; }
+.td { --sign: 0 calc((var(--spacing-control) - 1rem) / 2 - 1px); }
+@container (max-width: 7.1rem) { .td-share [data-ui="SolveShare.button"]:lang(es) { gap: 0; padding: var(--sign); font-size: 0; } }
+@container (max-width: 6.3rem) { .td-share [data-ui="SolveShare.button"]:lang(fr) { gap: 0; padding: var(--sign); font-size: 0; } }
+@container (max-width: 17rem) { .td .tc-head :not(:last-child) > [data-ui="SolveShare.button"], .td .tc-head :not(:last-child) > span > [data-ui="SolveShare.button"] { gap: 0; padding: var(--sign); font-size: 0; } }
+@container (max-width: 19rem) { .td .tc-head :not(:last-child) > [data-ui="SolveShare.button"]:lang(fr), .td .tc-head :not(:last-child) > span > [data-ui="SolveShare.button"]:lang(fr) { gap: 0; padding: var(--sign); font-size: 0; } }
 /* On a low window +2 and DNF stand in Next's row, and the date under it. */
 @media (max-height: 37.99rem) {
   .td-last[data-penalty] { grid-template-rows: auto auto; }
