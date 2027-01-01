@@ -77,6 +77,7 @@
 
 .td > .tc-over-all, .td > .tc-when { width: 100%; order: 0; flex: none; }
 .td > .tc-over-all { margin-bottom: var(--spacing-part); }
+.td > .tc-over-all:empty { display: none; }
 .td > .tc-when { margin-bottom: var(--td-gap); }
 .td .tc-when { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-item); min-height: var(--spacing-control); }
 .td > .tc-head { order: 1; position: relative; z-index: 1; flex: none; width: 100%; height: var(--td-top); transition: opacity 140ms ease-out, visibility 0s; }
@@ -86,6 +87,8 @@
 .td .tc-head [data-ui="ScrambleHead.moves"] { min-height: var(--td-moves); justify-content: flex-start; }
 /* One line or two by their length, as in solve-timer.css. */
 .td .tc-head [data-ui="ScrambleMoves"] { min-height: 2lh; max-width: max(var(--moves) * 0.54ch + 2ch, (25 - var(--moves)) * 100vw); margin-inline: auto; }
+.td[data-practice] .tc-head [data-ui="ScrambleHead.moves"] { justify-content: center; }
+.td[data-practice] .tc-head [data-ui="ScrambleMoves"] { min-height: 0; }
 .td .tc-head h2 { white-space: nowrap; }
 @container (max-width: 21rem) {
   .td .tc-head [data-ui="CubeConnection"] [class*="19rem"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -150,6 +153,7 @@
 .td-penalty { grid-area: 1 / 1 / 2 / -1; display: flex; justify-content: center; }
 .td-last[data-penalty] { grid-template-rows: var(--td-figures) auto; row-gap: var(--td-gap); }
 .td-lead { grid-column: 1; container-type: inline-size; margin-left: calc(-1 * var(--spacing-item)); min-height: var(--spacing-control); position: relative; }
+.td-lead:not(:has([data-ui="RecordLead"])) { margin-left: 0; display: flex; align-items: center; }
 .td-share { grid-column: 2; }
 .td-next { grid-column: 3; display: flex; }
 /* Where the date has no room beside them it is shorter, then under the star. */
@@ -167,6 +171,19 @@
 .td .tc-replay { width: 100%; display: flex; justify-content: center; background: var(--background); position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + var(--td-cube) - 1px); padding-bottom: var(--spacing-item); margin-bottom: var(--spacing-item); }
 .td .tc-replay :is([data-ui="ReplayControls"], [data-ui^="PracticeResult"]) { max-width: none; }
 
+/*
+ * A practice's algorithm stands where its setup stood, in its letters: in the panel's middle, the case's picture
+ * small at the left. The room that keeps them in the middle goes first as the moves get long; on a phone narrower
+ * still the picture takes the place of the title's icon.
+ */
+.td .td-moves { position: relative; display: flex; align-items: center; min-height: var(--td-moves); }
+.td .td-moves::after { content: ""; flex: none; width: clamp(0px, 100% - 3.5rem - var(--line) * 0.6rem, 3.5rem); }
+.td .td-case { width: 3rem; height: 3rem; margin-right: var(--spacing-item); }
+@container (max-width: 19rem) {
+  .td .td-moves[data-long]::after { content: none; }
+  .td .td-moves[data-long] .td-case { position: absolute; width: 1.75rem; height: 1.75rem; margin: 0; left: -0.5rem; top: calc(-1 * var(--spacing-part) - 1.875rem); }
+  .td .tc-head [data-ui="Panel"]:has(.td-moves[data-long]) h2 > :first-child { visibility: hidden; }
+}
 /* A drill: its guide band and controls over the panel, and a row under its digits. */
 .td.tc-drill { --td-foot: 1.75rem; --td-rows: calc(var(--td-gap) + 2.5rem); touch-action: pan-y; }
 .td.tc-drill-over { --td-more: 11.25rem; }
@@ -262,7 +279,7 @@
 .timer-look { position: fixed; z-index: 20; top: env(safe-area-inset-top); right: calc(env(safe-area-inset-right) + 3.75rem); height: calc(var(--app-header) - 1px); display: flex; align-items: center; white-space: nowrap; }
 .timer-look > * { flex-wrap: nowrap; }
 .timer-look button { padding-inline: 0.3125rem; min-width: 0; font-size: 0.75rem; }
-html:has(.timer-look) header [class*="header-labels"] { display: none; }
+html:has(.timer-look) header span[class*="header-labels"] { display: none; }
 @media (max-width: 63.99rem) { html:has(.timer-look) [data-ui="AppHeader.logo"] { visibility: hidden; } }
 @media (min-width: 64rem) { .timer-look { right: auto; left: calc(50% + 6rem); } }
 

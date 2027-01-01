@@ -63,7 +63,7 @@ function SessionAttempt({ page, result }: { page: PracticePage; result: Practice
     track('practice_attempt_viewed', { practice: page.practice, scope: page.kind });
   }, [page.practice, page.kind]);
   return (
-    <PracticeResultPage label={t('practice.screen.result')} practice={page.practice} holding={holding} result={result}
+    <PracticeResultPage label={t('practice.screen.result')} practice={page.practice} holding={holding} result={result} named={page.kind === 'case'}
       corner={<PracticeShareButton result={result} practice={page.practice} holding={holding} from="session" />} />
   );
 }

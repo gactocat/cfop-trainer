@@ -354,6 +354,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
         says={running ? flavor === 'no-scramble' && <button type="button" onClick={onReset} className={buttonClass('secondary')}>{t('trainer.noScramble.reset')}</button>
           : statusKey && <p className="text-center text-read text-balance text-secondary">{t(statusKey)}</p>}
         stats={stats}
+        named={scope === 'case'}
         result={shown && {
           result: shown,
           pb: latestPb !== null,

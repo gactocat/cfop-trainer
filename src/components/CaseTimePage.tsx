@@ -86,7 +86,7 @@ function TimeView({ practice, caseId, name, attempt, onDelete, nav }: { practice
     handMoves: solutionMoves(record.auf, record.algorithm),
   }), [name, caseId, time, record, cube]);
   return (
-    <PracticeResultPage label={t('practice.screen.result')} nav={nav} practice={practice} holding={holding} result={result}
+    <PracticeResultPage label={t('practice.screen.result')} nav={nav} practice={practice} holding={holding} result={result} named
       corner={(
         <div className="flex items-center gap-pair">
           <PracticeShareButton result={result} practice={practice} holding={holding} from="record" />

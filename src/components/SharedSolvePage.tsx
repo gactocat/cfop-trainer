@@ -84,7 +84,7 @@ function SharedPracticeAttempt({ attempt }: { attempt: SharedAttempt }) {
   const result = useMemo(() => sharedResult(attempt), [attempt]);
   return (
     <div data-ui="SharedPracticePage" className="contents">
-      <PracticeResultPage label={t('practice.link.name')} practice={attempt.practice} holding={SHOWN_HOLDING} result={result}
+      <PracticeResultPage label={t('practice.link.name')} practice={attempt.practice} holding={SHOWN_HOLDING} result={result} named
         actions={<Link href={`/${attempt.practice}/${encodeURIComponent(attempt.caseId)}`} className={buttonClass('primary')}>{t('practice.link.practise')}</Link>} />
     </div>
   );
