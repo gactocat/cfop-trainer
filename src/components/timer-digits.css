@@ -18,15 +18,8 @@
 .td {
   /* The digits before there is a time: quieter than any word. */
   --td-quiet: var(--color-zinc-400);
-  /*
-   * The window with the browser's bars shown, whatever they do: as the page scrolls Safari's comes and goes, and
-   * sizes by what is left then (dvh) would draw the cube anew at each step of it. The limits below are the same,
-   * since a media query's height is this one in Safari.
-   */
-  --td-window: 100vh;
-  --solve-page-room: calc(var(--td-window) - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom), var(--test-cube-inset, 0px)));
   --td-in: calc(var(--solve-page-room) / var(--solve-zoom, 1) - var(--td-more, 0px));
-  --td-page: calc(var(--td-window) - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
+  --td-page: calc(var(--window-room) - var(--app-header) - var(--spacing-area) - max(var(--spacing-area), env(safe-area-inset-bottom)));
   --td-wide: calc(100vw - max(var(--spacing-area), env(safe-area-inset-left)) - max(var(--spacing-area), env(safe-area-inset-right)));
   /* The column. */
   --td-w: min(var(--td-wide) / var(--solve-zoom, 1), 35.5rem);
@@ -57,7 +50,6 @@
   min-height: calc(var(--solve-page-room) / var(--solve-zoom, 1));
   max-width: 35.5rem;
 }
-@supports (height: 100svh) { .td { --td-window: 100svh; } }
 [data-theme="dark"] .td { --td-quiet: var(--color-zinc-500); }
 .td.td[data-solve-fit="set"] { --solve-zoom: 1; }
 .td.tc-page { --td-rows: calc(var(--td-gap) + var(--td-figures)); }
@@ -95,8 +87,6 @@
 .td .tc-head [data-ui="ScrambleHead.moves"] { min-height: var(--td-moves); justify-content: flex-start; }
 /* One line or two by their length, as in solve-timer.css. */
 .td .tc-head [data-ui="ScrambleMoves"] { min-height: 2lh; max-width: max(var(--moves) * 0.54ch + 2ch, (25 - var(--moves)) * 100vw); margin-inline: auto; }
-.td[data-practice] .tc-head [data-ui="ScrambleHead.moves"] { justify-content: center; }
-.td[data-practice] .tc-head [data-ui="ScrambleMoves"] { min-height: 0; }
 .td .tc-head h2 { white-space: nowrap; }
 @container (max-width: 21rem) {
   .td .tc-head [data-ui="CubeConnection"] [class*="19rem"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -187,6 +177,8 @@
 .td .td-moves { position: relative; display: flex; align-items: center; min-height: var(--td-moves); }
 .td .td-moves::after { content: ""; flex: none; width: clamp(0px, 100% - 3.5rem - var(--line) * 0.6rem, 3.5rem); }
 .td .td-case { width: 3rem; height: 3rem; margin-right: var(--spacing-item); }
+/* One line stands where the first of two does, and the picture at its height. */
+.td .td-moves[data-short] .td-case { position: relative; top: -0.75rem; }
 @container (max-width: 19rem) {
   .td .td-moves[data-long]::after { content: none; }
   .td .td-moves[data-long] .td-case { position: absolute; width: 1.75rem; height: 1.75rem; margin: 0; left: -0.5rem; top: calc(-1 * var(--spacing-part) - 1.875rem); }

@@ -52,7 +52,7 @@
   --tc-replay: 0px;
   --tc-room: calc(var(--solve-page-room) / var(--solve-zoom, 1));
   /* The window's room, whatever lies over its foot (the developer cube's panel). */
-  --tc-page: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
+  --tc-page: calc(var(--window-room) - var(--app-header) - var(--spacing-area) - max(var(--spacing-area), env(safe-area-inset-bottom)));
   --tc-width: calc(100vw - max(var(--spacing-area), env(safe-area-inset-left)) - max(var(--spacing-area), env(safe-area-inset-right)));
   --tc-in: calc(var(--tc-room) - 2 * var(--tc-pad) - 2px - var(--tc-more, 0px));
   --to-width: clamp(10rem, min(74vw, 0.285 * var(--solve-page-room) + var(--to-more, 3.25rem)) / var(--solve-zoom, 1), 24rem);

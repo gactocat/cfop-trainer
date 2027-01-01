@@ -65,6 +65,18 @@
 }
 
 /*
+ * The window's height under the status bar for a solve's and a practice's
+ * sizes, the same while the browser's bar goes and comes as the page is
+ * scrolled: svh is the height with the bar. Without it Safari has the page
+ * under the status bar too and says so as the safe area at the top, which is
+ * then no part of svh to take away; in the app, where there is no bar, it is
+ * (docs/solve.md, While the browser's bar moves).
+ */
+:root {
+  --window-room: min(100svh, 100dvh - env(safe-area-inset-top));
+}
+
+/*
  * The zoom (below) as a number, 1 where a browser cannot work it out: older
  * engines (Chromium 131, for one) reject a sum of lengths inside atan2(),
  * and an unregistered property would then leave every size built on it
@@ -250,7 +262,7 @@
  * frame; 9rem at least.
  */
 :root {
-  --solve-page-room: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom), var(--test-cube-inset, 0px)));
+  --solve-page-room: calc(var(--window-room) - var(--app-header) - var(--spacing-area) - max(var(--spacing-area), env(safe-area-inset-bottom), var(--test-cube-inset, 0px)));
   --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 16rem - 2 * var(--surface-room) - 2px), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
 }
 /*

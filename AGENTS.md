@@ -119,9 +119,9 @@ background, and stops anywhere, in Chromium and WebKit), `verify-turn-cube-brows
 (the timer's cube turned by dragging, which starts nothing, and back in the
 standard view before the time starts, in Chromium and WebKit), `verify-timer-places.mts`
 (one column but in low windows on their side and for a smart cube's result; the ring and the cube keep
-their places, by hand and with a smart cube, from waiting to the result, and a window resized all it shows, in Chromium and WebKit), `verify-browser-bar.mts`
-(the timer's cube keeps its size, its place and its canvas as the browser's bar comes and goes,
-in Chromium and WebKit), `verify-prepare-result-browser.mts`
+their places, by hand and with a smart cube, from waiting to the result, and a window resized all it shows, in Chromium and WebKit), `verify-steady-cube-browser.mts` (a solve's and a practice's 3D cube as the browser's bar goes and comes while
+a page is scrolled: one size, never drawn for it, and fitted anew to a window really resized, in Chromium and WebKit),
+`verify-prepare-result-browser.mts`
 (what the first result works out is made ahead on the scramble screen, and stops for a turn of the cube until
 that solve's result is over, in Chromium and WebKit), `verify-stats-records.mts`
 (the Stats page's Records with 0 to 10,000 solves: the averages there are solves

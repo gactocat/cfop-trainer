@@ -277,6 +277,31 @@ screen is on and what the timer shows are worked out in
   algorithms' star colour when on. In the records a favourite has a small
   star before its date.
 
+### While the browser's bar moves
+
+On a phone and a tablet the browser's bar goes as the page is scrolled down and
+comes back as it is scrolled up, and `dvh` follows it at every frame. The cubes
+were sized by it, so a solve's cube went from 99 to 160 px and back on a phone
+(390 x 664 to 745), made and drawn anew each time. All of a solve's and a
+practice's sizes now come from heights that stay:
+
+- `svh`, the window's height with the bar shown. WebViews and browsers that
+  know `dvh` know it too (Safari 15.4, Chromium 108), so it needs no fallback.
+- `--window-room` (`globals.css`), the smaller of `100svh` and `100dvh` less the
+  safe area at the top, wherever that area is taken away. On iPhone Duo's inner
+  display the page reaches under the status bar once the bar is gone, and Safari
+  then gives it a safe area it did not have before (0, then 33 px of the 83 it is
+  taller). `svh` less that area made the cube smaller, 255 to 215 px. In the app,
+  which has no bar, `svh` and `dvh` are one and it is the height less the area, as before.
+
+Safari's media queries on the height go by `svh` already (seen on simulators
+with iOS 27.2: iPhone, iPhone Duo, iPad). Without a bar that moves every size is
+as it was. A new size of these screens takes `svh` or `--window-room`, never `dvh`:
+`scripts/verify-steady-cube-browser.mts`.
+
+With the bar gone the cube is as large as with it, so on a phone it no longer
+grows into the room the bar leaves.
+
 ## Stages
 
 `lib/solve/cfop-split.ts` reads the stages from the state after every turn:
@@ -662,10 +687,6 @@ its cube back as it goes, before the next gives its own, and both before the pag
 - A solve's page is laid out as its result, its neighbours over everything.
   A window resized keeps all it shows, and the time runs on: the layout is CSS
   alone. `scripts/verify-timer-places.mts` checks the columns, the places and the lines of moves.
-  In the digits' look it is sized by the window with the browser's bars shown (`svh`),
-  so the cube keeps its size as Safari's bar comes and goes: of what a page is sized by
-  only `dvh` and `innerHeight` follow the bar, a media query's height does not (read in
-  iOS 27's Safari). `scripts/verify-browser-bar.mts` checks it.
 - The cube is turned by dragging while waiting, in the inspection and on the
   result, with cubing.js's own drag as elsewhere in the app, so a press on it
   starts nothing. `lib/cube-view.ts` turns it back to the standard view (white on
@@ -1294,7 +1315,7 @@ on the same clock as the moves while it plays, then where the cube stands
 stage or a stage's row plays; a shade lighter (zinc-500) all that time, so
 a time on the way does not read as the result. Before the replay is first
 used, at its end, and whenever it stands still at its start, it shows the
-time recorded, in its own colour: a result never reads 0.000. While the knob
+time recorded, in its own colour, not 0.000. While the knob
 is in the hand the clock goes with it, at the very start too, and reads the
 time recorded once it is let go there. The
 recorded time is laid under it unseen, so the digits keep its width and

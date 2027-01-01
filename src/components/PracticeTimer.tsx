@@ -79,7 +79,7 @@ function AlgorithmPanel({ practice, holding, result, replay, action, named = fal
   return (
     <Panel title={title} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 shrink-0 items-center">{action}</div>} className="@container w-full">
       {digits ? (
-        <div className="td-moves tc-come" data-long={result.solution.length > 40 || undefined} style={{ '--line': lineOf(result.solution.length) } as CSSProperties}>
+        <div className="td-moves tc-come" data-long={result.solution.length > 40 || undefined} data-short={result.solution.length <= 24 || undefined} style={{ '--line': lineOf(result.solution.length) } as CSSProperties}>
           {figure}
           <div className="min-w-0 flex-1">{replay ? <PanelMoves replay={replay} /> : <ScrambleMoves tokens={result.solution.split(' ')} />}</div>
         </div>
