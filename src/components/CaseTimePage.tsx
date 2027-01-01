@@ -17,8 +17,10 @@ import { deletePracticeSolve } from '@/lib/solve-store';
 import type { Practice } from '@/types/practice';
 import { AppModal } from './AppModal';
 import { useGoUp } from './AppHeader';
-import { PracticeResultPage } from './PracticeTimer';
+import { PracticeResultView } from './PracticeResult';
 import { TimerBadge } from './SolveRecords';
+import { SolveFrame } from './SolveScreens';
+import { SolveScale } from './SolveScale';
 import { PracticeShareButton } from './SolveShare';
 import { buttonClass, DeleteIcon, GUIDE, iconButtonClass, LoaderArea } from './ui';
 import { RecordNeighbours, type NeighbourRecord } from './RecordNeighbours';
@@ -86,14 +88,17 @@ function TimeView({ practice, caseId, name, attempt, onDelete, nav }: { practice
     handMoves: solutionMoves(record.auf, record.algorithm),
   }), [name, caseId, time, record, cube]);
   return (
-    <PracticeResultPage label={t('practice.screen.result')} nav={nav} practice={practice} holding={holding} result={result}
-      corner={(
-        <div className="flex items-center gap-pair">
-          <PracticeShareButton result={result} practice={practice} holding={holding} from="record" />
-          <DeleteTime practice={practice} attempt={attempt} onDelete={onDelete} />
-        </div>
-      )}
-      lead={<Recorded attempt={attempt} />} />
+    <SolveScale value>
+      <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={null} cubeSize="hidden"
+        head={<PracticeResultView nav={nav} practice={practice} holding={holding} result={result}
+          corner={(
+            <div className="flex items-center gap-pair">
+              <PracticeShareButton result={result} practice={practice} holding={holding} from="record" />
+              <DeleteTime practice={practice} attempt={attempt} onDelete={onDelete} />
+            </div>
+          )}
+          lead={<Recorded attempt={attempt} />} />} />
+    </SolveScale>
   );
 }
 
@@ -142,7 +147,7 @@ interface CaseTimePageProps<R extends CaseAlgorithm> {
 }
 
 // One of a case's times, a page under them (/pll/T/times/detail?id=…): the
-// attempt as the practice's result showed it (PracticeResultPage: the
+// attempt as the practice's result showed it (PracticeResultView: the
 // algorithm, the cube through the attempt, the big time, Moves, TPS and
 // Recog), with when it was recorded and how it was timed. Timed by a smart
 // cube, its moves are replayed at the pace they were made; timed by hand

@@ -15,17 +15,22 @@
   }
 }
 /*
- * A landscape window wide enough for two columns, each as wide as a replay's
- * controls (360px) or a stages table with its panel (338px), with the gap, a
- * frame's padding and the page's margins: 820px. A phone (874pt) or an iPhone
- * Duo's inner screen (951pt) on its side is among them.
+ * A window wide enough for a solve's result in columns (SolveScreens.tsx):
+ * a landscape one where both columns' contents fit uncut. The left column
+ * is the cube's replay controls (360px), the right one the stages table
+ * with its panel (338px), which the time and its figures fit in too; with
+ * the gap (2.5rem), the frame's padding and border (50px) and the page's
+ * margins (2rem) that is 820px. A phone (874pt) or an iPhone Duo's inner
+ * screen (951pt) on its side is among them; a narrower one (a link opened
+ * in an app's browser over a sheet) has the result in one column, as a
+ * window held upright.
  */
 @custom-variant wide {
   @media (orientation: landscape) and (min-width: 51.25rem) {
     @slot;
   }
 }
-/* A wide window tall and large enough to grow (SolveScale); declared after `wide` so its utilities win. */
+/* A wide window tall enough to stack a result's scramble over its cube in the left column (SolveScreens.tsx), and large enough to grow (SolveScale); declared after `wide` so its utilities win. */
 @custom-variant tall-wide {
   @media (orientation: landscape) and (min-width: 900px) and (min-height: 40.0625rem) {
     @slot;
@@ -38,7 +43,8 @@
   }
 }
 /*
- * Where a drill's screen around the cube (SolveFrame) goes in one column or
+ * Where the screens around the cube (SolveFrame: a solve's scramble,
+ * inspection and timer, a practice's case and timer) go in one column or
  * in two. In one column the cube takes what the room at the top and the
  * line at its foot leave of the window's height. They go in one column
  * where that cube would be 22rem (352px) at least, and set the cube beside
@@ -68,7 +74,7 @@
  * The zoom (below) as a number, 1 where a browser cannot work it out: older
  * engines (Chromium 131, for one) reject a sum of lengths inside atan2(),
  * and an unregistered property would then leave every size built on it
- * invalid, the cube drawn at no size at all.
+ * invalid, the result's cube drawn at no size at all.
  */
 @property --solve-zoom-result {
   syntax: '<number>';
@@ -82,22 +88,29 @@
 }
 
 /*
- * A solve's, a practice's and a drill's sizes on a tall wide window
- * (SolveScale). Its frame is the phone's, grown as a whole by --solve-zoom:
- * text, panels, buttons, the stages and the gaps between them keep the
- * phone's proportions.
+ * A solve's and a practice's sizes on a tall wide window (SolveScreens.tsx, SolveScale). Its
+ * frame is the phone's, grown as a whole by --solve-zoom: text, panels,
+ * buttons, the stages and the gaps between them keep the phone's proportions.
  *
- * The zoom on :root is as large as the window's height lets a column of a
- * result (time, figures, Next, stages) fit, and its width two of them: a
- * practice's session, a round's end. A drill's frame (SolveFrame),
- * data-solve-fit="set", takes the same zoom in one column (`stack`), and a
- * larger one of its own in two (`side`); a timer's frame (TimerFrame) has its
- * card and its zoom from solve-timer.css. Each is worked out from the window with no steps, so it
- * changes only from one screen to another, never on one.
+ * Each screen has the zoom its own parts fit in. A result (a solve's, a
+ * solve's page in the records, a practice's, a practice's session) takes
+ * the zoom on :root: as large as the window's height lets a result's right
+ * column (time, figures, Next, stages) fit, and its width the two columns.
+ * The screens around the cube (a solve's scramble, inspection and timer, a
+ * practice's case and timer: SolveFrame's data-solve-fit="set") in one
+ * column (`stack`) take the same zoom, the cube as tall as what the rest
+ * leaves of the room under the header; in two (`side`) a zoom of their
+ * own, larger (below). Each is worked out from the window with no steps,
+ * so it changes only from one screen to another, never on one.
  *
  * The other sizes are the window's, in screen pixels; inside the zoomed
  * frame each is divided by the zoom (the --solve-*-in forms), so they are
- * declared again on each frame with a zoom of its own.
+ * declared again on each frame with a zoom of its own. The result sets
+ * its columns side by side in the window's middle: the scramble and the
+ * cube (--solve-column, at least 30rem zoomed), and the time and the
+ * stages as wide; its cube is no more than 24rem zoomed
+ * (--solve-result-cube), a phone's 20rem a little larger, so it stays in
+ * step with the stages beside it.
  */
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 40.0625rem) {
   :root {
@@ -115,10 +128,16 @@
       tan(atan2(100dvw - 4rem - 2 * var(--solve-inset), 66rem))
     ), 1.75);
     --solve-zoom: var(--solve-zoom-result);
-    /* The room kept at the top of a screen around the cube, and the line at its foot. */
+    /* The room kept at the top of the right column of a screen around the cube (a result's head has its own), and the line at its foot. */
     --solve-room: 13rem;
     --solve-tail: 3rem;
-    --solve-column: min(calc(30rem * var(--solve-zoom)), calc(50vw - 4rem - var(--solve-inset)));
+    --solve-head: calc(var(--solve-room) * var(--solve-zoom));
+    --solve-foot: calc(5rem * var(--solve-zoom));
+    /* The cube a result's is no larger than: as large as it was stacked under the scramble on a screen around the cube, 18rem at least unless the window is too low for it. */
+    --solve-cube: max(min(18rem, calc(100dvh - 10rem - var(--solve-foot) - var(--solve-head))), min(50dvh, calc(100dvh - 12rem - var(--solve-foot) - var(--solve-head)), calc(50vw - 5rem - var(--solve-inset))));
+    --solve-result-cube: min(var(--solve-cube), calc(24rem * var(--solve-zoom)));
+    --solve-column: max(min(calc(30rem * var(--solve-zoom)), calc(50vw - 4rem - var(--solve-inset))), var(--solve-result-cube));
+    --solve-result-cube-in: calc(var(--solve-result-cube) / var(--solve-zoom));
     --solve-column-in: calc(var(--solve-column) / var(--solve-zoom));
     --solve-frame-in: calc((100dvh - 9rem) / var(--solve-zoom));
   }
@@ -234,13 +253,13 @@
 }
 
 /*
- * The room under the header a timer's frame (TimerFrame) and a drill's screen
- * around the cube (SolveFrame) take: the window less the header (3.75rem and its
+ * The room under the header a solve's and a practice's screens around the
+ * cube take (SolveFrame): the window less the header (3.75rem and its
  * border, the safe area over it), the page's padding over the frame and
  * under it (layout.tsx's main, which leaves room for the developer cube's
  * panel), so the frame fits the window.
  *
- * A SolveFrame's cube on a window held upright (SolveScreens.tsx's CUBE_SIZE): as
+ * Their cube on a window held upright (SolveScreens.tsx's CUBE_SIZE): as
  * tall as what that room leaves it, the frame's border and padding (the
  * inside of a surface), the room at the top (12rem), the line at the foot (3rem)
  * and the gaps (2rem, less the 1rem the cube's place reaches into them)
@@ -252,6 +271,22 @@
 :root {
   --solve-page-room: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom), var(--test-cube-inset, 0px)));
   --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 16rem - 2 * var(--surface-room) - 2px), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
+}
+/*
+ * A result's cube in one column (a solve's RESULT_CUBE in SolveScreens.tsx, a
+ * practice's CUBE in PracticeResult.tsx): --result-most wide and high, but in
+ * a window held upright no more than the rest of the result (--result-rest:
+ * from the page's top to Next's foot, without the cube) leaves of the window
+ * between its bars, so that the time, the figures and Next are in the first
+ * view; 5rem at least.
+ */
+[data-result-cube] {
+  --result-cube: var(--result-most);
+}
+@media (orientation: portrait) {
+  [data-result-cube] {
+    --result-cube: max(5rem, min(var(--result-most), calc(100dvh - env(safe-area-inset-top) - max(var(--spacing-item), env(safe-area-inset-bottom)) - var(--result-rest))));
+  }
 }
 /*
  * A drill's guide band (DrillGuide) at the top of a SolveFrame's head: the

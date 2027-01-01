@@ -1,12 +1,12 @@
-// A solve from a scramble goes from the scramble (turn it on the cube) to the
-// timer (inspection, a press held to get ready, the solve) and the result
-// (time, figures, stages; Try again or Next), all in one frame
-// (components/SolveTimer.tsx). Where it is and what the frame shows follow from
-// the solve's state, worked out here so the moves between them can be checked
-// on their own (scripts/verify-solve.mts). They are the same for every kind of
+// A solve from a scramble moves through three screens: the scramble (turn it
+// on the cube), the timer (inspection, a press held to get ready, the
+// solve) and the result (time, figures, stages; Retry or Next). Which one
+// is on and what the timer shows follow from the solve's state, worked out
+// here so the moves between them can be checked on their own
+// (scripts/verify-solve.mts). The screens are the same for every kind of
 // solve; only what the result lists differs.
 
-import { toneOf, type HoldPhase } from '@/lib/hold-timer';
+import { toneOf, type HoldPhase, type TimerTone } from '@/lib/hold-timer';
 
 export type SolveScreen = 'scramble' | 'timer' | 'result';
 
@@ -35,20 +35,26 @@ export function solveScreenOf(flow: SolveFlow): SolveScreen {
 }
 
 /**
- * What the frame of a solve, a practice or a drill shows (its `data-stage`):
- * waiting (`rest`, or `armed` with a smart cube set up, whose first turn
- * starts it), the inspection, a press held too briefly to start (`held`, red),
- * one that starts when let go (`ready`, green), the time running, the result.
+ * What the timer screen's digits show. running: the solve, from `since`.
+ * inspection: the inspection counting up from `since`. zero: 0.00, red
+ * while a press is held too briefly to start, green once letting go starts
+ * the solve, else as the other digits.
  */
-export type TimerStage = 'rest' | 'armed' | 'inspection' | 'held' | 'ready' | 'timing' | 'result';
+export type TimerFace =
+  | { kind: 'running'; since: number }
+  | { kind: 'inspection'; since: number }
+  | { kind: 'zero'; tone: TimerTone };
 
-/** A press held during the inspection shows as held; the inspection counts on under it. */
-export function timerStageOf({ result, timing, inspecting = false, hold, cubeReady }: { result: boolean; timing: boolean; inspecting?: boolean; hold: HoldPhase; cubeReady: boolean }): TimerStage {
-  if (result) return 'result';
-  if (timing) return 'timing';
-  const tone = toneOf(hold);
-  if (tone !== 'plain') return tone;
-  return inspecting ? 'inspection' : cubeReady ? 'armed' : 'rest';
+/**
+ * The timer screen's digits. A press held during the inspection shows 0.00
+ * in its colour (the inspection carries on below it); otherwise the
+ * inspection counts up, then the solve runs.
+ */
+export function timerFaceOf(flow: Pick<SolveFlow, 'inspectionSince' | 'hold'> & { timingSince: number | null }): TimerFace {
+  if (flow.timingSince !== null) return { kind: 'running', since: flow.timingSince };
+  const tone = toneOf(flow.hold);
+  if (flow.inspectionSince !== null && tone === 'plain') return { kind: 'inspection', since: flow.inspectionSince };
+  return { kind: 'zero', tone };
 }
 
 /**

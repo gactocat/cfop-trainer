@@ -32,7 +32,7 @@ export function HelpBody({ text }: { text: string }) {
 /** The text of a help id, with its placeholders filled (or its sample values). */
 export function helpText(t: Translator['t'], id: HelpId, params?: Record<string, string | number>): string {
   const entry: HelpEntry = HELP[id];
-  return t(helpKey(id), { start: t('timer.howToStart'), hold: t('timer.howToHold'), cube: t('timer.cubeTurns'), ...(params ?? entry.sample) });
+  return t(helpKey(id), params ?? entry.sample);
 }
 
 /** The bubble's look, shared by the (i) and the developers' list of help texts. */

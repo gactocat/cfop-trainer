@@ -26,6 +26,7 @@ import type { LastLayerPractice } from '@/types/practice';
 import type { PracticeSettings } from '@/lib/practice-settings-store';
 import { pickStaleWeighted } from '@/lib/stale-weighted-pick';
 import { guideTurns, remainingGuide } from '@/lib/test-cube-hints';
+import { formatSeconds } from '@/lib/stats';
 import type { TrainerState } from '@/lib/practice-screen';
 import { EmptyLabel } from './CaseLabelMarks';
 import { PracticeScreens } from './PracticeScreens';
@@ -58,7 +59,7 @@ interface Props<Id extends string> {
 export function LastLayerRandomTrainer<Id extends string>({
   practice, ids, selected, algorithmFor, nameFor, times, caseTimes,
 }: Props<Id>) {
-  const { t } = useT();
+  const { t, tn } = useT();
   const { settings } = usePracticeSettings();
   const single = caseTimes !== undefined;
   const [state, setState] = useState<TrainerState>('idle');
@@ -277,7 +278,9 @@ export function LastLayerRandomTrainer<Id extends string>({
       virtual={virtual.view}
       guided={guided.view}
       results={results}
-      caseTimes={caseTimes}
+      caseStats={caseTimes && caseTimes.count > 0
+        ? t('detail.caseStats', { best: formatSeconds(caseTimes.best), ao5: formatSeconds(caseTimes.ao5), solves: tn('common.solves', caseTimes.count) })
+        : undefined}
       progress={position && t('practice.round.progress', position)}
       some={selected.size < ids.length}
       recognition={recognitionOn}

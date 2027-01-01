@@ -671,7 +671,7 @@ export function Panel({ id, title, info, icon, action, wrapAction = false, aside
   const own = useId();
   const heading = `${id ?? own}-heading`;
   const name = (
-    <h2 id={heading} className={`flex min-w-0 items-center gap-pair px-pair text-read font-semibold text-body ${action || aside ? '' : 'mb-part'} ${action && wrapAction ? 'min-h-control' : ''}`}>
+    <h2 id={heading} className={`flex items-center gap-pair px-pair text-read font-semibold text-body ${action || aside ? '' : 'mb-part'} ${action && wrapAction ? 'min-h-control' : ''}`}>
       <span className="text-faint">{icon}</span>
       {title}
       {info && <InfoTip help={info} />}

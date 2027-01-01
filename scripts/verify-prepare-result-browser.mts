@@ -123,7 +123,7 @@ for (const type of [chromium, webkit]) {
     await paces.nth(k).blur();
   }
   await panel.getByRole('button', { name: 'Run the scramble', exact: true }).click();
-  await page.locator('main [data-ui="SolveFrame"]:is([data-stage="inspection"], [data-stage="armed"])').waitFor({ timeout: 40_000 });
+  await page.locator('[data-ui="DnfButton"], button:has-text("DNF")').first().waitFor({ timeout: 40_000 });
   assert.equal(await stepsFor(page, QUIET), 0, `${name}: nor once the cube is scrambled`);
   await panel.getByRole('button', { name: 'Solve with CFOP' }).click();
   await page.locator('[data-ui="ResultTime"]').waitFor({ timeout: 60_000 });

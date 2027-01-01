@@ -1,6 +1,6 @@
-// A practice goes through the same steps as a solve (solve-screen.ts): the
-// case (its setup to make, or the case to solve), the timer, and the result
-// (Next, or the same case again), all in one frame. Where it is
+// A practice moves through the same three screens as a solve
+// (solve-screen.ts): the case (its setup to make, or the case to solve),
+// the timer, and the result (Next, or the same case again). Which one is on
 // follows from the trainer's state, worked out here so the moves between
 // them can be checked on their own (scripts/verify-practice.mts).
 

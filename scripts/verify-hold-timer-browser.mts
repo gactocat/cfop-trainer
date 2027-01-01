@@ -65,11 +65,9 @@ const BLOCK_MS = 600;
 const CLOCK_MS = 100;
 const RESULT = '[data-ui="ResultTime"], [data-ui="PracticeResult.time"], [data-ui="RepeatDrill.result"]';
 
-/** The timer's round button (docs/solve.md), what a hold starts on. */
-const PRESS = '[data-ui="TimerRing"]:visible';
 const PLACES = [
-  { name: 'solve', path: '/solve/cfop', press: PRESS },
-  { name: 'practice', path: '/pll/T/practice?alg=alg-t', press: PRESS },
+  { name: 'solve', path: '/solve/cfop', press: '[data-ui="SolveFrame"] [data-press-near]:visible' },
+  { name: 'practice', path: '/pll/T/practice?alg=alg-t', press: '[data-ui="SolveFrame"] [data-press-near]:visible' },
   { name: 'drill', path: '/drills/alg-repeat', press: '[data-ui="RepeatDrill.timer"] [data-ui="TimerDigits"]' },
 ] as const;
 type Input = 'mouse' | 'touch' | 'Space';
@@ -490,7 +488,7 @@ async function check(browser: Browser, name: string, place: (typeof PLACES)[numb
     await realPress(page, touch, 'Space', 0, 0, 500, null);
     await sleep(200);
     await page.keyboard.press('Space');
-    await page.locator(RESULT).first().waitFor();
+    await page.locator('[data-ui="PracticeResult.time"]').waitFor();
     const lasted = await page.evaluate(([ms, order]) => window.hold.made('Space', 0, 0, ms, order), [ms, order] as const);
     overrun = Math.max(overrun, lasted - ms);
     await expectAfter(page, lasted >= HOLD_MS, `${name}, a practice's result, Space: ${Math.round(lasted)} ms, ${order}`);
@@ -524,10 +522,6 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
   await page.goto(`${BASE}${place.path}`);
   await page.locator(place.press).first().waitFor();
   await settled(page);
-  // The round button's screens take no press on the result for half a second after the stop (pressesSettle), and a click without one for a while more.
-  const guarded = await page.locator('[data-ui="TimerRing"]:visible').count() > 0;
-  let stoppedAt = 0;
-  const settle = (ms = 520) => sleep(guarded ? Math.max(0, stoppedAt + ms - performance.now()) : 0);
 
   const result = page.locator(RESULT).first();
   /** A button's label; a drill's Next is New session at the end of one. */
@@ -560,7 +554,6 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
       if (at) {
         await down(...at);
         await result.waitFor();
-        stoppedAt = performance.now();
         if (await isUnder(text, ...at)) return at;
       } else await page.keyboard.press('Space');
       // Not known yet, or this result is laid out otherwise (the first one's is): seen now, and stopped there the next time.
@@ -606,7 +599,6 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
       await fingers('touchEnd');
       await sleep(250);
       await stays(where);
-      await settle();
       await tap(x, y);
       await acts(text, where);
     }
@@ -619,12 +611,6 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
       await sleep(60);
       await fingers('touchEnd');
       await sleep(40);
-      if (guarded) {
-        await tap(x, y);
-        await sleep(60);
-        await stays(`${at}, a tap in the half second after the stop`);
-      }
-      await settle();
       await tap(x, y);
       await acts(text, `${at}, a tap right after the one that stopped`);
     }
@@ -645,7 +631,6 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
         await fingers('touchEnd');
         await sleep(200);
         await stays(where);
-        await settle();
         await tap(x, y);
         await acts(text, where);
       }
@@ -656,7 +641,6 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
       await fingers('touchCancel');
       await sleep(40);
       await stays(`${at}, a touch the system took`);
-      await settle();
       await tap(x, y);
       await acts(text, `${at}, a touch the system took`);
     }
@@ -665,7 +649,6 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
     const [x, y] = await stopOver(text, tap);
     await sleep(100);
     await stays(`${at}, a tap that stops`);
-    await settle();
     await tap(x, y);
     await acts(text, `${at}, a tap that stops`);
   }
@@ -676,7 +659,6 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
       await page.mouse.up();
       await sleep(40);
       await stays(`${at}, the mouse held ${ms} ms`);
-      await settle();
       await page.mouse.click(x, y);
       await acts(text, `${at}, the mouse held ${ms} ms`);
     }
@@ -696,13 +678,11 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
       await make([['pointerup', 71, true, x, y], ['click', 71, true, x, y]]);
       await sleep(40);
       await stays(where);
-      await settle();
       await whole(x, y);
       await acts(text, where);
     }
     {
       const [x, y] = await stopOver(text, (x, y) => make([['pointerdown', 71, true, x, y]]));
-      await settle();
       await whole(x, y);
       await acts(text, `${at}, the stop's end never came`);
     }
@@ -714,14 +694,12 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
         delete (document as { visibilityState?: unknown }).visibilityState;
         document.dispatchEvent(new Event('visibilitychange'));
       });
-      await settle(1300);
       await make([['click', 79, true, x, y]]);
       await acts(text, `${at}, the app was in the background`);
     }
     {
       const [x, y] = await stopOver(text, (x, y) => make([['pointerdown', 71, true, x, y], ['pointerup', 71, true, x, y]]));
       await sleep(800);
-      await settle(1300);
       await make([['click', 79, true, x, y]]);
       await acts(text, `${at}, a click without a press`);
     }

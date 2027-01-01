@@ -7,7 +7,7 @@
 // the same vocabulary everywhere: case, algorithm (アルゴリズム), starred algorithm
 // (スター付きアルゴリズム), setup (セットアップ手順), time (タイム), Random (the
 // selected cases at random, from a list's header: ランダム, apart from a
-// case's own practice, 練習), start / stop (開始 / 停止), stages (段階).
+// case's own practice, 練習), start / stop (スタート / ストップ), stages (段階).
 // Japanese uses です/ます.
 //
 // Which words are translated is one rule for every language, with no

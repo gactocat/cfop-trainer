@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { HIDDEN_SIDE_ROWS, showHiddenTopRows } from '@/lib/hidden-top-rows';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
-import { followView, type OrbitModel } from '@/lib/cube-view';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer, warmCube3D } from '@/lib/cube-colors';
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
 import { ollStickeringMask } from '@/lib/oll-stickering-mask';
@@ -27,7 +26,6 @@ type PlayerElement = HTMLElement & {
     setupTransformation: { set(transformation: unknown): void };
     timeRange: { get(): Promise<{ start: number; end: number }> };
     timestampRequest: { set(timestamp: number): void };
-    twistySceneModel: OrbitModel;
   };
   jumpToStart(options?: { flash: boolean }): void;
   play(): void;
@@ -146,7 +144,7 @@ function applyMask(element: PlayerElement, mask: object) {
 // one plays cuts it short, so nothing falls behind. Otherwise a new case or
 // a reset (`resetKey`) jumps to `setupAlg + moves`, and each new move is
 // appended so the player animates it.
-export function VirtualCube({ practice, holding, setupAlg = '', moves = [], resetKey = 0, guide = null, still = false, view, wholeSides = false, hiddenRows = true, focus = null, className }: {
+export function VirtualCube({ practice, holding, setupAlg = '', moves = [], resetKey = 0, guide = null, still = false, wholeSides = false, hiddenRows = true, focus = null, className }: {
   /** Null: every colour (a solve from a scramble). */
   practice: TrainerPractice | null;
   holding: CubeHolding | null;
@@ -154,10 +152,8 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
   moves?: string[];
   resetKey?: number;
   guide?: CubeGuide | null;
-  /** Not turned by dragging: where a press on the screen does something else (the solve's timer). Turned still again, it goes back to its own view. */
+  /** Not turned by dragging: where a press on the screen does something else (the solve's timer). */
   still?: boolean;
-  /** A timer's screen (TimerFrame): a view turned by dragging goes back to the standard one, smoothly, as this changes and as the cube is made still. */
-  view?: string;
   /** Float the back and left faces whole, not only their top rows: an F2L slot elsewhere than front-right. */
   wholeSides?: boolean;
   /** A practice's hidden top rows floated beside the cube; off where the case is drawn beside it already (a practice's result). */
@@ -221,28 +217,9 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
       unguard();
       element?.remove();
     };
-    // Created once (again only when found empty); a change of `still` is followed below.
+    // Created once (again only when found empty); `still` is fixed for a player's life.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [generation]);
-
-  // The solve's player stays for its result, where it is turned by dragging.
-  const stillNow = useRef(still);
-  const kept = useRef<ReturnType<typeof followView> | null>(null);
-  const follows = view !== undefined;
-  useEffect(() => {
-    if (!player || !follows) return;
-    const following = followView(hostRef.current!, player.experimentalModel.twistySceneModel);
-    kept.current = following;
-    return () => { following.stop(); kept.current = null; };
-  }, [player, follows]);
-  useEffect(() => { kept.current?.back(); }, [view]);
-  useEffect(() => {
-    if (!player || stillNow.current === still) return;
-    stillNow.current = still;
-    player.setAttribute('experimental-drag-input', still ? 'none' : 'auto');
-    if (still && kept.current) kept.current.back();
-    else if (still) player.experimentalModel.twistySceneModel.orbitCoordinatesRequest.set('auto');
-  }, [player, still]);
 
   // An OLL or PLL practice shows an algorithm's case, and with it the hidden
   // top rows; an F2L practice floats the back and left faces whole for a
