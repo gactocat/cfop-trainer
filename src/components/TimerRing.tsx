@@ -4,7 +4,6 @@ import { useContext, useLayoutEffect, useRef, type CSSProperties, type PointerEv
 
 import { HOLD_MS } from '@/lib/hold-timer';
 import { CubeSlotContext } from './CubeSlot';
-import { useTimerLook } from './TimerLook';
 
 // The timer's round button (TimerRing), a disc that
 // is pressed in a ring that is the meter, a gap between them as a camera's
@@ -84,9 +83,8 @@ function DigitsArea({ label, onPress, children }: { label: string; onPress?: (ev
  */
 export function TimerRing({ label, onPress, down = false, track, meter, children }: { label: string; onPress?: (event: ReactPointerEvent) => void; down?: boolean; track: boolean; meter?: ReactNode; children: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
-  const bare = useTimerLook() !== 'ring';
   const framed = useContext(CubeSlotContext) !== null;
-  if (bare && framed) return <DigitsArea label={label} onPress={onPress}>{children}</DigitsArea>;
+  if (framed) return <DigitsArea label={label} onPress={onPress}>{children}</DigitsArea>;
   const press = (event: ReactPointerEvent) => {
     onPress?.(event);
     const ring = host.current!;

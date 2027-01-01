@@ -170,13 +170,13 @@ const MARK = 'text-[9px] tracking-wide';
 
 /**
  * A value's sticker, set on its upper right corner (over it a little,
- * taking no room): `lg` on the result's time, `sm` on a small value (ao5,
+ * taking no room): `lg` on the result's time, at its upper left (a penalty is at the right), `sm` on a small value (ao5,
  * ao12, Moves, TPS), `xs` on a stages table's figure, in a box as low
  * as its letters (none goes below the line), 1 px or more over the digits. It pops in after `delay` when `pop`, else is simply there.
  */
 export function ValueTag({ kind, size, pop, delay = 0 }: { kind: ValueTagKind; size: 'lg' | 'sm' | 'xs'; pop: boolean; delay?: number }) {
   const shape = size === 'lg'
-    ? 'top-0 right-0 translate-x-[42%] -translate-y-[58%] rounded-full px-item py-pair text-note leading-none tracking-wide'
+    ? 'top-0 left-0 -translate-y-[58%] rounded-full px-item py-pair text-note leading-none tracking-wide'
     : size === 'sm'
       ? `top-0 right-0 translate-x-[40%] -translate-y-[85%] rounded-full px-pair py-px leading-none ${MARK}`
       : `right-0 bottom-0 translate-x-[30%] rounded-full px-pair h-[9px] leading-[9px] ${MARK}`;

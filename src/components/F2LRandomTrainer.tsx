@@ -11,7 +11,7 @@ import { useMounted } from '@/hooks/useMounted';
 import { useF2LSlot, usePracticeHolding, usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useNativeTimer } from '@/hooks/useNativeTimer';
-import { recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
+import { deleteAttempt, recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
 import { useNoScrambleTrainer } from '@/hooks/useNoScrambleTrainer';
 import { usePracticeLog } from '@/hooks/usePracticeLog';
 import { usePracticeOptions, usePracticeRound, type PracticeRound } from '@/hooks/usePracticeRound';
@@ -60,11 +60,11 @@ interface F2LTrainerProps {
 
 // Saves each solve to the times of the algorithm it was solved with.
 function useF2LTimes(scope: TimeScope) {
-  const { all, add, addTime } = useF2LAlgorithms();
+  const { all, add, addTime, removeTime } = useF2LAlgorithms();
   return useMemo(() => practiceTimes({
-    scope, records: all, caseOf: (r) => r.f2lId, addTime,
+    scope, records: all, caseOf: (r) => r.f2lId, addTime, removeTime,
     register: (caseId, used) => add({ f2lId: caseId as F2LId, auf: used.auf, algorithm: used.algorithm }),
-  }), [scope, all, add, addTime]);
+  }), [scope, all, add, addTime, removeTime]);
 }
 
 // Random F2L practice: the cases ticked in the grid, with the starred
@@ -264,6 +264,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
       moveCount,
       tps: moveCount === null ? null : movesPerSecond(moveCount, seconds),
       pb: saved?.pb ?? false,
+      saved,
     });
   }, [current, shown, times, log, t, stopWith]);
 
@@ -330,6 +331,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
   }, [state, start, noneSelected, cube, linkUp]);
   useSpacebar(onSpace, cubeDriven && !complete);
 
+  const goOn = cubeDriven ? cube.next : next;
   const showingResult = state === 'stopped' && !!latest;
   const position = round.position(showingResult);
 
@@ -354,8 +356,9 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
       roundDone={complete && round.round
         ? { total: round.round.order.length, results: round.results, listHref: '/f2l', onRestart: round.restart }
         : null}
-      onNext={cubeDriven ? cube.next : next}
+      onNext={goOn}
       onRetry={retry}
+      onDelete={(result) => { deleteAttempt({ practice: 'f2l', log, times, result }); goOn(); }}
       onStopByHand={cube.stopByHand}
       onReset={virtual.reset}
       describeCase={() => current && shown && {

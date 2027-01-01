@@ -1,22 +1,21 @@
-// A trial on this branch only, not for main: how the last row of a result in the digits' look stands. `a`: the
-// date, Next in the middle and Share at the end; `b`: Share and Next side by side, the date under them; `c`: Share
-// in the panel's head. Chosen on the screen (TimerLookSwitch) and kept on the device. `ring`, the timer with its
-// round button, is not offered: it is there to be measured against.
+// A trial on this branch only, not for main: how +2 and DNF are set on a solve timed by hand, just made. `1`: a flag
+// at the digits' upper right that opens the choice; `2`: the choice itself under the averages. Chosen on the screen
+// (TimerLookSwitch) and kept on the device.
 
-export const TIMER_LOOKS = ['a', 'b', 'c', 'ring'] as const;
+export const TIMER_LOOKS = ['1', '2'] as const;
 export type TimerLook = (typeof TIMER_LOOKS)[number];
 
-const KEY = 'cfop:timer-last-row';
+const KEY = 'cfop:timer-penalty';
 const listeners = new Set<() => void>();
 let look: TimerLook | null = null;
 
-export const getServerSnapshot = (): TimerLook => 'a';
+export const getServerSnapshot = (): TimerLook => '1';
 export function getSnapshot(): TimerLook {
   if (look === null) {
     try {
-      look = TIMER_LOOKS.find((name) => name === localStorage.getItem(KEY)) ?? 'a';
+      look = TIMER_LOOKS.find((name) => name === localStorage.getItem(KEY)) ?? '1';
     } catch {
-      look = 'a';
+      look = '1';
     }
   }
   return look;

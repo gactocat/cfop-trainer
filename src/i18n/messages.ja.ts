@@ -852,6 +852,8 @@ export const ja: Messages = {
   'solve.settings.readOnly': 'アカウントがオンラインのときに変えられます。',
   'solve.inspection.call': '{seconds} 秒',
   'solve.inspection.aria': 'インスペクション中: 長押しして離すと開始',
+  'solve.penalty.title': 'ペナルティ',
+  'solve.penalty.none': 'なし',
   'solve.penalty.plus2Aria': '2 秒を足す',
   'solve.penalty.dnfAria': 'DNF にする',
   'solve.favorite.add': 'お気に入りに追加',

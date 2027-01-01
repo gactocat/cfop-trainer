@@ -29,7 +29,7 @@ import { useReviewRequest } from '@/hooks/useReviewRequest';
 import { isCubeFlavor, type TrainerFlavor } from '@/lib/practice-mode';
 import { practicePageOf, practiceSessionPath } from '@/lib/practice-pages';
 import { practiceScreenOf, type TrainerState } from '@/lib/practice-screen';
-import { displayRotation, holdingFrame, type CubeHolding } from '@/lib/smart-cube/holding';
+import { displayRotation, holdingFrame } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { pressStops } from '@/lib/solve/solve-screen';
@@ -38,6 +38,7 @@ import { HeaderPageLink } from './HeaderPageLink';
 import { PractisedLabel } from './CaseLabelMarks';
 import { InfoTip } from './InfoTip';
 import { LaterPanel, NextAttempt, PracticeTimer, type PracticeStats } from './PracticeTimer';
+import { DeleteRecord, RecordLine } from './RecordLine';
 import { PracticeShareButton } from './SolveShare';
 import { useScreenHidden } from './KeptScreen';
 import { PracticeSettingsButton, type PracticeScope } from './PracticeSettings';
@@ -67,23 +68,6 @@ function PracticeToolbar({ practice, scope }: { practice: TrainerPractice; scope
     <div data-ui="PracticeToolbar" className="flex shrink-0 flex-wrap items-center justify-end gap-pair">
       <span className="mr-pair"><CubeConnection /></span>
       <PracticeSettingsButton practice={practice} scope={scope} className={iconButtonClass()} />
-    </div>
-  );
-}
-
-/**
- * Share on the result's last row, as a solve's result has it: it acts on the
- * attempt, not on the algorithm in the panel. Nothing else is offered there; a time is deleted from its own page (the case's times).
- */
-function ResultCorner({ result, practice, holding, pb }: {
-  result: PracticeResult;
-  practice: TrainerPractice;
-  holding: CubeHolding;
-  pb: string | null;
-}) {
-  return (
-    <div data-ui="PracticeResult.corner" className="flex items-center">
-      <PracticeShareButton result={result} practice={practice} holding={holding} from="result" pb={pb} />
     </div>
   );
 }
@@ -148,6 +132,8 @@ export interface PracticeScreensProps {
   roundDone?: { total: number; results: readonly PracticeResult[]; listHref: string; onRestart: () => void } | null;
   onNext: () => void;
   onRetry: () => void;
+  /** Takes the attempt just made out of the session and its algorithm's times, and goes on. */
+  onDelete: (result: PracticeResult) => void;
   onStopByHand: (at: number) => void;
   onReset: () => void;
   /** The case on screen and how it was drawn, for a developer note (diagnostics.ts). */
@@ -179,7 +165,7 @@ export function PracticeScreens(props: PracticeScreensProps) {
 function PracticeScreensIn(props: PracticeScreensProps) {
   const {
     practice, scope, flavor, state, hold, elapsed, setup, caseSetup, virtual, guided, results,
-    caseTimes, progress, some, recognition, empty, roundDone, onNext, onRetry, onStopByHand, onReset,
+    caseTimes, progress, some, recognition, empty, roundDone, onNext, onRetry, onDelete, onStopByHand, onReset,
   } = props;
   const { t } = useT();
   const mounted = useMounted();
@@ -241,7 +227,8 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   const latestKey = results[0]?.key ?? null;
   const reportedKey = useRef(latestKey);
   useEffect(() => {
-    if (latestKey === null || latestKey === reportedKey.current) return;
+    // Keys only go up: with the latest attempt deleted, the one before it is no new one.
+    if (latestKey === null || latestKey <= (reportedKey.current ?? 0)) return;
     reportedKey.current = latestKey;
     track('practice_attempt', { practice, scope, smart_cube: withCube, recognition: results[0]?.recognitionMs != null, label, ...cubeKind(withCube) });
   }, [latestKey, results, practice, scope, withCube, label]);
@@ -359,8 +346,11 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           result: shown,
           pb: latestPb !== null,
           again: scope === 'random' && <button type="button" onClick={onRetry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>,
-          corner: <ResultCorner result={shown} practice={practice} holding={holding} pb={latestPb} />,
-          actions: !strip && <NextAttempt label={nextLabel} autoNext={autoNextIs} onNext={onNext} />,
+          line: (
+            <RecordLine at={shown.at} by={shown.cube ? 'cube' : 'hand'} share={<PracticeShareButton result={shown} practice={practice} holding={holding} from="result" pb={latestPb} />}
+              remove={<DeleteRecord what="time" onDelete={() => onDelete(shown)} />} />
+          ),
+          actions: !strip && <NextAttempt label={nextLabel} again={scope === 'case'} autoNext={autoNextIs} onNext={onNext} />,
         }}
       />
     </>

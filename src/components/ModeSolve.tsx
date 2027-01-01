@@ -23,7 +23,7 @@ import { usePrepareResult } from '@/hooks/usePrepareResult';
 import { useReviewRequest } from '@/hooks/useReviewRequest';
 import { invertAlg } from '@/lib/invert-alg';
 import { FACE_COLOUR } from '@/lib/smart-cube/holding';
-import { saveSolve } from '@/lib/solve-store';
+import { deleteSolve, saveSolve } from '@/lib/solve-store';
 import { inspectionPenalty } from '@/lib/solve/inspection';
 import { track } from '@/lib/analytics';
 import { cubeKind } from '@/lib/smart-cube-store';
@@ -36,14 +36,13 @@ import { hasSolves } from '@/lib/solve/solve-library';
 import { remainingGuide } from '@/lib/test-cube-hints';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { useScreenHidden } from './KeptScreen';
-import { RecordLead } from './SolveRecords';
+import { DeleteRecord, RecordLine } from './RecordLine';
 import { SolveRecordsButton } from './SolveRecordsButton';
 import { cubeSolveStatus, DnfButton, ScrambleHead } from './SolveScreens';
-import { PenaltyButtons } from './SolvePenalty';
+import { FavoriteButton } from './SolvePenalty';
 import { ShareButton } from './SolveShare';
 import { SolveScale } from './SolveScale';
 import { SolveTimer } from './SolveTimer';
-import { useTimerLook } from './TimerLook';
 import { SolveToolbar } from './SolveToolbar';
 import { buttonClass, KeyHint, Loader, NextIcon, primaryIconButtonClass } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
@@ -71,9 +70,9 @@ import { StripPortal, useSideStrip } from './SideStrip';
 //   way, is not shown from the inspection on. Starting after the inspection's
 //   15 s (or 45 s, as set) adds +2, 2 s more DNF.
 // - Result: in the button's room, the time with the averages under it, a
-//   smart cube's figures, then +2 and DNF (by hand alone: a smart cube's
-//   timing needs neither) and Next, and when it was made and Share (the
-//   result as an image, SolveShare). Try again (the same scramble) beside the
+//   smart cube's figures, and Next; +2 and DNF by the time (by hand alone: a
+//   smart cube's timing needs neither). Over the panel the record's line: when it was made, its
+//   star, Share (SolveShare) and Delete, which goes on to the next scramble. Try again (the same scramble) beside the
 //   scramble's name. With a cube the replay and the mode's stages follow, each
 //   taking the cube to where it began, the cube kept in view above them.
 //   A solve's page in the records has the same Try again, which brings this
@@ -314,11 +313,10 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     />
   );
   const tryAgain = <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary')}>{t('solve.tryAgain')}</button>;
-  const share = result && <ShareButton record={result} from="result" pb={pb} />;
-  const shareInHead = useTimerLook() === 'c';
   const nextButton = (
     <button type="button" onClick={goNext} className={buttonClass('primary')}>
       {t('trainer.noScramble.next')}
+      <NextIcon />
       <KeyHint>Space</KeyHint>
     </button>
   );
@@ -353,7 +351,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
         onPress={withCube || !scramble || timer !== null ? undefined
           : tapToInspect ? (event) => { if (!event.isPrimary) return; event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); }
             : hold.pressProps.onPointerDown}
-        head={result ? <ScrambleHead scramble={result.scramble} tokens={result.scramble.split(' ')} done={null} lines={3} title={t('solve.scramble.section')} action={shareInHead ? <div className="flex items-center gap-item">{share}{tryAgain}</div> : tryAgain} /> : scrambleHead}
+        head={result ? <ScrambleHead scramble={result.scramble} tokens={result.scramble.split(' ')} done={null} lines={3} title={t('solve.scramble.section')} action={tryAgain} /> : scrambleHead}
         scramble={scramble}
         guide={guide || null}
         lapMs={lapMs}
@@ -362,9 +360,11 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
         dnf={withCube && timer !== null && <DnfButton onDnf={(at) => stopByHand(at, 'dnf')} />}
         result={result && {
           record: result,
-          lead: <RecordLead record={result} />,
-          corner: !shareInHead && share,
-          penalty: result.timer === 'hand' && <PenaltyButtons record={result} />,
+          line: (
+            <RecordLine at={result.recordedAt} by={result.timer} star={<FavoriteButton record={result} />} share={<ShareButton record={result} from="result" pb={pb} />}
+              remove={<DeleteRecord what="solve" onDelete={() => { goNext(); void deleteSolve(mode, result.id).catch(() => {}); }} />} />
+          ),
+          penalty: result.timer === 'hand',
           actions: !strip && nextButton,
         }}
       />

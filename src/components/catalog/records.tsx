@@ -27,7 +27,10 @@ import { CaseRows } from '../CaseRows';
 import { CasePart } from '../StatsCases';
 import { SessionStats } from '../SessionStats';
 import { AverageLine, JudgedTime, StageEvaluationContext } from '../SolveEvaluation';
-import { RecordLead, SolveRow } from '../SolveRecords';
+import { DeleteRecord, RecordLine } from '../RecordLine';
+import { FavoriteButton } from '../SolvePenalty';
+import { SolveRow } from '../SolveRecords';
+import { ShareButton } from '../SolveShare';
 import { DnfButton, SolveFigures } from '../SolveScreens';
 import { HintMark, RecogShare, SlipMark, SolveStages, StageBar } from '../SolveStages';
 import { ActivityGrid, CrossChart, ProgressChart } from '../StatsCharts';
@@ -176,7 +179,11 @@ export const RECORDS: Specimens<'records', ReactNode> = {
     wide: <div className={`${CARD} w-full max-w-xl p-surface`}><Still><SlowCases /></Still></div>,
     narrow: <div className={`${CARD} w-[16.5rem] p-surface`}><Still><SlowCases /></Still></div>,
   },
-  'record-lead': { hand: <Still><RecordLead record={HAND_SOLVE} /></Still>, cube: <Still><RecordLead record={CUBE_SOLVE} /></Still> },
+  'record-line': {
+    hand: <Still><RecordLine at={HAND_SOLVE.recordedAt} by="hand" star={<FavoriteButton record={HAND_SOLVE} />} share={<ShareButton record={HAND_SOLVE} from="record" />} remove={<DeleteRecord what="solve" onDelete={() => {}} />} /></Still>,
+    cube: <Still><RecordLine at={CUBE_SOLVE.recordedAt} by="cube" star={<FavoriteButton record={CUBE_SOLVE} />} share={<ShareButton record={CUBE_SOLVE} from="record" />} remove={<DeleteRecord what="solve" onDelete={() => {}} />} /></Still>,
+    practice: <Still><RecordLine at={HAND_SOLVE.recordedAt} by="hand" share={<ShareButton record={HAND_SOLVE} from="record" />} remove={<DeleteRecord what="time" onDelete={() => {}} />} /></Still>,
+  },
   stages: { normal: <Stages />, hints: <Stages hints />, playing: <Stages playing="f2l2" />, judged: <Judged><Stages /></Judged> },
   'stage-bar': { normal: <StageBar stages={STAGES} className="w-full max-w-xl" />, dnf: <StageBar stages={STAGES.slice(0, 4)} of={CUBE_SOLVE.ms} className="w-full max-w-xl" /> },
   'recog-share': { normal: <RecogShare split={SPLIT} />, low: <RecogShare split={SPLIT} low={EVALUATION.recogShare} /> },

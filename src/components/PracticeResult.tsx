@@ -167,25 +167,6 @@ export function CaseFigure({ practice, holding, solution, className = 'size-16' 
   return <LastLayerPlayer practice={practice} setupAlg={setup} holding={holding} className={`${className} shrink-0`} />;
 }
 
-/**
- * The algorithm as written, quiet, its moves a little closer (a PLL's fourteen in a line on a phone) and none left alone on a second line. Without a smart cube's moves on the timeline, the one the cube is at is lit when `follow`.
- */
-export function AlgorithmMoves({ replay, at, follow = false, className = '' }: { replay: PracticeReplay; /** The moves made, -1 before the replay is used. */ at: number; follow?: boolean; className?: string }) {
-  // Which of the algorithm's moves the cube has passed (extra moves do not count).
-  let made = 0;
-  for (let i = 0; i < at; i++) if (!replay.moves[i].extra) made++;
-  return (
-    <p translate="no" className={`font-mono text-note leading-5 text-pretty break-words [word-spacing:-0.1em] text-faint ${className}`}>
-      {replay.expected.map((move, i) => (
-        <span key={i}>
-          {i > 0 && ' '}
-          <span className={follow && at > 0 && i === made - 1 ? 'text-body transition-colors' : 'transition-colors'}>{move}</span>
-        </span>
-      ))}
-    </p>
-  );
-}
-
 /** The solve's play button: round and green, breathing a ring until it is first played. */
 function PlayButton({ player }: { player: Player }) {
   const { t } = useT();

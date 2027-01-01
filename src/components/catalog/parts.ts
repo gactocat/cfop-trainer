@@ -303,11 +303,11 @@ export const PARTS = {
     variants: { normal: '標準' },
   },
   penalty: {
-    group: 'controls', name: ['ペナルティー', 'Penalty buttons'],
-    code: ['PenaltyButtons'], ui: ['PenaltyButtons'], file: 'src/components/SolvePenalty.tsx',
-    use: ['結果に +2 か DNF を付けて外す。', 'Puts +2 or DNF on a result, and takes it off.'],
+    group: 'controls', name: ['ペナルティ', 'Penalty'],
+    code: ['PenaltyFlag', 'PenaltyChoice'], ui: ['PenaltyFlag', 'PenaltyFlag.bubble', 'PenaltyChoice'], file: 'src/components/SolvePenalty.tsx',
+    use: ['時間の右上の旗。押すと、なし / +2 / DNF を選べる。付いていれば旗の代わりにそれが出る。', 'The flag at a time’s upper right: opens None / +2 / DNF, and shows the one set.'],
     where: ['solve'],
-    variants: { none: 'なし', plus2: '+2', dnf: 'DNF' },
+    variants: { none: 'なし', plus2: '+2', dnf: 'DNF', choice: '選ぶところ' },
   },
   favourite: {
     group: 'controls', name: ['お気に入りの星', 'Favourite star'],
@@ -626,12 +626,12 @@ export const PARTS = {
     pairs: true,
     wide: true,
   },
-  'record-lead': {
-    group: 'records', name: ['記録の日時', 'Record lead'],
-    code: ['RecordLead'], ui: ['RecordLead'], file: 'src/components/SolveRecords.tsx',
-    use: ['結果の左上で、いつ、どう計ったか。', 'At a result’s top left: when, and how it was timed.'],
-    where: ['records'],
-    variants: { hand: '手', cube: 'スマートキューブ' },
+  'record-line': {
+    group: 'records', name: ['記録の日時と操作', 'Record line'],
+    code: ['RecordLine', 'DeleteRecord'], ui: ['RecordLine', 'RecordLine.when', 'RecordLine.delete'], file: 'src/components/RecordLine.tsx',
+    use: ['パネルの右上で、いつ、どう計ったかと、星、共有、削除。', 'Over the panel, at the right: when and how it was timed, the star, Share and Delete.'],
+    where: ['solve', 'random', 'records'],
+    variants: { hand: '手', cube: 'スマートキューブ', practice: '練習' },
   },
   stages: {
     group: 'records', name: ['ステージの表', 'Stages table'],

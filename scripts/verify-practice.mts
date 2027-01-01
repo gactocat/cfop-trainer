@@ -216,6 +216,7 @@ const timesOf = (scope: TimeScope, records: Rec[]) => practiceTimes({
   scope, records, caseOf: (r) => r.caseId,
   register: (caseId, used) => { saved.push(`register ${caseId} ${used.algorithm}`); return rec('new', caseId, used.algorithm); },
   addTime: (algorithmId, seconds, s) => { saved.push(`time ${seconds} to ${algorithmId} (${s})`); return 't1'; },
+  removeTime: (algorithmId, timeId) => { saved.push(`no ${timeId} in ${algorithmId}`); },
 });
 const caseTimes = timesOf('case', [rec('a1', 'T', "R U R'")]);
 const smartSaves = { saveSmart: (solve: string, at: SavedTime | null) => { saved.push(`smart ${solve}${at ? ` as ${at.timeId}` : ''}`); return at?.timeId ?? 's1'; } };

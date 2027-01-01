@@ -12,6 +12,7 @@ import { practicePageOf, type PracticePage } from '@/lib/practice-pages';
 import { formatTimerTime } from '@/lib/solve/solve-stats';
 import { usePracticeSession } from './KeptScreen';
 import { PracticeResultPage } from './PracticeTimer';
+import { RecordLine } from './RecordLine';
 import { SessionStats } from './SessionStats';
 import { PracticeShareButton } from './SolveShare';
 import { CARD, ChevronIcon, LABEL, RECORD_ROW } from './ui';
@@ -64,7 +65,7 @@ function SessionAttempt({ page, result }: { page: PracticePage; result: Practice
   }, [page.practice, page.kind]);
   return (
     <PracticeResultPage label={t('practice.screen.result')} practice={page.practice} holding={holding} result={result} named={page.kind === 'case'}
-      corner={<PracticeShareButton result={result} practice={page.practice} holding={holding} from="session" />} />
+      line={<RecordLine at={result.at} by={result.cube ? 'cube' : 'hand'} share={<PracticeShareButton result={result} practice={page.practice} holding={holding} from="session" />} />} />
   );
 }
 

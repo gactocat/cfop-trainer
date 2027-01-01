@@ -6,7 +6,7 @@ import { handTime } from '@/lib/hold-timer';
 import { useMounted } from '@/hooks/useMounted';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useNativeTimer } from '@/hooks/useNativeTimer';
-import { recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
+import { deleteAttempt, recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
 import { useNoScrambleTrainer } from '@/hooks/useNoScrambleTrainer';
 import { usePracticeLog } from '@/hooks/usePracticeLog';
 import { usePracticeOptions, usePracticeRound, type PracticeRound } from '@/hooks/usePracticeRound';
@@ -191,6 +191,7 @@ export function LastLayerRandomTrainer<Id extends string>({
       moveCount,
       tps: moveCount === null ? null : movesPerSecond(moveCount, seconds),
       pb: saved?.pb ?? false,
+      saved,
     });
   }, [current, times, log, nameFor, stopWith]);
 
@@ -261,6 +262,7 @@ export function LastLayerRandomTrainer<Id extends string>({
   }, [state, start, noneSelected, cube, linkUp]);
   useSpacebar(onSpace, cubeDriven && !complete);
 
+  const goOn = cubeDriven ? cube.next : next;
   const showingResult = state === 'stopped' && !!latest;
   const position = round.position(showingResult);
 
@@ -285,8 +287,9 @@ export function LastLayerRandomTrainer<Id extends string>({
       roundDone={complete && round.round
         ? { total: round.round.order.length, results: round.results, listHref: `/${practice}`, onRestart: round.restart }
         : null}
-      onNext={cubeDriven ? cube.next : next}
+      onNext={goOn}
       onRetry={retry}
+      onDelete={(result) => { deleteAttempt({ practice, log, times, result }); goOn(); }}
       onStopByHand={cube.stopByHand}
       onReset={virtual.reset}
       describeCase={() => current && {

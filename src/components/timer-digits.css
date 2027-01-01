@@ -5,10 +5,11 @@
  * for the frame (`tc`) reach in here.
  *
  * One column: the panel, the cube, the digits, and under those what goes with them:
- * the next action, or a result's averages, figures and buttons. Every place is worked
- * out from the window alone, as if it held a smart cube's result, so the panel, the
- * cube and the digits' middle are the same from waiting to the result, by hand and
- * with a smart cube. The cube takes what is left, as wide as the panel at most; what
+ * the next action, or a result's averages, figures and Next. Every place is worked
+ * out from the window and from what times it alone, as if it held the result, so the
+ * cube and the digits' middle are the same from waiting to the result. The record's line
+ * (RecordLine) comes over the panel with the result alone, and the panel stands that much
+ * lower then (it was away while the time ran); until then that is air under the panel. The cube takes what is left, as wide as the panel at most; what
  * is left over then is air over and under it, and at the foot.
  *
  * On a window on its side and low, two columns: the cube on the left over the whole
@@ -25,6 +26,9 @@
   --td-w: min(var(--td-wide) / var(--solve-zoom, 1), 35.5rem);
   --td-more: 0px;
   --td-gap: var(--spacing-area);
+  /* The record's line, whose buttons have air of their own over and under their drawing; and the same room, where the line is not there. */
+  --td-line: calc(var(--spacing-control) + var(--spacing-pair) - var(--spacing-item));
+  --td-band: var(--td-line);
   /* The panel: its name's row and two lines of moves. */
   --td-moves: 3rem;
   --td-foot: 0px;
@@ -37,13 +41,14 @@
   --td-rows: calc(var(--td-gap) + var(--td-figures) + var(--td-gap) + var(--spacing-control));
   --td-under: calc(var(--td-over) + var(--td-time) + var(--td-average) + var(--td-rows));
   /* The cube's box reaches half a gap into the gap over it, which the player's own margin keeps clear. */
-  --td-left: calc(var(--td-in) - var(--td-top) - var(--td-gap) + var(--spacing-item) - var(--td-under));
+  --td-left: calc(var(--td-in) - var(--td-line) - var(--td-top) - var(--td-gap) + var(--spacing-item) - var(--td-under));
   /* As wide as the column, less what it turns into as it is dragged. */
   --td-most: calc(var(--td-w) / 1.08);
   --td-cube: max(6rem, min(var(--td-left), var(--td-most)));
   --td-free: max(0px, var(--td-left) - var(--td-most));
   --td-air-over: calc(0.3 * var(--td-free));
   --td-air-under: calc(0.25 * var(--td-free));
+  --td-air-foot: calc(0.2 * var(--td-free));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -52,17 +57,22 @@
 }
 [data-theme="dark"] .td { --td-quiet: var(--color-zinc-500); }
 .td.td[data-solve-fit="set"] { --solve-zoom: 1; }
+/* By hand a solve has no figures. */
+.td[data-by="hand"]:not([data-practice], .tc-drill, .tc-page) { --td-rows: calc(var(--td-gap) + var(--spacing-control)); }
+.td[data-by="hand"][data-look="2"]:not([data-practice], .tc-drill, .tc-page) { --td-rows: calc(2 * (var(--td-gap) + var(--spacing-control))); }
 .td.tc-page { --td-rows: calc(var(--td-gap) + var(--td-figures)); }
 /* By hand a page has nothing under the averages; where a smart cube's has two columns, and so places of its own, the cube takes that room. */
 @media (min-width: 900px) and (min-height: 45rem) { .td.tc-page[data-by="hand"]:not([data-practice]) { --td-rows: 0px; } }
-.td:has(> :is(.tc-over-all, .tc-when)) { --td-more: 7.5rem; }
+.td:has(> .tc-over-all:not(:empty)) { --td-more: calc(var(--spacing-row) + var(--spacing-part)); }
+.td:has(> .tc-when) { --td-band: 0px; }
+.td:is(.tc-drill, .tc-page:not(:has(> .tc-when))) { --td-line: 0px; }
 @media (max-width: 359.98px) { .td:not([data-practice]) { --td-moves: 4.5rem; } }
-/* On a low window the rows are closer; on the lowest a smart cube's figures, and by hand the date, follow under the window's foot. */
+/* On a low window the rows are closer; on the lowest a smart cube's figures follow under the window's foot. */
 @media (max-height: 44.99rem) { .td { --td-gap: var(--spacing-part); } }
 @media (max-height: 37.99rem) {
   .td { --td-gap: var(--spacing-item); --td-rows: calc(var(--td-gap) + var(--spacing-control)); }
   .td.tc-page { --td-rows: 0px; }
-  .td .tc-result > .tc-lines:not(:has(.tc-buttons)) { order: 2; }
+  .td .tc-result > .tc-lines:not(:has(.tc-buttons, .td-choice)) { order: 2; }
 }
 @media (min-width: 37.5rem) and (orientation: portrait), (min-width: 37.5rem) and (min-height: 45rem) {
   .td.td[data-solve-fit="set"] {
@@ -74,8 +84,8 @@
 .td > .tc-over-all, .td > .tc-when { width: 100%; order: 0; flex: none; }
 .td > .tc-over-all { margin-bottom: var(--spacing-part); }
 .td > .tc-over-all:empty { display: none; }
-.td > .tc-when { margin-bottom: var(--td-gap); }
-.td .tc-when { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-item); min-height: var(--spacing-control); }
+.td > .tc-when { margin-block: calc(-1 * var(--spacing-item)) var(--spacing-pair); height: var(--spacing-control); display: flex; justify-content: flex-end; }
+.td:not(.td-opened) > .tc-when { animation: tc-come 160ms ease-out; }
 .td > .tc-head { order: 1; position: relative; z-index: 1; flex: none; width: 100%; height: var(--td-top); transition: opacity 140ms ease-out, visibility 0s; }
 /* After the rule above, whose transition it replaces. */
 .td > .tc-head.tc-gone { transition: opacity 140ms ease-out, visibility 0s 140ms; }
@@ -87,7 +97,7 @@
 @container (max-width: 21rem) {
   .td .tc-head [data-ui="CubeConnection"] [class*="19rem"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-.td > .tc-cube { order: 2; flex: none; width: 100%; height: var(--td-cube); margin-block: calc(var(--td-gap) - var(--spacing-item) + var(--td-air-over)) var(--td-air-under); display: grid; place-items: center; }
+.td > .tc-cube { order: 2; flex: none; width: 100%; height: var(--td-cube); margin-block: calc(var(--td-gap) - var(--spacing-item) + var(--td-band) + var(--td-air-over)) var(--td-air-under); display: grid; place-items: center; }
 .td .tc-cube-box { width: var(--td-cube); aspect-ratio: 1; }
 .td > .tc-side { display: contents; }
 .td > .tc-side > * { order: 4; }
@@ -137,47 +147,20 @@
 .td .tc-lines { width: 100%; margin-top: var(--td-gap); display: flex; flex-direction: column; gap: var(--td-gap); }
 .td .tc-table { width: 100%; }
 .td .tc-buttons { width: 100%; display: flex; justify-content: center; gap: var(--spacing-item); }
+/* +2 and DNF under the averages (the trial's second way), and alone in the foot the way on. */
+.td-choice { display: flex; justify-content: center; }
+.td-next { width: 100%; margin-top: calc(var(--td-gap) + var(--td-air-foot)); display: flex; justify-content: center; }
+.td-next > button { min-width: 7.5rem; }
 /*
- * The last row, in one of three ways (`data-row`), under +2 and DNF, which have the room a smart cube's figures have,
- * so that it is in one place by hand and with one.
- * a: the star and the date at the left edge, Next in the middle under the digits, Share at the right edge.
- * b: Share and Next side by side in the middle, the date in a line of its own under them.
- * c: as a, with Share in the panel's head.
+ * In the line over the digits, with the inspection in its middle: a best's tag at the digits' left, and at their right
+ * the penalty (the trial's first way), no further than the column where the digits are as wide as that; its flag's
+ * drawing, not its box, ends there.
  */
-.td-last { width: 100%; margin-top: var(--td-gap); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: var(--spacing-item); }
-.td-last > :empty { display: none; }
-.td-last > * { grid-row: 2; min-width: 0; }
-.td-penalty { grid-area: 1 / 1 / 2 / -1; display: flex; justify-content: center; align-items: center; }
-.td-last[data-penalty] { grid-template-rows: var(--td-figures) auto; row-gap: var(--td-gap); }
-.td-lead { grid-column: 1; container-type: inline-size; margin-left: calc(-1 * var(--spacing-item)); min-height: var(--spacing-control); position: relative; }
-.td-lead:not(:has([data-ui="RecordLead"])) { margin-left: 0; display: flex; align-items: center; }
-.td-lead :is(.td-when, .td-when-short) { white-space: nowrap; }
-.td-next { grid-column: 2; display: flex; }
-.td-share { grid-column: 3; justify-self: end; }
-/* Where the date has no room beside Next it is shorter, then without the sign of what timed it, then under the star. */
-@container (max-width: 10.25rem) { .td-lead .td-when { display: none; } .td-lead .td-when-short { display: inline; } }
-@container (max-width: 7.75rem) { .td-lead:has([data-ui="RecordLead"]) [data-ui="TimerBadge"] { display: none; } }
-@container (max-width: 5.1rem) { .td-lead [data-ui="TimerBadge"] { display: none; } }
-@container (max-width: 6rem) { .td-lead [data-ui="RecordLead"] > :last-child { position: absolute; top: 100%; left: var(--spacing-item); white-space: nowrap; } }
-.td-last[data-row="b"] { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spacing-part) var(--spacing-item); }
-.td-last[data-row="b"] > .td-penalty { width: 100%; height: var(--td-figures); margin-bottom: calc(var(--td-gap) - var(--spacing-part)); }
-.td-last[data-row="b"] > .td-lead { order: 1; width: 100%; margin: 0; display: flex; align-items: center; justify-content: center; }
-/* Share is its sign alone where its word has no room: in the last row in Spanish and French, and in the panel's head, beside another button. */
-.td-last > .td-share { container-type: inline-size; justify-self: stretch; display: flex; justify-content: flex-end; }
-.td-last[data-row="b"] > .td-share { container-type: normal; }
-.td { --sign: 0 calc((var(--spacing-control) - 1rem) / 2 - 1px); }
-@container (max-width: 7.1rem) { .td-share [data-ui="SolveShare.button"]:lang(es) { gap: 0; padding: var(--sign); font-size: 0; } }
-@container (max-width: 6.3rem) { .td-share [data-ui="SolveShare.button"]:lang(fr) { gap: 0; padding: var(--sign); font-size: 0; } }
-@container (max-width: 17rem) { .td .tc-head :not(:last-child) > [data-ui="SolveShare.button"], .td .tc-head :not(:last-child) > span > [data-ui="SolveShare.button"] { gap: 0; padding: var(--sign); font-size: 0; } }
-@container (max-width: 19rem) { .td .tc-head :not(:last-child) > [data-ui="SolveShare.button"]:lang(fr), .td .tc-head :not(:last-child) > span > [data-ui="SolveShare.button"]:lang(fr) { gap: 0; padding: var(--sign); font-size: 0; } }
-/* On a low window +2 and DNF stand in Next's row, and the date under it. */
-@media (max-height: 37.99rem) {
-  .td-last[data-penalty] { grid-template-rows: auto auto; }
-  .td-last[data-penalty] > .td-penalty { grid-area: 1 / 1; justify-content: flex-start; }
-  .td-last[data-penalty] > :is(.td-next, .td-share) { grid-row: 1; }
-  .td-last[data-penalty] > .td-lead { grid-column: 1 / -1; }
-  .td-last[data-row="b"][data-penalty] > .td-penalty { width: auto; height: auto; margin: 0; }
-}
+.td .tc-time [data-ui="BestTag"] { top: calc(0.5 * (var(--td-digits) - var(--td-time)) - var(--td-over) + 0.5rem); translate: 0 -50%; }
+.td-flag { position: absolute; z-index: 1; left: 50%; top: calc(0.5rem - var(--td-over) - 0.5 * var(--spacing-control)); width: calc(0.5 * var(--td-w) + var(--spacing-item)); display: flex; pointer-events: none; }
+.td-flag:has([data-penalty]) { width: calc(0.5 * var(--td-w)); }
+.td-flag::before { content: ""; flex: 0 1 calc(0.5 * var(--digits-em) * var(--td-digits)); }
+.td-flag > * { flex: none; pointer-events: auto; }
 
 /* A smart cube's result: the cube and the replay's buttons under it stay in view as the stages pass under them. */
 .td[data-replay] > .tc-cube { position: sticky; z-index: 3; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1)); background: var(--background); }
@@ -225,8 +208,9 @@
     --td-cube: max(6rem, min(var(--td-column) / 1.08, var(--td-in) / 1.04, (var(--td-in) + 1.75rem) / 1.16));
     /* From the panel to the line over the digits. */
     --td-down: max(var(--td-gap), 0.5 * var(--td-in) - 0.5 * var(--td-time) - var(--td-over) - var(--td-head));
-    --td-head: var(--td-top);
+    --td-head: calc(var(--td-top) + var(--td-line));
     --td-more: 0px;
+    --td-air-foot: 0px;
     max-width: 62rem;
     display: grid;
     grid-template: repeat(8, auto) 1fr / repeat(2, minmax(0, var(--td-column)));
@@ -234,9 +218,8 @@
     align-items: start;
     gap: 0 var(--spacing-group);
   }
-  .td.td.td:has(> .tc-over-all) { --td-more: 3.5rem; }
+  .td.td.td:has(> .tc-over-all:not(:empty)) { --td-more: 3.5rem; }
   .td.td.td.tc-drill-over { --td-more: 6.75rem; }
-  .td.td.td:has(> .tc-when) { --td-head: calc(var(--td-top) + var(--spacing-control) + var(--td-gap)); }
   .td > .tc-over-all { grid-area: 1 / 1 / 2 / -1; }
   .td > :not(.tc-over-all, .tc-cube), .td > .tc-side > * { grid-column: 2; min-width: 0; }
   .td > .tc-when { grid-row: 2; }
@@ -246,9 +229,9 @@
   .td .tc-timer + * + * { grid-row: 6; }
   .td .tc-timer + * + * + * { grid-row: 7; }
   .td.td > .tc-cube { grid-area: 2 / 1 / -1 / 2; height: var(--td-in); margin: 0; background: none; z-index: 0; top: calc((var(--app-header) + env(safe-area-inset-top) + var(--spacing-area)) / var(--solve-zoom, 1)); }
-  .td .tc-timer { padding-top: var(--td-down); }
+  .td .tc-timer { padding-top: calc(var(--td-band) + var(--td-down)); }
   .td .tc-timer:not(.tc-result) { height: calc(var(--td-in) - var(--td-top)); }
-  .td-hold { top: calc(var(--td-down) + var(--td-over) + var(--td-time) + var(--spacing-part)); }
+  .td-hold { top: calc(var(--td-band) + var(--td-down) + var(--td-over) + var(--td-time) + var(--spacing-part)); }
   .td.td .tc-replay { position: static; }
 }
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 40.0625rem) and (max-height: 44.99rem) {
@@ -262,14 +245,15 @@
 @media (min-width: 900px) and (min-height: 45rem) {
   .td.td.td.tc-tall {
     --td-nav: 0px;
-    --td-set: calc(var(--td-top) + var(--td-gap) + 30rem / 1.16 + 0.25rem + var(--spacing-part) + 5.5rem + var(--td-nav));
+    --td-set: calc(var(--td-line) + var(--td-top) + var(--td-gap) + 30rem / 1.16 + 0.25rem + var(--spacing-part) + 5.5rem + var(--td-nav));
     --td-w: 30rem;
     --td-time: 6rem;
     --td-more: var(--td-nav);
-    --td-left: calc(var(--td-in) - var(--td-top) - var(--td-gap) + var(--spacing-item) - var(--spacing-part) - 5.5rem);
+    --td-left: calc(var(--td-in) - var(--td-line) - var(--td-top) - var(--td-gap) + var(--spacing-item) - var(--spacing-part) - 5.5rem);
     --td-air-over: 0px;
+    --td-air-foot: 0px;
     --td-hold-at: calc((var(--app-header) + env(safe-area-inset-top) + var(--spacing-area)) / var(--solve-zoom, 1));
-    --td-at: calc(var(--td-top) + var(--td-gap) - var(--spacing-item));
+    --td-at: calc(var(--td-line) + var(--td-top) + var(--td-gap) - var(--spacing-item));
     max-width: none;
     display: grid;
     grid-template: repeat(6, auto) 1fr / repeat(2, minmax(0, 30rem));
@@ -280,11 +264,12 @@
   .td.td.td.tc-tall:has(> .tc-over-all) { --td-nav: 3.5rem; }
   .td.td.td.tc-tall[data-solve-fit="set"] { --solve-zoom: clamp(1, min(tan(atan2(var(--td-page), var(--td-set))), tan(atan2(var(--td-wide), 62rem))), 1.75); }
   .td.tc-tall > .tc-over-all { grid-area: 1 / 1 / 2 / -1; }
-  .td.tc-tall > .tc-head { grid-area: 2 / 1 / -1 / 2; position: sticky; top: var(--td-hold-at); }
+  .td.tc-tall > .tc-when { grid-area: 2 / 1 / -1 / 2; position: sticky; top: calc(var(--td-hold-at) - var(--spacing-item)); }
+  .td.tc-tall > .tc-head { grid-area: 2 / 1 / -1 / 2; margin-top: var(--td-line); position: sticky; top: calc(var(--td-hold-at) + var(--td-line)); }
   .td.td.tc-tall > .tc-cube { grid-area: 2 / 1 / -1 / 2; margin: var(--td-at) 0 0; background: none; z-index: 0; top: calc(var(--td-hold-at) + var(--td-at)); }
-  .td.tc-tall > .tc-when, .td.tc-tall > .tc-side > * { grid-column: 2; min-width: 0; }
-  .td.tc-tall > .tc-when { grid-row: 2; }
-  .td.tc-tall .tc-timer { grid-row: 3; }
+  .td.tc-tall > .tc-side > * { grid-column: 2; min-width: 0; }
+  /* The line over the digits at the panel's top. */
+  .td.tc-tall .tc-timer { grid-row: 3; margin-top: var(--td-line); }
   .td.tc-tall .tc-timer + * { grid-row: 4; }
   .td.tc-tall .tc-timer + * + * { grid-row: 5; }
   .td.tc-tall .tc-timer + * + * + * { grid-row: 6; }
@@ -303,6 +288,6 @@ html:has(.timer-look) header span[class*="header-labels"] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .td .tc-digits, .td > .tc-head { transition: none; }
   .td[data-stage="timing"] .tc-digits { transform: none; }
-  .td .tc-time { animation: none; }
+  .td .tc-time, .td > .tc-when.tc-when { animation: none; }
   .td[data-stage="held"] .td-hold { visibility: hidden; animation: none; }
 }

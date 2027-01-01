@@ -9,7 +9,7 @@ import { AppStoreBadge } from '../AppStoreBadge';
 import { CaseLabelButton, ShowLabelMenu, Tick } from '../CaseLabelMenus';
 import { StepButtons } from '../CubeSteps';
 import { ReplaySpeedControl } from '../ReplaySpeed';
-import { FavoriteButton, PenaltyButtons } from '../SolvePenalty';
+import { FavoriteButton, PenaltyChoice, PenaltyFlag } from '../SolvePenalty';
 import { ShareButton } from '../SolveShare';
 import { CubeConnection } from '../SolveToolbar';
 import { Swatches } from '../SolveSettings';
@@ -150,7 +150,10 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
   swatches: { normal: <SwatchesSample kind="normal" />, narrowed: <SwatchesSample kind="narrowed" />, disabled: <SwatchesSample kind="normal" disabled /> },
   steps: { normal: <StepsSample />, play: <StepsSample play />, quiet: <StepsSample quiet />, start: <StepsSample from={0} /> },
   'replay-speed': { normal: <SpeedSample /> },
-  penalty: { none: <Still><PenaltyButtons record={HAND_SOLVE} /></Still>, plus2: <Still><PenaltyButtons record={PLUS2_SOLVE} /></Still>, dnf: <Still><PenaltyButtons record={DNF_SOLVE} /></Still> },
+  penalty: {
+    none: <Still><PenaltyFlag record={HAND_SOLVE} /></Still>, plus2: <Still><PenaltyFlag record={PLUS2_SOLVE} /></Still>, dnf: <Still><PenaltyFlag record={DNF_SOLVE} /></Still>,
+    choice: <Still><PenaltyChoice record={PLUS2_SOLVE} /></Still>,
+  },
   favourite: { off: <Still><FavoriteButton record={HAND_SOLVE} /></Still>, on: <Still><FavoriteButton record={PLUS2_SOLVE} /></Still> },
   share: { normal: <Still><ShareButton record={CUBE_SOLVE} from="record" /></Still> },
   'cube-connection': { now: <Connection /> },

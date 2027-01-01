@@ -135,6 +135,7 @@ assert.equal(practicePersonalBest(5.5, [{ seconds: 6 }, { seconds: 5 }]), false)
       return r;
     },
     addTime: (algorithmId, seconds) => { added.push({ algorithmId, seconds }); return `saved-${added.length}`; },
+    removeTime: () => {},
   });
   // 2.4 beats this algorithm's 2.5 (from case practice), not the other algorithm's 1.5.
   assert.equal(times.add('T', { id: 'a', auf: 'U0', algorithm: "R U R' U'" }, 2.4)?.pb, true, 'its algorithm, both practices');

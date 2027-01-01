@@ -8,11 +8,11 @@ import { getServerSnapshot, getSnapshot, setTimerLook, subscribe, type TimerLook
 import { useScreenHidden } from './KeptScreen';
 import { Segmented } from './ui';
 
-// A trial on this branch only, not for main: the timer's looks and the switch between them.
+// A trial on this branch only, not for main: the two ways to set a penalty and the switch between them.
 
 export const useTimerLook = (): TimerLook => useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-/** In the header's middle, over the logo, so neither look has less room for it; away while the time is held for and runs. */
+/** In the header's middle, over the logo, so neither way has less room for it; away while the time is held for and runs. */
 export function TimerLookSwitch() {
   const look = useTimerLook();
   const ja = useLocale().locale === 'ja';
@@ -21,7 +21,7 @@ export function TimerLookSwitch() {
   if (!mounted || hidden) return null;
   return createPortal(
     <div data-ui="TimerLookSwitch" data-timer-hide className="timer-look">
-      <Segmented<TimerLook> label={ja ? '最後の行' : 'Last row'} value={look} onChange={setTimerLook}
-        options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }]} />
+      <Segmented<TimerLook> label={ja ? 'ペナルティの出し方' : 'Penalty'} value={look} onChange={setTimerLook}
+        options={[{ value: '1', label: '1' }, { value: '2', label: '2' }]} />
     </div>, document.body);
 }

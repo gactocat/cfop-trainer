@@ -183,6 +183,7 @@ export function useNoScrambleTrainer({
         tps: solve && moveCount !== null ? turnsPerSecond(moveCount, solve.executionMs) : null,
         cube: solve,
         pb: saved?.pb ?? false,
+        saved,
       });
     }
   };
