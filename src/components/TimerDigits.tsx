@@ -39,6 +39,16 @@ export function timerDigitsEm({ ms, text, suffix }: { ms?: number; text?: string
   return body + (suffix ? 0.7 * advance(suffix) : 0);
 }
 
+/**
+ * How wide the digits are kept room for while a time runs, in em: as wide as one under a minute, under ten, or over, by
+ * the longer of the time so far and the one `expected` (the solver's own average), so a solver of a minute and more has
+ * the digits at one size from the start and no other sees them change before a minute.
+ */
+export function runningDigitsEm(ms: number, expected = 0): number {
+  const longest = Math.max(ms, expected);
+  return timerDigitsEm({ ms: longest >= 600_000 ? 754_567 : longest >= 60_000 ? 83_456 : 12_345 });
+}
+
 /** A time as the figures write it ("1.780", "1:02.350"), split before the fraction as timerParts is. */
 function textParts(text: string): { whole: string; fraction: string } {
   const point = text.lastIndexOf('.');

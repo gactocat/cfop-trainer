@@ -1,11 +1,11 @@
 'use client';
 
-import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import { HOLD_MS, toneOf, type HoldPhase } from '@/lib/hold-timer';
 import { timerStageOf } from '@/lib/solve/solve-screen';
 import { useCubeProblem, useNow } from '../SolveScreens';
-import { TimerDigits } from '../TimerDigits';
+import { runningDigitsEm, TimerDigits } from '../TimerDigits';
 import { RingFill, RingWhole, TimerRing } from '../TimerRing';
 import { NextAction, RingProblem, TimerFrame } from '../SolveTimer';
 import type { CubeGuide } from '../VirtualCube';
@@ -28,7 +28,7 @@ function Digits({ timingSince, inspectionSince, limitMs, hold }: { timingSince: 
   const gone = since === null ? 0 : Math.max(0, now - since);
   const counted = timingSince === null && inspectionSince !== null && toneOf(hold) === 'plain';
   return (
-    <div className="tc-digits">
+    <div className="tc-digits" style={{ '--digits-em': runningDigitsEm(timingSince === null ? 0 : gone) } as CSSProperties}>
       {counted ? <TimerDigits size="inherit" text={String(limitMs > 0 ? Math.max(0, Math.ceil((limitMs - gone) / 1000)) : Math.floor(gone / 1000))} />
         : <TimerDigits size="inherit" tone={toneOf(hold)} ms={timingSince === null ? 0 : gone} />}
     </div>

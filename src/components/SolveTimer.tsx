@@ -3,6 +3,7 @@
 import { useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useShownSolve } from '@/hooks/useSolves';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
+import { FIRST_LAP_MS } from '@/hooks/useLapMs';
 import { useT } from '@/hooks/useT';
 import { HOLD_MS, toneOf, type HoldPhase } from '@/lib/hold-timer';
 import { inspectionCall, inspectionCalls, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
@@ -16,11 +17,13 @@ import { AverageLine, EvaluationFreshContext, JudgedTime, StageEvaluationContext
 import { ResultBody, ScrambleHead, SolveFigures, useCubeProblem, useNow } from './SolveScreens';
 import { SolveScale } from './SolveScale';
 import { ReplayClock } from './ReplayClock';
-import { TimerDigits, timerDigitsEm } from './TimerDigits';
+import { runningDigitsEm, TimerDigits, timerDigitsEm } from './TimerDigits';
+import { TimerLookSwitch, useTimerLook } from './TimerLook';
 import { RingFill, RingWhole, TimerRing } from './TimerRing';
 import { CARD, GUIDE, NOTICE_TEXT } from './ui';
 import type { CubeGuide } from './VirtualCube';
 import './solve-timer.css';
+import './timer-digits.css';
 
 // A solve's screen: the scramble in its panel, the 3D cube, and under it the
 // timer as a round button, then the result in the same frame.
@@ -60,9 +63,11 @@ export function RingProblem({ text }: { text: string }) {
 }
 
 /** The digits of an attempt, the inspection's name over them: the one part drawn again for each frame. */
-function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, shownMs = (ms) => ms }: {
+function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, shownMs = (ms) => ms, usualMs = 0 }: {
   /** The running time as shown (a cube's solve as developer mode scales it). */
   shownMs?: (elapsed: number) => number;
+  /** What a solve takes this solver, 0 where that is not known. */
+  usualMs?: number;
   timingSince: number | null;
   inspectionSince: number | null;
   inspectionSeconds: InspectionSeconds;
@@ -73,6 +78,7 @@ function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, sh
   const inspected = inspectionSince === null || timingSince !== null ? null : Math.max(0, now - inspectionSince);
   const shown = inspected === null ? null : inspectionShown(inspected, inspectionSeconds);
   const call = inspected === null ? null : inspectionCall(inspected, inspectionSeconds);
+  const ran = timingSince === null ? 0 : shownMs(Math.max(0, now - timingSince));
   const late = inspected !== null && inspected >= inspectionCalls(inspectionSeconds)[1];
   return (
     <>
@@ -80,10 +86,10 @@ function AttemptTime({ timingSince, inspectionSince, inspectionSeconds, hold, sh
         {shown && <span className={`text-note font-medium ${late ? NOTICE_TEXT : 'text-faint'}`}>{t('solve.inspection')}</span>}
         <span className="sr-only" aria-live="polite">{call !== null && t('solve.inspection.call', { seconds: call })}</span>
       </div>
-      <div className="tc-digits">
+      <div className="tc-digits" style={{ '--digits-em': runningDigitsEm(ran, usualMs) } as CSSProperties}>
         {shown
           ? <TimerDigits size="inherit" tone={toneOf(hold)} text={'seconds' in shown ? String(shown.seconds) : shown.penalty === 'plus2' ? '+2' : 'DNF'} />
-          : <TimerDigits size="inherit" tone={toneOf(hold)} ms={timingSince === null ? 0 : shownMs(Math.max(0, now - timingSince))} />}
+          : <TimerDigits size="inherit" tone={toneOf(hold)} ms={ran} />}
       </div>
     </>
   );
@@ -122,12 +128,14 @@ export function TimerFrame({ by, stage, label, className = '', replay = false, t
   const slot = useCubeSlot();
   const box = useRef<HTMLDivElement>(null);
   const still = stage !== 'result';
+  const look = useTimerLook() !== 'ring' ? 'td w-full' : `${CARD} tc w-full p-surface max-[360px]:p-item`;
   return (
     <CubeSlotContext.Provider value={slot}>
     <CubeBoxContext.Provider value={box}>
       <section data-ui="SolveFrame" data-by={by} data-stage={stage} data-replay={replay || undefined} data-practice={of !== undefined || undefined} data-solve-scaled data-solve-fit="set" aria-label={label}
         onPointerDown={onStop} onContextMenu={still ? (event) => event.preventDefault() : undefined}
-        className={`${CARD} tc ${tall ? 'tc-tall' : ''} relative mx-auto w-full p-surface max-[360px]:p-item ${still ? 'select-none touch-none [-webkit-touch-callout:none]' : ''} ${className}`}>
+        className={`${look} ${tall ? 'tc-tall' : ''} relative mx-auto ${still ? 'select-none touch-none [-webkit-touch-callout:none]' : ''} ${className}`}>
+        <TimerLookSwitch />
         {over && <div className="tc-over-all">{over}</div>}
         {when && <div data-ui="ResultHead" className="tc-when">{when}</div>}
         <SlotCube slot={slot} box={box} guide={guide} still={stage === 'held' || stage === 'ready' || stage === 'timing'} view={stage === 'result' ? 'result' : view} of={of} cover={cover} />
@@ -148,17 +156,25 @@ export function ResultDigits({ em, children }: { em: number; children: ReactNode
  * A result's rows from edge to edge, in the timer's room: the time with its
  * averages, the figures of this attempt, the buttons, then when it was made and
  * Share. `over`: small and quiet over the time (a DNF's time measured, the
- * inspection of a solve by hand).
+ * inspection of a solve by hand). In the digits' look no button is wider than its
+ * words: +2 and DNF (`penalty`) under the time they belong to, and Next (`next`)
+ * ends the last row, which stands on both edges of the panel.
  */
-export function ResultRows({ over, time, averages, table, buttons, lead, corner }: {
+export function ResultRows({ over, time, averages, table, buttons, penalty, next, lead, corner }: {
   over?: ReactNode;
   time: ReactNode;
   averages?: ReactNode;
   table?: ReactNode;
+  /** What is asked after a drill, in a row of its own. */
   buttons?: ReactNode;
+  penalty?: ReactNode;
+  next?: ReactNode;
   lead?: ReactNode;
   corner?: ReactNode;
 }) {
+  const look = useTimerLook();
+  const ring = look === 'ring';
+  const pressed = buttons || (ring && (penalty || next) && <>{penalty}{next}</>);
   return (
     <div data-ui="ResultTime" className="tc-timer tc-result">
       <div className="tc-judged">
@@ -166,13 +182,20 @@ export function ResultRows({ over, time, averages, table, buttons, lead, corner 
         {time}
         {averages}
       </div>
-      {(table || buttons) && (
+      {(table || pressed) && (
         <div className="tc-lines">
           {table && <div className="tc-table">{table}</div>}
-          {buttons && <div data-ui="ResultTime.buttons" className="tc-buttons">{buttons}</div>}
+          {pressed && <div data-ui="ResultTime.buttons" className="tc-buttons">{pressed}</div>}
         </div>
       )}
-      {(lead || corner) && <div data-ui="ResultHead" className="tc-date">{lead ?? <span />}{corner}</div>}
+      {ring ? (lead || corner) && <div data-ui="ResultHead" className="tc-date">{lead ?? <span />}{corner}</div> : (penalty || next || lead || corner) && (
+        <div data-ui="ResultHead" data-penalty={penalty ? look : undefined} className="td-last">
+          {penalty && <div className="td-penalty">{penalty}</div>}
+          <div className="td-lead">{lead}</div>
+          {corner && <div className="td-share">{corner}</div>}
+          {next && <div data-ui="ResultTime.buttons" className="td-next">{next}</div>}
+        </div>
+      )}
     </div>
   );
 }
@@ -208,7 +231,7 @@ function ResultSide({ record: measured, history, arrive, lead, corner, penalty, 
     <StageEvaluationContext.Provider value={evaluation ?? NO_EVALUATION}>
       <EvaluationFreshContext.Provider value={fresh}>
         <ResultBody record={record} fallback={frame}>
-          <ResultRows buttons={(penalty || actions) && <>{penalty}{actions}</>} lead={lead} corner={corner}
+          <ResultRows penalty={penalty} next={actions} lead={lead} corner={corner}
             over={(inspection || measuredTime) && <>{inspection}{inspection && measuredTime && ' '}{measuredTime}</>}
             time={(
               <ResultDigits em={timerDigitsEm(digits)}>
@@ -244,7 +267,7 @@ export function SolveResult({ record, history, label, lead, corner, nav, penalty
   const replay = useReplays(record);
   return (
     <SolveScale value>
-      <TimerFrame by={record.timer} stage="result" className={actions || penalty ? '' : 'tc-page'} label={label} replay={replay} tall={record.timer === 'cube'} over={nav} when={(lead || corner) && <>{lead ?? <span />}{corner}</>} guide={null}
+      <TimerFrame by={record.timer} stage="result" className={`td-opened ${actions || penalty ? '' : 'tc-page'}`} label={label} replay={replay} tall={record.timer === 'cube'} over={nav} when={(lead || corner) && <>{lead ?? <span />}{corner}</>} guide={null}
         head={<ScrambleHead scramble={record.scramble} tokens={record.scramble.split(' ')} done={null} lines={3} title={t('solve.scramble.section')} action={scrambleAction} />}>
         <ResultSide key={record.id} record={record} history={history} arrive={arrive} penalty={penalty} actions={actions} />
       </TimerFrame>
@@ -305,7 +328,7 @@ export function SolveTimer({ by, status, onStop, shownMs, label, ready, inspecti
         <div className="tc-timer">
           <TimerRing label={next ? next[1] : label} meter={meter} track down={stage === 'held' || stage === 'ready'}
             onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}>
-            <AttemptTime timingSince={timingSince} inspectionSince={inspectionSince} inspectionSeconds={inspectionSeconds} hold={hold} shownMs={shownMs} />
+            <AttemptTime timingSince={timingSince} inspectionSince={inspectionSince} inspectionSeconds={inspectionSeconds} hold={hold} shownMs={shownMs} usualMs={lapMs === FIRST_LAP_MS ? 0 : 1.1 * lapMs} />
             <div className="tc-line">
               {dnf || (stage === 'rest' && problem ? <RingProblem text={problem} /> : !away && status ? <span className="text-read font-medium text-secondary">{status}</span> : next && <NextAction key={next[0]} touch={next[0]} keys={next[1]} />)}
             </div>

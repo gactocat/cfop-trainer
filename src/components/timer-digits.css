@@ -1,0 +1,268 @@
+/*
+ * The timer without its round button: the scramble's panel, the 3D cube and the
+ * digits straight on the page's ground (`td`, TimerFrame in SolveTimer.tsx). A trial
+ * beside solve-timer.css, whose classes its parts keep; none of that file's rules
+ * for the frame (`tc`) reach in here.
+ *
+ * One column: the panel, the cube, the digits, and under those what goes with them:
+ * the next action, or a result's averages, figures and buttons. Every place is worked
+ * out from the window alone, as if it held a smart cube's result, so the panel, the
+ * cube and the digits' middle are the same from waiting to the result, by hand and
+ * with a smart cube. The cube takes what is left, as wide as the panel at most; what
+ * is left over then is air over and under it, and at the foot.
+ *
+ * On a window on its side and low, two columns: the cube on the left over the whole
+ * height, and at the height of its middle the digits on the right, under the panel.
+ * A smart cube's result with its stages has two as well in a window wide enough.
+ */
+.td {
+  /* The digits before there is a time: quieter than any word. */
+  --td-quiet: var(--color-zinc-400);
+  --td-in: calc(var(--solve-page-room) / var(--solve-zoom, 1) - var(--td-more, 0px));
+  --td-page: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
+  --td-wide: calc(100vw - max(var(--spacing-area), env(safe-area-inset-left)) - max(var(--spacing-area), env(safe-area-inset-right)));
+  /* The column. */
+  --td-w: min(var(--td-wide) / var(--solve-zoom, 1), 35.5rem);
+  --td-more: 0px;
+  --td-gap: var(--spacing-area);
+  /* The panel: its name's row and two lines of moves. */
+  --td-moves: 3rem;
+  --td-foot: 0px;
+  --td-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + var(--td-moves) + var(--td-foot));
+  /* The digits: a line over them, their height, and the averages under them. */
+  --td-over: calc(1rem + var(--spacing-pair));
+  --td-time: clamp(3.5rem, 0.1 * var(--solve-page-room) / var(--solve-zoom, 1) + 0.5rem, 6rem);
+  --td-average: calc(var(--spacing-item) + 1.25rem);
+  --td-figures: 3.0625rem;
+  --td-rows: calc(var(--td-gap) + var(--td-figures) + var(--td-gap) + var(--spacing-control));
+  --td-under: calc(var(--td-over) + var(--td-time) + var(--td-average) + var(--td-rows));
+  /* The cube's box reaches half a gap into the gap over it, which the player's own margin keeps clear. */
+  --td-left: calc(var(--td-in) - var(--td-top) - var(--td-gap) + var(--spacing-item) - var(--td-under));
+  /* As wide as the column, less what it turns into as it is dragged. */
+  --td-most: calc(var(--td-w) / 1.08);
+  --td-cube: max(6rem, min(var(--td-left), var(--td-most)));
+  --td-free: max(0px, var(--td-left) - var(--td-most));
+  --td-air-over: calc(0.3 * var(--td-free));
+  --td-air-under: calc(0.25 * var(--td-free));
+  --td-digits: min(var(--td-time), var(--td-w) / var(--digits-em, 3.5));
+  /* While the time runs: a fifth larger, less where a time of this length has no room for that. */
+  --td-grow: min(1.2, tan(atan2(var(--td-w), var(--digits-em, 3.5) * var(--td-digits))));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: calc(var(--solve-page-room) / var(--solve-zoom, 1));
+  max-width: 35.5rem;
+}
+[data-theme="dark"] .td { --td-quiet: var(--color-zinc-500); }
+.td.td[data-solve-fit="set"] { --solve-zoom: 1; }
+.td.tc-page { --td-rows: calc(var(--td-gap) + var(--td-figures)); }
+.td:has(> :is(.tc-over-all, .tc-when)) { --td-more: 7.5rem; }
+@media (max-width: 359.98px) { .td:not([data-practice]) { --td-moves: 4.5rem; } }
+/* On a low window the rows are closer; on the lowest a smart cube's figures, and by hand the date, follow under the window's foot. */
+@media (max-height: 44.99rem) { .td { --td-gap: var(--spacing-part); } }
+@media (max-height: 37.99rem) {
+  .td { --td-gap: var(--spacing-item); --td-rows: calc(var(--td-gap) + var(--spacing-control)); }
+  .td.tc-page { --td-rows: 0px; }
+  .td .tc-result > .tc-lines:not(:has(.tc-buttons)) { order: 2; }
+  .td.td .td-last { grid-template-rows: auto auto; }
+  .td.td .td-last > .td-penalty { grid-area: 1 / 1; justify-content: flex-start; }
+  .td.td .td-last[data-penalty] > .td-next { grid-area: 1 / 2 / 2 / 4; justify-self: end; }
+  .td.td .td-last[data-penalty] > .td-share { grid-area: 2 / 2 / 3 / 4; justify-self: end; }
+}
+@media (min-width: 37.5rem) and (orientation: portrait), (min-width: 37.5rem) and (min-height: 45rem) {
+  .td.td[data-solve-fit="set"] {
+    --solve-zoom: clamp(1, min(tan(atan2(var(--td-page), 55rem)), tan(atan2(var(--td-wide), 35.5rem))), 1.27);
+    zoom: var(--solve-zoom);
+  }
+}
+
+.td > .tc-over-all, .td > .tc-when { width: 100%; order: 0; flex: none; }
+.td > .tc-over-all { margin-bottom: var(--spacing-part); }
+.td > .tc-when { margin-bottom: var(--td-gap); }
+.td .tc-when { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-item); min-height: var(--spacing-control); }
+.td > .tc-head { order: 1; position: relative; z-index: 1; flex: none; width: 100%; height: var(--td-top); transition: opacity 140ms ease-out, visibility 0s; }
+/* After the rule above, whose transition it replaces. */
+.td > .tc-head.tc-gone { transition: opacity 140ms ease-out, visibility 0s 140ms; }
+.td .tc-head [data-ui="Panel"] { min-height: var(--td-top); }
+.td .tc-head [data-ui="ScrambleHead.moves"] { min-height: var(--td-moves); justify-content: flex-start; }
+/* One line or two by their length, as in solve-timer.css. */
+.td .tc-head [data-ui="ScrambleMoves"] { min-height: 2lh; max-width: max(var(--moves) * 0.54ch + 2ch, (25 - var(--moves)) * 100vw); margin-inline: auto; }
+.td .tc-head h2 { white-space: nowrap; }
+@container (max-width: 21rem) {
+  .td .tc-head [data-ui="CubeConnection"] [class*="19rem"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+.td > .tc-cube { order: 2; flex: none; width: 100%; height: var(--td-cube); margin-block: calc(var(--td-gap) - var(--spacing-item) + var(--td-air-over)) var(--td-air-under); display: grid; place-items: center; }
+.td .tc-cube-box { width: var(--td-cube); aspect-ratio: 1; }
+.td > .tc-side { display: contents; }
+.td > .tc-side > * { order: 4; }
+.td > .tc-side > .tc-timer { order: 3; }
+.td .tc-timer { position: relative; flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; }
+.td .tc-timer:not(.tc-result) { flex: 1 0 auto; }
+.td .tc-result + * { margin-top: var(--td-gap); }
+
+/* All of the room under the cube, to the window's foot, is pressed. */
+.td-face { width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; touch-action: none; }
+.td-area { position: absolute; inset: 0 0 calc(-1 * max(var(--spacing-area), env(safe-area-inset-bottom)) / var(--solve-zoom, 1)); cursor: pointer; touch-action: none; outline: none; }
+.td-face:has(.td-area:focus-visible) .tc-digits { outline: 2px solid var(--color-emerald-500); outline-offset: 6px; border-radius: var(--radius-control); }
+
+/* The digits in one place, the inspection's name over them, and the next action under. */
+.td .tc-over { height: var(--td-over); display: flex; line-height: 1rem; }
+.td :is(.tc-over, .tc-digits, .td-hold) { pointer-events: none; }
+.td :is(.tc-digits, .tc-time) { position: relative; flex: none; height: var(--td-time); display: flex; align-items: center; line-height: 1; font-size: var(--td-digits); }
+.td .tc-digits { transition: transform 220ms ease-out; }
+.td[data-stage="timing"] .tc-digits { transform: scale(var(--td-grow)); }
+.td:is([data-stage="rest"], [data-stage="armed"]) .tc-digits [data-ui="TimerDigits"] { color: var(--td-quiet); }
+.td .tc-line { position: relative; margin-top: calc(var(--spacing-area) + var(--spacing-item)); width: min(100%, 22rem); display: flex; justify-content: center; text-align: center; pointer-events: none; }
+.td .tc-line :is(button, [role="alert"]) { pointer-events: auto; }
+.td .tc-next.tc-next { font-size: 0.875rem; line-height: 1.25rem; }
+/* The hold: a line from the middle out, full as letting go starts. */
+.td-hold { position: absolute; top: calc(var(--td-over) + var(--td-time) + var(--spacing-part)); width: 11.25rem; height: 2px; border-radius: 9999px; background: currentColor; visibility: hidden; }
+.td[data-stage="held"] .td-hold { visibility: visible; color: var(--color-rose-600); animation: td-hold var(--td-hold) linear; }
+.td[data-stage="ready"] .td-hold { visibility: visible; color: var(--color-emerald-600); }
+[data-theme="dark"] .td[data-stage="held"] .td-hold { color: var(--color-rose-400); }
+[data-theme="dark"] .td[data-stage="ready"] .td-hold { color: var(--color-emerald-400); }
+@keyframes td-hold { from { transform: scaleX(0); } }
+
+/* A result: the time where it ran, back at its size, then its rows. */
+.td .tc-judged { position: relative; width: 100%; padding-top: var(--td-over); display: flex; flex-direction: column; align-items: center; }
+.td .tc-time-over { position: absolute; top: 0; line-height: 1rem; }
+.td:not(.td-opened) .tc-time { animation: td-back 220ms ease-out; }
+@keyframes td-back { from { transform: scale(var(--td-grow)); } }
+.td .tc-average { height: 1.25rem; margin-top: var(--spacing-item); display: flex; align-items: center; }
+/* A best average's tag stands over it, clear of the digits. */
+.td .tc-average:has([data-ui$="Best"]) { margin-top: var(--spacing-part); margin-bottom: calc(-1 * var(--spacing-pair)); }
+.td .tc-judged:not(:has(.tc-average:not(:empty))) { margin-bottom: var(--td-average); }
+.td .tc-average:empty { display: none; }
+.td .tc-lines { width: 100%; margin-top: var(--td-gap); display: flex; flex-direction: column; gap: var(--td-gap); }
+.td .tc-table { width: 100%; }
+.td .tc-buttons { width: 100%; display: flex; justify-content: center; gap: var(--spacing-item); }
+/*
+ * The last row stands on both edges of the panel: the star and the date, Share, and Next at the end. +2 and DNF have
+ * the room a smart cube's figures have, so it is in one place by hand and with one.
+ */
+.td-last { width: 100%; margin-top: var(--td-gap); display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--spacing-item); }
+.td-last > :empty { display: none; }
+.td-last > * { grid-row: 2; min-width: 0; }
+.td-penalty { grid-area: 1 / 1 / 2 / -1; display: flex; justify-content: center; }
+.td-last[data-penalty] { grid-template-rows: var(--td-figures) auto; row-gap: var(--td-gap); }
+.td-lead { grid-column: 1; container-type: inline-size; margin-left: calc(-1 * var(--spacing-item)); min-height: var(--spacing-control); position: relative; }
+.td-share { grid-column: 2; }
+.td-next { grid-column: 3; display: flex; }
+/* Where the date has no room beside them it is shorter, then under the star. */
+@container (max-width: 10.25rem) { .td-lead .td-when { display: none; } .td-lead .td-when-short { display: inline; } }
+@container (max-width: 7.25rem) { .td-lead [data-ui="RecordLead"] > :last-child { position: absolute; top: 100%; left: var(--spacing-item); white-space: nowrap; } }
+/* The other way: +2 and DNF at one edge, Next at the other, and the date and Share under them. */
+.td-last[data-penalty="edges"] { grid-template-rows: auto auto; }
+.td-last[data-penalty="edges"] > .td-penalty { grid-area: 1 / 1; justify-content: flex-start; }
+.td-last[data-penalty="edges"] > .td-next { grid-area: 1 / 2 / 2 / 4; justify-self: end; }
+.td-last[data-penalty="edges"] > .td-share { grid-area: 2 / 2 / 3 / 4; justify-self: end; }
+
+/* A smart cube's result: the cube and the replay's buttons under it stay in view as the stages pass under them. */
+.td[data-replay] > .tc-cube { position: sticky; z-index: 3; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1)); background: var(--background); }
+.td[data-replay]:not([data-practice]) .tc-cube-box { clip-path: inset(-20% -20% 0); }
+.td .tc-replay { width: 100%; display: flex; justify-content: center; background: var(--background); position: sticky; z-index: 2; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1) + var(--td-cube) - 1px); padding-bottom: var(--spacing-item); margin-bottom: var(--spacing-item); }
+.td .tc-replay :is([data-ui="ReplayControls"], [data-ui^="PracticeResult"]) { max-width: none; }
+
+/* A drill: its guide band and controls over the panel, and a row under its digits. */
+.td.tc-drill { --td-foot: 1.75rem; --td-rows: calc(var(--td-gap) + 2.5rem); touch-action: pan-y; }
+.td.tc-drill-over { --td-more: 11.25rem; }
+@media (min-width: 37.5rem) { .td.tc-drill-over { --td-more: 6.75rem; } }
+.td.tc-drill > .tc-over-all { margin-bottom: var(--td-gap); }
+.td.tc-drill .td-face { flex: none; }
+.td.tc-drill .tc-line { min-height: 1.25rem; }
+.td.tc-drill [data-ui="CrossDrill.report"] { width: 100%; }
+.td.tc-drill [data-ui="CrossDrill.report"] > button { flex: 1 1 auto; width: auto; }
+
+/*
+ * A window on its side and low: the cube on the left as tall as the window lets it be,
+ * on the right the panel and the digits, whose middle is the cube's where the panel
+ * leaves them that; a result's rows follow there, the cube staying in view.
+ */
+@media (orientation: landscape) and (max-height: 44.99rem) {
+  .td.td.td {
+    --td-column: min(30rem, (var(--td-wide) / var(--solve-zoom, 1) - var(--spacing-group)) / 2);
+    --td-w: var(--td-column);
+    --td-time: clamp(3.5rem, 0.16 * var(--solve-page-room) / var(--solve-zoom, 1), 6rem);
+    --td-cube: max(6rem, min(var(--td-column) / 1.08, var(--td-in) / 1.04));
+    /* From the panel to the line over the digits. */
+    --td-down: max(var(--td-gap), 0.5 * var(--td-in) - 0.5 * var(--td-time) - var(--td-over) - var(--td-head));
+    --td-head: var(--td-top);
+    --td-more: 0px;
+    max-width: 62rem;
+    display: grid;
+    grid-template: repeat(8, auto) 1fr / repeat(2, minmax(0, var(--td-column)));
+    justify-content: center;
+    align-items: start;
+    gap: 0 var(--spacing-group);
+  }
+  .td.td.td:has(> .tc-over-all) { --td-more: 3.5rem; }
+  .td.td.td:has(> .tc-when) { --td-head: calc(var(--td-top) + var(--spacing-control) + var(--td-gap)); }
+  .td > .tc-over-all { grid-area: 1 / 1 / 2 / -1; }
+  .td > :not(.tc-over-all, .tc-cube), .td > .tc-side > * { grid-column: 2; min-width: 0; }
+  .td > .tc-when { grid-row: 2; }
+  .td > .tc-head { grid-row: 3; }
+  .td .tc-timer { grid-row: 4; }
+  .td .tc-timer + * { grid-row: 5; }
+  .td .tc-timer + * + * { grid-row: 6; }
+  .td .tc-timer + * + * + * { grid-row: 7; }
+  .td.td > .tc-cube { grid-area: 2 / 1 / -1 / 2; height: var(--td-in); margin: 0; background: none; z-index: 0; top: calc((var(--app-header) + env(safe-area-inset-top) + var(--spacing-area)) / var(--solve-zoom, 1)); }
+  .td .tc-timer { padding-top: var(--td-down); }
+  .td .tc-timer:not(.tc-result) { height: calc(var(--td-in) - var(--td-top)); }
+  .td-hold { top: calc(var(--td-down) + var(--td-over) + var(--td-time) + var(--spacing-part)); }
+  .td.td .tc-replay { position: static; }
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 40.0625rem) and (max-height: 44.99rem) {
+  .td.td.td[data-solve-fit="set"] {
+    --solve-zoom: clamp(1, min(tan(atan2(var(--td-page), 29rem)), tan(atan2(var(--td-wide), 62rem))), 1.75);
+    zoom: var(--solve-zoom);
+  }
+}
+
+/* A smart cube's solve in a tall window: the panel, the cube and its replay on the left, the time and the stages on the right. */
+@media (min-width: 900px) and (min-height: 45rem) {
+  .td.td.td.tc-tall {
+    --td-nav: 0px;
+    --td-set: calc(var(--td-top) + var(--td-gap) + 30rem / 1.16 + 0.25rem + var(--spacing-part) + 5.5rem + var(--td-nav));
+    --td-w: 30rem;
+    --td-time: 6rem;
+    --td-more: var(--td-nav);
+    --td-left: calc(var(--td-in) - var(--td-top) - var(--td-gap) + var(--spacing-item) - var(--spacing-part) - 5.5rem);
+    --td-air-over: 0px;
+    --td-hold-at: calc((var(--app-header) + env(safe-area-inset-top) + var(--spacing-area)) / var(--solve-zoom, 1));
+    --td-at: calc(var(--td-top) + var(--td-gap) - var(--spacing-item));
+    max-width: none;
+    display: grid;
+    grid-template: repeat(6, auto) 1fr / repeat(2, minmax(0, 30rem));
+    justify-content: center;
+    align-items: start;
+    gap: 0 var(--spacing-group);
+  }
+  .td.td.td.tc-tall:has(> .tc-over-all) { --td-nav: 3.5rem; }
+  .td.td.td.tc-tall[data-solve-fit="set"] { --solve-zoom: clamp(1, min(tan(atan2(var(--td-page), var(--td-set))), tan(atan2(var(--td-wide), 62rem))), 1.75); }
+  .td.tc-tall > .tc-over-all { grid-area: 1 / 1 / 2 / -1; }
+  .td.tc-tall > .tc-head { grid-area: 2 / 1 / -1 / 2; position: sticky; top: var(--td-hold-at); }
+  .td.td.tc-tall > .tc-cube { grid-area: 2 / 1 / -1 / 2; margin: var(--td-at) 0 0; background: none; z-index: 0; top: calc(var(--td-hold-at) + var(--td-at)); }
+  .td.tc-tall > .tc-when, .td.tc-tall > .tc-side > * { grid-column: 2; min-width: 0; }
+  .td.tc-tall > .tc-when { grid-row: 2; }
+  .td.tc-tall .tc-timer { grid-row: 3; }
+  .td.tc-tall .tc-timer + * { grid-row: 4; }
+  .td.tc-tall .tc-timer + * + * { grid-row: 5; }
+  .td.tc-tall .tc-timer + * + * + * { grid-row: 6; }
+  .td.tc-tall .tc-replay + * { margin-top: var(--td-gap); }
+  .td.td.tc-tall .tc-replay { grid-area: 2 / 1 / -1 / 2; margin: calc(var(--td-at) + var(--td-cube) + var(--spacing-part)) 0 0; padding: 0; background: none; top: calc(var(--td-hold-at) + var(--td-at) + var(--td-cube) + var(--spacing-part)); }
+}
+
+/* The trial's switch, over the header's logo; the words of the header's links give it their room. */
+.timer-look { position: fixed; z-index: 20; top: env(safe-area-inset-top); right: calc(env(safe-area-inset-right) + 3.75rem); height: calc(var(--app-header) - 1px); display: flex; align-items: center; white-space: nowrap; }
+.timer-look > * { flex-wrap: nowrap; }
+.timer-look button { padding-inline: 0.3125rem; min-width: 0; font-size: 0.75rem; }
+html:has(.timer-look) header [class*="header-labels"] { display: none; }
+@media (max-width: 63.99rem) { html:has(.timer-look) [data-ui="AppHeader.logo"] { visibility: hidden; } }
+@media (min-width: 64rem) { .timer-look { right: auto; left: calc(50% + 6rem); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .td .tc-digits, .td > .tc-head { transition: none; }
+  .td[data-stage="timing"] .tc-digits { transform: none; }
+  .td .tc-time { animation: none; }
+  .td[data-stage="held"] .td-hold { visibility: hidden; animation: none; }
+}

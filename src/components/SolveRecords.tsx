@@ -70,12 +70,14 @@ export function useRecordedAt(record: SolveRecord, style: 'short' | 'long' = 'sh
  */
 export function RecordLead({ record }: { record: SolveRecord }) {
   const when = useRecordedAt(record, 'long');
+  const short = useRecordedAt(record);
   return (
     // The star's own box is the space before the date, which keeps its one line beside Share on a narrow phone.
     <div data-ui="RecordLead" className="flex items-center">
       <FavoriteButton record={record} />
       <div className="flex items-center gap-pair text-note text-faint">
-        <span className="tabular-nums">{when}</span>
+        <span className="td-when tabular-nums">{when}</span>
+        <span aria-hidden className="td-when-short hidden tabular-nums">{short}</span>
         <TimerBadge record={record} />
       </div>
     </div>

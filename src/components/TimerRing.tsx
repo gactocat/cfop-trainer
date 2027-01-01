@@ -1,6 +1,10 @@
 'use client';
 
-import { useLayoutEffect, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useContext, useLayoutEffect, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+
+import { HOLD_MS } from '@/lib/hold-timer';
+import { CubeSlotContext } from './CubeSlot';
+import { useTimerLook } from './TimerLook';
 
 // The timer's round button (TimerRing), a disc that
 // is pressed in a ring that is the meter, a gap between them as a camera's
@@ -57,6 +61,20 @@ export function RingWhole({ className = '' }: { className?: string }) {
 }
 
 /**
+ * The digits' look (timer-digits.css): nothing drawn round `children`; what is pressed is all of the room under the
+ * cube, to the window's foot. The hold is a line under the digits, which the frame's stage fills and keeps.
+ */
+function DigitsArea({ label, onPress, children }: { label: string; onPress?: (event: ReactPointerEvent) => void; children: ReactNode }) {
+  return (
+    <div data-ui="TimerRing" className="td-face" style={{ '--td-hold': `${HOLD_MS}ms` } as CSSProperties}>
+      {onPress && <div data-ui="TimerRing.area" role="button" tabIndex={0} aria-label={label} onPointerDown={onPress} className="td-area press-none" />}
+      {children}
+      <span aria-hidden data-ui="TimerRing.fill" className="td-hold" />
+    </div>
+  );
+}
+
+/**
  * The timer's button round `children`, `--to-width` wide (CSS). `onPress`: a
  * press on it starts, so it has its disc, which goes down at once under the
  * finger (`down`: under a key), whatever the page is busy with otherwise;
@@ -66,6 +84,9 @@ export function RingWhole({ className = '' }: { className?: string }) {
  */
 export function TimerRing({ label, onPress, down = false, track, meter, children }: { label: string; onPress?: (event: ReactPointerEvent) => void; down?: boolean; track: boolean; meter?: ReactNode; children: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
+  const bare = useTimerLook() !== 'ring';
+  const framed = useContext(CubeSlotContext) !== null;
+  if (bare && framed) return <DigitsArea label={label} onPress={onPress}>{children}</DigitsArea>;
   const press = (event: ReactPointerEvent) => {
     onPress?.(event);
     const ring = host.current!;

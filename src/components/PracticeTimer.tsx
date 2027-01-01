@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useAutoNext } from '@/hooks/useAutoNext';
 import { useT } from '@/hooks/useT';
 import { HOLD_MS, toneOf, type HoldPhase } from '@/lib/hold-timer';
@@ -19,7 +19,7 @@ import { ReplayClock, ReplayClockContext } from './ReplayClock';
 import { AverageItems, JudgedTime } from './SolveEvaluation';
 import { SolveScale } from './SolveScale';
 import { useCubeProblem, useNow } from './SolveScreens';
-import { TimerDigits, timerDigitsEm } from './TimerDigits';
+import { runningDigitsEm, TimerDigits, timerDigitsEm } from './TimerDigits';
 import { RingFill, RingWhole, TimerRing } from './TimerRing';
 import { NextAction, ResultDigits, ResultRows, RingProblem, TimerFrame, UnderTime } from './SolveTimer';
 import { buttonClass, GUIDE, KeyHint, Panel } from './ui';
@@ -118,7 +118,7 @@ function AttemptRows({ result, stats, pb, corner, actions }: AttemptProps) {
   const ms = result.seconds * 1000;
   const average = stats?.average != null ? { ms: stats.average * 1000, best: false, previous: null } : null;
   return (
-    <ResultRows buttons={actions} corner={corner}
+    <ResultRows next={actions} corner={corner}
       time={<ResultDigits em={timerDigitsEm({ ms })}><JudgedTime judgement={pb ? PERSONAL_BEST : null} fresh><ReplayClock ms={ms} size="inherit" /></JudgedTime></ResultDigits>}
       averages={average && <UnderTime><AverageItems items={[[stats!.kind === 'ao5' ? 'ao5' : t('trainer.session.mean'), average]]} /></UnderTime>}
       table={(
@@ -208,7 +208,7 @@ export function PracticeTimer({ practice, holding, by, label, of, view, guide = 
               </>
             )}>
             <div className="tc-over">{recognition && <Recognition key={recognition.since} {...recognition} />}</div>
-            <div className="tc-digits"><TimerDigits size="inherit" tone={tone} ms={running ? elapsed * 1000 : 0} /></div>
+            <div className="tc-digits" style={{ '--digits-em': runningDigitsEm(elapsed * 1000) } as CSSProperties}><TimerDigits size="inherit" tone={tone} ms={running ? elapsed * 1000 : 0} /></div>
             <div className="tc-line">{stage === 'rest' && problem ? <RingProblem text={problem} /> : says || (next && <NextAction key={next[0]} touch={next[0]} keys={next[1]} />)}</div>
           </TimerRing>
         </div>
@@ -237,7 +237,7 @@ export function PracticeResultPage({ label, practice, holding, result, actions, 
   const props = { practice, result, stats: null, pb: false, actions };
   return (
     <SolveScale value>
-      <TimerFrame by={result.cube ? 'cube' : 'hand'} stage="result" className={actions ? '' : 'tc-page'} label={label} replay={!!replay} over={nav} when={(lead || corner) && <>{lead ?? <span />}{corner}</>} guide={null}
+      <TimerFrame by={result.cube ? 'cube' : 'hand'} stage="result" className={`td-opened ${actions ? '' : 'tc-page'}`} label={label} replay={!!replay} over={nav} when={(lead || corner) && <>{lead ?? <span />}{corner}</>} guide={null}
         of={{ id: `${practice}:${held}`, practice, holding: held }}
         head={<AlgorithmPanel practice={practice} holding={holding} result={result} replay={replay} />}>
         {replay ? <PlayedAttempt key={result.key} {...props} replay={replay} /> : <AttemptRows {...props} />}
