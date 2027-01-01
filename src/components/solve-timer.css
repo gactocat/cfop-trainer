@@ -77,8 +77,8 @@
 .tc.tc-drill { --tc-foot: 1.75rem; --tc-more: 0.25rem; --tc-replay: 0px; --tc-result: 0px; --to-width: clamp(8rem, min(57vw, 0.285 * var(--solve-page-room)) / var(--solve-zoom, 1), 22rem); --tc-timing: calc(var(--to-width) + var(--tc-gap) + 2.5rem); touch-action: pan-y; }
 .tc.tc-drill-over { --tc-more: 11.25rem; --tc-cube-least: 6rem; --to-width: clamp(8rem, 0.23 * var(--solve-page-room) / var(--solve-zoom, 1), 14rem); }
 /* What is asked after it, from edge to edge as a result's buttons. */
-.tc-drill [data-ui="CrossDrill.report"] { width: 100%; }
-.tc-drill [data-ui="CrossDrill.report"] > button { flex: 1 1 auto; width: auto; }
+:where(.tc).tc-drill [data-ui="CrossDrill.report"] { width: 100%; }
+:where(.tc).tc-drill [data-ui="CrossDrill.report"] > button { flex: 1 1 auto; width: auto; }
 @media (max-width: 359.98px) {
   .tc { --tc-pad: 0.5rem; }
   .tc:not([data-practice]) { --tc-moves: 4.5rem; }

@@ -173,9 +173,10 @@
 @media (min-width: 37.5rem) { .td.tc-drill-over { --td-more: 6.75rem; } }
 .td.tc-drill > .tc-over-all { margin-bottom: var(--td-gap); }
 .td.tc-drill .td-face { flex: none; }
-.td.tc-drill .tc-line { min-height: 1.25rem; }
-.td.tc-drill [data-ui="CrossDrill.report"] { width: 100%; }
-.td.tc-drill [data-ui="CrossDrill.report"] > button { flex: 1 1 auto; width: auto; }
+.td.tc-drill .tc-line { min-height: 1.25rem; margin-top: var(--spacing-area); }
+/* Under the controls the cube keeps a size to plan from, and its cover room for its words: on a low phone the page scrolls. */
+.td.tc-drill-over { --td-cube: max(10.5rem, min(var(--td-left), var(--td-most))); }
+.td.tc-drill [data-ui="CrossDrill.blind"] { height: calc(100% - 2 * var(--spacing-item)); margin-block: var(--spacing-item); }
 
 /*
  * A window on its side and low: the cube on the left as tall as the window lets it be,
@@ -200,6 +201,7 @@
     gap: 0 var(--spacing-group);
   }
   .td.td.td:has(> .tc-over-all) { --td-more: 3.5rem; }
+  .td.td.td.tc-drill-over { --td-more: 6.75rem; }
   .td.td.td:has(> .tc-when) { --td-head: calc(var(--td-top) + var(--spacing-control) + var(--td-gap)); }
   .td > .tc-over-all { grid-area: 1 / 1 / 2 / -1; }
   .td > :not(.tc-over-all, .tc-cube), .td > .tc-side > * { grid-column: 2; min-width: 0; }
