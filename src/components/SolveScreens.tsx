@@ -682,7 +682,7 @@ function ReplaySteps({ record, replay, crossPlay, after, children }: {
   // not for a time with a penalty, or a shortest cross on the cube (no times).
   const clockAt = times[step];
   const clock = useMemo<ReplayClockMode>(() => record.penalty || crossOn || !touched || (!liveOn && step >= last) ? { kind: 'final' }
-    : liveOn ? { kind: 'run', origin: live!, speed: pace, ms: clockAt, held: heldPlace } : { kind: 'at', ms: clockAt, start: step === 0, held: heldPlace },
+    : liveOn ? { kind: 'run', origin: live!, speed: pace, ms: clockAt, held: heldPlace } : { kind: 'at', ms: clockAt, start: step === 0 ? 0 : null, held: heldPlace },
   [record.penalty, crossOn, touched, liveOn, step, last, live, pace, clockAt, heldPlace]);
   // Where the cube is in each stage's moves: the next move to make underlined, from the
   // first stage's first before the solve is played; at a stage's end, the next stage's first.

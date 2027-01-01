@@ -9,12 +9,12 @@ import { TimerDigits } from './TimerDigits';
  * (ReplaySteps): the time recorded (`final`), the solve's clock where the
  * cube stands (`at`), or running from `origin` (performance.now when it read
  * 0) at `speed`, as the cube's moves are timed (`ms` until its first frame).
- * `start`: the cube is at no move yet.
+ * `start`: the time the line begins at while the cube is at no move yet, else null.
  * `held` is the time sought between two moves, in place of `ms`.
  */
 export type ReplayClockMode =
   | { kind: 'final' }
-  | { kind: 'at'; ms: number; start: boolean; held: HeldPlace }
+  | { kind: 'at'; ms: number; start: number | null; held: HeldPlace }
   | { kind: 'run'; origin: number; speed: number; ms: number; held: HeldPlace };
 
 const noPlace = () => null;
@@ -37,7 +37,7 @@ export function ReplayClock({ ms, size }: { ms: number; size?: 'lg' | 'inherit' 
   const place = mode.kind === 'final' ? null : mode.held;
   const held = useSyncExternalStore(place?.subscribe ?? noChange, place?.get ?? noPlace, noPlace);
   const inHand = useSyncExternalStore(place?.subscribe ?? noChange, place?.inHand ?? noHand, noHand);
-  const atStart = mode.kind === 'at' && mode.start && !inHand && (held ?? 0) <= 0;
+  const atStart = mode.kind === 'at' && mode.start !== null && !inHand && (held ?? mode.start) <= mode.start;
   const running = mode.kind === 'run' ? mode : null;
   const [tick, setTick] = useState<{ origin: number; ms: number } | null>(null);
   useEffect(() => {

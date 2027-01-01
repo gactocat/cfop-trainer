@@ -132,7 +132,7 @@ export function usePlayer(replay: PracticeReplay): Player {
   }, [live, pace, step, last, replay, turnTo, heldPlace]);
   // As a solve's: the time recorded until the replay is used, at rest at its start and at its end, else its clock.
   const clock: ReplayClockMode = !touched || (live === null && step >= last) ? { kind: 'final' }
-    : live !== null ? { kind: 'run', origin: live, speed: pace, ms: at(step), held: heldPlace } : { kind: 'at', ms: at(step), start: step === 0, held: heldPlace };
+    : live !== null ? { kind: 'run', origin: live, speed: pace, ms: at(step), held: heldPlace } : { kind: 'at', ms: at(step), start: step === 0 ? start : null, held: heldPlace };
   const invite = !touched && step === 0;
   // Not a whole-cube rotation: the hint is a face's turn.
   const head = replay.moves[0];
