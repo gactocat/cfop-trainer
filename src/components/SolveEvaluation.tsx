@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useT } from '@/hooks/useT';
 import { useDevMode } from '@/hooks/useDevMode';
 import { getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, subscribeEvalPreview } from '@/lib/dev-mode/dev-mode-settings';
 import type { SolveStage } from '@/lib/solve/cfop-split';
@@ -250,17 +251,20 @@ export function BestValue({ ui, className = '', children }: { ui: string; classN
 /**
  * The averages as of the solve, in the line under the time: "ao5 17.512
  * ao12 18.034", small and muted, each once there are enough solves; a
- * personal best's with its Best tag.
+ * personal best's with its Best tag. `inspection`, how long the cube was looked at
+ * before a solve by hand, ends the line.
  */
-export function AverageLine({ ao5, ao12 }: { ao5: Average | null; ao12: Average | null }) {
-  return <AverageItems items={[['ao5', ao5], ['ao12', ao12]]} />;
+export function AverageLine({ ao5, ao12, inspection = null }: { ao5: Average | null; ao12: Average | null; inspection?: string | null }) {
+  return <AverageItems items={[['ao5', ao5], ['ao12', ao12]]} inspection={inspection} />;
 }
 
 /** The same line of other averages (the samples' practice: its session's Mean). */
-export function AverageItems({ items }: { items: readonly (readonly [name: string, average: Average | null])[] }) {
-  if (items.every(([, average]) => !average)) return null;
+export function AverageItems({ items, inspection = null }: { items: readonly (readonly [name: string, average: Average | null])[]; inspection?: string | null }) {
+  const { t } = useT();
+  const none = items.every(([, average]) => !average);
+  if (none && inspection === null) return null;
   return (
-    <span data-ui="ResultTime.averages" translate="no" className="flex items-baseline gap-area text-note">
+    <span data-ui="ResultTime.averages" translate="no" className="flex flex-wrap items-baseline justify-center gap-x-area text-note">
       {items.map(([name, average]) => {
         if (!average) return null;
         const value = (
@@ -277,6 +281,12 @@ export function AverageItems({ items }: { items: readonly (readonly [name: strin
           </span>
         );
       })}
+      {inspection !== null && (
+        <span data-ui="ResultTime.inspection" className={`flex items-baseline gap-pair ${none ? '' : 'min-[360px]:ml-part'}`}>
+          <span className="font-medium text-faint">{t('solve.inspection')}</span>
+          <span className="font-mono tabular-nums text-body">{inspection}</span>
+        </span>
+      )}
     </span>
   );
 }

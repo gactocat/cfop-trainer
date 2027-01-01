@@ -35,6 +35,8 @@
   --td-top: calc(2 * var(--surface-room) + 2px + var(--spacing-control) + var(--spacing-part) + var(--td-moves) + var(--td-foot));
   /* The digits: a line over them, their height, and the averages under them. */
   --td-over: calc(1rem + var(--spacing-pair));
+  /* The middle of what stands there on a result. */
+  --td-over-mid: 0.4375rem;
   --td-time: clamp(3.5rem, 0.1 * var(--solve-page-room) / var(--solve-zoom, 1) + 0.5rem, 6rem);
   --td-average: calc(var(--spacing-item) + 1.25rem);
   --td-figures: 3.0625rem;
@@ -59,7 +61,6 @@
 .td.td[data-solve-fit="set"] { --solve-zoom: 1; }
 /* By hand a solve has no figures. */
 .td[data-by="hand"]:not([data-practice], .tc-drill, .tc-page) { --td-rows: calc(var(--td-gap) + var(--spacing-control)); }
-.td[data-by="hand"][data-look="2"]:not([data-practice], .tc-drill, .tc-page) { --td-rows: calc(2 * (var(--td-gap) + var(--spacing-control))); }
 .td.tc-page { --td-rows: calc(var(--td-gap) + var(--td-figures)); }
 /* By hand a page has nothing under the averages; where a smart cube's has two columns, and so places of its own, the cube takes that room. */
 @media (min-width: 900px) and (min-height: 45rem) { .td.tc-page[data-by="hand"]:not([data-practice]) { --td-rows: 0px; } }
@@ -72,7 +73,7 @@
 @media (max-height: 37.99rem) {
   .td { --td-gap: var(--spacing-item); --td-rows: calc(var(--td-gap) + var(--spacing-control)); }
   .td.tc-page { --td-rows: 0px; }
-  .td .tc-result > .tc-lines:not(:has(.tc-buttons, .td-choice)) { order: 2; }
+  .td .tc-result > .tc-lines:not(:has(.tc-buttons)) { order: 2; }
 }
 @media (min-width: 37.5rem) and (orientation: portrait), (min-width: 37.5rem) and (min-height: 45rem) {
   .td.td[data-solve-fit="set"] {
@@ -136,7 +137,7 @@
 
 /* A result: the time where it ran, back at its size, then its rows. */
 .td .tc-judged { position: relative; width: 100%; padding-top: var(--td-over); display: flex; flex-direction: column; align-items: center; }
-.td .tc-time-over { position: absolute; top: 0; line-height: 1rem; }
+.td .tc-time-over { position: absolute; top: calc(var(--td-over-mid) - 0.5rem); line-height: 1rem; }
 .td:not(.td-opened) .tc-time { animation: td-back 220ms ease-out; }
 @keyframes td-back { from { transform: scale(var(--td-grow)); } }
 .td .tc-average { height: 1.25rem; margin-top: var(--spacing-item); display: flex; align-items: center; }
@@ -147,20 +148,16 @@
 .td .tc-lines { width: 100%; margin-top: var(--td-gap); display: flex; flex-direction: column; gap: var(--td-gap); }
 .td .tc-table { width: 100%; }
 .td .tc-buttons { width: 100%; display: flex; justify-content: center; gap: var(--spacing-item); }
-/* +2 and DNF under the averages (the trial's second way), and alone in the foot the way on. */
-.td-choice { display: flex; justify-content: center; }
+/* Alone in the foot, the way on. */
 .td-next { width: 100%; margin-top: calc(var(--td-gap) + var(--td-air-foot)); display: flex; justify-content: center; }
 .td-next > button { min-width: 7.5rem; }
 /*
- * In the line over the digits, with the inspection in its middle: a best's tag at the digits' left, and at their right
- * the penalty (the trial's first way), no further than the column where the digits are as wide as that; its flag's
- * drawing, not its box, ends there.
+ * In the line over the digits: a DNF's own time in the middle, a best's tag at the digits' left, and at the right the
+ * penalty. That one is measured from the column and not from the digits, which change with it: a little past the end of a
+ * time of two digits, clear of the time in the middle, and no further than the column.
  */
-.td .tc-time [data-ui="BestTag"] { top: calc(0.5 * (var(--td-digits) - var(--td-time)) - var(--td-over) + 0.5rem); translate: 0 -50%; }
-.td-flag { position: absolute; z-index: 1; left: 50%; top: calc(0.5rem - var(--td-over) - 0.5 * var(--spacing-control)); width: calc(0.5 * var(--td-w) + var(--spacing-item)); display: flex; pointer-events: none; }
-.td-flag:has([data-penalty]) { width: calc(0.5 * var(--td-w)); }
-.td-flag::before { content: ""; flex: 0 1 calc(0.5 * var(--digits-em) * var(--td-digits)); }
-.td-flag > * { flex: none; pointer-events: auto; }
+.td .tc-time [data-ui="BestTag"] { top: calc(0.5 * (var(--td-digits) - var(--td-time)) - var(--td-over) + var(--td-over-mid)); translate: 0 -50%; }
+.td-penalty { position: absolute; z-index: 1; top: var(--td-over-mid); right: max(0px, 50% - max(8.75rem, 0.5 * var(--two-em) * min(var(--td-time), var(--td-w) / var(--two-em)) + var(--spacing-part))); translate: 0 -50%; display: flex; }
 
 /* A smart cube's result: the cube and the replay's buttons under it stay in view as the stages pass under them. */
 .td[data-replay] > .tc-cube { position: sticky; z-index: 3; top: calc((var(--app-header) + env(safe-area-inset-top)) / var(--solve-zoom, 1)); background: var(--background); }
@@ -276,14 +273,6 @@
   .td.tc-tall .tc-replay + * { margin-top: var(--td-gap); }
   .td.td.tc-tall .tc-replay { grid-area: 2 / 1 / -1 / 2; margin: calc(var(--td-at) + var(--td-cube) + var(--spacing-part)) 0 0; padding: 0; background: none; top: calc(var(--td-hold-at) + var(--td-at) + var(--td-cube) + var(--spacing-part)); }
 }
-
-/* The trial's switch, over the header's logo; the words of the header's links give it their room. */
-.timer-look { position: fixed; z-index: 20; top: env(safe-area-inset-top); right: calc(env(safe-area-inset-right) + 3.75rem); height: calc(var(--app-header) - 1px); display: flex; align-items: center; white-space: nowrap; }
-.timer-look > * { flex-wrap: nowrap; }
-.timer-look button { padding-inline: 0.3125rem; min-width: 0; font-size: 0.75rem; }
-html:has(.timer-look) header span[class*="header-labels"] { display: none; }
-@media (max-width: 63.99rem) { html:has(.timer-look) [data-ui="AppHeader.logo"] { visibility: hidden; } }
-@media (min-width: 64rem) { .timer-look { right: auto; left: calc(50% + 6rem); } }
 
 @media (prefers-reduced-motion: reduce) {
   .td .tc-digits, .td > .tc-head { transition: none; }

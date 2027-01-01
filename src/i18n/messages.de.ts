@@ -737,7 +737,6 @@ export const de: TranslatedMessages = {
   "solve.inspection.call": "{seconds} Sekunden",
   "solve.inspection.aria": "Inspektion: halten und loslassen, um zu starten",
   "solve.penalty.title": "Strafe",
-  "solve.penalty.none": "Keine",
   "solve.penalty.plus2Aria": "2 Sekunden dazu",
   "solve.penalty.dnfAria": "Nicht beendet",
   "solve.favorite.add": "Zu Favoriten hinzufügen",

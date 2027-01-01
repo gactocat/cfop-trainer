@@ -303,11 +303,11 @@ export const PARTS = {
     variants: { normal: '標準' },
   },
   penalty: {
-    group: 'controls', name: ['ペナルティ', 'Penalty'],
-    code: ['PenaltyFlag', 'PenaltyChoice'], ui: ['PenaltyFlag', 'PenaltyFlag.bubble', 'PenaltyChoice'], file: 'src/components/SolvePenalty.tsx',
-    use: ['時間の右上の旗。押すと、なし / +2 / DNF を選べる。付いていれば旗の代わりにそれが出る。', 'The flag at a time’s upper right: opens None / +2 / DNF, and shows the one set.'],
+    group: 'controls', name: ['ペナルティの切り替え', 'Penalty switch'],
+    code: ['PenaltySwitch'], ui: ['PenaltySwitch'], file: 'src/components/SolvePenalty.tsx',
+    use: ['時間の右上で +2 か DNF を付ける。もう一度押すと外れる。高さは 26 px で、ほかの操作より低くする（押せる範囲は 44 px）。', 'Sets +2 or DNF at a time’s upper right; a second press takes it off. 26 px tall, lower than other controls on purpose (pressed over 44 px).'],
     where: ['solve'],
-    variants: { none: 'なし', plus2: '+2', dnf: 'DNF', choice: '選ぶところ' },
+    variants: { off: 'なし', plus2: '+2', dnf: 'DNF' },
   },
   favourite: {
     group: 'controls', name: ['お気に入りの星', 'Favourite star'],

@@ -729,7 +729,6 @@ export const zhHant: TranslatedMessages = {
   "solve.inspection.call": "{seconds} 秒",
   "solve.inspection.aria": "觀察時間：按住，放開後開始",
   "solve.penalty.title": "罰時",
-  "solve.penalty.none": "無",
   "solve.penalty.plus2Aria": "加 2 秒",
   "solve.penalty.dnfAria": "未完成",
   "solve.favorite.add": "加入最愛",

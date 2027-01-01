@@ -946,7 +946,6 @@ export const en = {
   'solve.inspection.call': '{seconds} seconds',
   'solve.inspection.aria': 'Inspection: hold, then let go to start',
   'solve.penalty.title': 'Penalty',
-  'solve.penalty.none': 'None',
   'solve.penalty.plus2Aria': 'Add 2 seconds',
   'solve.penalty.dnfAria': 'Did not finish',
   'solve.favorite.add': 'Add to favourites',

@@ -18,9 +18,8 @@ import { ResultBody, ScrambleHead, SolveFigures, useCubeProblem, useNow } from '
 import { SolveScale } from './SolveScale';
 import { ReplayClock } from './ReplayClock';
 import { runningDigitsEm, TimerDigits, timerDigitsEm } from './TimerDigits';
-import { TimerLookSwitch, useTimerLook } from './TimerLook';
 import { RingFill, RingWhole, TimerRing } from './TimerRing';
-import { PenaltyChoice, PenaltyFlag } from './SolvePenalty';
+import { PenaltySwitch } from './SolvePenalty';
 import { GUIDE, NOTICE_TEXT } from './ui';
 import type { CubeGuide } from './VirtualCube';
 import './solve-timer.css';
@@ -39,7 +38,7 @@ import './timer-digits.css';
 // With a smart cube nothing is pressed, so the ring has no disc.
 //
 // As it stops, its room holds the result: the time with the averages under it, by
-// hand the inspection small over it and the penalty beside it (SolvePenalty), a smart cube's figures,
+// hand the inspection after those and the penalty over the time's right end (PenaltySwitch), a smart cube's figures,
 // and Next alone in the foot. The record's own line (RecordLine) comes over the panel, which
 // stands that much lower then, seen by no one: it was away while the time ran. With a smart cube the replay
 // stands over the time where the window has room for it, else after the rows;
@@ -129,14 +128,12 @@ export function TimerFrame({ by, stage, label, className = '', replay = false, t
   const slot = useCubeSlot();
   const box = useRef<HTMLDivElement>(null);
   const still = stage !== 'result';
-  const look = useTimerLook();
   return (
     <CubeSlotContext.Provider value={slot}>
     <CubeBoxContext.Provider value={box}>
-      <section data-ui="SolveFrame" data-by={by} data-stage={stage} data-replay={replay || undefined} data-practice={of !== undefined || undefined} data-look={look} data-solve-scaled data-solve-fit="set" aria-label={label}
+      <section data-ui="SolveFrame" data-by={by} data-stage={stage} data-replay={replay || undefined} data-practice={of !== undefined || undefined} data-solve-scaled data-solve-fit="set" aria-label={label}
         onPointerDown={onStop} onContextMenu={still ? (event) => event.preventDefault() : undefined}
         className={`td w-full ${tall ? 'tc-tall' : ''} relative mx-auto ${still ? 'select-none touch-none [-webkit-touch-callout:none]' : ''} ${className}`}>
-        <TimerLookSwitch />
         {over && <div className="tc-over-all">{over}</div>}
         {line && <div data-ui="ResultHead" className="tc-when">{line}</div>}
         <SlotCube slot={slot} box={box} guide={guide} still={stage === 'held' || stage === 'ready' || stage === 'timing'} view={stage === 'result' ? 'result' : view} of={of} cover={cover} />
@@ -148,22 +145,25 @@ export function TimerFrame({ by, stage, label, className = '', replay = false, t
   );
 }
 
-/** A result's time, as large as its row has room for (`em`: its width at 1em). `flag`: at its upper right, what acts on it. */
-export function ResultDigits({ em, flag, children }: { em: number; flag?: ReactNode; children: ReactNode }) {
-  return <div data-ui="ResultTime.digits" className="tc-time" style={{ '--digits-em': em } as CSSProperties}>{children}{flag && <div className="td-flag">{flag}</div>}</div>;
+/** A result's time, as large as its row has room for (`em`: its width at 1em). */
+export function ResultDigits({ em, children }: { em: number; children: ReactNode }) {
+  return <div data-ui="ResultTime.digits" className="tc-time" style={{ '--digits-em': em } as CSSProperties}>{children}</div>;
 }
+
+/** A time of two digits before the point: what the penalty's place is measured by. */
+const TWO_DIGITS_EM = timerDigitsEm({ ms: 88_888 });
 
 /**
  * A result's rows, in the timer's room: the time with its averages, the
  * figures of this attempt, and alone in the foot the way on (`next`). `over`:
- * small and quiet over the time (a DNF's time measured, the inspection of a
- * solve by hand). `choice`: under the averages, what acts on the time. What belongs to the record is over the panel (RecordLine).
+ * small and quiet over the time (a DNF's time measured). `penalty`: over the time's right end, in one place whatever the
+ * digits are (PenaltySwitch). What belongs to the record is over the panel (RecordLine).
  */
-export function ResultRows({ over, time, averages, choice, table, buttons, next }: {
+export function ResultRows({ over, penalty, time, averages, table, buttons, next }: {
   over?: ReactNode;
+  penalty?: ReactNode;
   time: ReactNode;
   averages?: ReactNode;
-  choice?: ReactNode;
   table?: ReactNode;
   /** What is asked after a drill, in a row of its own. */
   buttons?: ReactNode;
@@ -174,11 +174,11 @@ export function ResultRows({ over, time, averages, choice, table, buttons, next 
       <div className="tc-judged">
         {over && <p data-ui="ResultTime.over" className="tc-time-over text-note font-medium text-faint">{over}</p>}
         {time}
+        {penalty && <div className="td-penalty" style={{ '--two-em': TWO_DIGITS_EM } as CSSProperties}>{penalty}</div>}
         {averages}
       </div>
-      {(choice || table || buttons) && (
+      {(table || buttons) && (
         <div className="tc-lines">
-          {choice && <div className="td-choice">{choice}</div>}
           {table && <div className="tc-table">{table}</div>}
           {buttons && <div data-ui="ResultTime.buttons" className="tc-buttons">{buttons}</div>}
         </div>
@@ -203,8 +203,6 @@ function ResultSide({ record: measured, history, arrive, penalty = false, action
   penalty?: boolean;
   actions?: ReactNode;
 }) {
-  const { t } = useT();
-  const look = useTimerLook();
   const record = useShownSolve(measured);
   const evaluation = useSolveEvaluation(record, history, arrive ? 'then' : 'now');
   const preview = useEvalPreview();
@@ -213,23 +211,23 @@ function ResultSide({ record: measured, history, arrive, penalty = false, action
   // Where it can be set, the penalty is said there: no + after the digits, which stay in the middle.
   const digits = record.penalty === 'dnf' ? { text: 'DNF' } : record.penalty === 'plus2' ? { ms: record.ms + 2000, ...(penalty ? {} : { suffix: '+' }) } : { ms: record.ms };
   const byHand = record.timer === 'hand';
-  const inspection = byHand && record.inspectionMs !== undefined && <>{t('solve.inspection')} <span className="font-mono tabular-nums">{formatInspection(record.inspectionMs)}</span></>;
+  const inspection = byHand && record.inspectionMs !== undefined ? formatInspection(record.inspectionMs) : null;
   const measuredTime = record.penalty === 'dnf' && record.ms > 0 && <span className="font-mono tabular-nums">({formatTimerTime(record.ms)})</span>;
   return (
     <StageEvaluationContext.Provider value={evaluation ?? NO_EVALUATION}>
       <EvaluationFreshContext.Provider value={fresh}>
         <ResultBody record={record} fallback={frame}>
           <ResultRows next={actions}
-            choice={penalty && look === '2' && <PenaltyChoice record={measured} />}
-            over={(inspection || measuredTime) && <>{inspection}{inspection && measuredTime && ' '}{measuredTime}</>}
+            over={measuredTime}
+            penalty={penalty && <PenaltySwitch record={measured} />}
             time={(
-              <ResultDigits em={timerDigitsEm(digits)} flag={penalty && look === '1' && <PenaltyFlag record={measured} />}>
+              <ResultDigits em={timerDigitsEm(digits)}>
                 <JudgedTime judgement={evaluation?.time ?? null} fresh={fresh}>
                   {record.penalty ? <TimerDigits size="inherit" {...digits} /> : <ReplayClock size="inherit" ms={record.ms} />}
                 </JudgedTime>
               </ResultDigits>
             )}
-            averages={evaluation && <UnderTime><AverageLine ao5={evaluation.ao5} ao12={evaluation.ao12} /></UnderTime>}
+            averages={<UnderTime><AverageLine ao5={evaluation?.ao5 ?? null} ao12={evaluation?.ao12 ?? null} inspection={inspection} /></UnderTime>}
             table={!byHand && <SolveFigures record={record} />} />
         </ResultBody>
       </EvaluationFreshContext.Provider>

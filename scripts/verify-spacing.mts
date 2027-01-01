@@ -26,6 +26,7 @@ const STEPS = { pair: 4, item: 8, part: 12, area: 16, group: 32 } as const;
 /** Others, a line of source each: the file, that line's classes as written, and why. */
 const KEPT: readonly (readonly [file: string, classes: readonly string[], why: string])[] = [
   [`${C}ui.tsx`, ['gap-0.5', 'p-0.5'], 'a segmented choice: its options 2 px apart and 2 px inside their track'],
+  [`${C}SolvePenalty.tsx`, ['gap-0.5', 'p-0.5'], "the penalty's switch, set as a segmented choice is"],
   [`${C}ui.tsx`, ['p-0.5'], "the switch's knob, 2 px inside it"],
   [`${C}ui.tsx`, ['pr-8'], "a select's chevron and the room round it, over the box"],
   [`${C}InfoTip.tsx`, ['-m-1.5'], 'an (i) pressed over 32 px in a line of words 20 px tall'],

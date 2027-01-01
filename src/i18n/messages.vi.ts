@@ -729,7 +729,6 @@ export const vi: TranslatedMessages = {
   "solve.inspection.call": "{seconds} giây",
   "solve.inspection.aria": "Quan sát: giữ, rồi thả ra để bắt đầu",
   "solve.penalty.title": "Phạt",
-  "solve.penalty.none": "Không",
   "solve.penalty.plus2Aria": "Cộng 2 giây",
   "solve.penalty.dnfAria": "Không hoàn thành (DNF)",
   "solve.favorite.add": "Thêm vào yêu thích",

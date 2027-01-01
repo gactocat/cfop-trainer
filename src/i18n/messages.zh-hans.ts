@@ -737,7 +737,6 @@ export const zhHans: TranslatedMessages = {
   'solve.inspection.call': '{seconds} 秒',
   'solve.inspection.aria': '观察中：长按后松开开始',
   'solve.penalty.title': '罚时',
-  'solve.penalty.none': '无',
   'solve.penalty.plus2Aria': '加 2 秒',
   'solve.penalty.dnfAria': '记为 DNF',
   'solve.favorite.add': '加入收藏',

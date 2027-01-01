@@ -734,7 +734,6 @@ export const th: TranslatedMessages = {
   "solve.inspection.call": "{seconds} วินาที",
   "solve.inspection.aria": "เวลาสำรวจ: กดค้างแล้วปล่อยเพื่อเริ่ม",
   "solve.penalty.title": "บทลงโทษ",
-  "solve.penalty.none": "ไม่มี",
   "solve.penalty.plus2Aria": "เพิ่ม 2 วินาที",
   "solve.penalty.dnfAria": "แก้ไม่เสร็จ",
   "solve.favorite.add": "เพิ่มในรายการโปรด",
