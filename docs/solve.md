@@ -995,7 +995,13 @@ what the records say of the account: an import on offer, or a load that failed.
   cases of each of the last three
   (Stats' cases, below). The range is in the query (`?range=100`), so it is
   kept on the way back. A stage's share, and its bar, are of its own method's
-  mean solve: Roux's stages beside CFOP's change none of CFOP's figures.
+  mean solve: Roux's stages beside CFOP's change none of CFOP's figures. The bar
+  over the table and the one in each records row are one part (`StageBar`): a
+  stage's recognition fainter, then its execution, a pixel between two stages and
+  nothing inside one. Under a pixel, a recognition is not drawn and the piece is
+  execution's colour whole, so a fast solve in a narrow row is no row of specks
+  (`recogCut`, the same in a case's bar and the stages over time); what screen
+  readers hear of the bar still has it.
 
 **The stages over time** (`StageTrend`, its figures by
 `lib/solve/stage-trend.ts`): the mean solve of each day, week or month as a bar
@@ -1013,7 +1019,11 @@ ten at most, or one) is cut near the top with its time over it (`stackTop`), so
 one bad day does not flatten the rest. It opens by Day or Week as Progress, and
 says so where the period has none, the switch staying. Roux's stages do not
 stand on CFOP's: of solves made with both, it shows the method most were made with,
-FB, SB, CMLL and LSE for Roux, in the table's names and colours.
+FB, SB, CMLL and LSE for Roux, in the table's names and colours. Each
+stage's piece goes up from its recognition, fainter, to its execution, as time
+does, with a pixel between two stages and nothing inside one, so four are read
+first; the two greys at the chart's top right say what fainter and full mean,
+and the figures give each stage's Recog to screen readers.
 `scripts/verify-stats-cases-browser.mts` checks it.
 
 **The Cross card's chart** (`CrossChart` in `StatsCharts.tsx`, laid out by
@@ -1033,10 +1043,10 @@ screen, its figures as wide as F2L's under them and in the same rows.
 
 **Stats' cases** (`CaseRows`): each case met with its picture as its list
 draws it (`CasePicture`, flat, the starred algorithm), how often it came
-(Count), its mean Time, Recog and Exec, and a bar as long as Time, Recog
-(waiting, the faint grey) then Exec (moving, the strong one), a small square
-in its shade before each name (`RECOGNITION_FILL`, `EXECUTION_FILL` in
-`ui.tsx`; the share ring has the same two). The bars of a kind share one scale, its slowest
+(Count), its mean Time, Recog and Exec, and a bar as long as Time in its
+stage's colour (F2L green, OLL yellow, PLL red), Recog fainter, then Exec in
+full, as the replay's line, with a small square in its shade before each name
+(`PartMark`). The bars of a kind share one scale, its slowest
 case's mean, on Stats and on the page of every case alike. A skip and an
 OLL met as a ZBLL are in none (`casesMet`), Exec is written as what is left
 of Time once both are rounded, so the thousandths add up (`formatSplit`).
@@ -1388,7 +1398,10 @@ on the cube (no times) keep the time recorded.
 
 On the line the fainter part of a stage's colour is its recognition
 (Recog), from where the stage before ended to its first turn, and the
-stronger part its execution (Exec). Recog there is as long as in the
+stronger part its execution (Exec). Every bar of stages says it so, on
+Stats and in the records lists too, with the shades from one place
+(`recogColour` and `stageFill` in `SolveStages.tsx`; only what has not
+played on this line sets less). Recog there is as long as in the
 stages table: both read `modeRecordStages`. A stage without recognition
 (the first one, one skipped) has no faint part. The line lights up to
 where the replay is; what has not played yet is dimmed, recognition and

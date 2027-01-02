@@ -8,7 +8,7 @@ import type { SolveReplay } from '@/lib/solve/mode-record';
 import type { ReplaySpeed } from '@/lib/replay-speed-store';
 import { REPLAY_STEP_GAP, StepButtons, timelineSlider } from './CubeSteps';
 import { ReplaySpeedControl } from './ReplaySpeed';
-import { STAGE_COLOUR, STAGE_LABEL } from './SolveStages';
+import { STAGE_LABEL, stageFill } from './SolveStages';
 import { iconButtonClass, PauseIcon, PLAY_BUTTON, PlayIcon, ReplayIcon, SkipIcon } from './ui';
 
 /** Where the replay is, and what its play button does. */
@@ -64,23 +64,10 @@ function progress(replay: SolveReplay, step: number, live: boolean, leadMs: numb
   return { share: clockAt(replay, step + 1) / total, ms: step === 0 && held === null ? leadMs : Math.max(0, replay.moves[step].t - from) / speed, ease: 'linear' };
 }
 
-/**
- * How a stage's recognition is told from its execution on the line: fainter,
- * this much of the stage's colour over the surface. What has not played is
- * dimmed as a whole, recognition and execution alike, so the four differ.
- */
-const PLAYED = '[--bar-recog:65%]';
-const UNPLAYED = '[--bar-recog:45%] opacity-40 dark:opacity-45';
+/** What has not played is dimmed as a whole, recognition (fainter yet) and execution alike, so the four differ (stageFill). */
+const UNPLAYED = '[--stage-recog:45%] opacity-40 dark:opacity-45';
 /** The same on a line with no recognition at all (a cross alone): nothing to tell apart, so dimmed further. */
 const UNPLAYED_WHOLE = 'opacity-25 dark:opacity-40';
-
-/**
- * A stage's stretch as one background, so recognition adds no element to a
- * line drawn again each frame of a drag: recognition up to `cut` (a CSS
- * length from its left; null without any), execution from there.
- */
-const stretch = (colour: string, cut: string | null) => (cut === null ? { backgroundColor: colour }
-  : { backgroundImage: `linear-gradient(90deg, color-mix(in srgb, ${colour} var(--bar-recog), var(--surface)) ${cut}, ${colour} ${cut})` });
 
 /** Room kept between two names. */
 const NAME_GAP = 4;
@@ -178,7 +165,7 @@ function ReplayLine({ state, replay, leadMs, stages }: LineProps) {
   useSeekGesture(track, seek);
   // Each stage's stretch at its own time on the line, so what is pressed is the time there; the gap between two is taken from both.
   const bar = (lit: boolean) => (
-    <span aria-hidden className={`absolute inset-x-0 top-[26px] h-1.5 overflow-hidden rounded-full ${lit ? PLAYED : spans.some((s) => s.recog > 0) ? UNPLAYED : UNPLAYED_WHOLE}`}
+    <span aria-hidden className={`absolute inset-x-0 top-[26px] h-1.5 overflow-hidden rounded-full ${lit ? '' : spans.some((s) => s.recog > 0) ? UNPLAYED : UNPLAYED_WHOLE}`}
       style={lit ? { clipPath: `inset(0 ${(1 - share) * 100}% 0 0)`, transition: `clip-path ${ms}ms ${ease}` } : undefined}>
       {spans.map((s, i) => {
         const before = i > 0 ? 1 : 0;
@@ -188,7 +175,7 @@ function ReplayLine({ state, replay, leadMs, stages }: LineProps) {
         const cut = part > 0 ? `calc(${part * 100}% + ${part * (before + after) - before}px)` : null;
         return (
           <span key={s.stage} className="absolute inset-y-0 min-w-0.5"
-            style={{ left: `calc(${s.from * 100}% + ${before}px)`, right: `calc(${(1 - s.to) * 100}% + ${after}px)`, ...stretch(STAGE_COLOUR[s.stage], cut) }} />
+            style={{ left: `calc(${s.from * 100}% + ${before}px)`, right: `calc(${(1 - s.to) * 100}% + ${after}px)`, ...stageFill(s.stage, cut) }} />
         );
       })}
     </span>

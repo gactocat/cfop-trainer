@@ -473,6 +473,12 @@ eq(stageStatsOf(recent.map((record) => ({ record }))), null, 'no stages by hand'
   near(month.total, whole.totalMs, 'the whole is the mean solve of the table');
   const shares = (names: string[]) => whole.stages.filter((s) => names.includes(s.stage)).reduce((sum, s) => sum + s.share, 0);
   [['cross'], ['f2l1', 'f2l2', 'f2l3', 'f2l4'], ['oll'], ['pll']].forEach((names, i) => near(month.parts[i], shares(names), `${names[0]}: its share of the mean solve, a skip as it took`));
+  // Recognition is counted as the time it is part of: a skip as none, an XCross's and a ZBLL's in.
+  const recognition = (names: string[]) => made.reduce((sum, { facts }) => sum + facts!.stages!.filter((s) => names.includes(s.stage)).reduce((all, s) => all + s.recognitionMs, 0), 0) / made.length;
+  [['cross'], ['f2l1', 'f2l2', 'f2l3', 'f2l4'], ['oll'], ['pll']].forEach((names, i) => near(month.recognition[i], recognition(names), `${names[0]}: recognition's part of it`));
+  ok(month.recognition.slice(1).every((ms, i) => ms > 0 && ms < month.parts[i + 1]), 'recognition is a part of F2L, OLL and PLL');
+  whole.stages.forEach((s) => near(s.shareRecognitionMs, recognition([s.stage]), `${s.stage}: recognition's part of its share`));
+  eq(Math.round((whole.stages.reduce((sum, s) => sum + s.shareRecognitionMs, 0) / whole.totalMs) * 100), whole.recognitionPct, 'together the share of recognition beside the bar');
   eq(points.map((p) => periodsAfter(points[0].start, p.start, 'day')), [0, 1, 4], 'a day without a solve keeps its place');
   eq([periodsAfter(new Date(2026, 9, 31), new Date(2026, 10, 3), 'day'), periodsAfter(new Date(2026, 9, 25), new Date(2026, 10, 8), 'week'), periodsAfter(new Date(2025, 10, 1), new Date(2026, 1, 1), 'month')], [3, 2, 3], 'periods between two');
   eq([stackTop([30, 28, 31]), stackTop([95, 28, 31]), stackTop([60, 31, 28]), stackTop([95])], [31, 31 * 1.15, 60, 95], 'only a total over twice the others is cut');

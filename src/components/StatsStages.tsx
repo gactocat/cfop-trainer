@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { useMemo, type ReactNode } from 'react';
 import { usePathname } from '@/hooks/useAppNavigation';
 import { useT } from '@/hooks/useT';
-import { isRouxStage, type StageResult } from '@/lib/solve/cfop-split';
+import { isRouxStage } from '@/lib/solve/cfop-split';
 import { inRange, stagedSolves, stageRanges, stageStatsOf, type CaseKind, type CaseSummary, type Solve, type StageMeans, type StageRange, type StageStats } from '@/lib/solve/solve-analysis';
 import { caseSolvesPath, rangeIn, statsCasesPath, statsPathWith } from '@/lib/stats-pages';
 import { renamePage } from '@/lib/page-motion';
@@ -199,7 +199,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
   const cases = level >= 1;
   const fewest = level >= 2;
   // A bar for each method's mean solve: CFOP's (with the layers), then Roux's.
-  const bars = [false, true].map((roux) => stats.stages.filter((s) => isRouxStage(s.stage) === roux).map((s): StageResult => ({ stage: s.stage, ms: s.share, recognitionMs: 0, executionMs: 0, moves: 0, tps: null, skipped: false, notation: '' }))).filter((bar) => bar.length > 0);
+  const bars = [false, true].map((roux) => stats.stages.filter((s) => isRouxStage(s.stage) === roux).map((s) => ({ stage: s.stage, ms: s.share, recognitionMs: s.shareRecognitionMs }))).filter((bar) => bar.length > 0);
   const ranges = stageRanges(staged.length).map((value) => (value === 'all' ? { value, label: t('stats.all') } : { value, label: t('stats.lastN', { count: value }) }));
   const figures = [
     <Figure key="solves" label={t('stats.solves')} value={String(stats.solves)} />,

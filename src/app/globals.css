@@ -305,10 +305,11 @@ main:has([data-ui="SolveFrame"]) {
   --body: var(--color-zinc-900);
   --secondary: var(--color-zinc-600);
   --faint: var(--color-zinc-500);
-  /* A time's two parts, in a bar and in the share ring: recognition, spent
-     waiting, the fainter, and execution, moving, the stronger. Nearer each
-     other than the palette's steps, so a page of bars, mostly execution, is
-     not heavy, and still 3:1 apart. Only by their names in ui.tsx
+  /* A time's two parts where they are of every stage at once, in the share
+     ring and a key's marks (a stage's own are shades of its colour,
+     SolveStages.tsx): recognition, spent waiting, the fainter, and execution,
+     moving, the stronger. Nearer each other than the palette's steps, so a
+     list of rings is not heavy, and still 3:1 apart. Only by their names in ui.tsx
      (RECOGNITION_FILL, EXECUTION_FILL and the ring's arcs). */
   --recog: #a3a3ad;
   --exec: var(--color-zinc-600);

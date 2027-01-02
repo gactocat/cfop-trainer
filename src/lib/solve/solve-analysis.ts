@@ -255,6 +255,8 @@ export interface StageSummary extends StageMeans {
   count: number;
   /** Its time per solve made with its method (Roux, or CFOP and the layers), a skip as it took (0, or a PLL skip's AUF), so the stages add up to that method's mean solve. */
   share: number;
+  /** Recognition's part of `share`, counted alike. */
+  shareRecognitionMs: number;
   /** That mean solve. */
   wholeMs: number;
   /** Its fastest time of those the means are of. */
@@ -441,6 +443,7 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
       count: all.length,
       ...meansOf(made),
       share: total / whole.count,
+      shareRecognitionMs: all.reduce((sum, s) => sum + s.recognitionMs, 0) / whole.count,
       wholeMs: whole.ms,
       bestMs: made.length ? Math.min(...made.map((s) => s.ms)) : null,
       skips: all.filter((s) => s.skip).length,
