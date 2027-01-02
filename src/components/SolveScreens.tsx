@@ -803,6 +803,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
 }) {
   const { t } = useT();
   const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
+  const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
   const { step, last, go: turnTo, guide } = useCubeSteps(replay.points, moves, true);
   const firstTurn = replay.moves[0]?.move ?? '';
   const top = useHeaderHeight();
@@ -1018,7 +1019,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
         <div data-ui="ReplayCube" ref={box} style={{ top: `calc(${top}px / var(--solve-zoom, 1))` }}
           className={`${KEPT_IN_VIEW} -my-item flex w-full flex-col items-center gap-item py-item wide:gap-part ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
           <ResultCube rest="replay" guide={cubeGuide} onTap={playLive} />
-          <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} />
+          <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} stages={stages} />
         </div>
       </ScrambleCube>
       <ReplayClockContext.Provider value={clock}>{children}</ReplayClockContext.Provider>

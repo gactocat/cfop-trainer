@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useSeekGesture, type ReplaySeek } from '@/hooks/useReplaySeek';
 import { useT } from '@/hooks/useT';
-import { isLayerStage, isTwoLayerStage, layerMethod, type SolveStage } from '@/lib/solve/cfop-split';
+import { isLayerStage, isTwoLayerStage, layerMethod, type SolveStage, type StageResult } from '@/lib/solve/cfop-split';
 import type { SolveReplay } from '@/lib/solve/mode-record';
 import type { ReplaySpeed } from '@/lib/replay-speed-store';
 import { REPLAY_STEP_GAP, StepButtons, timelineSlider } from './CubeSteps';
@@ -64,6 +64,38 @@ function progress(replay: SolveReplay, step: number, live: boolean, leadMs: numb
   return { share: clockAt(replay, step + 1) / total, ms: step === 0 && held === null ? leadMs : Math.max(0, replay.moves[step].t - from) / speed, ease: 'linear' };
 }
 
+/**
+ * How the line tells a stage's recognition from its execution, and what has
+ * played from what has not (mock-ups to choose from; `now` is the line
+ * without recognition):
+ *
+ *   a  recognition fainter, all of it dimmed until played
+ *   b  recognition a thin line, all of it dimmed until played
+ *   c  recognition fainter, the knob alone tells where it is
+ *   d  recognition fainter, the line thinner until played
+ */
+export type ReplayBarLook = 'now' | 'a' | 'b' | 'c' | 'd';
+
+/** A line's height and place (its middle is the knob's), and how dim it is. */
+const BAR = { usual: 'top-[26px] h-1.5', thick: 'top-[25px] h-2', thin: 'top-[27px] h-1' };
+const LOOKS: Record<ReplayBarLook, { recog?: 'faint' | 'line'; played: string; unplayed: string | null }> = {
+  now: { played: BAR.usual, unplayed: `${BAR.usual} opacity-25 dark:opacity-40` },
+  a: { recog: 'faint', played: `${BAR.usual} [--bar-recog:65%]`, unplayed: `${BAR.usual} [--bar-recog:45%] opacity-40 dark:opacity-45` },
+  b: { recog: 'line', played: BAR.usual, unplayed: `${BAR.usual} opacity-40 dark:opacity-45` },
+  c: { recog: 'faint', played: `${BAR.usual} [--bar-recog:40%]`, unplayed: null },
+  d: { recog: 'faint', played: `${BAR.thick} [--bar-recog:40%]`, unplayed: `${BAR.thin} [--bar-recog:40%]` },
+};
+
+/**
+ * A stage's stretch as one background, so recognition adds no element: up to
+ * `cut` (a CSS length from its left) recognition, from there execution.
+ */
+function stretch(colour: string, cut: string | null, recog: 'faint' | 'line' | undefined): CSSProperties {
+  if (!cut || !recog) return { backgroundColor: colour };
+  if (recog === 'faint') return { backgroundImage: `linear-gradient(90deg, color-mix(in srgb, ${colour} var(--bar-recog), var(--surface)) ${cut}, ${colour} ${cut})` };
+  return { background: `linear-gradient(90deg, transparent ${cut}, ${colour} ${cut}), linear-gradient(${colour}, ${colour}) center / 100% 2px no-repeat` };
+}
+
 /** Room kept between two names. */
 const NAME_GAP = 4;
 
@@ -98,8 +130,18 @@ function placeNames(names: readonly Name[], grouped: readonly Name[], track: num
   return kept;
 }
 
+interface LineProps {
+  state: ReplayState;
+  replay: SolveReplay;
+  leadMs: number;
+  /** The solve's stages as the stage table reads them: recognition is as long on the line as its Recog there. */
+  stages: readonly StageResult[];
+  look?: ReplayBarLook;
+}
+
 /**
- * The solve's time as a line in its stages' colours, lit up to where it has
+ * The solve's time as a line in its stages' colours, each stage's
+ * recognition told from its execution (ReplayBarLook), lit up to where it has
  * played, the stages' names over it (placeNames; the one the cube is in
  * stronger). All of it, the names' row too, is a slider: a press or a drag
  * goes to the time under the pointer, the knob with it (useReplaySeek,
@@ -107,7 +149,7 @@ function placeNames(names: readonly Name[], grouped: readonly Name[], track: num
  * buttons' own, anywhere on the screen). Drawn apart from the buttons, as a
  * drag draws it again each frame.
  */
-function ReplayLine({ state, replay, leadMs }: { state: ReplayState; replay: SolveReplay; leadMs: number }) {
+function ReplayLine({ state, replay, leadMs, stages, look }: LineProps) {
   const { t } = useT();
   const { step, last, live, seek } = state;
   const held = useSyncExternalStore(seek.held.subscribe, seek.held.get, () => null);
@@ -115,7 +157,8 @@ function ReplayLine({ state, replay, leadMs }: { state: ReplayState; replay: Sol
   const total = Math.max(1, clockAt(replay, last));
   const spans = useMemo(() => replay.stages.filter((s) => s.to > s.from).map((s) => ({
     stage: s.stage, from: clockAt(replay, s.from) / total, to: clockAt(replay, s.to) / total,
-  })), [replay, total]);
+    recog: (stages.find((r) => r.stage === s.stage)?.recognitionMs ?? 0) / total,
+  })), [replay, stages, total]);
   const track = useRef<HTMLDivElement | null>(null);
   const labels = useRef<HTMLDivElement | null>(null);
   const [names, setNames] = useState<PlacedName[]>([]);
@@ -148,14 +191,22 @@ function ReplayLine({ state, replay, leadMs }: { state: ReplayState; replay: Sol
     };
   }, [spans, t]);
   useSeekGesture(track, seek);
+  const { recog, played, unplayed } = LOOKS[look ?? 'a'];
   // Each stage's stretch at its own time on the line, so what is pressed is the time there; the gap between two is taken from both.
-  const bar = (lit: boolean) => (
-    <span aria-hidden className={`absolute inset-x-0 top-[26px] h-1.5 overflow-hidden rounded-full ${lit ? '' : 'opacity-25 dark:opacity-40'}`}
+  const bar = (className: string, lit: boolean) => (
+    <span aria-hidden className={`absolute inset-x-0 overflow-hidden rounded-full ${className}`}
       style={lit ? { clipPath: `inset(0 ${(1 - share) * 100}% 0 0)`, transition: `clip-path ${ms}ms ${ease}` } : undefined}>
-      {spans.map((s, i) => (
-        <span key={s.stage} className="absolute inset-y-0 min-w-0.5"
-          style={{ left: `calc(${s.from * 100}% + ${i > 0 ? 1 : 0}px)`, right: `calc(${(1 - s.to) * 100}% + ${i < spans.length - 1 ? 1 : 0}px)`, backgroundColor: STAGE_COLOUR[s.stage] }} />
-      ))}
+      {spans.map((s, i) => {
+        const before = i > 0 ? 1 : 0;
+        const after = i < spans.length - 1 ? 1 : 0;
+        // Where execution begins, in the stretch's own width: its share of the stage, the gaps given back.
+        const part = s.recog / (s.to - s.from);
+        const cut = part > 0 ? `calc(${part * 100}% + ${part * (before + after) - before}px)` : null;
+        return (
+          <span key={s.stage} className="absolute inset-y-0 min-w-0.5"
+            style={{ left: `calc(${s.from * 100}% + ${before}px)`, right: `calc(${(1 - s.to) * 100}% + ${after}px)`, ...stretch(STAGE_COLOUR[s.stage], cut, recog) }} />
+        );
+      })}
     </span>
   );
   return (
@@ -170,8 +221,8 @@ function ReplayLine({ state, replay, leadMs }: { state: ReplayState; replay: Sol
           </span>
         ))}
       </div>
-      {bar(false)}
-      {bar(true)}
+      {unplayed && bar(unplayed, false)}
+      {bar(played, unplayed !== null)}
       <span aria-hidden data-ui="ReplayControls.knob" className="absolute top-[29px] size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-600 bg-white shadow-sm dark:bg-zinc-900"
         style={{ left: `${share * 100}%`, opacity: state.timed && (step > 0 || live || held !== null) ? 1 : 0, transition: `left ${ms}ms ${ease}, opacity 200ms` }} />
     </div>
@@ -189,7 +240,7 @@ function ReplayLine({ state, replay, leadMs }: { state: ReplayState; replay: Sol
  * in the middle. Until the solve is first played, the play button breathes
  * out a ring a few times (replay-invite).
  */
-export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; replay: SolveReplay; leadMs: number }) {
+export function ReplayControls({ state, replay, leadMs, stages, look }: LineProps) {
   const { t } = useT();
   const { step, last, live } = state;
   const phase = live ? 'playing' : step >= last ? 'ended' : 'paused';
@@ -201,7 +252,7 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
   );
   return (
     <div data-ui="ReplayControls" className="grid w-full wide:max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-part wide:@max-[46.125rem]/result:gap-x-item">
-      <ReplayLine state={state} replay={replay} leadMs={leadMs} />
+      <ReplayLine state={state} replay={replay} leadMs={leadMs} stages={stages} look={look} />
       <ReplaySpeedControl speed={state.speed} setSpeed={state.setSpeed} className="justify-self-start" />
       <StepButtons step={step} last={last} go={state.go} quiet gap={REPLAY_STEP_GAP}
         before={stageButton(state.prevStage, step === 0, t('solve.steps.prevStage'), <SkipIcon className="size-4 rotate-180" />)}
