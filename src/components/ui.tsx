@@ -148,6 +148,8 @@ export type ButtonKind = keyof typeof BUTTON_KIND | keyof typeof BUTTON_STATE;
 export function buttonClass(kind: ButtonKind): string {
   return `${BUTTON_BASE} h-control ${{ ...BUTTON_KIND, ...BUTTON_STATE }[kind]}`;
 }
+/** The screen's next step, alone in the middle (Next, Start): with a primary's classes, 120 px wide at least, so one short word is no small button in an empty line. */
+export const NEXT_STEP = 'min-w-30';
 /**
  * The one exception: the ways to sign in and the button straight under a
  * sign-in form's boxes, as wide and as tall as the boxes (the owner's choice;
@@ -685,7 +687,7 @@ export function Panel({ id, title, info, icon, action, wrapAction = false, aside
   const own = useId();
   const heading = `${id ?? own}-heading`;
   const name = (
-    <h2 id={heading} className={`flex items-center gap-pair px-pair text-read font-semibold text-body ${action || aside ? '' : 'mb-part'} ${action && wrapAction ? 'min-h-control' : ''}`}>
+    <h2 id={heading} className={`flex min-w-0 items-center gap-pair px-pair text-read font-semibold text-body ${action || aside ? '' : 'mb-part'} ${action && wrapAction ? 'min-h-control' : ''}`}>
       <span className="text-faint">{icon}</span>
       {title}
       {info && <InfoTip help={info} />}

@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useReplaySeek } from '@/hooks/useReplaySeek';
 import { useT } from '@/hooks/useT';
+import type { MessageKey } from '@/i18n/messages';
 import type { PracticeMove } from '@/lib/practice-replay';
 import { runScale } from '@/lib/practice-runs';
 import { useCubeSteps } from '../CubeSteps';
@@ -12,6 +13,7 @@ import type { SolveStage } from '@/lib/solve/cfop-split';
 import { recogExec } from '@/lib/solve/recog-exec';
 import { dayKey, type DayCount, type PeriodPoint } from '@/lib/solve/solve-analysis';
 import type { SolveRecord } from '@/lib/solve/solve-record';
+import type { TimerStage } from '@/lib/solve/solve-screen';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { DrillBars, Swatch, type DrillBar } from '../drills/DrillBars';
 import { DrillTimeline } from '../drills/DrillCharts';
@@ -25,17 +27,34 @@ import { CaseRows } from '../CaseRows';
 import { CasePart } from '../StatsCases';
 import { SessionStats } from '../SessionStats';
 import { AverageLine, JudgedTime, StageEvaluationContext } from '../SolveEvaluation';
-import { RecordLead, SolveRow } from '../SolveRecords';
-import { SolveFigures, TimerHead } from '../SolveScreens';
+import { DeleteRecord, RecordLine } from '../RecordLine';
+import { FavoriteButton } from '../SolvePenalty';
+import { SolveRow } from '../SolveRecords';
+import { ShareButton } from '../SolveShare';
+import { DnfButton, SolveFigures } from '../SolveScreens';
 import { HintMark, RecogShare, SlipMark, SolveStages, StageBar } from '../SolveStages';
 import { ActivityGrid, CrossChart, ProgressChart } from '../StatsCharts';
 import { TimeRow } from '../TimeHistoryPanel';
 import { TimerDigits } from '../TimerDigits';
+import { NextAction, TimerFace, TimerProblem } from '../TimerFace';
 import { CARD } from '../ui';
 import { Still, useSay } from './frame';
 import type { Specimens } from './parts';
 import { ATTEMPTS, WIDE_ATTEMPTS, CUBE_ATTEMPT, CUBE_SOLVE, DNF_SOLVE, EVALUATION, HAND_ATTEMPT, HAND_SOLVE, PLUS2_SOLVE, REPLAY, STAGES, T_REPLAY } from './sample';
 
+/** The timer's digits in one of their states; a press in the catalog starts nothing. */
+function Face({ stage = 'rest', says, problem, ms = 0, dnf }: { stage?: TimerStage; says?: MessageKey; /** Why the smart cube is not connected. */ problem?: MessageKey; ms?: number; dnf?: boolean }) {
+  const { t } = useT();
+  return (
+    <div className="tc-alone" data-stage={stage}>
+      <TimerFace label={t(says ?? 'trainer.hold.aria')} onPress={() => {}}>
+        <div className="tc-over" />
+        <div className="tc-digits"><TimerDigits size="inherit" tone={stage === 'held' || stage === 'ready' ? stage : 'plain'} ms={ms} /></div>
+        <div className="tc-line">{problem ? <TimerProblem text={t(problem)} /> : dnf ? <DnfButton onDnf={() => {}} /> : says && <NextAction touch={t(says)} />}</div>
+      </TimerFace>
+    </div>
+  );
+}
 const Judged = ({ children }: { children: ReactNode }) => <StageEvaluationContext.Provider value={EVALUATION}>{children}</StageEvaluationContext.Provider>;
 const List = ({ children }: { children: ReactNode }) => <ol className={`${CARD} w-full max-w-xl px-surface py-pair`}><Still>{children}</Still></ol>;
 const SLOW: CaseSummary[] = [['OLL-53', 14, 3292, 912], ['OLL-18', 16, 3131, 818], ['OLL-27', 46, 1624, 383]].map(([id, count, ms, recognitionMs]) => (
@@ -135,8 +154,12 @@ function Labelled() {
 
 export const RECORDS: Specimens<'records', ReactNode> = {
   'timer-digits': {
-    plain: <TimerHead face={{ kind: 'zero', tone: 'plain' }} inspectionSince={null} inspectionSeconds={15} />, held: <TimerDigits ms={0} tone="held" />, ready: <TimerDigits ms={0} tone="ready" />,
+    plain: <TimerDigits ms={0} />, held: <TimerDigits ms={0} tone="held" />, ready: <TimerDigits ms={0} tone="ready" />,
     dnf: <TimerDigits text="DNF" />, plus2: <TimerDigits ms={21_250} suffix="+" />, minutes: <TimerDigits ms={83_450} />, md: <TimerDigits ms={18_300} size="md" />, replay: <ReplayClock ms={18_300} />,
+  },
+  'timer-face': {
+    rest: <Face says="timer.hold" />, held: <Face stage="held" />, ready: <Face stage="ready" says="timer.release" />, timing: <Face stage="timing" ms={18_300} />,
+    cube: <Face stage="armed" says="timer.turn" />, 'cube-timing': <Face stage="timing" ms={18_300} dnf />, problem: <Face says="timer.hold" problem="smartCube.problem.lost" />,
   },
   'judged-time': {
     best: <div className="flex text-[4rem] sm:text-[6rem]"><JudgedTime judgement={EVALUATION.time} fresh={false}><TimerDigits ms={18_300} size="inherit" /></JudgedTime></div>,
@@ -155,7 +178,11 @@ export const RECORDS: Specimens<'records', ReactNode> = {
     wide: <div className={`${CARD} w-full max-w-xl p-surface`}><Still><SlowCases /></Still></div>,
     narrow: <div className={`${CARD} w-[16.5rem] p-surface`}><Still><SlowCases /></Still></div>,
   },
-  'record-lead': { hand: <Still><RecordLead record={HAND_SOLVE} /></Still>, cube: <Still><RecordLead record={CUBE_SOLVE} /></Still> },
+  'record-line': {
+    hand: <Still><RecordLine at={HAND_SOLVE.recordedAt} by="hand" star={<FavoriteButton record={HAND_SOLVE} />} share={<ShareButton record={HAND_SOLVE} from="record" />} remove={<DeleteRecord what="solve" onDelete={() => {}} />} /></Still>,
+    cube: <Still><RecordLine at={CUBE_SOLVE.recordedAt} by="cube" star={<FavoriteButton record={CUBE_SOLVE} />} share={<ShareButton record={CUBE_SOLVE} from="record" />} remove={<DeleteRecord what="solve" onDelete={() => {}} />} /></Still>,
+    practice: <Still><RecordLine at={HAND_SOLVE.recordedAt} by="hand" share={<ShareButton record={HAND_SOLVE} from="record" />} remove={<DeleteRecord what="time" onDelete={() => {}} />} /></Still>,
+  },
   stages: { normal: <Stages />, hints: <Stages hints />, playing: <Stages playing="f2l2" />, judged: <Judged><Stages /></Judged> },
   'stage-bar': { normal: <StageBar stages={STAGES} className="w-full max-w-xl" />, dnf: <StageBar stages={STAGES.slice(0, 4)} of={CUBE_SOLVE.ms} className="w-full max-w-xl" /> },
   'recog-share': { normal: <RecogShare split={SPLIT} />, low: <RecogShare split={SPLIT} low={EVALUATION.recogShare} /> },

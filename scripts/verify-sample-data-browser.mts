@@ -197,13 +197,14 @@ async () => {
   await page.locator('[data-ui="SolveRow"] a').first().click();
   await page.waitForSelector('[data-ui="ResultTime"]');
   assert.ok(page.url().endsWith(`id=${sample[0].id}`));
+  assert.deepEqual([sample[0].timer, await page.locator('[data-ui^="PenaltySwitch"]').count()], ['hand', 0], 'no penalty is set on a sample');
   await page.reload();
   await page.waitForSelector('[data-ui="ResultTime"]');
   assert.equal(await marks(page), 1, 'its page after a reload');
 
   // Star and Delete, pressed anyway.
   const before = writes.length;
-  for (const button of ['FavoriteButton', 'SolveRecordPage.delete']) {
+  for (const button of ['FavoriteButton', 'RecordLine.delete']) {
     const control = page.locator(`[data-ui="${button}"]`);
     assert.ok(await control.isDisabled(), `${button} is off`);
     await control.click({ force: true });

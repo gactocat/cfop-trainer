@@ -10,12 +10,10 @@ import { sharedResult, SHOWN_HOLDING } from '@/lib/practice-share';
 import { setOpenedLink } from '@/lib/share-link/opened-link';
 import { decodeSolveLink } from '@/lib/solve/solve-link';
 import { AccountGate } from './AccountBoundary';
-import { PracticeResultView } from './PracticeResult';
-import { SolveFrame } from './SolveScreens';
-import { SolveScale } from './SolveScale';
+import { PracticeResultPage } from './PracticeTimer';
 import { TryAgain } from './SolveRecordPage';
-import { SolveResult } from './SolveScreens';
-import { buttonClass } from './ui';
+import { SolveResult } from './SolveTimer';
+import { buttonClass, NEXT_STEP } from './ui';
 
 /**
  * In place of a shared solve, with the way to the top page: `broken`, a link
@@ -28,7 +26,7 @@ export function SharedLinkNote({ kind }: { kind: 'broken' | 'unavailable' }) {
     <div data-ui={`SharedSolvePage.${kind}`} className="flex flex-col items-center gap-area py-group text-center">
       <p className="max-w-sm text-read leading-5 text-secondary">{t(kind === 'broken' ? 'solve.link.broken' : 'solve.link.unavailable')}</p>
       <div className="flex flex-wrap justify-center gap-item">
-        {kind === 'unavailable' && <button type="button" onClick={() => window.location.reload()} className={buttonClass('primary')}>{t('solve.link.reload')}</button>}
+        {kind === 'unavailable' && <button type="button" onClick={() => window.location.reload()} className={`${buttonClass('primary')} ${NEXT_STEP}`}>{t('solve.link.reload')}</button>}
         <Link href="/" className={buttonClass('secondary')}>{t('solve.link.home')}</Link>
       </div>
     </div>
@@ -86,11 +84,8 @@ function SharedPracticeAttempt({ attempt }: { attempt: SharedAttempt }) {
   const result = useMemo(() => sharedResult(attempt), [attempt]);
   return (
     <div data-ui="SharedPracticePage" className="contents">
-      <SolveScale value>
-        <SolveFrame label={t('practice.link.name')} className="wide:max-w-6xl" cube={null} cubeSize="hidden"
-          head={<PracticeResultView practice={attempt.practice} holding={SHOWN_HOLDING} result={result}
-            actions={<Link href={`/${attempt.practice}/${encodeURIComponent(attempt.caseId)}`} className={buttonClass('primary')}>{t('practice.link.practise')}</Link>} />} />
-      </SolveScale>
+      <PracticeResultPage label={t('practice.link.name')} practice={attempt.practice} holding={SHOWN_HOLDING} result={result} named
+        actions={<Link href={`/${attempt.practice}/${encodeURIComponent(attempt.caseId)}`} className={`${buttonClass('primary')} ${NEXT_STEP}`}>{t('practice.link.practise')}</Link>} />
     </div>
   );
 }

@@ -322,6 +322,16 @@ Exec, then the moves over the fewest and the time (plan and exec stacked)
 per attempt, numbered 1 to 10, and for Color Neutral the average time and
 moves over the fewest by colour.
 
+## The drills with a timer
+
+Algorithm repeat, F2L 4 slots, Cross planning and Color Neutral start
+by hand as a solve does, with a hold by the digits (`docs/solve.md`, The timer's frame; `DrillTimer`), and the last
+three keep their panel, cube and digits in place from the setup to the stop, by hand and
+with a smart cube. Algorithm repeat has the digits alone in its card (`DrillDigits`).
+By hand, a cross's Solved / Not solved come under its time. F2L
+lookahead, PLL two-side and AUF have no timer to start by hand and keep
+`SolveFrame`.
+
 ## Checks
 
 `scripts/verify-drills-weakness.mts` (CI): every F2L case set up in every

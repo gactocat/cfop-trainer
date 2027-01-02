@@ -28,23 +28,24 @@ import {
 } from '@/lib/drills/drill-store';
 import { median } from '@/lib/drills/pll-two-side';
 import { splitAuf } from '@/lib/auf-from-algorithm';
+import { pressesSettle } from '@/lib/stop-press';
 import { formatTps } from '@/lib/shown-time';
 import { holdingFrame } from '@/lib/smart-cube/holding';
 import { guideView } from '@/lib/smart-cube/setup-guide';
 import { subscribeTurns } from '@/lib/smart-cube-store';
-import { timerFaceOf } from '@/lib/solve/solve-screen';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
 import type { TimeRecord } from '@/types/pll';
 import { F2L_IDS } from '@/types/f2l';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';
 import { Figure, Figures } from '../Figure';
-import { ScrambleMoves, TimerHead } from '../SolveScreens';
+import { ScrambleMoves } from '../SolveScreens';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, KeyHint, NextIcon, Panel, primaryIconButtonClass, Segmented, Select, NOTICE_TEXT } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, KeyHint, NEXT_STEP, NextIcon, Panel, primaryIconButtonClass, Segmented, Select, NOTICE_TEXT } from '../ui';
 import { DrillBars, Swatch } from './DrillBars';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
+import { DrillDigits } from './DrillTimer';
 import { useDevOnly } from './F2LLookaheadDrill';
 
 // The algorithm repeat drill (developer mode only for now, docs/drills.md):
@@ -207,6 +208,7 @@ function RepeatScreens() {
     if (timing === null) return;
     const ms = handTime(timing, at, performance.now());
     setTiming(null);
+    pressesSettle(at);
     save({ ms, repMs: evenParts(ms, reps) }, null);
   };
   const hold = useHoldTimer({
@@ -257,7 +259,7 @@ function RepeatScreens() {
           {result.reading && <StopsByMove reading={result.reading} labels={result.labels} />}
           {result.reading && <Verdict reading={result.reading} labels={result.labels} />}
           {!strip && (
-            <button type="button" onClick={goNext} className={buttonClass('primary')}>
+            <button type="button" onClick={goNext} className={`${buttonClass('primary')} ${NEXT_STEP}`}>
               {nextLabel}
               <KeyHint>Space</KeyHint>
             </button>
@@ -321,11 +323,10 @@ function RepeatScreens() {
             <CubeProgress track={track} onGoOn={() => setTrack(goOnTrack(track))} onRestart={() => setTrack(startTrack(target.algorithm, frame, reps))} />
           ) : <p className={`text-read ${ERROR_TEXT}`}>{t('drills.reps.unreadable')}</p>
         ) : (
-          <div data-ui="RepeatDrill.timer" onPointerDown={hold.pressProps.onPointerDown} onContextMenu={hold.pressProps.onContextMenu}
-            className="flex w-full cursor-pointer touch-none flex-col items-center gap-pair select-none">
-            <TimerHead face={timerFaceOf({ inspectionSince: null, hold: hold.phase, timingSince: timing })} inspectionSince={null} inspectionSeconds={15} />
-            {/* How to start is the guide band's; the line keeps its place for how to stop. */}
-            <p className={`h-5 text-center ${GUIDE}`}>{timing !== null && t('drills.reps.stop')}</p>
+          <div data-ui="RepeatDrill.timer" onContextMenu={hold.pressProps.onContextMenu} className="relative w-full select-none">
+            <DrillDigits by="hand" label={t('trainer.hold.aria')} ready timingSince={timing} hold={hold.phase} onPress={timing === null ? hold.pressProps.onPointerDown : undefined} />
+            {/* In the place of how to start, which has gone by then. */}
+            {timing !== null && <p className={`absolute inset-x-0 bottom-0 text-center ${GUIDE}`}>{t('drills.reps.stop')}</p>}
           </div>
         )}
       </section>

@@ -7,7 +7,8 @@
 // A signed-in user's solves reach the account whenever they are finished
 // (docs/solve.md, "Where they are kept"): before the account has loaded or
 // its load has failed, offline, while the list is being read, with the page
-// closed right after, and in case practice opened straight. A guest's stay on
+// closed right after, and in case practice opened straight. So does a penalty set
+// on a saved one later, without a connection. A guest's stay on
 // the device, and nobody's go to someone else. What earlier versions left on
 // the device is looked for: practice moves come in by their times, solves are
 // offered once more. The stand-in is in the browser's requests; nothing
@@ -282,18 +283,57 @@ const cases: Record<string, (d: Device) => Promise<void>> = {
     await solve(d);
     // A click right after the stop is taken for the stop's own (useHoldTimer).
     await d.page.waitForTimeout(800);
-    await d.page.locator('[data-ui="PenaltyButtons"] button').first().click();
+    await d.page.locator('[data-ui="PenaltySwitch.time"]').click();
+    await d.page.locator('[data-ui="PenaltySwitch"] button').first().click();
     await d.page.locator('[data-ui="FavoriteButton"]').first().click();
     await arrives(d);
     const [kept] = d.solvesOf(ANN);
     assert.deepEqual([kept.penalty, kept.favorite], ['plus2', true], 'the penalty and the star are kept');
     await d.visit(`/solve/cfop/records/detail?id=${kept.id}`);
-    await d.page.locator('[data-ui="SolveRecordPage.delete"]').click();
-    await d.page.locator('[data-ui="SolveRecordPage.deleteConfirm"]').click();
+    await d.page.locator('[data-ui="RecordLine.delete"]').click();
+    await d.page.locator('[data-ui="RecordLine.deleteConfirm"]').click();
     await until('it is deleted', () => d.solvesOf(ANN).length === 0);
     await d.visit('/solve/cfop/records');
     await d.page.waitForTimeout(1500);
     assert.deepEqual([await d.page.locator(ROW).count(), d.solvesOf(ANN).length], [0, 0], 'it does not come back');
+  },
+  async 'a saved solve\'s penalty, without a connection'(d) {
+    const solves = [left(1), left(2), left(3)];
+    d.account(ANN).solves = [...solves];
+    await d.signIn(ANN.session());
+    await d.visit('/solve/cfop/records');
+    /** The list's times, newest first. */
+    const times = () => d.page.locator(ROW).evaluateAll((rows) => rows.map((row) => /^(DNF|[\d.:]+\+?)/.exec(row.querySelector('.font-mono')!.textContent!)?.[0] ?? ''));
+    const press = async (text: string) => {
+      await d.page.locator('[data-ui="PenaltySwitch.time"]').click();
+      await d.page.locator('[data-ui="PenaltySwitch"] button').filter({ hasText: text }).click();
+      await d.page.locator(`[data-ui="PenaltySwitch"] button[aria-pressed="true"]`).filter({ hasText: text }).waitFor({ state: 'attached' });
+    };
+    await d.page.locator(ROW).nth(2).waitFor();
+    const before = await times();
+    await d.page.locator(`${ROW} a`).nth(1).click();
+    // Its page is open as the connection goes: how one opens without it is the service worker's (verify-offline-pages.mts).
+    await d.page.locator('[data-ui="PenaltySwitch.time"]').waitFor();
+    await goOffline(d);
+    Object.assign(d.answers, { account: 'no', list: 'no', save: 'no', token: 'no' });
+    await press('+2');
+    await d.page.locator('header a[data-nav="back"]:not([data-ui="AppHeader.logo"])').click();
+    await d.page.locator(ROW).nth(2).waitFor();
+    const second = `${(Number(before[1]) + 2).toFixed(before[1].split('.')[1].length)}+`;
+    assert.deepEqual(await times(), [before[0], second, before[2]], 'the list has it at once, where it was');
+    assert.deepEqual(d.solvesOf(ANN), solves, 'nothing is sent yet');
+    // Opened anew, Supabase still out of reach.
+    await d.context.setOffline(false);
+    await d.visit(`/solve/cfop/records/detail?id=${solves[1].id}`);
+    await d.page.locator('[data-ui="PenaltySwitch.set"][data-penalty="plus2"]').waitFor();
+    await press('DNF');
+    Object.assign(d.answers, { account: 'yes', list: 'yes', save: 'yes', token: 'yes' });
+    await d.visit('/solve/cfop/records');
+    await d.page.locator(ROW).nth(2).waitFor();
+    await until('it reaches the account', () => d.solvesOf(ANN).some((s) => s.penalty === 'dnf'));
+    assert.deepEqual(await times(), [before[0], 'DNF', before[2]], 'the list after it');
+    assert.deepEqual([...d.solvesOf(ANN)].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt)), [solves[0], { ...solves[1], penalty: 'dnf' }, solves[2]], 'and nothing else of the records is changed');
+    assert.deepEqual(await onDevice(d.page), [], 'nor kept on the device as a guest\'s');
   },
   async 'a guest\'s stay on the device'(d) {
     await d.signIn(null);
@@ -445,8 +485,8 @@ const cases: Record<string, (d: Device) => Promise<void>> = {
     assert.deepEqual([await d.page.locator(OFFER).count(), await d.page.locator(ROW).count()], [0, 2], 'not offered again, nothing doubled');
     // One deleted in the account does not come back.
     await d.visit(`/solve/cfop/records/detail?id=${wanted[0].id}`);
-    await d.page.locator('[data-ui="SolveRecordPage.delete"]').click();
-    await d.page.locator('[data-ui="SolveRecordPage.deleteConfirm"]').click();
+    await d.page.locator('[data-ui="RecordLine.delete"]').click();
+    await d.page.locator('[data-ui="RecordLine.deleteConfirm"]').click();
     await until('it is deleted', () => d.solvesOf(ANN).length === 1);
     await d.visit('/solve/cfop/records');
     await quiet(d);
@@ -513,7 +553,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
       console.log(`ok: ${name}`);
     } catch (error) {
       failed.push(name);
-      console.log(`FAILED: ${name}: ${(error as Error).message.split('\n')[0]}`);
+      console.log(`FAILED: ${name}: ${(error as Error).message}`);
       if (process.env.SHOTS) await d.page.screenshot({ path: `${process.env.SHOTS}/${failed.length}.png` }).catch(() => {});
     }
     await d.close();

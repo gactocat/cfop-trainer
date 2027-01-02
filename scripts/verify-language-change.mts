@@ -137,7 +137,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     await shows(page, 'cfop', 'es');
     assert.equal(at(page), '/solve/cfop');
     // The time runs: not the inspection, which the first press may only start.
-    const timing = () => page.evaluate(() => document.documentElement.hasAttribute('data-timer-focus') && !/Inspection/.test(document.body.innerText));
+    const timing = () => page.evaluate(() => document.documentElement.hasAttribute('data-timer-focus') && document.querySelector('main [data-ui="SolveFrame"][data-stage="timing"]') !== null);
     for (let attempt = 0; attempt < 3 && !await timing(); attempt++) {
       await page.keyboard.down('Space');
       await page.waitForTimeout(900);

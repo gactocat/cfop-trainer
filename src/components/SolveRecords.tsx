@@ -21,7 +21,6 @@ import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { HeaderPageLink } from './HeaderPageLink';
 import { SampleSwitch } from './SampleSwitch';
-import { FavoriteButton } from './SolvePenalty';
 import { RecogShare, StageBar } from './SolveStages';
 import { buttonClass, CARD, ChevronIcon, GUIDE, iconButtonClass, LoaderArea, NOTICE_TEXT, RECORD_ROW, Segmented, SmartCubeIcon, StarIcon, StopwatchIcon } from './ui';
 import { formatTps } from '@/lib/shown-time';
@@ -56,30 +55,9 @@ export function useMovesSummary(record: SolveRecord): string | null {
 }
 
 /** When a solve was recorded, short: month, day and time. */
-export function useRecordedAt(record: SolveRecord, style: 'short' | 'long' = 'short'): string {
+export function useRecordedAt(record: SolveRecord): string {
   const { intl } = useT();
-  const options: Intl.DateTimeFormatOptions = style === 'short'
-    ? { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }
-    : { dateStyle: 'medium', timeStyle: 'short' };
-  return new Intl.DateTimeFormat(intl, options).format(new Date(record.recordedAt));
-}
-
-/**
- * The top left of a solve's result and of its page: the star (a favourite
- * or not), then when it was recorded with how it was timed beside it.
- */
-export function RecordLead({ record }: { record: SolveRecord }) {
-  const when = useRecordedAt(record, 'long');
-  return (
-    // The star's own box is the space before the date, which keeps its one line beside Share on a narrow phone.
-    <div data-ui="RecordLead" className="flex items-center">
-      <FavoriteButton record={record} />
-      <div className="flex items-center gap-pair text-note text-faint">
-        <span className="tabular-nums">{when}</span>
-        <TimerBadge record={record} />
-      </div>
-    </div>
-  );
+  return new Intl.DateTimeFormat(intl, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(record.recordedAt));
 }
 
 /**

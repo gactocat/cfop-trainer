@@ -294,7 +294,7 @@ const RECORDS = '#header-actions a:is([href$="/records"], [href$="/solve/cfop/st
 const cubeDrawn = (page: Page) => page.waitForFunction(() => (window as unknown as { __drawn: number }).__drawn > 0 && document.querySelector('twisty-player') !== null);
 
 /** The time runs: not the inspection, which the first press may only start. */
-const timing = (page: Page) => page.evaluate(() => document.documentElement.hasAttribute('data-timer-focus') && !/Inspection|インスペクション/.test(document.body.innerText));
+const timing = (page: Page) => page.evaluate(() => document.documentElement.hasAttribute('data-timer-focus') && document.querySelector('main [data-ui="SolveFrame"][data-stage="timing"]') !== null);
 async function startTimer(page: Page) {
   for (let press = 0; press < 3 && !await timing(page); press++) {
     await page.keyboard.down('Space');
@@ -351,7 +351,7 @@ async function works(page: Page, app: Site, path: string, locale: Locale, solves
     return;
   }
   // A scramble or a setup of face turns, made by the worker.
-  await page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5);
+  await page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]:not(.tc-ghosts *)')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5);
   await cubeDrawn(page);
   const builds = await Promise.all(page.workers().map((worker) => worker.evaluate(() => [...(self as unknown as { __builds: Set<string> }).__builds])));
   const own = await page.evaluate(() => [...(self as unknown as { __builds: Set<string> }).__builds]);
@@ -371,11 +371,11 @@ async function works(page: Page, app: Site, path: string, locale: Locale, solves
     await page.locator(RECORDS).waitFor();
     await cubeDrawn(page);
   } else {
-    await page.locator('[data-ui="PracticeResult.actions"]').waitFor();
+    await page.locator('[data-practice] .tc-next').waitFor();
     await rest(page);
     assert.ok(await kept() > before + 40, 'the practice time was not kept');
     await page.reload();
-    await page.locator('[data-ui="ScrambleMoves"]').waitFor();
+    await page.locator('[data-ui="ScrambleMoves"]:not(.tc-ghosts *)').waitFor();
     await cubeDrawn(page);
     assert.ok(await kept() > before + 40, 'the practice time was gone after a load');
   }
@@ -675,7 +675,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
   async 'not while a solve is timed'(browser) {
     const { app, context, page, errors } = await device(browser);
     await page.goto(`${app.url}/solve/cfop`);
-    await page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.length ?? 0) > 20);
+    await page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]:not(.tc-ghosts *)')?.textContent?.length ?? 0) > 20);
     await startTimer(page);
     await page.waitForTimeout(12_000);
     assert.ok(await timing(page), 'the timer stopped by itself');
@@ -782,7 +782,7 @@ const shown = (name: string) => Promise.all((opened.get(name) ?? []).filter((pag
   page.evaluate(() => ({
     path: location.pathname, ready: document.readyState, lang: document.documentElement.lang,
     controlled: navigator.serviceWorker.controller !== null,
-    scramble: document.querySelector('[data-ui="ScrambleMoves"]')?.textContent ?? null,
+    scramble: document.querySelector('[data-ui="ScrambleMoves"]:not(.tc-ghosts *)')?.textContent ?? null,
     cube: document.querySelector('twisty-player') !== null, drawn: (window as unknown as { __drawn: number }).__drawn,
   })).catch(String),
   new Promise<string>((resolve) => setTimeout(resolve, 5000, 'no answer in 5 s')),

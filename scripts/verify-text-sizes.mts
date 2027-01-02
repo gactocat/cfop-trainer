@@ -29,10 +29,10 @@ const KEPT: readonly (readonly [file: string, sizes: readonly string[], why: str
   [`${C}TimerDigits.tsx`, ['text-[2.5rem]', 'sm:text-[3rem]', 'text-[3rem]', 'sm:text-[4rem]', 'text-[4rem]', 'sm:text-[6rem]'], "the timer's digits"],
   [`${C}TimerDigits.tsx`, ['text-[0.7em]'], 'their decimals'],
   [`${C}TimerDigits.tsx`, ['text-[0.7em]'], 'their + or DNF'],
-  [`${C}PracticeResult.tsx`, ['text-[4rem]', 'sm:text-[6rem]'], "a practice result's time"],
-  [`${C}SolveScreens.tsx`, ['text-[4rem]', 'sm:text-[6rem]', 'wide:text-[min(6rem,calc(100cqi/var(--digits-em)))]', 'tall-wide:text-[6rem]'], "a solve's time, fitted to its column"],
+  [`${C}solve-timer.css`, ['font-size'], "the timer's digits and a result's time, one size in one place, fitted to their column"],
   [`${C}drills/F2LLookaheadDrill.tsx`, ['text-3xl', 'sm:text-5xl'], 'the % beside digits, which grows with them'],
   [`${C}catalog/records.tsx`, ['text-[4rem]', 'sm:text-[6rem]'], "the catalog's result time"],
+  [`${C}catalog/controls.tsx`, ['text-[3.5rem]'], "the catalog's time the penalties open from"],
   // A mark
   [`${C}SolveEvaluation.tsx`, ['text-[9px]'], 'Best, Fast or Slow on a small figure: a mark, seen by its colour and shape, not words to read, and clear of the digits only so'],
   // Words fitted to their room

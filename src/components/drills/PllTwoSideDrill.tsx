@@ -32,7 +32,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { answerClass, buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, LinkChip, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
+import { answerClass, buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, LinkChip, Loader, NEXT_STEP, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
@@ -175,7 +175,7 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
               <CubeConnection />
             </div>
           ) : (
-            <button data-ui="TwoSideDrill.start" type="button" onClick={start} className={buttonClass('primary')}>{t('drills.twoSide.start')}</button>
+            <button data-ui="TwoSideDrill.start" type="button" onClick={start} className={`${buttonClass('primary')} ${NEXT_STEP}`}>{t('drills.twoSide.start')}</button>
           )}
         </section>
       </div>
@@ -196,7 +196,7 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
       <button type="button" onClick={goOn} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
     </StripPortal>
   ) : (
-    <button data-ui="TwoSideDrill.next" type="button" onClick={goOn} className={buttonClass('primary')}>{nextLabel}</button>
+    <button data-ui="TwoSideDrill.next" type="button" onClick={goOn} className={`${buttonClass('primary')} ${NEXT_STEP}`}>{nextLabel}</button>
   ));
 
   if (way === 'cube') {
@@ -427,7 +427,7 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
             {summary.missed.map((id) => <LinkChip key={id} href={`/pll/${id}`}><span translate="no">{id}</span></LinkChip>)}
           </CaseRow>
         )}
-        <button data-ui="TwoSideDrill.again" type="button" onClick={onAgain} className={buttonClass('primary')}>{t('drills.twoSide.again')}</button>
+        <button data-ui="TwoSideDrill.again" type="button" onClick={onAgain} className={`${buttonClass('primary')} ${NEXT_STEP}`}>{t('drills.twoSide.again')}</button>
       </section>
     </div>
   );

@@ -471,9 +471,12 @@ async function goneForThePage(browser: Browser, name: string, fault: Fault) {
   made = await playersMade(page);
   await stopAttempt(page);
   await flatAtOnce(made, "a result's cube");
+  // The case's cube was kept under the result's, and is the next attempt's: none is made anew.
   made = await playersMade(page);
   await page.keyboard.press('Space');
-  await flatAtOnce(made, 'the next attempt');
+  await page.locator('main [data-ui="SolveFrame"][data-stage="rest"]').waitFor();
+  await comesTo(page, 'flat', `${where}, the next attempt`);
+  assert.equal(await playersMade(page), made, `${where}: the next attempt has the case's cube again`);
   assert.deepEqual(errors, [], `${where}: errors`);
   await context.close();
 }

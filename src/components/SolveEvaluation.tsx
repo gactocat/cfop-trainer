@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useT } from '@/hooks/useT';
 import { useDevMode } from '@/hooks/useDevMode';
 import { getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, subscribeEvalPreview } from '@/lib/dev-mode/dev-mode-settings';
 import type { SolveStage } from '@/lib/solve/cfop-split';
@@ -170,13 +171,13 @@ const MARK = 'text-[9px] tracking-wide';
 
 /**
  * A value's sticker, set on its upper right corner (over it a little,
- * taking no room): `lg` on the result's time, `sm` on a small value (ao5,
+ * taking no room): `lg` on the result's time, at its upper left (a penalty is at the right), `sm` on a small value (ao5,
  * ao12, Moves, TPS), `xs` on a stages table's figure, in a box as low
  * as its letters (none goes below the line), 1 px or more over the digits. It pops in after `delay` when `pop`, else is simply there.
  */
 export function ValueTag({ kind, size, pop, delay = 0 }: { kind: ValueTagKind; size: 'lg' | 'sm' | 'xs'; pop: boolean; delay?: number }) {
   const shape = size === 'lg'
-    ? 'top-0 right-0 translate-x-[42%] -translate-y-[58%] rounded-full px-item py-pair text-note leading-none tracking-wide'
+    ? 'top-0 left-0 -translate-y-[58%] rounded-full px-item py-pair text-note leading-none tracking-wide'
     : size === 'sm'
       ? `top-0 right-0 translate-x-[40%] -translate-y-[85%] rounded-full px-pair py-px leading-none ${MARK}`
       : `right-0 bottom-0 translate-x-[30%] rounded-full px-pair h-[9px] leading-[9px] ${MARK}`;
@@ -188,10 +189,10 @@ export function ValueTag({ kind, size, pop, delay = 0 }: { kind: ValueTagKind; s
     </span>
   );
   // A stages table's row has little room above its figures (8 px or so): the tag stands over the digits' own tops (0.37 em
-  // over their line's middle, whatever the figure's size), not on the line's, so it stays within its row. 1.75 px over
-  // them, as a browser rounds where a line's letters stand, by up to 0.75 px: 1 px or more is left.
+  // over their line's middle, whatever the figure's size), not on the line's, so it stays within its row. 2 px over
+  // them, as a browser rounds where a line's letters stand, by up to 0.85 px in a window the frame is grown in: 1 px or more is left.
   if (size === 'xs') {
-    return <span className="pointer-events-none absolute top-[calc(0.5lh-0.37em-1.75px)] right-0 h-0 w-full">{tag}</span>;
+    return <span className="pointer-events-none absolute top-[calc(0.5lh-0.37em-2px)] right-0 h-0 w-full">{tag}</span>;
   }
   return tag;
 }
@@ -225,7 +226,7 @@ function Judged({ judgement, fresh, children }: { judgement: TimeJudgement; fres
     <span data-ui="ResultTime.judged" data-look={look} className={`relative isolate inline-flex ${over ? 'z-[3]' : ''}`}>
       {play ? <Glow>{children}</Glow> : children}
       {look === 'best' && <BestTag size="lg" pop={play} delay={EVALUATION_LOOK.leadMs + 150} />}
-      {play && look === 'best' && (
+      {over && look === 'best' && (
         <span aria-hidden data-ui="ResultTime.moment" className="eval-moment pointer-events-none absolute inset-0"><Confetti /></span>
       )}
     </span>
@@ -250,13 +251,20 @@ export function BestValue({ ui, className = '', children }: { ui: string; classN
 /**
  * The averages as of the solve, in the line under the time: "ao5 17.512
  * ao12 18.034", small and muted, each once there are enough solves; a
- * personal best's with its Best tag.
+ * personal best's with its Best tag. `inspection`, how long the cube was looked at
+ * before a solve by hand, ends the line.
  */
-export function AverageLine({ ao5, ao12 }: { ao5: Average | null; ao12: Average | null }) {
-  const items = [['ao5', ao5], ['ao12', ao12]] as const;
-  if (!ao5 && !ao12) return null;
+export function AverageLine({ ao5, ao12, inspection = null }: { ao5: Average | null; ao12: Average | null; inspection?: string | null }) {
+  return <AverageItems items={[['ao5', ao5], ['ao12', ao12]]} inspection={inspection} />;
+}
+
+/** The same line of other averages (the samples' practice: its session's Mean). */
+export function AverageItems({ items, inspection = null }: { items: readonly (readonly [name: string, average: Average | null])[]; inspection?: string | null }) {
+  const { t } = useT();
+  const none = items.every(([, average]) => !average);
+  if (none && inspection === null) return null;
   return (
-    <span data-ui="ResultTime.averages" translate="no" className="flex items-baseline gap-area text-note">
+    <span data-ui="ResultTime.averages" translate="no" className="flex flex-wrap items-baseline justify-center gap-x-area text-note">
       {items.map(([name, average]) => {
         if (!average) return null;
         const value = (
@@ -273,6 +281,12 @@ export function AverageLine({ ao5, ao12 }: { ao5: Average | null; ao12: Average 
           </span>
         );
       })}
+      {inspection !== null && (
+        <span data-ui="ResultTime.inspection" className={`flex items-baseline gap-pair ${none ? '' : 'min-[360px]:ml-part'}`}>
+          <span className="font-medium text-faint">{t('solve.inspection')}</span>
+          <span className="font-mono tabular-nums text-body">{inspection}</span>
+        </span>
+      )}
     </span>
   );
 }

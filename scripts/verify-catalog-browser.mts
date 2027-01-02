@@ -124,6 +124,13 @@ async function run(type: BrowserType) {
       }));
       assert.deepEqual(drawn.map(({ id }) => id), VARIANTS, at('every variant has its place'));
       assert.deepEqual(drawn.filter(({ ok }) => !ok).map(({ id }) => id), [], at('every variant draws something'));
+      // The timer's own styles are here: a time's flag stands over its digits' right end, and the choices only where they are open.
+      const flag = await page.evaluate(() => ['off', 'open'].map((variant) => {
+        const of = (ui: string) => document.querySelector(`[id="penalty.${variant}"] [data-ui="${ui}"]`)!;
+        const digits = of('TimerDigits').getBoundingClientRect(), set = of('PenaltySwitch.set').getBoundingClientRect();
+        return [set.left >= digits.left + digits.width / 2 && set.bottom <= digits.top + digits.height / 2, of('PenaltySwitch').checkVisibility({ visibilityProperty: true })];
+      }));
+      assert.deepEqual(flag, [[true, false], [true, true]], at('the penalty’s flag and its choices are where the timer has them'));
       const ids = await page.evaluate(() => [...document.querySelectorAll('[id]')].map(({ id }) => id));
       assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], at('no id is used twice'));
       assert.equal(await page.locator('twisty-player, canvas, iframe').count(), 0, at('no 3D cube and no frame before one is asked for'));

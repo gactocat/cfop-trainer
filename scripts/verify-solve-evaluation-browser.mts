@@ -580,7 +580,7 @@ for (const locale of ['ja-JP', 'en-US', 'de-DE', 'es-ES', 'zh-CN', 'zh-TW', 'vi-
 async function handSolve(page: Page) {
   await page.goto(`${BASE}/solve/cfop`);
   // The scramble itself, not its empty place: Space does nothing before there is one to time.
-  await page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5);
+  await page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]:not(.tc-ghosts *)')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5);
   await page.waitForTimeout(800);
   // The inspection (on at first) starts with a tap; then the press held starts the timer.
   await page.keyboard.press('Space');
@@ -639,7 +639,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.keyboard.up('Space');
     await page.waitForTimeout(ms);
     await page.keyboard.press('Space');
-    await page.waitForSelector('[data-ui="PracticeResult.time"]');
+    await page.waitForSelector('[data-practice] [data-ui="ResultTime"]');
   };
   await page.goto(`${BASE}/pll/T/practice?alg=alg-t`);
   await attempt(800);
@@ -648,7 +648,7 @@ for (const scheme of ['light', 'dark'] as const) {
   await shot(page, `practice-pb-mid-390-${scheme}`);
   await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
   await page.waitForTimeout(100);
-  assert.equal(await page.locator('[data-ui="PracticeResult.time"] [data-ui="BestTag"]').count(), 1, 'a practice PB has its Best tag');
+  assert.equal(await page.locator('[data-practice] [data-ui="ResultTime"] [data-ui="BestTag"]').count(), 1, 'a practice PB has its Best tag');
   assert.equal(await page.locator('[data-ui="PbChip"]').count(), 0, 'no PB chip on a practice');
   await notPressed(page);
   await shot(page, `practice-pb-after-390-${scheme}`);

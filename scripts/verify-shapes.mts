@@ -13,7 +13,8 @@
 // A button (buttonClass) is h-control and as wide as its words. It fails when it
 // is as tall as a row or stretched: by a class of its own (w-full, flex-1,
 // self-stretch...) or by a column or a grid straight around it that stretches
-// what is in it. So does anything else pressed that is as tall as a row or takes
+// what is in it. The screen's next step alone in the middle is a primary with
+// NEXT_STEP, 120 px wide at least; no other button has a least width. So does anything else pressed that is as tall as a row or takes
 // its line's width, unless it is in ROWS with why it is no button, and
 // signInButtonClass anywhere but where SIGN_IN has it.
 // Any other corner in src fails, and so does another height written on what is
@@ -131,7 +132,7 @@ const add = (source: ts.SourceFile, position: number, name: string) => {
 };
 const isText = (node: ts.Node): node is ts.StringLiteral | ts.TemplateHead => ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node);
 const read = new Set<ts.Node>();
-let controls = 0, buttons = 0;
+let controls = 0, buttons = 0, steps = 0;
 /** What a control is given for its look: every string in it, names followed to where they are written. */
 const heights = (node: ts.Node) => {
   if (read.has(node)) return;
@@ -173,6 +174,9 @@ const looks = (node: ts.Node, name: string): boolean => {
   return !!ts.forEachChild(node, (child) => looks(child, name) || undefined);
 };
 const line = (names: string) => new RegExp(String.raw`(?<![\w:-])${VARIANTS}(?:${names})!?(?![\w-])`);
+const LEAST = line(String.raw`min-w-(?:[1-9][\d.]*|\[[^\]\s]*\])`);
+/** In Tailwind's quarter rems: 120 px. */
+const NEXT_STEP = 'min-w-30';
 const TALL = line('(?:h|min-h|size)-row');
 const STRETCHED = line(String.raw`w-full|w-screen|w-\[100%\]|min-w-full|flex-1|flex-auto|grow|basis-full|self-stretch|justify-self-stretch|place-self-stretch|col-span-full`);
 const COLUMN = line('grid|inline-grid|flex-col|flex-col-reverse'), HELD = line('(?:items|justify-items|place-items)-(?:start|center|end|baseline)'), OWN = line('(?:self|justify-self|place-self)-(?:start|center|end)|w-fit|w-max|mx-auto|ml-auto|mr-auto');
@@ -207,6 +211,9 @@ for (const source of sources) {
           const ui = attribute('data-ui'), name = ui && ts.isStringLiteral(ui) ? ui.text : within(node);
           if (which === 'button') {
             buttons++;
+            const least = LEAST.exec(own)?.[0];
+            if (least) steps++;
+            if (least && !(least === NEXT_STEP && /\bNEXT_STEP\b/.test(look.getText()) && /buttonClass\('primary'\)/.test(look.getText()))) wrong.push(`${at}: a button has no least width (${least}) but the screen's next step, a primary with NEXT_STEP`);
             if (bad) wrong.push(`${at}: a button is h-control and as wide as its words, not ${bad}`);
             const box = ts.isJsxOpeningElement(node) ? node.parent.parent : node.parent;
             const around = ts.isJsxElement(box) ? box.openingElement.attributes.properties.find((p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText() === 'className')?.initializer : undefined;
@@ -248,6 +255,7 @@ KEPT.forEach(([file, classes, why], k) => { if (!seen.has(k)) wrong.push(`KEPT h
 const every = consts.get(join(C, 'ui.tsx'))?.get('buttonClass');
 const wide = every && words(every);
 if (!wide || TALL.test(wide) || STRETCHED.test(wide)) wrong.push(`buttonClass in ${C}ui.tsx makes every button as tall as a row, or stretches it`);
+if (steps === 0) wrong.push('no button is a screen\'s next step (NEXT_STEP) any more: take it out');
 ROWS.forEach(([file, name, why], k) => { if (!rows.has(k)) wrong.push(`ROWS has ${name} in ${file} (${why}), which is no row any more: take it out`); });
 
 const css = readFileSync('src/app/globals.css', 'utf8');
@@ -267,4 +275,4 @@ if (wrong.length > 0) {
   console.error(`${wrong.join('\n')}\n\n${wrong.length} to put right. Corners are rounded-mark, rounded-control, rounded-surface or rounded-full, what is pressed or typed into is h-control or h-row (globals.css), and a button is ${KINDS.join(', ')} (BUTTON_KIND in ui.tsx); the catalog's Corner, Height and Button say which. Anything else goes in KEPT in scripts/verify-shapes.mts with its reason.`);
   process.exit(1);
 }
-console.log(`Corners: ${Object.entries(CORNERS).map(([name, value]) => `${value} px in ${used(`rounded-${name}`)} places`).join(', ')}, round in ${used('rounded-full')}. ${controls} controls are ${HEIGHTS.control} or ${HEIGHTS.row} px tall, or as tall as what is in them. ${buttons} places draw a button, each as wide as its words; ${ROWS.length} rows and others are wider or taller, each with a reason. Buttons: ${KINDS.map((kind) => `${kind} ${kinds.get(kind)}`).join(', ')}. ${KEPT.length} others are kept, each with a reason.`);
+console.log(`Corners: ${Object.entries(CORNERS).map(([name, value]) => `${value} px in ${used(`rounded-${name}`)} places`).join(', ')}, round in ${used('rounded-full')}. ${controls} controls are ${HEIGHTS.control} or ${HEIGHTS.row} px tall, or as tall as what is in them. ${buttons} places draw a button, each as wide as its words (${steps} a screen's next step, 120 px at least); ${ROWS.length} rows and others are wider or taller, each with a reason. Buttons: ${KINDS.map((kind) => `${kind} ${kinds.get(kind)}`).join(', ')}. ${KEPT.length} others are kept, each with a reason.`);

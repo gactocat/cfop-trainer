@@ -4,19 +4,21 @@ import { useState, type ReactNode } from 'react';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import type { ReplaySpeed } from '@/lib/replay-speed-store';
 import { unsupportedReason } from '@/lib/smart-cube-store';
+import type { SolveRecord } from '@/lib/solve/solve-record';
 import { PLL_IDS } from '@/types/pll';
 import { AppStoreBadge } from '../AppStoreBadge';
 import { CaseLabelButton, ShowLabelMenu, Tick } from '../CaseLabelMenus';
 import { StepButtons } from '../CubeSteps';
 import { ReplaySpeedControl } from '../ReplaySpeed';
-import { FavoriteButton, PenaltyButtons } from '../SolvePenalty';
+import { FavoriteButton, PenaltySwitch } from '../SolvePenalty';
 import { ShareButton } from '../SolveShare';
 import { ShowAll } from '../ShowAll';
 import { CubeConnection } from '../SolveToolbar';
+import { TimerDigits, timerDigitsEm } from '../TimerDigits';
 import { Swatches } from '../SolveSettings';
 import {
   AlgorithmsIcon, buttonClass, BusyLabel, CopyButton, CopyText, CubeIcon, EditIcon, GearIcon, groupedIconButtonClass, GUIDE, ICON_GROUP, iconButtonClass, INPUT, INPUT_ROW, KeyHint, LINK, primaryIconButtonClass, Segmented, Select, signInButtonClass,
-  Slider, StarIcon, StopwatchIcon, Switch, TEXTAREA, type ButtonKind,
+  Slider, StarIcon, NEXT_STEP, NextIcon, StopwatchIcon, Switch, TEXTAREA, type ButtonKind,
 } from '../ui';
 import { Still, useSay } from './frame';
 import type { Say, Specimens } from './parts';
@@ -83,6 +85,18 @@ function StepsSample({ from = 3, play = false, quiet = false }: { from?: number;
   return <StepButtons step={step} last={8} go={(to) => setStep(Math.max(0, Math.min(8, to)))} quiet={quiet} play={play ? { playing, toggle: () => setPlaying(!playing) } : undefined} />;
 }
 
+function PenaltySample({ record, shown }: { record: SolveRecord; shown?: boolean }) {
+  const digits = record.penalty === 'dnf' ? { text: 'DNF' } : { ms: record.ms + (record.penalty === 'plus2' ? 2000 : 0) };
+  return (
+    <Still>
+      <div className="relative flex h-24 w-72 items-end justify-center pb-area text-[3.5rem] leading-none">
+        <TimerDigits size="inherit" {...digits} />
+        <div className="absolute inset-0 top-[1.25rem]"><PenaltySwitch record={record} em={timerDigitsEm(digits)} shown={shown} /></div>
+      </div>
+    </Still>
+  );
+}
+
 function SpeedSample() {
   const [speed, setSpeed] = useState<ReplaySpeed>(1);
   return <ReplaySpeedControl speed={speed} setSpeed={setSpeed} />;
@@ -115,6 +129,7 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
     danger: <Button kind="danger"><Said words={REMOVE} /></Button>,
     on: <Button kind="on">+2</Button>, 'on-words': <Button kind="on"><Said words={['練習中 3', 'Learning 3']} /></Button>, google: <Button kind="google">Google</Button>, apple: <Button kind="apple">Apple</Button>,
     'sign-in': <div className="w-full max-w-xs"><button type="button" className={signInButtonClass('primary')}><Said words={['ログイン', 'Sign in']} /></button></div>,
+    'next-step': <button type="button" className={`${buttonClass('primary')} ${NEXT_STEP}`}><Said words={['次へ', 'Next']} /><NextIcon /></button>,
     icon: <Button kind="secondary"><StopwatchIcon /><Said words={['タイマー', 'Timer']} /></Button>, disabled: <Button kind="primary" disabled><Said words={SAVE} /></Button>,
     busy: <Button kind="primary"><BusyLabel busy><Said words={SAVE} /></BusyLabel></Button>, long: <Button kind="secondary"><Said words={['お気に入りの記録だけを表示', 'Show favourite records only']} /></Button>,
   },
@@ -152,7 +167,9 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
   swatches: { normal: <SwatchesSample kind="normal" />, narrowed: <SwatchesSample kind="narrowed" />, disabled: <SwatchesSample kind="normal" disabled /> },
   steps: { normal: <StepsSample />, play: <StepsSample play />, quiet: <StepsSample quiet />, start: <StepsSample from={0} /> },
   'replay-speed': { normal: <SpeedSample /> },
-  penalty: { none: <Still><PenaltyButtons record={HAND_SOLVE} /></Still>, plus2: <Still><PenaltyButtons record={PLUS2_SOLVE} /></Still>, dnf: <Still><PenaltyButtons record={DNF_SOLVE} /></Still> },
+  penalty: {
+    off: <PenaltySample record={HAND_SOLVE} />, plus2: <PenaltySample record={PLUS2_SOLVE} />, dnf: <PenaltySample record={DNF_SOLVE} />, open: <PenaltySample record={HAND_SOLVE} shown />,
+  },
   favourite: { off: <Still><FavoriteButton record={HAND_SOLVE} /></Still>, on: <Still><FavoriteButton record={PLUS2_SOLVE} /></Still> },
   share: { normal: <Still><ShareButton record={CUBE_SOLVE} from="record" /></Still> },
   'cube-connection': { now: <Connection /> },

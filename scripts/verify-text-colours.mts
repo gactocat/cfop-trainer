@@ -55,6 +55,7 @@ const KEPT: readonly (readonly [file: string, classes: readonly string[], why: s
   [`${C}ui.tsx`, ['text-[#1f1f1f]', 'dark:text-[#e3e3e3]'], "Google's own colours for its button"],
   [`${C}ui.tsx`, ['dark:text-black'], "Apple's for its button"],
   [`${C}ReportCharts.tsx`, ['dark:text-zinc-900'], "a chart's bubble, dark on light"],
+  [`${C}SolvePenalty.tsx`, ['dark:text-zinc-900'], 'the penalty that is on, dark on a light fill'],
   [`${C}ReportContent.tsx`, ['text-zinc-700', 'dark:text-zinc-200'], 'a grey verdict among coloured ones'],
   [`${C}ReportSmartCube.tsx`, ['text-zinc-700', 'dark:text-zinc-200'], 'a grey result among coloured ones'],
   // The logo and drawings

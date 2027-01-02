@@ -1,8 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { STICKER_COLOURS, type StickerColour } from '@/lib/cube-colors';
+import { MOTION } from '@/lib/timer-motion';
 import { BrandStack } from '../BrandName';
 import { SECTION_ICON } from '../HomeSettings';
 import { BOOK_ICON } from '../PageIntro';
@@ -25,6 +26,28 @@ const Corner = ({ className }: { className: string }) => <span className={`h-12 
 const Height = ({ className }: { className: string }) => <span className={`w-16 rounded-control border border-zinc-400 bg-surface dark:border-zinc-600 ${className}`} />;
 const Gap = ({ className }: { className: string }) => <span className={`flex ${className}`}>{[0, 1].map((i) => <span key={i} className="h-7 w-8 rounded-mark bg-zinc-300 dark:bg-zinc-600" />)}</span>;
 const Drawn = ({ children }: { children: ReactNode }) => <span className="flex size-9 items-center justify-center rounded-control border border-zinc-200 text-body dark:border-zinc-800">{children}</span>;
+
+/** One of the motion's three ways, played again as it is pressed. */
+function Motion({ way }: { way: 'move' | 'change' | 'come' }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const play = () => {
+    const [was, is] = [...box.current!.children];
+    const fade = (element: Element, frames: Keyframe[], duration: number, delay = 0) => element.animate(frames, { duration, delay, easing: MOTION.easing, fill: 'both' });
+    if (way === 'move') return void fade(is, [{ transform: 'translateX(-7rem) scale(0.7)' }, { transform: 'none' }], MOTION.moveMs);
+    fade(was, [{ opacity: 1 }, { opacity: 0 }], MOTION.outMs);
+    fade(is, [{ opacity: 0, transform: way === 'come' ? `translateY(${MOTION.wayPx}px)` : 'none' }, { opacity: 1, transform: 'none' }], MOTION.inMs, MOTION.afterMs);
+  };
+  const values = way === 'move' ? `${MOTION.moveMs} ms` : `${MOTION.outMs} ms, ${MOTION.inMs} ms (+${MOTION.afterMs})`;
+  return (
+    <button type="button" onClick={play} className="flex flex-col items-center gap-item rounded-control p-item">
+      <span ref={box} className="relative flex h-10 w-40 items-center justify-end text-lead font-semibold text-body">
+        <span aria-hidden className={`absolute right-0 opacity-0 ${way === 'come' ? 'text-faint' : ''}`}>{way === 'move' ? '' : '0.000'}</span>
+        <span className="origin-left">12.345</span>
+      </span>
+      <span className="font-mono text-note text-faint">{MOTION.easing} {values}</span>
+    </button>
+  );
+}
 
 /** The mark's height, which the name beside it follows. */
 const height = (px: number) => ({ '--h': `${px}px` }) as CSSProperties;
@@ -54,6 +77,7 @@ export const BASICS: Specimens<'basics', ReactNode> = {
   },
   height: { control: <Height className="h-control" />, row: <Height className="h-row" /> },
   spacing: { pair: <Gap className="gap-pair" />, item: <Gap className="gap-item" />, part: <Gap className="gap-part" />, area: <Gap className="gap-area" />, group: <Gap className="gap-group" /> },
+  motion: { move: <Motion way="move" />, change: <Motion way="change" />, come: <Motion way="come" /> },
   icon: {
     close: <Drawn><CloseIcon /></Drawn>, edit: <Drawn><EditIcon /></Drawn>, delete: <Drawn><DeleteIcon /></Drawn>, 'star-off': <Drawn><StarIcon filled={false} /></Drawn>, 'star-on': <Drawn><StarIcon filled /></Drawn>,
     copy: <Drawn><CopyIcon /></Drawn>, gear: <Drawn><GearIcon /></Drawn>, chevron: <Drawn><ChevronIcon /></Drawn>, previous: <Drawn><NeighbourIcon side="previous" /></Drawn>, next: <Drawn><NeighbourIcon side="next" /></Drawn>,

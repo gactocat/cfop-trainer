@@ -6,7 +6,7 @@ import { handTime } from '@/lib/hold-timer';
 import { useMounted } from '@/hooks/useMounted';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useNativeTimer } from '@/hooks/useNativeTimer';
-import { recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
+import { deleteAttempt, recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
 import { useNoScrambleTrainer } from '@/hooks/useNoScrambleTrainer';
 import { usePracticeLog } from '@/hooks/usePracticeLog';
 import { usePracticeOptions, usePracticeRound, type PracticeRound } from '@/hooks/usePracticeRound';
@@ -26,7 +26,6 @@ import type { LastLayerPractice } from '@/types/practice';
 import type { PracticeSettings } from '@/lib/practice-settings-store';
 import { pickStaleWeighted } from '@/lib/stale-weighted-pick';
 import { guideTurns, remainingGuide } from '@/lib/test-cube-hints';
-import { formatSeconds } from '@/lib/stats';
 import type { TrainerState } from '@/lib/practice-screen';
 import { EmptyLabel } from './CaseLabelMarks';
 import { PracticeScreens } from './PracticeScreens';
@@ -59,7 +58,7 @@ interface Props<Id extends string> {
 export function LastLayerRandomTrainer<Id extends string>({
   practice, ids, selected, algorithmFor, nameFor, times, caseTimes,
 }: Props<Id>) {
-  const { t, tn } = useT();
+  const { t } = useT();
   const { settings } = usePracticeSettings();
   const single = caseTimes !== undefined;
   const [state, setState] = useState<TrainerState>('idle');
@@ -192,6 +191,7 @@ export function LastLayerRandomTrainer<Id extends string>({
       moveCount,
       tps: moveCount === null ? null : movesPerSecond(moveCount, seconds),
       pb: saved?.pb ?? false,
+      saved,
     });
   }, [current, times, log, nameFor, stopWith]);
 
@@ -262,6 +262,7 @@ export function LastLayerRandomTrainer<Id extends string>({
   }, [state, start, noneSelected, cube, linkUp]);
   useSpacebar(onSpace, cubeDriven && !complete);
 
+  const goOn = cubeDriven ? cube.next : next;
   const showingResult = state === 'stopped' && !!latest;
   const position = round.position(showingResult);
 
@@ -278,9 +279,7 @@ export function LastLayerRandomTrainer<Id extends string>({
       virtual={virtual.view}
       guided={guided.view}
       results={results}
-      caseStats={caseTimes && caseTimes.count > 0
-        ? t('detail.caseStats', { best: formatSeconds(caseTimes.best), ao5: formatSeconds(caseTimes.ao5), solves: tn('common.solves', caseTimes.count) })
-        : undefined}
+      caseTimes={caseTimes}
       progress={position && t('practice.round.progress', position)}
       some={selected.size < ids.length}
       recognition={recognitionOn}
@@ -288,8 +287,9 @@ export function LastLayerRandomTrainer<Id extends string>({
       roundDone={complete && round.round
         ? { total: round.round.order.length, results: round.results, listHref: `/${practice}`, onRestart: round.restart }
         : null}
-      onNext={cubeDriven ? cube.next : next}
+      onNext={goOn}
       onRetry={retry}
+      onDelete={(result) => { deleteAttempt({ practice, log, times, result }); goOn(); }}
       onStopByHand={cube.stopByHand}
       onReset={virtual.reset}
       describeCase={() => current && {

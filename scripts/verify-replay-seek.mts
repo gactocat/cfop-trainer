@@ -100,7 +100,7 @@ const read = (page: Page, shown: Shown) => page.evaluate(([line, knob]) => {
   const [, at, , step] = text.match(/^([\d:.]+) \/ ([\d:.]+), (\d+)\//)!;
   const digits = [...document.querySelectorAll('[data-ui="ReplayClock"] [data-ui="TimerDigits"]')].find((e) => !e.closest('.invisible'))!.textContent!;
   const seconds = (t: string) => t.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
-  return { knob: box.left + box.width / 2, ms: seconds(at) * 1000, clock: seconds(digits) * 1000, step: Number(step), scroll: window.scrollY };
+  return { knob: box.left + box.width / 2, ms: seconds(at) * 1000, clock: seconds(digits) * 1000, step: Number(step), scroll: window.scrollY - ((window as unknown as { __from?: number }).__from ?? 0) };
 }, [shown.line, shown.knob]);
 const selected = (page: Page) => page.evaluate(() => getSelection()!.toString());
 /** The cube on screen, once the turn that led there has played. */
@@ -119,7 +119,7 @@ async function checkCube(page: Page, shown: Shown, step: number, where: string) 
 }
 
 const worst: Record<string, number> = {};
-/** The knob is under `x` (held inside the line), and the clock, the slider and the step are that time's. */
+/** The knob is under `x` (held inside the line), and the clock, the slider and the step are that time's; let go at the start, the clock is the time recorded. */
 async function checkAt(page: Page, shown: Shown, box: Box, x: number, how: string, where: string) {
   const now = await read(page, shown);
   const inside = Math.min(box.width, Math.max(0, x - box.left));
@@ -131,7 +131,8 @@ async function checkAt(page: Page, shown: Shown, box: Box, x: number, how: strin
   const ms = first + (nearEnd / box.width) * (end - first);
   const pixel = (end - first) / box.width;
   assert.ok(Math.abs(now.ms - Math.max(0, ms)) <= pixel + 2, `${where}: at ${now.ms} ms, not ${ms.toFixed(0)}`);
-  assert.ok(Math.abs(now.clock - Math.max(0, ms)) <= pixel + 2, `${where}: the clock reads ${now.clock} ms, not ${ms.toFixed(0)}`);
+  const clock = nearEnd === 0 && (how === 'click' || how === 'tap') ? end : Math.max(0, ms);
+  assert.ok(Math.abs(now.clock - clock) <= pixel + 2, `${where}: the clock reads ${now.clock} ms, not ${clock.toFixed(0)}`);
   const steps = [ms - pixel, ms, ms + pixel].map((at) => stepAtTime(shown.times, nearEnd === 0 ? first : nearEnd === box.width ? end : at));
   assert.ok(steps.includes(now.step), `${where}: at move ${now.step}, not ${steps[1]}`);
   return now;
@@ -185,9 +186,17 @@ async function open(browser: Browser, size: Size, shown: Shown, way: Way = 'webg
   const errors: string[] = [];
   page.on('pageerror', (error) => { if (!/Transition was|WebGL/i.test(error.message)) errors.push(error.message); });
   await page.goto(BASE + shown.path, { waitUntil: 'load' });
+  // WebKit's scrollbar on a Mac takes the presses over a phone-wide window's last 16 px, where the line ends.
+  await page.addStyleTag({ content: '::-webkit-scrollbar { display: none }' });
   await page.locator('[data-ui="VirtualCube"] twisty-player').first().waitFor({ state: 'attached' });
   await page.evaluate(() => document.fonts.ready.then(() => {}));
   await page.waitForTimeout(400);
+  // Where the time and the buttons come first in a low window, its replay is under the window's foot: seen first, as a finger would.
+  await page.locator(shown.line).evaluate((line) => {
+    const under = line.closest('.tc-replay')!.getBoundingClientRect().bottom + 16 - innerHeight;
+    if (under > 0) window.scrollBy(0, under);
+    (window as unknown as { __from: number }).__from = window.scrollY;
+  });
   return { context, page, errors };
 }
 
@@ -384,7 +393,7 @@ async function checkScrolling(browser: Browser, shown: Shown) {
   for (const rest of [0, 260]) {
     // Any glide after the finger before has ended.
     await page.waitForTimeout(rest ? 700 : 100);
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => window.scrollTo(0, (window as unknown as { __from: number }).__from));
     await page.waitForTimeout(100);
     await touch.down(x(0.7), y);
     await page.waitForTimeout(rest);

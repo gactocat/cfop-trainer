@@ -21,10 +21,10 @@ import {
   type TrainerSession,
 } from '@/lib/smart-cube/trainer-session';
 import { getSnapshot as getCubeSnapshot, subscribeTurns } from '@/lib/smart-cube-store';
-import { addSmartSolve } from '@/lib/smart-solve-store';
-import { buildPracticeSolve } from '@/lib/practice-solve';
-import type { TimeScope } from '@/lib/practice-log';
-import { savePracticeSolve } from '@/lib/solve-store';
+import { addSmartSolve, deleteSmartSolve } from '@/lib/smart-solve-store';
+import { buildPracticeSolve, practiceEvent } from '@/lib/practice-solve';
+import type { PracticeLog, PracticeResult, PracticeTimes, TimeScope } from '@/lib/practice-log';
+import { deletePracticeSolve, savePracticeSolve } from '@/lib/solve-store';
 
 type TrainerState = 'idle' | 'running' | 'stopped';
 
@@ -80,6 +80,21 @@ export function recordSmartSolve(solve: SmartSolve, caseId: string, attempt: { i
     void savePracticeSolve(buildPracticeSolve({ ...solve, ...attempt, caseId, now })).catch(() => {});
   }
   return id;
+}
+
+/** The cube's record of an attempt goes with its time, from the device's smart cube solves and from beside the time. */
+export function deleteAttemptCube(practice: TrainerPractice, timeId: string) {
+  void deletePracticeSolve(practiceEvent(practice), timeId).catch(() => {});
+  void deleteSmartSolve(timeId).catch(() => {});
+}
+
+/** An attempt just made, taken out of the session, its algorithm's times and the cube's records. */
+export function deleteAttempt({ practice, log, times, result }: { practice: TrainerPractice; log: PracticeLog; times: PracticeTimes; result: PracticeResult }) {
+  if (result.saved) {
+    times.remove(result.saved);
+    deleteAttemptCube(practice, result.saved.timeId);
+  }
+  log.remove(result.key);
 }
 
 // Per-trainer holder for the current attempt, read with useSyncExternalStore.

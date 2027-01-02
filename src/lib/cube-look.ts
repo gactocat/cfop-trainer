@@ -750,7 +750,21 @@ export function hookCubeScenes(recolour: (scene: Obj) => void) {
   proto.cubeLookHooked = true;
   hookRefusal(proto);
   if (typeof scheduleRender === 'function') {
+    // A canvas that takes a new size is empty until it is drawn again, for one frame as cubing.js has it
+    // (#onResize, which clears the canvas and then asks for a render). Drawn at once, it is never seen so.
+    const resized = new WeakSet<Obj>();
+    const clearCanvas = proto.clearCanvas;
+    if (typeof clearCanvas === 'function') {
+      proto.clearCanvas = function (this: Obj) {
+        if (drawn.has(this)) resized.add(this);
+        return clearCanvas.call(this);
+      };
+    }
     proto.scheduleRender = function (this: Obj) {
+      if (resized.delete(this)) {
+        void this.render();
+        return;
+      }
       // A frame's time for cube-perf.ts: from the frame it asks in to the frame it is drawn in.
       const perf: CubePerf | undefined = this.cubePerf;
       if (perf) cubeAsked(perf);

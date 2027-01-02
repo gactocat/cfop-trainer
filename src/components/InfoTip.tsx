@@ -26,36 +26,36 @@ export function InfoTip({ help, params, className = '' }: {
 }) {
   const { t } = useT();
   const id = useId();
-  const button = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
   // How it was opened, and where its bubble goes.
   const [open, setOpen] = useState<{ by: 'hover' | 'pin'; host: HTMLElement } | null>(null);
   const hide = useCallback(() => setOpen(null), []);
   const show = (by: 'hover' | 'pin') => {
-    const host = button.current?.closest('dialog') ?? document.body;
+    const host = trigger.current?.closest('dialog') ?? document.body;
     setOpen({ by, host });
   };
 
   useLayoutEffect(() => {
-    if (open && bubble.current && button.current) placeFloating(bubble.current, button.current);
+    if (open && bubble.current && trigger.current) placeFloating(bubble.current, trigger.current);
   }, [open]);
 
   // Find in page reaching this (i)'s text written into the page (InfoTipText) opens it.
   useEffect(() => {
     const reveal = (event: Event) => {
       if ((event as CustomEvent<HelpId>).detail !== help) return;
-      setOpen({ by: 'pin', host: button.current?.closest('dialog') ?? document.body });
+      setOpen({ by: 'pin', host: trigger.current?.closest('dialog') ?? document.body });
     };
     window.addEventListener(OPEN_EVENT, reveal);
     return () => window.removeEventListener(OPEN_EVENT, reveal);
   }, [help]);
 
   // A tap that closes an open bubble does only that; another (i) still opens at once.
-  useDismiss(!!open, [button, bubble], button, hide, (target) => open?.by === 'pin' && !target.closest?.('[data-ui="InfoTip"]'));
+  useDismiss(!!open, [trigger, bubble], trigger, hide, (target) => open?.by === 'pin' && !target.closest?.('[data-ui="InfoTip"]'));
 
   return (
     <span data-ui="InfoTip" data-help={help} className={`inline-flex align-middle ${className}`}>
-      <button ref={button} type="button" data-readonly-allowed
+      <button ref={trigger} type="button" data-readonly-allowed
         aria-label={t('common.moreInfo')} aria-expanded={!!open}
         aria-describedby={open ? id : undefined}
         onPointerEnter={(event) => { if (event.pointerType === 'mouse' && !open) show('hover'); }}

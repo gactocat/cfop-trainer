@@ -19,14 +19,15 @@ import { statsBehind } from '@/lib/stats-behind';
 import { caseSolvesIn, caseSolvesPath, statsOrderIn, type CaseSolvesPage } from '@/lib/stats-pages';
 import type { SolveRecordsOrder } from '@/lib/solve-records-view-store';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { AppModal } from './AppModal';
 import { useGoUp } from './AppHeader';
 import { HeaderPageLink } from './HeaderPageLink';
 import { SampleSwitch } from './SampleSwitch';
-import { RecordLead, SolveNeighbours } from './SolveRecords';
-import { SolveResult } from './SolveScreens';
+import { DeleteRecord, RecordLine } from './RecordLine';
+import { FavoriteButton } from './SolvePenalty';
+import { SolveNeighbours } from './SolveRecords';
+import { SolveResult } from './SolveTimer';
 import { ShareButton } from './SolveShare';
-import { buttonClass, DeleteIcon, GUIDE, iconButtonClass, LoaderArea } from './ui';
+import { buttonClass, GUIDE, LoaderArea } from './ui';
 
 /**
  * Try again: the solve's own kind of solve, its screen (behind this page)
@@ -48,57 +49,20 @@ export function TryAgain({ mode, record, from = 'record' }: { mode: SolveMode; r
   );
 }
 
-/**
- * Delete, a bin beside Share at the top right (the app's other deletes are
- * the same quiet icon), asked again in a dialog so a stray press
- * deletes nothing. Deleted, the solve goes from the device or the account
- * (solve-store.ts) and the page goes back to the records. Off on one of
- * developer mode's sample solves.
- */
-function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: SolveRecord; onDelete: () => void }) {
-  const { t } = useT();
-  const [asking, setAsking] = useState(false);
-  return (
-    <>
-      <button data-ui="SolveRecordPage.delete" type="button" disabled={isSampleId(record.id)} onClick={() => setAsking(true)}
-        aria-label={t('common.delete')} title={t('common.delete')} className={iconButtonClass()}>
-        <DeleteIcon />
-      </button>
-      {asking && (
-        <AppModal title={t('solve.detail.deleteTitle')} onClose={() => setAsking(false)}>
-          <p className="text-read text-secondary">{t('solve.detail.deleteBody')}</p>
-          <div className="mt-area flex justify-end gap-item">
-            <button type="button" onClick={() => setAsking(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
-            <button data-ui="SolveRecordPage.deleteConfirm" type="button" className={buttonClass('danger')}
-              onClick={() => {
-                setAsking(false);
-                onDelete();
-                void deleteSolve(mode, record.id).catch(() => {});
-              }}>
-              {t('common.delete')}
-            </button>
-          </div>
-        </AppModal>
-      )}
-    </>
-  );
-}
-
 function RecordView({ mode, record, history, from, order, onDelete }: { mode: SolveMode; record: SolveRecord; history: readonly SolveRecord[]; from: CaseSolvesPage | null; order: SolveRecordsOrder | null; onDelete: () => void }) {
   const { t } = useT();
   return (
     <SolveResult
       record={record}
       history={history}
+      // A smart cube's time is the cube's own; a sample's is not saved.
+      penalty={record.timer === 'hand' && !isSampleId(record.id)}
       label={t('solve.detail.name')}
       scrambleAction={<TryAgain mode={mode} record={record} />}
-      corner={(
-        <div className="flex items-center gap-pair">
-          <ShareButton record={record} from="record" />
-          <DeleteSolve mode={mode} record={record} onDelete={onDelete} />
-        </div>
+      line={(
+        <RecordLine at={record.recordedAt} by={record.timer} star={<FavoriteButton record={record} />} share={<ShareButton record={record} from="record" />}
+          remove={<DeleteRecord what="solve" disabled={isSampleId(record.id)} onDelete={() => { onDelete(); void deleteSolve(mode, record.id).catch(() => {}); }} />} />
       )}
-      lead={<RecordLead record={record} />}
       nav={<SolveNeighbours mode={mode} id={record.id} solves={history} from={from} fromStats={order} />}
     />
   );
@@ -148,11 +112,11 @@ function RecordById({ mode }: { mode: SolveMode }) {
 // (/solve/cfop/records/detail?id=…): the solve as its result showed it
 // (SolveResult: the scramble, the cube through the solve, the time, its
 // figures and, with a smart cube, its stages), with when it was recorded
-// and how it was timed. It is there to be looked at: +2, DNF and Undo are
-// the result's, right after the solve; Share (the result as an image) and
-// Delete sit quietly at the top right, Delete asking first. Try again, beside its scramble,
-// takes it back to its solve's screen to solve that scramble again. The solve is named in the query,
-// which is only known in the browser.
+// and how it was timed. One timed by hand has +2 and DNF as its result had
+// (PenaltySwitch: the time is pressed). Its date, star, Share and Delete are
+// one quiet line over the scramble (RecordLine), Delete asking first. Try again, beside its
+// scramble, takes it back to its solve's screen to solve that scramble again. The solve is
+// named in the query, which is only known in the browser.
 export function SolveRecordPage({ mode }: { mode: SolveMode }) {
   const mounted = useMounted();
   if (!mounted) return null;

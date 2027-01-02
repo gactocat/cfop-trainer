@@ -49,6 +49,11 @@ for example, has `verify-<name>.mts <site>` in a job with the build `site` and
   not have happened yet is looked at while the check itself holds the answer
   back; it lets it go then, by a promise and not after a delay.
   A fixed time is for what must not come at all.
+- On the timer's screens what goes is there for some frames more, as a copy that
+  fades out (`.tc-ghosts`, `lib/timer-motion.ts`), and what comes starts a little
+  beside its place. A check that waits for a scramble leaves the copies out
+  (`:not(.tc-ghosts *)`), and one that measures places waits for the motion's end.
+  On a slow machine one frame can be longer than all of the motion.
 - No check needs what another left behind; one that does has to stand after it
   in the same job, with a comment. Even a browser another check has used is
   such a thing: the first use on a machine takes up to 4 s longer, and
