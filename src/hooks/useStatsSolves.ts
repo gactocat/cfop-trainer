@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { mockFacts } from '@/components/StageTrendMock';
 import { usePastSolves } from '@/hooks/usePastSolves';
 import { measuredRecord } from '@/lib/solve/measured-record';
 import { shownFacts } from '@/lib/solve/shown-solve';
@@ -19,6 +20,6 @@ export function useStatsSolves() {
   // Read from the records measured; shown as developer mode scales them (shown-solve.ts).
   useEffect(() => { requestFacts(records.map(measuredRecord)); }, [records]);
   const level = useMemo(() => (version >= 0 ? levelRead(records) : -1), [records, version]);
-  const solves = useMemo<Solve[]>(() => (version >= 0 ? records.map((record) => ({ record, facts: shownFacts(factsOf(record.id)) })) : []), [records, version]);
+  const solves = useMemo<Solve[]>(() => (version >= 0 ? records.map((record) => ({ record, facts: shownFacts(mockFacts(record.id) ?? factsOf(record.id)) })) : []), [records, version]);
   return { records, solves, level, status, offer, loading: status === 'loading' || level < 0 };
 }

@@ -30,6 +30,7 @@ import { ActivityGrid, axisMetric, ProgressChart, usePeriodOptions, windowed } f
 import { SampleSwitch } from './SampleSwitch';
 import { ShowAll } from './ShowAll';
 import { StatsIcon } from './StatsIcon';
+import { StageTrendMock } from './StageTrendMock';
 import { StatsStages } from './StatsStages';
 import { CARD, GUIDE, Icon, LoaderArea, Panel, Segmented } from './ui';
 import { TimerDigits } from './TimerDigits';
@@ -304,6 +305,8 @@ export function StatsPage() {
       {/* What the records' list says over its solves, as this is where the links to them lead now. */}
       {offer > 0 && <ImportOffer event="cfop" count={offer} className="mb-area" />}
       {status === 'error' && <LoadFailed event="cfop" className="mb-area" />}
+      {/* This branch alone: the switches, over the page. */}
+      {records.length > 0 && <StageTrendMock />}
       {body}
     </div>
   );

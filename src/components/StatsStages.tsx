@@ -13,7 +13,7 @@ import { CaseRows } from './CaseRows';
 import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { CrossChart, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
-import { StageTrend } from './StageTrend';
+import { MockTrend } from './StageTrendMock';
 import { ShowAll } from './ShowAll';
 import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE, useStagesFit } from './SolveStages';
 import { CARD, Icon, Loader, Panel, Segmented } from './ui';
@@ -249,7 +249,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           {stats.stages.length > 1 && <MeansTable stats={stats} />}
         </div>
         <div className="min-w-0 space-y-area empty:hidden">
-          {stats.stages.length > 1 && <StageTrend solves={timed} />}
+          {stats.stages.length > 1 && <MockTrend solves={timed} />}
         </div>
         {/* As wide as both columns: in one it would leave the other's foot empty. On a wide screen its figures are as wide
             as F2L's under it, in the same rows, and its chart as OLL and PLL together. */}

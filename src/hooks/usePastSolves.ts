@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useMockSet } from '@/components/StageTrendMock';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useShownSolves, useSolves } from '@/hooks/useSolves';
 import { getSampleDataServerSnapshot, getSampleDataSnapshot, isSampleId, subscribeSampleData } from '@/lib/dev-mode/dev-mode-settings';
@@ -18,6 +19,12 @@ const noSet = () => null;
  * other.
  */
 export function useSampleData(): { set: SampleSet | null } | null {
+  // This branch alone: the mock-up's solves for everybody (StageTrendMock).
+  return useMockSet();
+}
+
+/** The sample as it is on main, kept so the branch's change stays small. */
+export function useSampleDataOnMain(): { set: SampleSet | null } | null {
   const { active, enabled, known } = useDevMode();
   const chosen = useSyncExternalStore(subscribeSampleData, getSampleDataSnapshot, getSampleDataServerSnapshot);
   const kind = active ? chosen : 'none';
