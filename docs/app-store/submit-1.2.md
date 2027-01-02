@@ -111,7 +111,7 @@ mise exec node@24 -- npm run store:images -- --out "$STORE" --wait "$IDLE"
 
 試しの画像で見るところ:
 
-- 枠に入れると、画面の下の端が隠れる。見えるのは上から、iPhone で 2547 px、iPhone Duo で 2835 px、iPad で 2660 px まで。この線が文字の行を切っていないこと。検査 (`verify-store-images.mts`) も見るが、162 枚がそろってからしか動かない
+- 枠に入れると、画面の下の端が隠れる。見えるのは上から、iPhone で 2547 px、iPhone Duo で 2835 px、iPad で 2655 px まで。この線が文字の行を切っていないこと。検査 (`verify-store-images.mts`) も見るが、162 枚がそろってからしか動かない
 - `02-stages` の iPhone と iPhone Duo: 再生のボタンのすぐ下から段階の表が始まる。キューブが画面に残るので、表は OLL の行までで、行の途中で切れない。再生のバーで、認識の部分が薄い
 - `02-stages` の iPhone: キューブが小さくなりすぎていない
 - `02-stages` の iPad: 「統計」の「段階」がヘッダーのすぐ下から始まり、下の端が文字の行を切らない
