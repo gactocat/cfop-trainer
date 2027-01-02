@@ -1,7 +1,7 @@
 # CI
 
 `.github/workflows/ci.yml` runs on every push to main and every pull request.
-A newer push cancels the run before it. The checks are divided among nine jobs
+A newer push cancels the run before it. The checks are divided among ten jobs
 that run side by side, so that a run takes as long as the longest job and not
 as all the checks together. All of them have to pass: one that fails makes the
 run red, and the others go on to their end.
@@ -77,8 +77,8 @@ for example, has `verify-<name>.mts <site>` in a job with the build `site` and
   may take 18 where they are fetched and then fails with words that say it is not
   the app. `timeout-minutes` in `ci.yml` only lies above both.
 - No retries, `continue-on-error` or conditions in the workflow.
-- Nine jobs, not more: GitHub runs 20 jobs at once for a free account, over all
-  its repositories, and a push that cancels a run can have two runs' jobs, 18, for
+- Ten jobs, not more: GitHub runs 20 jobs at once for a free account, over all
+  its repositories, and a push that cancels a run can have two runs' jobs, 20, for
   a moment.
 
 ## Dividing again

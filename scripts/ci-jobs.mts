@@ -117,8 +117,8 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
 
   // No browser either: the solvers, how a solve is read and shared, and the
   // smart cube. They compute for long, and some wait out a connection's real
-  // time limits, so they have a machine to themselves. Then the places of the
-  // timer's parts, a long check of its own, as this job has the time.
+  // time limits, so they have a machine to themselves. Then the cube on a record's
+  // page and the timer's turned by hand, as this job has the time.
   solves: {
     browsers: true,
     parts: [
@@ -141,11 +141,27 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-smart-cube-link.mts',
         ],
       },
-      { build: 'site', checks: ['verify-timer-places.mts <site>'] },
+      { build: 'site', checks: ['verify-record-cube-browser.mts <site>', 'verify-turn-cube-browser.mts <site>'] },
     ],
   },
 
-  // The browser's own translation and the app's languages. And a result's first view, as this job has the time.
+  // The timer: where its parts stand, what starts and stops it, and a result's first view.
+  timer: {
+    browsers: true,
+    parts: [
+      {
+        build: 'site',
+        checks: [
+          'verify-timer-places.mts <site>',
+          'verify-result-first-view.mts <site>',
+          'verify-hold-area-browser.mts <site>',
+        ],
+      },
+    ],
+  },
+
+  // The browser's own translation and the app's languages. And what is made ahead of a result and the
+  // steady 3D cube, as this job has the time.
   languages: {
     browsers: true,
     parts: [
@@ -156,13 +172,14 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-locale-pages.mts <site>',
           'verify-language-change.mts <site>',
           'verify-one-language.mts <site>',
-          'verify-result-first-view.mts <site>',
+          'verify-prepare-result-browser.mts <site>',
+          'verify-steady-cube-browser.mts <site>',
         ],
       },
     ],
   },
 
-  // The header, what a browser and a crawler fetch, Stats' cases, and the timer's cube turned by hand.
+  // The header, what a browser and a crawler fetch, and Stats' cases.
   headers: {
     browsers: true,
     parts: [
@@ -177,7 +194,6 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-sw-rsc.mts <site>',
           'verify-deploy-watch.mts <site>',
           'verify-guide-text.mts <site>',
-          'verify-turn-cube-browser.mts <site>',
         ],
       },
     ],
@@ -214,8 +230,6 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-replay-recog.mts <site>',
           'verify-case-playback.mts <site>',
           'verify-flat-player.mts <site>',
-          'verify-hold-area-browser.mts <site>',
-          'verify-steady-cube-browser.mts <site>',
           'verify-app-store-ways.mts <site>',
         ],
       },
@@ -225,7 +239,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
 
   // Google's sign-in on the web, with the switch off as the site is built
   // without the client ID, and on. Google, Supabase and PostHog are stand-ins
-  // in the browser's requests. Then moves between pages, what is made ahead of a result, and +2 and DNF on it.
+  // in the browser's requests. Then moves between pages, and +2 and DNF on a result.
   'sign-in': {
     browsers: true,
     parts: [
@@ -236,7 +250,6 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
         checks: [
           'verify-tap-after-back.mts <site> --quick',
           'verify-link-press.mts <site>',
-          'verify-prepare-result-browser.mts <site>',
           'verify-result-actions-browser.mts <site>',
         ],
       },
@@ -255,7 +268,6 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
           'verify-hold-timer-browser.mts <site>',
           'verify-sample-data-browser.mts <site>',
           'verify-offline-account.mts <site>',
-          'verify-record-cube-browser.mts <site>',
         ],
       },
       { build: 'accounts', checks: ['verify-catalog-browser.mts <site>', 'verify-dev-note-picture.mts <site>', 'verify-press-wins.mts <site>'] },
@@ -263,7 +275,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
   },
 
   // The device's own copies, and words in the iOS app's web files. And the short
-  // link of a solve, a smart cube's start and the cube on a record's page, as this job has the build for them and the time.
+  // link of a solve, and a smart cube's start, as this job has the build for them and the time.
   offline: {
     browsers: true,
     parts: [

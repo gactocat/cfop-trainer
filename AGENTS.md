@@ -52,7 +52,7 @@ npm run store:connect # what a release changes in App Store Connect; --apply mak
 There is no test suite. Before finishing a change, run `npm run check` and
 verify the affected screen in the browser; `npm run build` is what Vercel runs.
 CI (`.github/workflows/ci.yml`) runs the same three steps on every PR and push
-to main and the `scripts/verify-*.mts` checks, in nine jobs side by side. Which
+to main and the `scripts/verify-*.mts` checks, in ten jobs side by side. Which
 check runs in which job is listed in `scripts/ci-jobs.mts` alone: add a new one
 to a job there (`docs/ci.md`; `scripts/verify-ci-jobs.mts` fails on a check in no
 job or in two). Among them are `verify-next-dev.mts` (`next dev` opens the app, which a

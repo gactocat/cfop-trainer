@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [static, solves, languages, headers, lists, cubes, sign-in, accounts, offline]
+        job: [static, solves, timer, languages, headers, lists, cubes, sign-in, accounts, offline]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
