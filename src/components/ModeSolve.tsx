@@ -337,6 +337,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
       )}
       <SolveTimer
         by={result?.timer ?? (withCube ? 'cube' : 'hand')}
+        moves={tokens.join(' ')}
         status={said}
         onStop={pressStopsCube ? (event) => { onlyStops(event.nativeEvent); stopByHand(pressMoment(event.nativeEvent)); } : undefined}
         shownMs={timer?.by === 'cube' ? cubeSolve.shownElapsed : undefined}

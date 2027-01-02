@@ -91,17 +91,16 @@
 .td > .tc-over-all { margin-bottom: var(--spacing-part); }
 .td > .tc-over-all:empty { display: none; }
 .td > .tc-when { margin-block: calc(-1 * var(--td-up)) var(--spacing-item); height: var(--spacing-control); display: flex; align-items: center; }
-.td:not(.td-opened) > .tc-when { animation: tc-come 160ms ease-out; }
-.td > .tc-head { order: 1; position: relative; z-index: 1; flex: none; width: 100%; height: var(--td-top); transition: opacity 140ms ease-out, visibility 0s; }
+.td > .tc-head { order: 1; position: relative; z-index: 1; flex: none; width: 100%; height: var(--td-top); transition: opacity var(--motion-out) var(--motion-ease), visibility 0s; }
 /* After the rule above, whose transition it replaces. */
-.td > .tc-head.tc-gone { transition: opacity 140ms ease-out, visibility 0s 140ms; }
+.td > .tc-head.tc-gone { transition: opacity var(--motion-out) var(--motion-ease), visibility 0s var(--motion-out); }
 .td .tc-head [data-ui="Panel"] { min-height: var(--td-top); }
-.td .tc-head [data-ui="ScrambleHead.moves"] { min-height: var(--td-moves); justify-content: flex-start; }
+.td :is(.tc-head, .td-gone) [data-ui="ScrambleHead.moves"] { min-height: var(--td-moves); justify-content: flex-start; }
 /* One line or two by their length, as in solve-timer.css. */
-.td .tc-head [data-ui="ScrambleMoves"] { min-height: 2lh; max-width: max(var(--moves) * 0.54ch + 2ch, (25 - var(--moves)) * 100vw); margin-inline: auto; }
-.td .tc-head h2 { white-space: nowrap; }
+.td :is(.tc-head, .td-gone) [data-ui="ScrambleMoves"] { min-height: 2lh; max-width: max(var(--moves) * 0.54ch + 2ch, (25 - var(--moves)) * 100vw); margin-inline: auto; }
+.td :is(.tc-head, .td-gone) h2 { white-space: nowrap; }
 @container (max-width: 21rem) {
-  .td .tc-head [data-ui="CubeConnection"] [class*="19rem"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .td :is(.tc-head, .td-gone) [data-ui="CubeConnection"] [class*="19rem"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 .td > .tc-cube { order: 2; flex: none; width: 100%; height: var(--td-cube); margin-block: calc(var(--td-gap) - var(--spacing-item) + var(--td-band) + var(--td-air-over)) var(--td-air-under); display: grid; place-items: center; }
 .td .tc-cube-box { width: var(--td-cube); aspect-ratio: 1; }
@@ -126,7 +125,7 @@
 .td .tc-over { height: var(--td-over); display: flex; line-height: 1rem; }
 .td :is(.tc-over, .tc-digits, .td-hold) { pointer-events: none; }
 .td :is(.tc-digits, .tc-time) { position: relative; flex: none; height: var(--td-time); display: flex; align-items: center; line-height: 1; font-size: var(--td-digits); }
-.td .tc-digits { transition: transform 220ms ease-out; }
+.td .tc-digits { transition: transform var(--motion-move) var(--motion-ease); }
 .td[data-stage="timing"] .tc-digits { transform: scale(var(--td-grow)); }
 .td:is([data-stage="rest"], [data-stage="armed"]) .tc-digits [data-ui="TimerDigits"] { color: var(--td-quiet); }
 .td .tc-line { position: relative; margin-top: calc(var(--spacing-area) + var(--spacing-item)); width: min(100%, 22rem); display: flex; justify-content: center; text-align: center; pointer-events: none; }
@@ -143,8 +142,6 @@
 /* A result: the time where it ran, back at its size, then its rows. */
 .td .tc-judged { position: relative; width: 100%; padding-top: var(--td-over); display: flex; flex-direction: column; align-items: center; }
 .td .tc-time-over { position: absolute; top: calc(var(--td-over-mid) - 0.5rem); line-height: 1rem; }
-.td:not(.td-opened) .tc-time { animation: td-back 220ms ease-out; }
-@keyframes td-back { from { transform: scale(var(--td-grow)); } }
 .td .tc-average { height: 1.25rem; margin-top: var(--spacing-item); display: flex; align-items: center; }
 /* A best average's tag stands over it, clear of the digits. */
 .td .tc-average:has([data-ui$="Best"]) { margin-top: var(--spacing-part); margin-bottom: calc(-1 * var(--spacing-pair)); }
@@ -156,13 +153,29 @@
 /* Alone in the foot, the way on. */
 .td-next { width: 100%; margin-top: calc(var(--td-gap) + var(--td-air-foot)); display: flex; justify-content: center; }
 .td-next > button { min-width: 7.5rem; }
-/*
- * In the line over the digits: a DNF's own time in the middle, a best's tag at the digits' left, and at the right the
- * penalty. That one is measured from the column and not from the digits, which change with it: a little past the end of a
- * time of two digits, clear of the time in the middle, and no further than the column.
- */
+/* In the line over the digits: a DNF's own time in the middle, a best's tag at the digits' left, at the right the penalty's flag. */
 .td .tc-time [data-ui="BestTag"] { top: calc(0.5 * (var(--td-digits) - var(--td-time)) - var(--td-over) + var(--td-over-mid)); translate: 0 -50%; }
-.td-penalty { position: absolute; z-index: 1; top: var(--td-over-mid); right: max(0px, 50% - max(8.75rem, 0.5 * var(--two-em) * min(var(--td-time), var(--td-w) / var(--two-em)) + var(--spacing-part))); translate: 0 -50%; display: flex; }
+/*
+ * The penalty (PenaltySwitch), over the time in the box it is in. The flag's place is measured from the column and
+ * not from the digits, which change with it: a little past the end of a time of two digits, clear of the time in the
+ * middle, and no further than the column. What is pressed is all from the line over the digits to their foot.
+ */
+.td-pen {
+  --pen-tall: var(--td-time, 3.5rem);
+  --pen-wide: var(--td-w, 18rem);
+  --pen-mid: var(--td-over-mid, 0.3125rem);
+  --pen-half: max(8.75rem, 0.5 * var(--two-em) * min(var(--pen-tall), var(--pen-wide) / var(--two-em)) + var(--spacing-part));
+  --pen-end: max(0px, 50% - var(--pen-half));
+  position: absolute; inset: 0; z-index: 4; pointer-events: none;
+}
+.td-pen > * { position: absolute; }
+.td-pen > .td-press { top: calc(var(--pen-mid) - 1rem); height: calc(var(--td-over, 1.25rem) + var(--pen-tall) + 1.25rem - var(--pen-mid)); inset-inline: max(0px, 50% - max(var(--pen-half), 0.5 * var(--time-em) * min(var(--pen-tall), var(--pen-wide) / var(--time-em)) + var(--spacing-pair))); cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+.td-pen > .td-press:disabled { cursor: default; }
+.td-pen > .td-penalty { top: var(--pen-mid); right: var(--pen-end); translate: 0 -50%; transition: opacity var(--motion-in, 150ms) var(--motion-ease, ease-out); }
+/* Out of the flag's corner and back into it, its foot where the flag's is, so the digits stay in sight. */
+.td-pen > .td-choices { bottom: calc(100% - var(--pen-mid) - 13px); right: var(--pen-end); transform-origin: 100% 100%; transform: scale(0.5); opacity: 0; visibility: hidden; transition: opacity var(--motion-out, 80ms) var(--motion-ease, ease-out), transform var(--motion-out, 80ms) var(--motion-ease, ease-out), visibility 0s var(--motion-out, 80ms); }
+.td-pen[data-open] > .td-choices { transform: none; opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--motion-in, 150ms) var(--motion-ease, ease-out), transform var(--motion-in, 150ms) var(--motion-ease, ease-out); }
+.td-pen[data-open] > .td-penalty { opacity: 0; transition-duration: var(--motion-out, 80ms); }
 
 /* A smart cube's result: the cube and the replay's buttons under it stay in view as the stages pass under them. */
 /* The cube's ground ends where the line over the digits begins: what stands there keeps clear of it. */
@@ -281,9 +294,23 @@
   .td.td.tc-tall .tc-replay { grid-area: 2 / 1 / -1 / 2; margin: calc(var(--td-at) + var(--td-cube) + var(--spacing-part)) 0 0; padding: 0; background: none; top: calc(var(--td-hold-at) + var(--td-at) + var(--td-cube) + var(--spacing-part)); }
 }
 
+/*
+ * What goes as the frame changes (TimerMotion), over the frame where it was. What comes in is
+ * moved by lib/timer-motion.ts alone; a frame without it (a drill's) has what is here.
+ */
+.td[data-motion] :is(.tc-come, .tc-next) { animation: none; }
+.td[data-motion] > .tc-head:not(.tc-gone) { transition: none; }
+.td:not([data-motion], .td-opened) .tc-time { animation: td-back var(--motion-move) var(--motion-ease); }
+@keyframes td-back { from { transform: scale(var(--td-grow)); } }
+.td > .td-gone { position: fixed; inset: 0; grid-area: auto; overflow: clip; pointer-events: none; z-index: 2; }
+.td .td-gone > *, .td .td-gone > .\@container > * { position: absolute !important; margin: 0 !important; transition: none; }
+.td .td-gone * { animation: none !important; }
+.td-gone > .tc-when { display: flex; align-items: center; }
+
 @media (prefers-reduced-motion: reduce) {
-  .td .tc-digits, .td > .tc-head { transition: none; }
+  .td-pen > .td-choices { transform: none; }
+  .td .tc-digits { transition: none; }
+  .td:not([data-motion], .td-opened) .tc-time { animation: none; }
   .td[data-stage="timing"] .tc-digits { transform: none; }
-  .td .tc-time, .td > .tc-when.tc-when { animation: none; }
   .td[data-stage="held"] .td-hold { visibility: hidden; animation: none; }
 }

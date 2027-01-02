@@ -4,11 +4,18 @@
 //
 // What is done with a result just made, in Chromium and WebKit:
 //
-// - The penalty's switch (PenaltySwitch) on a solve timed by hand: +2 and DNF
-//   are never both on, a second press takes the one off again and brings the
-//   time and the averages back, and the switch stands where it stood, whichever
-//   is on. Space on one that has the focus presses it and stays on the result;
-//   after a press by mouse or touch Space goes on to the next scramble.
+// - The penalty (PenaltySwitch) of a solve timed by hand, opened by pressing its
+//   time: +2 and DNF are never both on, a second press takes the one off again and
+//   brings the time and the averages back, and what is set stands where the flag
+//   stood. By keyboard the focus goes into the choices and back to the time; after
+//   a press by mouse or touch Space goes on to the next scramble.
+// - It closes without a change on a press anywhere else, which does nothing more
+//   but on Next and the record's line, on Escape and as the page is scrolled, and
+//   is not opened by a drag, nor by a second press right after the one that stopped.
+// - The motion between the timer's states (lib/timer-motion.ts): over within 300 ms,
+//   none of it a movement with reduced motion, and ended at once by a press, which
+//   does what it always does.
+// - The best's tag is clear of the ground a smart cube's result has under its cube.
 // - Nothing in the time's part covers another thing there, at a phone's width,
 //   the narrowest one, an iPhone Duo's inner screen both ways and a desktop
 //   window, in the languages with the longest words.
@@ -20,7 +27,7 @@ import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { averageOf, countedMs, formatSolveTime } from '@/lib/solve/solve-stats';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { expectWorkingBrowser } from './browser-state.mts';
-import { scrambleComes, timeAttempt, timeSolve } from './timer-keys.mts';
+import { beginInspection, scrambleComes, startTimer, timeAttempt, timeSolve } from './timer-keys.mts';
 
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
@@ -73,11 +80,27 @@ async function open(browser: Browser, path: string, width = 390, height = 844, l
   return page;
 }
 
+const TIME = `${RESULT} [data-ui="PenaltySwitch.time"]`;
+const SET = `${RESULT} [data-ui="PenaltySwitch.set"]`;
+const isOpen = (page: Page) => page.locator(TIME).getAttribute('aria-expanded').then((open) => open === 'true');
+const opens = (page: Page) => page.locator(`${TIME}[aria-expanded="true"]`).waitFor();
+const closes = (page: Page, what: string) => page.locator(`${TIME}[aria-expanded="false"]`).waitFor({ timeout: 5000 }).catch(() => { throw new Error(`${what}: the penalties stay open`); });
+/** Everything in its place: the motion between two states, and a best's glow, at their end. */
+const still = (page: Page) => page.waitForFunction((root) => !document.querySelector('.td-gone > *') && document.querySelector(root)!.getAnimations({ subtree: true }).every((a) => a.playState !== 'running'), RESULT, { timeout: LONG });
+/** Chooses `text`, as by mouse. */
+const choose = async (page: Page, text: string) => {
+  await page.locator(TIME).click();
+  await opens(page);
+  await press(page, text).click();
+  await closes(page, `${text} chosen`);
+};
+
 /** What the result says: its digits, its averages, and which penalties are on. */
 const said = (page: Page) => page.evaluate((root) => {
   const part = document.querySelector(root)!;
   // The last: a time recorded is also laid under the clock, unseen (ReplayClock).
-  const words = (selector: string) => [...part.querySelectorAll<HTMLElement>(selector)].at(-1)?.innerText.replace(/\s+/g, ' ').trim() ?? '';
+  // Nor what is on its way out (TimerMotion).
+  const words = (selector: string) => [...part.querySelectorAll<HTMLElement>(selector)].filter((e) => !e.closest('.td-gone')).at(-1)?.innerText.replace(/\s+/g, ' ').trim() ?? '';
   return {
     time: words('[data-ui="TimerDigits"]'),
     ao5: words('[data-ui="ResultTime.averages"]').match(/ao5 (\S+)/)?.[1] ?? null,
@@ -85,9 +108,11 @@ const said = (page: Page) => page.evaluate((root) => {
     on: [...part.querySelectorAll('[data-ui="PenaltySwitch"] button')].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent),
   };
 }, RESULT);
-const box = (page: Page) => page.locator(SWITCH).evaluate((element) => {
-  const { left, top, width, height } = element.getBoundingClientRect();
-  return [left, top, width, height].map((n) => Math.round(n * 100) / 100);
+/** Where what is set ends, and its middle's height: the flag's too. */
+const box = (page: Page) => page.locator(SET).evaluate((element) => {
+  for (const motion of element.getAnimations({ subtree: true })) motion.finish();
+  const { right, top, height } = element.getBoundingClientRect();
+  return [right, top + height / 2].map((n) => Math.round(n * 10) / 10);
 });
 const press = (page: Page, text: string) => page.locator(`${SWITCH} button`).filter({ hasText: text });
 const turnsOn = (page: Page, text: string | null) => page.waitForFunction(([root, text]) => {
@@ -116,13 +141,14 @@ async function penalties(browser: Browser) {
   const place = await box(page);
   assert.deepEqual(plain.on, [], 'no penalty is on');
   const expect = async (pressed: string, on: string | null, what: string) => {
-    await press(page, pressed).click();
+    await choose(page, pressed);
     await turnsOn(page, on);
     const now = await said(page);
     assert.deepEqual(now.on, on === null ? [] : [on], `${what}: what is on`);
-    assert.deepEqual(await box(page), place, `${what}: the switch has moved`);
+    assert.deepEqual(await box(page), place, `${what}: what is set has moved`);
     await rightAverages(page, what);
     assert.ok(!now.time.includes('+'), `${what}: a + after the digits`);
+    assert.equal((await page.locator(SET).innerText()).trim(), on ?? '', `${what}: what stands in the flag's place`);
     return now;
   };
   const two = await expect('+2', '+2', '+2');
@@ -133,18 +159,30 @@ async function penalties(browser: Browser) {
   await expect('DNF', 'DNF', 'DNF');
   assert.deepEqual(await expect('DNF', null, 'DNF again'), plain, 'the time and the averages are back');
 
-  // By keyboard: Space is the button's own.
+  // By keyboard: into the choices, to the one that is on, and back to the time.
   const { length } = await kept(page);
-  for (const text of ['+2', 'DNF']) {
-    await press(page, text).focus();
-    await page.keyboard.press('Space');
-    await turnsOn(page, text);
-    await page.keyboard.press('Space');
-    await turnsOn(page, null);
-    assert.equal(await page.locator(RESULT).count(), 1, `Space on ${text} stays on the result`);
+  const focus = () => page.evaluate(() => { const at = document.activeElement as HTMLElement | null; return at?.dataset.ui ?? at?.textContent ?? null; });
+  for (const [key, text] of [['Enter', '+2'], ['Space', 'DNF']] as const) {
+    for (const on of [text, null]) {
+      await page.locator(TIME).focus();
+      await page.keyboard.press(key);
+      await opens(page);
+      assert.equal(await focus(), on === null ? text : '+2', `${key} on the time: the focus`);
+      await press(page, text).focus();
+      await page.keyboard.press(key);
+      await turnsOn(page, on);
+      await closes(page, `${key} on ${text}`);
+      assert.equal(await focus(), 'PenaltySwitch.time', `${key} on ${text}: the focus after it`);
+    }
+    await page.keyboard.press(key);
+    await opens(page);
+    await page.keyboard.press('Escape');
+    await closes(page, 'Escape');
+    assert.equal(await focus(), 'PenaltySwitch.time', 'Escape: the focus after it');
+    assert.equal(await page.locator(RESULT).count(), 1, `${key} stays on the result`);
   }
   // A press by mouse, also on one that had the focus, leaves Space to Next.
-  await press(page, '+2').click();
+  await choose(page, '+2');
   await turnsOn(page, '+2');
   await page.keyboard.press('Space');
   await page.locator(RESULT).waitFor({ state: 'detached' });
@@ -152,6 +190,8 @@ async function penalties(browser: Browser) {
   assert.deepEqual([after.length, after[0].penalty], [length, 'plus2'], 'Space went on, and the penalty stayed');
   // And one by touch.
   await timeSolve(page);
+  await page.locator(TIME).tap();
+  await opens(page);
   await press(page, 'DNF').tap();
   await turnsOn(page, 'DNF');
   await page.keyboard.press('Space');
@@ -160,7 +200,173 @@ async function penalties(browser: Browser) {
   await page.context().close();
 }
 
-/** The things of the time's part, none of them over another, and the switch within the column. */
+/** Opened, closed without a change, and not opened. */
+async function opening(browser: Browser) {
+  const page = await open(browser, '/solve/cfop', 390, 660);
+  await scrambleComes(page);
+  await keep(page);
+  await timeSolve(page);
+  await still(page);
+  const plain = await said(page);
+  const time = async () => (await page.locator(TIME).boundingBox())!;
+  const same = async (what: string) => {
+    await closes(page, what);
+    assert.deepEqual(await said(page), plain, `${what}: nothing is changed`);
+  };
+  const box = await time();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  // Opened, it moves nothing.
+  const places = () => page.evaluate((root) => [...document.querySelectorAll(`${root} :is([data-ui="TimerDigits"], [data-ui="ResultTime.averages"], .td-next, .tc-cube, [data-ui="RecordLine"])`)].map((e) => { const { left, top } = e.getBoundingClientRect(); return [left, top]; }), RESULT);
+  const were = await places();
+  await page.locator(TIME).click();
+  await opens(page);
+  assert.deepEqual(await places(), were, 'open, and everything where it was');
+  await page.keyboard.press('Escape');
+  await same('Escape');
+  // On the time again, on the cube, on a button under the first view's other parts.
+  for (const [what, selector] of [['the time', TIME], ['the cube', `${RESULT} .tc-cube-box`], ['Try again', `${RESULT} [data-ui="SolveResult.tryAgain"]`]] as const) {
+    await page.locator(TIME).click();
+    await opens(page);
+    const at = (await page.locator(selector).boundingBox())!;
+    await page.mouse.click(what === 'the time' ? at.x + 12 : at.x + at.width / 2, at.y + at.height / 2);
+    await same(`a press on ${what}`);
+    assert.equal(await page.locator(RESULT).count(), 1, `a press on ${what} only closes`);
+  }
+  // Scrolled: the window is made low enough for it.
+  await page.setViewportSize({ width: 390, height: 440 });
+  await page.locator(TIME).click();
+  await opens(page);
+  const room = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  if (room > 4) {
+    await page.evaluate(() => scrollBy(0, 4));
+    await same('scrolled');
+  } else await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 390, height: 660 });
+  await page.evaluate(() => scrollTo(0, 0));
+  // A drag begun on it.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 40, y, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  await same('a drag');
+  // The star and Next are pressed at once.
+  await page.locator(TIME).click();
+  await opens(page);
+  await page.locator(`${RESULT} [data-ui="FavoriteButton"]`).click();
+  await page.locator(`${RESULT} [data-ui="FavoriteButton"][aria-pressed="true"]`).waitFor();
+  await same('the star');
+  await page.locator(TIME).click();
+  await opens(page);
+  await page.locator(`${RESULT} .td-next button`).click();
+  await page.locator(RESULT).waitFor({ state: 'detached' });
+  // The press that stops on the time, and a second one by accident after it.
+  await scrambleComes(page);
+  await beginInspection(page);
+  await startTimer(page);
+  await page.waitForTimeout(300);
+  await page.mouse.click(x, y);
+  await page.locator(RESULT).waitFor();
+  const stoppedAt = Date.now();
+  for (let presses = 0; Date.now() - stoppedAt < 350; presses++) {
+    await page.mouse.click(x, y);
+    // Judged by the page's own clock only where the press was in time.
+    if (Date.now() - stoppedAt < 450) assert.ok(!await isOpen(page), `press ${presses + 2} right after the stop opens nothing`);
+    await page.waitForTimeout(80);
+  }
+  await page.waitForTimeout(600);
+  assert.ok(!await isOpen(page), 'nor later by itself');
+  await page.mouse.click(x, y);
+  await opens(page);
+  await page.context().close();
+}
+
+/** The timer's own animations as a state changes, by their target's transform or opacity. */
+async function motion(browser: Browser, calm: boolean) {
+  const page = await open(browser, '/solve/cfop');
+  await page.emulateMedia({ reducedMotion: calm ? 'reduce' : 'no-preference' });
+  await page.addInitScript(() => {
+    const made: { end: number; moves: boolean; element: Animation }[] = [];
+    Object.assign(window, { __made: made });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options);
+      if (this.closest('.td')) made.push({ end: Number(animation.effect!.getComputedTiming().endTime), moves: JSON.stringify(frames).replaceAll('"transform":"none"', '').includes('"transform"'), element: animation });
+      return animation;
+    };
+  });
+  await page.goto(`${BASE}/solve/cfop`);
+  await scrambleComes(page);
+  await keep(page);
+  const made = async (what: string) => {
+    const all = await page.evaluate(() => (window as unknown as { __made: { end: number; moves: boolean }[] }).__made.splice(0).map(({ end, moves }) => ({ end, moves })));
+    assert.ok(all.length > 0, `${what}: nothing fades or moves`);
+    assert.ok(all.every(({ end }) => end <= 300), `${what}: over within 300 ms: ${all.map(({ end }) => end)}`);
+    assert.equal(all.some(({ moves }) => moves), !calm, `${what}: ${calm ? 'something moves with reduced motion' : 'nothing moves'}`);
+  };
+  await timeSolve(page);
+  await made('the result');
+  await choose(page, '+2');
+  await turnsOn(page, '+2');
+  await page.waitForFunction(() => (window as unknown as { __made: unknown[] }).__made.length > 0);
+  await page.evaluate(() => { (window as unknown as { __made: unknown[] }).__made.length = 0; });
+  // Next, and the scramble's own press in the middle of the motion: it is held for from then on.
+  const held = await page.evaluate(async (root) => {
+    const frame = () => new Promise((done) => { requestAnimationFrame(done); });
+    document.querySelector<HTMLElement>(`${root} .td-next button`)!.click();
+    for (let i = 0; i < 60 && !document.querySelector('main [data-ui="SolveFrame"][data-stage="rest"]'); i++) await frame();
+    await frame();
+    const made = (window as unknown as { __made: { element: Animation }[] }).__made;
+    const running = () => made.filter(({ element }) => element.playState === 'running').length;
+    const before = running();
+    const area = document.querySelector<HTMLElement>('main [data-ui="TimerRing.area"]')!;
+    const { left, top, width, height } = area.getBoundingClientRect();
+    const at = { clientX: left + width / 2, clientY: top + height / 2, pointerId: 5, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1, bubbles: true, cancelable: true };
+    area.dispatchEvent(new PointerEvent('pointerdown', at));
+    const after = running();
+    for (let i = 0; i < 3; i++) await frame();
+    const stage = document.querySelector<HTMLElement>('main [data-ui="SolveFrame"]')!.dataset.stage;
+    area.dispatchEvent(new PointerEvent('pointerup', { ...at, buttons: 0 }));
+    // What the press itself changes is the guiding words alone.
+    return { before, after, stage, ghosts: [...document.querySelectorAll<HTMLElement>('.td-gone [data-goes]')].filter((e) => e.dataset.goes !== 'words').length };
+  }, RESULT);
+  assert.ok(held.before > 0, 'the motion to the next scramble was under way');
+  assert.deepEqual([held.after, held.ghosts], [0, 0], 'a press ends it at once, and only the words it changes go');
+  assert.ok(held.stage === 'held' || held.stage === 'inspection', `and is taken: ${held.stage}`);
+  await made('the next scramble');
+  await page.context().close();
+}
+
+/** A smart cube's result: its cube has a ground over what scrolls under it, which the best's tag over the time is clear of. */
+async function tagClear(browser: Browser, width: number, height: number) {
+  const page = await open(browser, '/solve/cfop', width, height);
+  await scrambleComes(page);
+  await keep(page);
+  await scrambleComes(page);
+  type Cube = { __devCube: { connect(): Promise<void> } };
+  await page.waitForFunction(() => 'connect' in ((window as unknown as Partial<Cube>).__devCube ?? {}));
+  await page.evaluate(() => (window as unknown as Cube).__devCube.connect());
+  await page.locator('main [data-ui="SolveFrame"][data-by="cube"]').waitFor();
+  // By the developer cube's own buttons, which a phone's window has over the page.
+  const run = (name: RegExp) => page.locator('[data-ui="TestCubePanel"]').getByRole('button', { name }).evaluate((button: HTMLElement) => { button.click(); });
+  await run(/^Run the scramble$/);
+  await page.locator('main [data-ui="SolveFrame"]:is([data-stage="inspection"], [data-stage="armed"])').waitFor();
+  await page.waitForTimeout(500);
+  await run(/Solve with CFOP/);
+  await page.locator(RESULT).waitFor({ timeout: 40_000 });
+  const tag = page.locator(`${RESULT} [data-ui="ResultTime.digits"] [data-ui="BestTag"]`);
+  await tag.waitFor();
+  const [top, ground] = await page.evaluate((root) => ['.tc-judged [data-ui="BestTag"]', '.tc-cube'].map((selector, i) => {
+    const element = document.querySelector(`${root} ${selector}`)!;
+    for (const motion of element.getAnimations()) motion.finish();
+    const { top, bottom } = element.getBoundingClientRect();
+    return i ? bottom : top;
+  }), RESULT);
+  assert.ok(top >= ground, `${width}x${height}: the best's tag begins at ${top}, the cube's ground ends at ${ground}`);
+  await page.context().close();
+}
+
+/** The things of the time's part, none of them over another, and the penalty within the column. */
 async function clear(browser: Browser, [width, height, locale]: typeof PLACES[number]) {
   const page = await open(browser, '/solve/cfop', width, height, locale);
   await scrambleComes(page);
@@ -171,8 +377,9 @@ async function clear(browser: Browser, [width, height, locale]: typeof PLACES[nu
   await page.waitForFunction((root) => { const tag = document.querySelector(`${root} [data-ui="ResultTime.digits"] [data-ui="BestTag"]`); return tag && tag.getBoundingClientRect().width > 0 && tag.getAnimations().every((a) => a.playState === 'finished'); }, RESULT);
   for (const text of [null, '+2', 'DNF'] as const) {
     const what = `${width}x${height} in ${locale}, ${text ?? 'no penalty'}`;
-    if (text) await press(page, text).click();
+    if (text) await choose(page, text);
     await turnsOn(page, text);
+    await still(page);
     const found = await page.evaluate((root) => {
       const part = document.querySelector(root)!;
       const of = (selector: string) => {
@@ -182,7 +389,7 @@ async function clear(browser: Browser, [width, height, locale]: typeof PLACES[nu
         return right > left ? [left, top, right, bottom] : null;
       };
       const all = {
-        sticker: of('[data-ui="ResultTime.digits"] [data-ui="BestTag"]'), 'the time measured': of('[data-ui="ResultTime.over"]'), penalty: of('[data-ui="PenaltySwitch"]'),
+        sticker: of('[data-ui="ResultTime.digits"] [data-ui="BestTag"]'), 'the time measured': of('[data-ui="ResultTime.over"]'), penalty: of('[data-ui="PenaltySwitch.set"]'),
         digits: of('[data-ui="TimerDigits"]'), averages: of('[data-ui="ResultTime.averages"]'), next: of('.td-next button'), panel: of('.tc-head [data-ui="Panel"]'), line: of('[data-ui="RecordLine"]'),
       };
       return { all: Object.entries(all).filter((entry): entry is [string, number[]] => entry[1] !== null), wide: document.documentElement.scrollWidth - innerWidth, frame: of('.tc-timer')! };
@@ -193,7 +400,7 @@ async function clear(browser: Browser, [width, height, locale]: typeof PLACES[nu
     const names = found.all.map(([name]) => name);
     assert.ok(names.includes('penalty') && names.includes('next') && names.includes(text === 'DNF' ? 'the time measured' : 'sticker'), `${what}: ${names}`);
     const [, penalty] = found.all.find(([name]) => name === 'penalty')!;
-    assert.ok(penalty[2] <= found.frame[2] + 0.5 && found.wide <= 0, `${what}: within the column`);
+    assert.ok(penalty[2] <= found.frame[2] + 0.5 && found.wide <= 0, `${what}: within the column: ${penalty[2]} of ${found.frame[2]}, ${found.wide} too wide`);
   }
   await page.context().close();
 }
@@ -270,7 +477,10 @@ for (const type of [chromium, webkit].filter((type) => !only || type.name() === 
   const browser = await type.launch();
   await expectWorkingBrowser(browser);
   const cases: [string, () => Promise<void>][] = [
-    ['the penalties', () => penalties(browser)], ['a solve deleted', () => solveDeleted(browser)], 
+    ['the penalties', () => penalties(browser)], ['the penalties opened and closed', () => opening(browser)],
+    ['the motion', () => motion(browser, false)], ['the motion, reduced', () => motion(browser, true)],
+    ...([[669, 870], [466, 678]] as const).map(([width, height]): [string, () => Promise<void>] => [`the best's tag at ${width}x${height} with a smart cube`, () => tagClear(browser, width, height)]),
+    ['a solve deleted', () => solveDeleted(browser)], 
     ['an attempt at a case deleted', () => attemptDeleted(browser, false)], ['one in random practice deleted', () => attemptDeleted(browser, true)],
     ...PLACES.map((place): [string, () => Promise<void>] => [`the time's part at ${place.join(' ')}`, () => clear(browser, place)]),
   ];
@@ -287,4 +497,4 @@ if (failures.length) {
   console.error(failures.join('\n\n'));
   process.exit(1);
 }
-console.log("A result's penalty switch and Delete: one penalty at a time, taken back with the time and averages it had, in one place; Space its own by keyboard alone; nothing over another; a solve and an attempt deleted are in no list and no average.");
+console.log("A result's penalty switch and Delete: opened by the time and closed again, one penalty at a time, taken back with the time and averages it had, in one place; the timer's motion short, ended by a press, still where asked; the best's tag clear of the cube; nothing over another; a solve and an attempt deleted are in no list and no average.");

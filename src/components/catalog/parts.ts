@@ -304,10 +304,10 @@ export const PARTS = {
   },
   penalty: {
     group: 'controls', name: ['ペナルティの切り替え', 'Penalty switch'],
-    code: ['PenaltySwitch'], ui: ['PenaltySwitch'], file: 'src/components/SolvePenalty.tsx',
-    use: ['時間の右上で +2 か DNF を付ける。もう一度押すと外れる。高さは 26 px で、ほかの操作より低くする（押せる範囲は 44 px）。', 'Sets +2 or DNF at a time’s upper right; a second press takes it off. 26 px tall, lower than other controls on purpose (pressed over 44 px).'],
+    code: ['PenaltySwitch'], ui: ['PenaltySwitch', 'PenaltySwitch.time', 'PenaltySwitch.set'], file: 'src/components/SolvePenalty.tsx',
+    use: ['時間を押すと +2 と DNF が旗から出る。もう一度選ぶと外れる。ほかの数字は押せないので、旗が押せる印。', 'Pressing the time brings +2 and DNF out of its flag; choosing one again takes it off. The flag says it is pressed, as no other figure is.'],
     where: ['solve'],
-    variants: { off: 'なし', plus2: '+2', dnf: 'DNF' },
+    variants: { off: 'なし', plus2: '+2', dnf: 'DNF', open: '開いたところ' },
   },
   favourite: {
     group: 'controls', name: ['お気に入りの星', 'Favourite star'],

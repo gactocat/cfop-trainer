@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useAutoNext } from '@/hooks/useAutoNext';
+import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import { HOLD_MS, toneOf, type HoldPhase } from '@/lib/hold-timer';
 import type { PracticeResult } from '@/lib/practice-log';
@@ -192,6 +193,7 @@ export function PracticeTimer({ practice, holding, by, label, of, view, guide = 
 }) {
   const { t } = useT();
   const problem = useCubeProblem();
+  const { status: link, battery } = useSmartCube();
   const replay = useReplayOf(result?.result ?? null, holding);
   const tone = toneOf(hold);
   const stage = timerStageOf({ result: result !== null, timing: running, hold, cubeReady: by === 'cube' && ready });
@@ -200,6 +202,9 @@ export function PracticeTimer({ practice, holding, by, label, of, view, guide = 
     : !ready ? null : stage === 'rest' ? [t('timer.hold'), t('timer.hold.key')] : stage === 'ready' ? [t('timer.release'), t('timer.release')] : null;
   return (
     <TimerFrame by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} view={view} of={of} onStop={onStop} line={result?.line}
+      shown={result ? String(result.result.key) : null}
+      shows={[result ? result.result.key : view, by, result ? '' : `${link} ${battery === null}`].join('|')}
+      says={result ? '' : [problem, !!says, next?.[0]].join('|')}
       head={result ? <AlgorithmPanel practice={practice} holding={holding} result={result.result} replay={replay} action={result.again} named={named} /> : head}>
       {result ? (() => {
         const props = { practice, stats, result: result.result, pb: result.pb, actions: result.actions };

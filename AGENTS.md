@@ -73,8 +73,8 @@ result's in its place, and no row to the solve before; with a cube the row with 
 replay, in Chromium and WebKit),
 `verify-record-cube-browser.mts` (a solve's page and a practice time's, however come to: the cube is that
 record's, never missing, one player kept from a record to the one beside, in Chromium and WebKit),
-`verify-result-actions-browser.mts` (a result just made: +2 and DNF on its penalty switch, one at a
-time and taken back, Space there by keyboard alone, nothing of the time's part over another, and a
+`verify-result-actions-browser.mts` (a result just made: +2 and DNF, opened by pressing its time, one at a
+time and taken back, closed by a press elsewhere, the timer's motion short and ended by a press, nothing of the time's part over another, and a
 solve or an attempt deleted in no list and no average, in Chromium and WebKit),
 `verify-cube-start-browser.mts` (a smart cube's start: how to start under the time until the first
 turn, DNF from it on, an inspection too long, leaving before it with nothing saved, and all the ring
@@ -346,7 +346,7 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   the `@/` alias via `scripts/register-src-alias.mjs` and Node's built-in type
   stripping, so they need Node 24.
 - `components/SolveTimer.tsx`, `PracticeTimer.tsx`, `drills/DrillTimer.tsx`,
-  `TimerRing.tsx`, `CubeSlot.tsx`, `solve-timer.css`, `lib/cube-view.ts` — the
+  `TimerRing.tsx`, `CubeSlot.tsx`, `TimerMotion.tsx`, `lib/timer-motion.ts`, `solve-timer.css`, `lib/cube-view.ts` — the
   timer's one frame from the scramble to the result (`docs/solve.md`, The round
   button): the round button (or Space) alone starts, a press anywhere stops, the 3D cube is
   turned by dragging and stays the same player in its place. Its moment is on

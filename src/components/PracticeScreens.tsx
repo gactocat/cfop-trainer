@@ -294,12 +294,12 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     );
   }
 
-  // One cube from the case to its result (one WebGL context); a new one with
-  // each flavor and holding (a sticker newly shown by the mask would keep cubing.js's colour).
+  // One cube from the case to its result, a smart cube connected or not (one WebGL context); a new one with
+  // each holding (a sticker newly shown by the mask would keep cubing.js's colour).
   const done = guided ? guided.plan.tokens.slice(0, guided.doneTokens).join(' ') : '';
   const shown = screen === 'result' ? results[0] ?? null : null;
-  const id = `${flavor}:${holding}:${wholeSides}`;
-  const of = flavor === 'no-scramble' ? virtual && { id: `${flavor}:${virtual.holding}:${wholeSides}`, wholeSides, practice: virtual.practice, holding: virtual.holding, setupAlg: virtual.setupAlg, moves: virtual.moves, resetKey: virtual.resetKey }
+  const id = `${holding}:${wholeSides}`;
+  const of = flavor === 'no-scramble' ? virtual && { id: `${virtual.holding}:${wholeSides}`, wholeSides, practice: virtual.practice, holding: virtual.holding, setupAlg: virtual.setupAlg, moves: virtual.moves, resetKey: virtual.resetKey }
     : flavor === 'smart-setup' ? guided && { id, wholeSides, practice, holding, setupAlg: `${displayRotation(holding)} ${done}`.trim(), moves: guided.moves }
       : (setup ?? caseSetup) !== null && { id, wholeSides, practice, holding, setupAlg: `${displayRotation(holding)} ${setup ?? caseSetup}`.trim() };
   const steps = flavor === 'inverse' ? setup : flavor === 'smart-setup' ? guided?.plan.tokens.join(' ') ?? setup : undefined;

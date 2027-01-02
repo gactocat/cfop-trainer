@@ -502,14 +502,15 @@ async function check(browser: Browser, name: string, place: (typeof PLACES)[numb
 // --- The press that stops, resting
 
 /** A page each: the buttons a finger rests on for each length, and the one every other way of pressing is tried on. */
+/** A solve's time, which a press opens the penalties from (PenaltySwitch). */
+const TIME = 'the time';
 const RESTS: { place: (typeof PLACES)[number]; buttons: string[]; ways: string | null }[] = [
-  { place: PLACES[0], buttons: ['DNF', '+2'], ways: null },
+  { place: PLACES[0], buttons: [TIME], ways: null },
   { place: PLACES[0], buttons: ['Next', 'Try again'], ways: null },
-  { place: PLACES[0], buttons: [], ways: 'DNF' },
+  { place: PLACES[0], buttons: [], ways: TIME },
   { place: PLACES[1], buttons: ['Retry'], ways: 'Retry' },
   { place: PLACES[2], buttons: ['Next'], ways: 'Next' },
 ];
-const PENALTY: Record<string, string> = { DNF: 'dnf', '+2': 'plus2' };
 
 async function rests(browser: Browser, name: string, { place, buttons, ways }: (typeof RESTS)[number]) {
   const saved: Saved = { solves: [], practice: [] };
@@ -532,9 +533,11 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
   const result = page.locator(RESULT).first();
   /** A button's label; a drill's Next is New session at the end of one. */
   const label = (text: string) => (place.name === 'drill' && text === 'Next' ? '^\\s*(Next|New session)' : `^\\s*${text.replace('+', '\\+')}`);
-  const button = (text: string) => page.locator('main button:visible').filter({ hasText: new RegExp(label(text)) }).last();
-  const pressed = (text: string) => button(text).getAttribute('aria-pressed').then((on) => on === 'true');
-  const isUnder = (text: string, x: number, y: number) => page.evaluate(([label, x, y]) => new RegExp(label).test(document.elementFromPoint(x, y)?.closest('button')?.textContent ?? ''), [label(text), x, y] as const);
+  const button = (text: string) => text === TIME ? page.locator('main [data-ui="PenaltySwitch.time"]:visible') : page.locator('main button:visible').filter({ hasText: new RegExp(label(text)) }).last();
+  const isUnder = (text: string, x: number, y: number) => page.evaluate(([label, x, y]) => {
+    const under = document.elementFromPoint(x, y)?.closest('button');
+    return label === null ? under?.dataset.ui === 'PenaltySwitch.time' : new RegExp(label).test(under?.textContent ?? '');
+  }, [text === TIME ? null : label(text), x, y] as const);
   /** Each solve's penalty as it should be saved, in order; of a practice or a drill, one for each attempt. */
   const want: (string | undefined)[] = [];
   const spots = new Map<string, readonly [number, number]>();
@@ -573,19 +576,22 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
       await goOn();
     }
   };
-  /** The result is still there, with no penalty. */
+  /** The result is still there, with no penalty, and none offered. */
   const stays = async (where: string) => {
     checks++;
     if (await result.count() === 0) failures.push(`${where}: the result is gone`);
-    else for (const text of place.name === 'solve' ? ['DNF', '+2'] : []) if (await pressed(text)) failures.push(`${where}: ${text} is pressed`);
+    else for (const on of await page.locator('main :is([data-ui="PenaltySwitch.time"][aria-expanded="true"], [data-ui="PenaltySwitch"] [aria-pressed="true"])').all()) failures.push(`${where}: ${await on.getAttribute('aria-label')} is on`);
   };
   /** A new press on `text` did what it says. */
   const acts = async (text: string, where: string) => {
     checks++;
-    if (PENALTY[text]) want[want.length - 1] = PENALTY[text];
-    const done = PENALTY[text] ? page.waitForFunction((label) => [...document.querySelectorAll('[data-ui="PenaltySwitch"] button')].some((b) => b.textContent?.trim() === label && b.getAttribute('aria-pressed') === 'true'), text, { timeout: 5000 })
-      : result.waitFor({ state: 'detached', timeout: 5000 });
-    await done.catch(() => { failures.push(`${where}: a new press on ${text} did nothing`); });
+    if (text === TIME) want[want.length - 1] = 'dnf';
+    const done = text === TIME ? page.locator('main [data-ui="PenaltySwitch.time"][aria-expanded="true"]').waitFor({ timeout: 5000 }) : result.waitFor({ state: 'detached', timeout: 5000 });
+    await done.then(async () => {
+      if (text !== TIME) return;
+      await page.locator('main [data-ui="PenaltySwitch"] button').filter({ hasText: 'DNF' }).click({ timeout: 5000 });
+      await page.locator('main [data-ui="PenaltySwitch"] [aria-pressed="true"]').waitFor({ state: 'attached', timeout: 5000 });
+    }).catch(() => { failures.push(`${where}: a new press on ${text} did nothing`); });
     await goOn();
   };
   const tap = async (x: number, y: number) => {

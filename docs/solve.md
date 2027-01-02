@@ -142,7 +142,7 @@ screen is on and what the timer shows are worked out in
   scrambled cube without them, as a solve timed by hand does; one timed by
   hand keeps no scramble orientation, so it is shown held as the kind's
   setting has it. The stepping and its buttons are `CubeSteps`. Then the
-  time (with its penalty), +2 and DNF at its upper right for a solve timed by hand
+  time (with its penalty), which a press opens +2 and DNF from for a solve timed by hand
   (the result's alone; a smart cube's solve needs neither), moves, TPS, inspection and the cross colour read
   (a square of the colour, named in English in every language as the
   figures' names are, White or Green, on hover and for screen readers, as
@@ -171,6 +171,16 @@ screen is on and what the timer shows are worked out in
   while waiting as after. Nothing leads to the solve
   before from here: that is on a solve's own page.
   `scripts/verify-result-first-view.mts` checks it, and that the cube stays in its place.
+
+  Motion. As the timer goes from one state to the next, what is there before and
+  after moves to its new place and size, what is on one side only fades a short way,
+  and what says something else in the same place fades over (`lib/timer-motion.ts`,
+  all its times and the easing in `MOTION` there; `TimerMotion`). Transforms and
+  opacities alone, over within 300 ms, and never waited for: the page is laid out at
+  once, and a press ends the motion and does what it always does. With Reduce Motion
+  nothing moves, and what comes in fades. The 3D cube is scaled as the picture it is;
+  its canvas is drawn in its new size in the same frame (`hookCubeScenes` in
+  `lib/cube-look.ts`), and its stickers change at once as its state does.
 
   The drills without a hand timer (F2L lookahead, PLL two-side, AUF) keep a
   frame of their own (`SolveFrame`), in one column, as on a phone (the
@@ -264,13 +274,17 @@ screen is on and what the timer shows are worked out in
   back).
 - Moves and TPS (cube solves): moves counted as in practice (turns of one
   face in a row merged, a slice one move), TPS over the whole time.
-- +2 and DNF: a small switch at the upper right of a hand-timed solve's time on
-  the result (`PenaltySwitch`, 26 px tall on purpose, pressed over 44) sets or
-  takes off a penalty (one at a time), whether the inspection set it or not. Its
-  place is measured from the column, so it stays as the digits change with it, and
-  no + is drawn after them there. Space presses the one that has the focus and
-  does not go on to the next solve; a press by mouse or touch leaves no focus
-  (`scripts/verify-result-actions-browser.mts`);
+- +2 and DNF: a hand-timed solve's time is pressed on its result (`PenaltySwitch`).
+  At rest a flag at its upper right says so, filled with what is set (`+2`, `DNF`);
+  pressed, the two choices come out of the flag over what is there, and go back
+  once one is chosen (the one that is on is taken off; one at a time), whether the
+  inspection set it or not. A press anywhere else, Escape or scrolling closes them
+  without a change; only Next and the record's line take that press too. The press
+  that stops the time, one within half a second of it (`lib/stop-press.ts`) and a
+  drag do not open them. The flag's place is measured from the column, so it stays
+  as the digits change, and no + is drawn after them there. By keyboard the focus goes
+  into the choices and back to the time; a press by mouse or touch leaves no focus, so
+  Space goes on to the next solve (`scripts/verify-result-actions-browser.mts`);
   a smart cube's solve has none (the inspection still sets its own). A solve's page in the
   records only shows it.
   Elsewhere a +2 shows as "8.90+" (two seconds added); a DNF is "DNF" with the measured

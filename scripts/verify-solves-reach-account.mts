@@ -282,6 +282,7 @@ const cases: Record<string, (d: Device) => Promise<void>> = {
     await solve(d);
     // A click right after the stop is taken for the stop's own (useHoldTimer).
     await d.page.waitForTimeout(800);
+    await d.page.locator('[data-ui="PenaltySwitch.time"]').click();
     await d.page.locator('[data-ui="PenaltySwitch"] button').first().click();
     await d.page.locator('[data-ui="FavoriteButton"]').first().click();
     await arrives(d);

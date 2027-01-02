@@ -34,6 +34,7 @@ const KEPT: readonly (readonly [file: string, sizes: readonly string[], why: str
   [`${C}solve-timer.css`, ['font-size'], "how to start in a drill's smallest ring, 8rem wide, which two lines of 14 px would cross: 11 px there, 14 from 10rem on"],
   [`${C}drills/F2LLookaheadDrill.tsx`, ['text-3xl', 'sm:text-5xl'], 'the % beside digits, which grows with them'],
   [`${C}catalog/records.tsx`, ['text-[4rem]', 'sm:text-[6rem]'], "the catalog's result time"],
+  [`${C}catalog/controls.tsx`, ['text-[3.5rem]'], "the catalog's time the penalties open from"],
   // A mark
   [`${C}SolveEvaluation.tsx`, ['text-[9px]'], 'Best, Fast or Slow on a small figure: a mark, seen by its colour and shape, not words to read, and clear of the digits only so'],
   // Words fitted to their room

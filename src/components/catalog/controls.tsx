@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import type { ReplaySpeed } from '@/lib/replay-speed-store';
 import { unsupportedReason } from '@/lib/smart-cube-store';
+import type { SolveRecord } from '@/lib/solve/solve-record';
 import { PLL_IDS } from '@/types/pll';
 import { AppStoreBadge } from '../AppStoreBadge';
 import { CaseLabelButton, ShowLabelMenu, Tick } from '../CaseLabelMenus';
@@ -12,6 +13,7 @@ import { ReplaySpeedControl } from '../ReplaySpeed';
 import { FavoriteButton, PenaltySwitch } from '../SolvePenalty';
 import { ShareButton } from '../SolveShare';
 import { CubeConnection } from '../SolveToolbar';
+import { TimerDigits, timerDigitsEm } from '../TimerDigits';
 import { Swatches } from '../SolveSettings';
 import {
   AlgorithmsIcon, buttonClass, BusyLabel, CopyButton, CopyText, CubeIcon, EditIcon, GearIcon, groupedIconButtonClass, GUIDE, ICON_GROUP, iconButtonClass, INPUT, INPUT_ROW, KeyHint, LINK, primaryIconButtonClass, Segmented, Select,
@@ -80,6 +82,18 @@ function StepsSample({ from = 3, play = false, quiet = false }: { from?: number;
   const [step, setStep] = useState(from);
   const [playing, setPlaying] = useState(false);
   return <StepButtons step={step} last={8} go={(to) => setStep(Math.max(0, Math.min(8, to)))} quiet={quiet} play={play ? { playing, toggle: () => setPlaying(!playing) } : undefined} />;
+}
+
+function PenaltySample({ record, shown }: { record: SolveRecord; shown?: boolean }) {
+  const digits = record.penalty === 'dnf' ? { text: 'DNF' } : { ms: record.ms + (record.penalty === 'plus2' ? 2000 : 0) };
+  return (
+    <Still>
+      <div className="relative flex h-24 w-72 items-end justify-center pb-area text-[3.5rem] leading-none">
+        <TimerDigits size="inherit" {...digits} />
+        <div className="absolute inset-0 top-[1.25rem]"><PenaltySwitch record={record} em={timerDigitsEm(digits)} shown={shown} /></div>
+      </div>
+    </Still>
+  );
 }
 
 function SpeedSample() {
@@ -151,7 +165,7 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
   steps: { normal: <StepsSample />, play: <StepsSample play />, quiet: <StepsSample quiet />, start: <StepsSample from={0} /> },
   'replay-speed': { normal: <SpeedSample /> },
   penalty: {
-    off: <Still><PenaltySwitch record={HAND_SOLVE} /></Still>, plus2: <Still><PenaltySwitch record={PLUS2_SOLVE} /></Still>, dnf: <Still><PenaltySwitch record={DNF_SOLVE} /></Still>,
+    off: <PenaltySample record={HAND_SOLVE} />, plus2: <PenaltySample record={PLUS2_SOLVE} />, dnf: <PenaltySample record={DNF_SOLVE} />, open: <PenaltySample record={HAND_SOLVE} shown />,
   },
   favourite: { off: <Still><FavoriteButton record={HAND_SOLVE} /></Still>, on: <Still><FavoriteButton record={PLUS2_SOLVE} /></Still> },
   share: { normal: <Still><ShareButton record={CUBE_SOLVE} from="record" /></Still> },
