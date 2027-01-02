@@ -475,6 +475,7 @@ function watchTheme() {
 function beforeSceneRender(renderer: Obj, scene: Obj) {
   noteRenderer(renderer);
   watchTheme();
+  recolourScene(scene);
   if (restyle(scene).found) paint();
 }
 
@@ -734,8 +735,12 @@ function hookRefusal(vantage: Obj) {
 /** Vantages whose renderer was refused: never rendered. */
 const dead = new WeakSet<Obj>();
 
-/** Hooks every vantage made from now on (cube-colors.ts calls it as cubing/twisty loads). */
-export function hookCubeScenes() {
+/** Puts what a scene is about to be drawn with in the stickers' colours (cube-colors.ts's). */
+let recolourScene: (scene: Obj) => void = () => {};
+
+/** Hooks every vantage made from now on, and `recolour` before each of their frames (cube-colors.ts calls it as cubing/twisty loads). */
+export function hookCubeScenes(recolour: (scene: Obj) => void) {
+  recolourScene = recolour;
   const proto: Obj = customElements.get('twisty-3d-vantage')?.prototype;
   if (!proto || typeof proto.render !== 'function' || proto.cubeLookHooked) return;
   const render = proto.render;

@@ -14,6 +14,8 @@
 //   and the body repainted when the theme turns dark; an F2L case's cube has
 //   its ignored stickers in the ignored grey, lit, and the picture shown
 //   until it is drawn (lib/lit-cube.ts) in the same colours, in both themes;
+//   and floating hints that come up in the second change of one frame in the
+//   palette's colours, not cubing.js's own, which a cube at rest would keep;
 // - on a software renderer (SwiftShader's name), the same cubes flat and
 //   unlit, as the look called A2;
 // - on PowerVR (its name), with the page load's even pick stood in, e or A2
@@ -204,6 +206,42 @@ async function pictureOff(page: Page): Promise<{ stickers: number; mean: number 
 /** Once there is one: React draws it, after the page has loaded. */
 const pictureLit = async (page: Page) => (await page.waitForFunction(() => (window as unknown as { __picture?: string }).__picture)).evaluate((picture) => picture!.includes('data-lit'));
 
+/**
+ * Gives a hint a material of cubing.js's own red that no frame has had yet, as the second change
+ * in one frame (cubing.js tells of the first alone), and says how it is in each frame drawn after.
+ */
+const hintOfSecondChange = (page: Page) => page.evaluate(async () => {
+  type Color = { setHex(hex: number): Color; convertLinearToSRGB(): Color; set(color: string): Color; equals(color: Color): boolean; clone(): Color };
+  type Material = { side: number; visible: boolean; transparent: boolean; opacity: number; color: Color; clone(): Material };
+  type Node = { parent: Node | null; material?: Material; traverse(each: (node: Node) => void): void; onBeforeRender(...args: unknown[]): void };
+  type Player = Element & { experimentalCurrentThreeJSPuzzleObject(): Promise<Node>; experimentalCurrentVantages(): Promise<Iterable<{ scheduleRender(): void }>> };
+  const player = [...document.querySelectorAll('twisty-player')].find((each) => each.getBoundingClientRect().width > 40) as Player;
+  const cube = await player.experimentalCurrentThreeJSPuzzleObject();
+  let scene: Node = cube;
+  while (scene.parent) scene = scene.parent;
+  // three.js's BackSide: a hint.
+  let hint: Node | null = null;
+  cube.traverse((node) => { if (!hint && node.material?.side === 1 && node.material.visible) hint = node; });
+  const fresh = hint!.material!.clone();
+  fresh.opacity = 0.5;
+  fresh.color.setHex(0xff0000).convertLinearToSRGB();
+  const red = fresh.color.clone().set('#ee6262').convertLinearToSRGB();
+  const drawn: string[] = [];
+  const before = scene.onBeforeRender;
+  scene.onBeforeRender = (...args) => {
+    before(...args);
+    if (hint!.material === fresh) drawn.push(`${fresh.color.equals(red) ? "the app's red" : "cubing.js's"}, ${fresh.opacity}`);
+  };
+  const frame = () => new Promise((resolve) => { requestAnimationFrame(resolve); });
+  await frame();
+  for (const vantage of await player.experimentalCurrentVantages()) vantage.scheduleRender();
+  (cube as unknown as { scheduleRenderCallback(): void }).scheduleRenderCallback();
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  hint!.material = fresh;
+  for (let i = 0; i < 3; i++) await frame();
+  return [...new Set(drawn)];
+});
+
 async function open(browser: Browser, renderer: Renderer, path: string) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light', serviceWorkers: 'block' });
   await context.addInitScript(standIn, [RENDERERS[renderer], PICK[renderer] ?? null] as [string, number | null]);
@@ -256,6 +294,7 @@ async function check(type: BrowserType, renderer: Renderer) {
     }
     // Each program made once: a cube drawn before it was styled would compile cubing.js's own shaders first.
     assert.equal(t.programs.made, t.programs.keys.length, `${where}: programs made ${t.programs.made}, in use ${t.programs.keys.length}`);
+    assert.deepEqual(await hintOfSecondChange(pll.page), ["the app's red, 0.8"], `${where}: a hint that came up in a frame's second change`);
     // The theme: the body repainted.
     assert.equal(await bodiesIn(pll.page, '#71717b'), 'match', `${where}: the body in the light theme's zinc`);
     await pll.page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
