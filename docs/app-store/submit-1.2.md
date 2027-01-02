@@ -1,6 +1,6 @@
 # CFOP Trainer 1.2 (ビルド 12) の提出の手順
 
-1.1 (ビルド 8) は 2026-12-30 に公開された。この文書は、新しいタイマーを載せる 1.2 (ビルド 12) の手順をまとめたもの。App Store Connect への入力はスクリプトがする。オーナーが手でするのは、Xcode へのサインイン、TestFlight での確認、「審査へ提出」の 3 つ。「アプリのプライバシー」と年齢制限指定の答えは、1.1 から変えない。
+1.1 (ビルド 8) は 2026-12-30 に公開された。この文書は、新しいタイマーを載せる 1.2 (ビルド 12) の手順をまとめたもの。App Store Connect への入力はスクリプトがする。オーナーが手でするのは、TestFlight での確認と「審査へ提出」の 2 つ。「アプリのプライバシー」と年齢制限指定の答えは、1.1 から変えない。
 
 ビルド 11 の丸いボタンのタイマーは取りやめた。今のタイマーは、2027-01-02 に公開した枠と輪のないもの (`718f9d36`)。ビルド 9、10、11 は審査に出さない。この文書、「このバージョンの新機能」、審査メモは、今のタイマーに合わせて書き直した。
 
@@ -11,7 +11,7 @@
 1. 新しいタイマーが `main` に入り、CI が通る。
 2. `main` をこのブランチ (`gactocat/ios-1-2`) に取り込み、「文が合っているかを見る」のとおり比べる。
 3. 日本語の 9 枚を試しに撮り、1 枚ずつ原寸で見る。
-4. 162 枚の画像を作り、ビルド 1.2 (12) をアーカイブして、検査をすべて通す。ここまでは画面のロック中にもできる。
+4. 162 枚の画像を作り、ビルド 1.2 (12) をアーカイブして、検査をすべて通す。画面のロック中にもできる。
 5. 書き出してアップロードする。TestFlight に出る。
 6. CI が動いていないときに、このブランチを `main` に入れる。
 7. スクリプトで App Store Connect に入れる。何も変えない実行、`--apply`、もう一度何も変えない実行の順で、最後に残りがないことを見る。
@@ -131,7 +131,7 @@ mise exec node@24 -- npm run store:images -- --out "$STORE" --wait "$IDLE"
 cp ~/.appstoreconnect/cfop-trainer-build.env.local .env.local
 ```
 
-書き出しには、Xcode にサインインした Apple Developer のアカウントが要る。入っていなければ、オーナーが「Xcode」→「Settings」→「Accounts」の左下の「+」からサインインする (2026-12-31 に済み。2027-01-02 の時点でも入っている)。次のコマンドが 1 以上なら入っている。
+API キーを使わない書き出しには、Xcode にサインインした Apple Developer のアカウントが要る。入っていなければ、オーナーが「Xcode」→「Settings」→「Accounts」の左下の「+」からサインインする (2026-12-31 に済み。2027-01-02 の時点でも入っている)。次のコマンドが 1 以上なら入っている。
 
 ```sh
 defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists | grep -c identifier
@@ -144,7 +144,7 @@ mise exec node@24 -- npm run ios:sync
 mise exec node@24 -- node scripts/verify-ios-release.mts
 ```
 
-最後に `verify-ios-release: ok` と出なければ、先へ進まない。アーカイブは [コマンドで作る](app-store-connect.md#the-build-from-the-command-line) か、`npm run ios:open` で Xcode を開いて [1.1 と同じ手順](submit-1.1.md#アーカイブを作る) で作る。「Version」は 1.2、「Build」は 12。アーカイブは開発用の証明書で署名するので、画面がロック中でも作れる。書き出しは画面のロックを外してからにする。役割が Admin の API キーで書き出す方法は [app-store-connect.md](app-store-connect.md#without-the-account-by-an-api-key) にある (まだ試していない)。
+最後に `verify-ios-release: ok` と出なければ、先へ進まない。アーカイブは [コマンドで作る](app-store-connect.md#the-build-from-the-command-line) か、`npm run ios:open` で Xcode を開いて [1.1 と同じ手順](submit-1.1.md#アーカイブを作る) で作る。「Version」は 1.2、「Build」は 12。アーカイブは開発用の証明書で署名するので、画面がロック中でも作れる。書き出しは、役割が Admin の API キーでする ([app-store-connect.md](app-store-connect.md#without-the-account-by-an-api-key))。これも画面のロック中にできる。Xcode のアカウントで書き出すときは、画面のロックを外してからにする。
 
 書き出したファイルは、`xcrun altool` の `--validate-app` で確かめてから `--upload-package` で送る。送ると、処理のあとで TestFlight に出る。
 

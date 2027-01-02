@@ -85,11 +85,14 @@ defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists
 (`-authenticationKeyPath`, an absolute path, `-authenticationKeyID`,
 `-authenticationKeyIssuerID`, with `-allowProvisioningUpdates`). This Mac has no
 Apple Distribution certificate of its own: Apple signs in the cloud, which people
-report to need a key with the role Admin. The App Manager key below then ends in
-"Cloud signing permission error". Not tried here yet.
+report to need a key with the role Admin (an App Manager key is said to end in
+"Cloud signing permission error"; not tried here). With an Admin key it worked on
+January 2, 2027, with the screen locked, in half a minute. Its values are in
+`~/.appstoreconnect/cfop-trainer-signing.env` (`chmod 600`) as `ASC_ADMIN_KEY_ID`,
+`ASC_ADMIN_ISSUER_ID` and `ASC_ADMIN_KEY_PATH`.
 
-A key does not keep Xcode off its account. Read in the code of Xcode 27.2
-(January 2, 2027), not tried:
+A key does not keep Xcode off its account: in that export it was dropped all the
+same. Read in the code of Xcode 27.2:
 
 - The list of who can sign (`IDEProvisioningTeamAccountPairManager`) asks for the
   accounts first, and only then takes the key in their place.
@@ -97,11 +100,11 @@ A key does not keep Xcode off its account. Read in the code of Xcode 27.2
   keychain. One whose credentials cannot be read is left out, and the shorter
   list is written back at once. That is how the account was lost on December 31.
 - The credentials themselves are not deleted there, so putting the list back
-  should bring the account back once the keychain is unlocked.
+  should bring the account back once the keychain is unlocked (not seen yet).
 
 So an export by a key with the screen locked keeps
-`DVTDeveloperAccountManagerAppleIDLists` first and puts it back afterwards, with
-Xcode closed.
+`DVTDeveloperAccountManagerAppleIDLists` first and puts it back afterwards. An
+open Xcode may write its own list over it, so it is looked at again a minute later.
 
 ## The key
 
