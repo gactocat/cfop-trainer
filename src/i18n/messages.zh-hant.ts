@@ -816,6 +816,8 @@ export const zhHant: TranslatedMessages = {
   "stats.overFewest": "vs Fewest",
   "stats.withinEight": "≤ 8 Moves",
   "stats.recogShare": "Recog %",
+  "stats.stageTrend": "Stage Progress",
+  "stats.shorterBetter": "Shorter is better",
   "stats.count": "Count",
   "stats.title": "統計",
   "stats.empty": "還沒有 Full Solve 的紀錄。",

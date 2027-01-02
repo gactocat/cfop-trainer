@@ -13,6 +13,7 @@ import { CaseRows } from './CaseRows';
 import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { CrossChart, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
+import { StageTrend } from './StageTrend';
 import { ShowAll } from './ShowAll';
 import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE, useStagesFit } from './SolveStages';
 import { CARD, Icon, Loader, Panel, Segmented } from './ui';
@@ -169,8 +170,8 @@ function StageFigures({ means, own = [], beside = [means] }: { means: StageMeans
   );
 }
 
-/** Recognition's share period by period: is the look-ahead getting better. */
-function RecogTrend({ solves }: { solves: readonly Solve[] }) {
+/** Recognition's share period by period: is the look-ahead getting better. StageTrend takes its place; kept to compare the two until one is chosen. */
+export function RecogTrend({ solves }: { solves: readonly Solve[] }) {
   const { t } = useT();
   const periods = usePeriodOptions();
   const [period, setPeriod] = useState<Period>('week');
@@ -191,7 +192,8 @@ function RecogTrend({ solves }: { solves: readonly Solve[] }) {
 // The stages of the solves a smart cube timed (DNFs left out), all of them
 // or the latest 100 or 12: the mean solve stage by stage (a bar, and the
 // stages table's figures as means, with each stage's share, best and
-// skips), recognition's share and how it went over time, the inspection,
+// skips), recognition's share, the inspection, the stages on each other over
+// time (StageTrend),
 // then the cross, F2L (the four pairs together), OLL and PLL, each with its
 // means, the cross with its colours, its moves against the fewest, how often
 // in 8 or fewer, and each one by its moves and time (CrossChart), F2L with
@@ -247,7 +249,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           {stats.stages.length > 1 && <MeansTable stats={stats} />}
         </div>
         <div className="min-w-0 space-y-area empty:hidden">
-          {stats.recognitionPct !== null && <RecogTrend solves={timed} />}
+          {stats.stages.length > 1 && <StageTrend solves={timed} />}
         </div>
         {/* As wide as both columns: in one it would leave the other's foot empty. On a wide screen its figures are as wide
             as F2L's under it, in the same rows, and its chart as OLL and PLL together. */}

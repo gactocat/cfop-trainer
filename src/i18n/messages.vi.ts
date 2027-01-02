@@ -816,6 +816,8 @@ export const vi: TranslatedMessages = {
   "stats.overFewest": "vs Fewest",
   "stats.withinEight": "≤ 8 Moves",
   "stats.recogShare": "Recog %",
+  "stats.stageTrend": "Stage Progress",
+  "stats.shorterBetter": "Shorter is better",
   "stats.count": "Count",
   "stats.title": "Thống kê",
   "stats.empty": "Chưa có Full Solve nào.",
