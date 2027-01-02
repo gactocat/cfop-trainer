@@ -2,7 +2,7 @@
 import { Roboto } from 'next/font/google';
 import { useT } from '@/hooks/useT';
 import type { OAuthProvider } from '@/lib/oauth';
-import { buttonClass, Loader } from './ui';
+import { Loader, signInButtonClass } from './ui';
 
 // Google's button sets its words in Roboto Medium.
 const roboto = Roboto({ weight: '500', subsets: ['latin'], display: 'swap', preload: false });
@@ -40,7 +40,7 @@ export function OAuthButtons({ providers, busy, pending, disabled, onSelect }: {
   return <div data-ui="OAuthButtons" className="flex flex-col gap-item">
     {providers.map((provider) => <button key={provider} type="button" data-provider={provider}
       disabled={busy || disabled} onClick={() => onSelect(provider)}
-      className={`${buttonClass(provider, 'row')} w-full gap-2.5! ${provider === 'google' ? roboto.className : 'font-[system-ui,-apple-system,sans-serif]'}`}>
+      className={`${signInButtonClass(provider)} gap-2.5! ${provider === 'google' ? roboto.className : 'font-[system-ui,-apple-system,sans-serif]'}`}>
       {pending === provider ? <Loader className="size-[18px]" /> : provider === 'google' ? <GoogleMark /> : <AppleMark />}
       {t(provider === 'google' ? 'account.withGoogle' : 'account.withApple')}
     </button>)}

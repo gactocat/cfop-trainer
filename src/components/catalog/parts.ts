@@ -128,7 +128,7 @@ export const PARTS = {
     group: 'basics', name: ['高さ', 'Height'],
     code: ['h-control', 'h-row', 'min-h-row'], file: 'src/app/globals.css',
     use: ['押す物と打ち込む物の高さと、その役割。', 'How tall what is pressed or typed into is, and what each is for.'],
-    rule: ['高さは 2 つ。迷ったら順に: 1. 行の幅いっぱいに使うか（一覧の行・縦に積む選択肢・フォームの入力欄・クイズの答え。結果の丸い再生も） → 行。中身が多ければ、そのぶん高くなる。2. それ以外（ほかの物と 1 行に並ぶ） → 並ぶ。フォームの欄のすぐ下で 1 行を使う緑のボタン（ログイン）は、欄と同じ幅の行。指で押す所は、低く描いても 44 px で受ける。例外は、スイッチ（24 px）、押せる札とヒントの印（18 px）、iPhone Duo の横の帯（46 px）、電話での案内の帯（2 行）、トップの入口、文を書く欄。', 'Two. In doubt, ask in order: 1. Does it take the whole width of a line (a list’s row, choices stacked, a form’s box, a quiz’s answers; a result’s round play too)? Row, taller where what is in it needs it. 2. Else (in a line with other things)? In a line. The green button straight under a form’s boxes, on a line of its own (signing in), is a row as wide as they are. A finger’s press is taken over 44 px, however low the part is drawn. Exceptions: the switch (24 px), a tag that is pressed and the hint mark (18 px), iPhone Duo’s side strip (46 px), the guide band on a phone (two lines), an entrance on the top page and a box for some lines of text.'],
+    rule: ['高さは 2 つ。迷ったら順に: 1. 中身が行の幅を使うか（一覧・設定・メニューの行、フォームの入力欄。クイズの答えと結果の丸い再生も） → 行。中身が多ければ、そのぶん高くなる。2. それ以外（ボタンはどれも） → 並ぶ。ボタンを行の幅に引き伸ばして行の高さにはしない。例外はログインのボタン（入力欄、Google、Apple と同じ大きさ）。指で押す所は、低く描いても 44 px で受ける。例外は、スイッチ（24 px）、押せる札とヒントの印（18 px）、iPhone Duo の横の帯（46 px）、電話での案内の帯（2 行）、トップの入口、文を書く欄。', 'Two. In doubt, ask in order: 1. Does what is in it use the line’s width (a row of a list, of settings or of a menu, a form’s box; a quiz’s answers and a result’s round play too)? Row, taller where what is in it needs it. 2. Else (every button)? In a line. A button is never stretched to its line to become a row. The exception: the buttons to sign in, the size of the boxes, Google’s and Apple’s. A finger’s press is taken over 44 px, however low the part is drawn. Exceptions: the switch (24 px), a tag that is pressed and the hint mark (18 px), iPhone Duo’s side strip (46 px), the guide band on a phone (two lines), an entrance on the top page and a box for some lines of text.'],
     where: ['pll', 'solve'],
     variants: { control: '並ぶ（32 px）', row: '行（44 px 以上）' },
   },
@@ -172,14 +172,22 @@ export const PARTS = {
   // --- Controls
   button: {
     group: 'controls', name: ['ボタン', 'Button'],
-    code: ['buttonClass'], file: UI,
+    code: ['buttonClass', 'signInButtonClass'], file: UI,
     use: ['言葉のあるボタン。種類は 4 つ。', 'A button with words, of four kinds.'],
-    rule: ['迷ったら順に: 1. 消すか、取り返しのつかない形で終えるか → 削除。2. ここですることか（1 か所に 1 つ。緑の塗りはこれだけ） → 主。3. 枠があるとうるさいか（行やカードの隅でほかの操作と並ぶ） → 枠なし。4. どれでもない → 副。「オン」は種類ではなく、押した効き目が続いている間の姿で、どのボタンも同じ（灰色の面に太い枠）。Google と Apple は各社の決まりの姿。', 'In doubt, ask in order: 1. Does it delete, or end something for good? Danger. 2. Is it the one thing to do here (one per place; the only green fill)? Primary. 3. Would a frame be noise (among others in a row, at a card’s corner)? Plain. 4. None of these? Secondary. On is no kind but how any of them looks while what it turned on is on (a grey fill, a thicker line). Google’s and Apple’s look as they ask.'],
+    rule: ['迷ったら順に: 1. 消すか、取り返しのつかない形で終えるか → 削除。2. ここですることか（1 か所に 1 つ。緑の塗りはこれだけ） → 主。3. 枠があるとうるさいか（行やカードの隅でほかの操作と並ぶ） → 枠なし。4. どれでもない → 副。「オン」は種類ではなく、押した効き目が続いている間の姿で、どのボタンも同じ（灰色の面に太い枠）。Google と Apple は各社の決まりの姿。幅は言葉の分、高さは 32 px で、行の幅に引き伸ばさない（例外はログイン）。置き場所は、何に対するボタンかで決める: 枠や一覧の全体に対するもの → その見出しの行の右。一覧の続きや全部を開くもの（すべて見る） → 一覧の最後の行の下の真ん中。画面の次の一手 → 真ん中。', 'In doubt, ask in order: 1. Does it delete, or end something for good? Danger. 2. Is it the one thing to do here (one per place; the only green fill)? Primary. 3. Would a frame be noise (among others in a row, at a card’s corner)? Plain. 4. None of these? Secondary. On is no kind but how any of them looks while what it turned on is on (a grey fill, a thicker line). Google’s and Apple’s look as they ask. As wide as its words and 32 px tall, never stretched to its line (but for signing in). What it is for says where it stands: what acts on a whole panel or list, at the right of its name; what opens the rest of a list, or all of it (Show all), under its last row, in the middle; the screen’s next step, in the middle.'],
     where: ['pll', 'solve', 'account'],
     variants: {
       primary: '主', secondary: '副', plain: '枠なし', danger: '削除', on: 'オン', 'on-words': 'オン（絞り込み中）', google: 'Google', apple: 'Apple',
-      row: '行の高さ', icon: 'アイコン付き', disabled: '押せない', busy: '処理中', long: '長い文字',
+      'sign-in': 'ログイン（欄と同じ大きさ）', icon: 'アイコン付き', disabled: '押せない', busy: '処理中', long: '長い文字',
     },
+  },
+  'show-all': {
+    group: 'controls', name: ['すべて見る', 'Show all'],
+    code: ['ShowAll'], file: 'src/components/ShowAll.tsx',
+    use: ['一部だけを見せる一覧の、全部への道。', 'The way to every row of a list shown in part.'],
+    rule: ['一覧の最後の行の下の真ん中に置く。件数を付ける。見えている行で全部なら出さない。', 'Under the list’s last row, in the middle, with how many there are. Not drawn where the rows shown are all there are.'],
+    where: ['stats'],
+    variants: { normal: '標準' },
   },
   'key-hint': {
     group: 'controls', name: ['キーの表示', 'Key hint'],
@@ -748,9 +756,10 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   FLOATING: 'the surface of what opens over the page: info’s open bubble has it',
   HEADER_LINK: 'a link of the header’s to another screen; seen in header’s case and timer',
   PLAY_BUTTON: 'the round play button of steps',
+  GROUP_ROW: 'a setting-row pressed as a whole: a menu’s rows, as the Share dialog’s',
   RECORD_ROW: 'the row of record-row and of a session’s attempts',
   NEIGHBOUR_LINK: 'the links of neighbours',
-  answerClass: 'a quiz’s answer, on the drills’ screens only; as tall as button’s row',
+  answerClass: 'a quiz’s answer, on the drills’ screens only; as tall as height’s row',
   // Whole screens, or most of one: their parts are the entries.
   SolveFrame: 'the frame of the timer’s and result’s whole screen',
   PracticeScreens: 'a random or a case’s practice, a whole screen',

@@ -9,9 +9,9 @@ import { selectionHaptic } from '@/lib/haptics';
 
 // The app's controls, one of each kind, so every screen has the same sizes,
 // corners, colours and spacing. A button is one of four kinds (BUTTON_KIND).
-// Two heights: 32 px for what stands in a line with other things
-// (h-control), 44 for what takes a line of its own, a row of a list among
-// them (h-row, min-h-row). Two corners and round: rounded-control for what is
+// Two heights: 32 px for a button and what stands in a line with other things
+// (h-control), 44 for a row of a list or a menu and a form's box (h-row,
+// min-h-row). A button is never stretched to its line to become a row. Two corners and round: rounded-control for what is
 // pressed or typed into, rounded-surface for what holds other things,
 // rounded-full for tags, bars and round buttons (globals.css; the catalog says
 // which to take, and scripts/verify-shapes.mts fails on any other). On a touch
@@ -108,8 +108,6 @@ export const INPUT_ROW = `${FIELD} h-row w-full px-item text-lead`;
 export const TEXTAREA = `${FIELD} block w-full resize-none px-item py-item text-lead`;
 
 const BUTTON_BASE = `relative inline-flex shrink-0 items-center justify-center gap-pair whitespace-nowrap rounded-control px-part text-read font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-50 ${TOUCH}`;
-/** In a line with other things, or taking a line of its own (one of a few choices stacked in a dialog: where to share, how to sign in). */
-const BUTTON_HEIGHT = { control: 'h-control', row: 'h-row' } as const;
 /** What a button by which something is on shares, with words or an icon alone: a grey fill and a line twice as thick, no wider. */
 const ON = 'border border-zinc-600 bg-zinc-200 text-body ring-1 ring-inset ring-zinc-600 hover:bg-zinc-300 dark:border-zinc-300 dark:bg-zinc-700 dark:ring-zinc-300 dark:hover:bg-zinc-600/60';
 /**
@@ -140,9 +138,23 @@ const BUTTON_STATE = {
 
 export type ButtonKind = keyof typeof BUTTON_KIND | keyof typeof BUTTON_STATE;
 
-/** A button's (or a link's) classes. */
-export function buttonClass(kind: ButtonKind, height: keyof typeof BUTTON_HEIGHT = 'control'): string {
-  return `${BUTTON_BASE} ${BUTTON_HEIGHT[height]} ${{ ...BUTTON_KIND, ...BUTTON_STATE }[kind]}`;
+/**
+ * A button's (or a link's) classes: 32 px tall and as wide as its words,
+ * never stretched to its line. Where it stands says what it is for: with the
+ * name of what it acts on, at the end of the list it goes on with, or in the
+ * middle for the screen's next step. What fills a line is a row (GROUP_ROW)
+ * or a box to type in.
+ */
+export function buttonClass(kind: ButtonKind): string {
+  return `${BUTTON_BASE} h-control ${{ ...BUTTON_KIND, ...BUTTON_STATE }[kind]}`;
+}
+/**
+ * The one exception: the ways to sign in and the button straight under a
+ * sign-in form's boxes, as wide and as tall as the boxes (the owner's choice;
+ * Google and Apple ask for theirs to be no smaller than the others).
+ */
+export function signInButtonClass(kind: 'primary' | 'google' | 'apple'): string {
+  return `${BUTTON_BASE} h-row w-full ${{ ...BUTTON_KIND, ...BUTTON_STATE }[kind]}`;
 }
 
 /** A word that acts, in running text or under a setting: always underlined, so it is told from the words around it without its colour. */
@@ -176,6 +188,8 @@ export const HEADER_LINK = `${iconButtonClass('secondary')} gap-pair whitespace-
 /** The round button that plays a result: as tall as what takes a line of its own. */
 export const PLAY_BUTTON = `relative inline-flex size-row shrink-0 items-center justify-center rounded-full shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${BUTTON_KIND.primary}`;
 
+/** A row of a SettingsGroup pressed as a whole: what opens something from the settings, or one of a few things to do (where to share). */
+export const GROUP_ROW = 'flex min-h-row w-full items-center gap-part px-surface py-part text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60';
 /** A row of a list that leads to the record it is about, the whole of it pressed. */
 export const RECORD_ROW = 'press-shrink flex min-h-row items-center gap-part rounded-control px-item transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60';
 /** A link to the item before or after this one, beside its NeighbourIcon: words, not a button, a finger's height. */
@@ -696,9 +710,9 @@ export function KeyHint({ children }: { children: string }) {
   return <kbd data-ui="KeyHint" className="ml-item hidden font-mono text-note font-normal opacity-70 keyboard:sm:inline">{children}</kbd>;
 }
 
-/** Settings as one card, a row each (SettingRow), on the top page and in the settings dialogs alike. */
-export function SettingsGroup({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div data-ui="SettingsGroup" className={`divide-y divide-zinc-200 dark:divide-zinc-800 ${CARD} ${className}`}>{children}</div>;
+/** Settings as one card, a row each (SettingRow), on the top page and in the settings dialogs alike. Rows pressed as a whole (GROUP_ROW) come with `overflow-hidden`, so their tint keeps to its corners. */
+export function SettingsGroup({ children, className = '', ui = 'SettingsGroup' }: { children: ReactNode; className?: string; ui?: string }) {
+  return <div data-ui={ui} className={`divide-y divide-zinc-200 dark:divide-zinc-800 ${CARD} ${className}`}>{children}</div>;
 }
 
 /**

@@ -1,6 +1,5 @@
 'use client';
 
-import Link from '@/components/LocaleLink';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 import { usePathname } from '@/hooks/useAppNavigation';
@@ -14,8 +13,9 @@ import { CaseRows } from './CaseRows';
 import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { CrossChart, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
+import { ShowAll } from './ShowAll';
 import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE, useStagesFit } from './SolveStages';
-import { buttonClass, CARD, Icon, Loader, Panel, Segmented } from './ui';
+import { CARD, Icon, Loader, Panel, Segmented } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
 const { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } = STAGES_TABLE;
@@ -56,9 +56,7 @@ function SlowestCases({ kind, cases, range }: { kind: CaseKind; cases: readonly 
     <div data-ui="StatsStages.cases">
       <CaseRows kind={kind} cases={cases.slice(0, LISTED)} slowest={cases[0].ms} label={t('stats.slowest')} hrefOf={(id) => caseSolvesPath({ kind, id, range, fromCases: false })} />
       {cases.length > LISTED && (
-        <Link data-ui="StatsStages.allCases" href={statsCasesPath(kind, range)} className={`${buttonClass('secondary', 'row')} mt-item w-full`}>
-          {t('stats.cases.all', { count: cases.length })}
-        </Link>
+        <ShowAll data-ui="StatsStages.allCases" href={statsCasesPath(kind, range)}>{t('stats.cases.all', { count: cases.length })}</ShowAll>
       )}
     </div>
   );

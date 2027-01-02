@@ -2,7 +2,6 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import Link from '@/components/LocaleLink';
 import { useSampleData } from '@/hooks/usePastSolves';
 import { useSolves } from '@/hooks/useSolves';
 import { usePathname } from '@/hooks/useAppNavigation';
@@ -29,9 +28,10 @@ import { InfoTip } from './InfoTip';
 import { ImportOffer, LoadFailed, openFromStats, SolveRow } from './SolveRecords';
 import { ActivityGrid, axisMetric, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
 import { SampleSwitch } from './SampleSwitch';
+import { ShowAll } from './ShowAll';
 import { StatsIcon } from './StatsIcon';
 import { StatsStages } from './StatsStages';
-import { buttonClass, CARD, GUIDE, Icon, LoaderArea, Panel, Segmented } from './ui';
+import { CARD, GUIDE, Icon, LoaderArea, Panel, Segmented } from './ui';
 import { TimerDigits } from './TimerDigits';
 import { formatTps, shownMs, shownTps } from '@/lib/shown-time';
 
@@ -261,9 +261,7 @@ function Solves({ records, solves }: { records: readonly SolveRecord[]; solves: 
         {shown.map((record) => <SolveRow key={record.id} record={record} href={fromStats(solveRecordPath('cfop', record.id), order)} />)}
       </ol>
       {records.length > LISTED && (
-        <Link data-ui="StatsSolves.all" href={solveRecordsPath('cfop')} onClick={() => openFromStats(order)} className={`${buttonClass('secondary', 'row')} mt-item w-full`}>
-          {t('stats.list.all', { count: records.length })}
-        </Link>
+        <ShowAll data-ui="StatsSolves.all" href={solveRecordsPath('cfop')} onClick={() => openFromStats(order)}>{t('stats.list.all', { count: records.length })}</ShowAll>
       )}
     </Section>
   );
