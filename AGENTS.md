@@ -714,7 +714,9 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   `lib/player-watch.ts`; until the page is loaded again) every 3D player is
   drawn flat from its own model, in the same place and view
   (`lib/webgl-fallback.ts`; `lib/flat-player.ts`, loaded only then), so it still
-  plays, steps, guides and turns by dragging. Never probe for WebGL: the first
+  plays, steps, guides and turns by dragging. So is a cube whose 3D
+  code is still loading a second after it was made, until its 3D drawing is there; it is
+  not made again for that (`waitsForCode`). Never probe for WebGL: the first
   cube's own refusal tells. A new 3D player goes through `drawOnPage`, which does
   all of it; `cube_perf` marks such a cube `flat`.
 - Commits: Conventional Commits with a scope (`feat(f2l): ...`,

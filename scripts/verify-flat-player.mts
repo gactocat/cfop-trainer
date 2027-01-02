@@ -19,8 +19,9 @@
 //   start: on the case's page, its practice and the next attempts, where it
 //   plays and steps as before. A cube drawn already stays in 3D;
 // - an empty moment with another cause turns no later cube flat: frames that
-//   do not come, 3D code slow to load, no network, the page hidden, a context
-//   lost and given back;
+//   do not come, the page hidden, a context lost and given back. While the 3D
+//   code is on its way (slow, or no network for a while) the cube is flat and
+//   steps, is not made again, and is the same one in 3D once the code is here;
 // - with WebGL nothing of it is loaded or shown.
 // In Chromium and in WebKit where it has WebGL.
 import assert from 'node:assert/strict';
@@ -498,16 +499,28 @@ async function notGone(browser: Browser, name: string, cause: 'frames' | 'code' 
     });
   });
   if (cause === 'code' || cause === 'offline') {
-    // Two cubes that wait, the third on the renderer later ones share: its canvas is there, empty, before the code.
+    // It is flat meanwhile and plays so, never made again for it, and 3D once the code is here.
     await playOther(page);
-    await page.waitForTimeout(500);
-    if (cause === 'offline') await context.setOffline(true);
-    for (const until = Date.now() + 25_000; Date.now() < until && await playersMade(page) < 4; await page.waitForTimeout(100));
-    assert.equal(await playersMade(page), 4, `${where}: made again while its code was on its way`);
-    // The last one's turn to be found empty.
-    await page.waitForTimeout(3000);
-    await context.setOffline(false);
+    const before = await playersMade(page);
+    if (cause === 'offline') {
+      // The flat drawing's code cannot come either: asked for again once there is a network.
+      await context.setOffline(true);
+      await page.waitForTimeout(6000);
+      await context.setOffline(false);
+    }
+    await comesTo(page, 'flat', `${where}, while its code is on its way`, 12_000);
+    const at = await timeOf(page);
+    // A step back: a play may have ended meanwhile.
+    await press(page.locator('[data-ui="StepButtons"] button').nth(1));
+    await page.waitForTimeout(1000);
+    assert.notEqual(await timeOf(page), at, `${where}: the flat cube steps`);
+    // Longer than an empty cube is left alone.
+    await page.waitForTimeout(5000);
+    assert.equal(await playersMade(page), before, `${where}: made again while its code was on its way`);
+    assert.equal(await shownAs(page), 'flat', `${where}: still flat`);
     load();
+    await comesTo(page, '3D', `${where}, once its code is here`);
+    assert.equal(await playersMade(page), before, `${where}: the same cube, now in 3D`);
   } else {
     await sharing(page, where);
     if (cause === 'frames') await set(page, { __frames: false });

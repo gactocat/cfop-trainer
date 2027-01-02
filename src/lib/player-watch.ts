@@ -8,12 +8,12 @@
 // Recheck them after upgrading cubing.js; if they change, the watch finds
 // nothing to judge (null) and never makes a player again.
 
-import { isFlatPlayer } from './webgl-fallback';
+import { isFlatPlayer, waitsForCode } from './webgl-fallback';
 
 export type PlayerHealth =
   /** Drawn, as far as can be told. */
   | { drawn: true; reason: 'ok' }
-  /** Not on screen (hidden, no size, the page in the background): nothing to judge. */
+  /** Not on screen (hidden, no size, the page in the background), or its 3D code still loading: nothing to judge. */
   | { drawn: null; reason: string }
   | { drawn: false; reason: string };
 
@@ -62,6 +62,8 @@ export async function playerHealth(player: HTMLElement): Promise<PlayerHealth> {
   const wrapper = (player as HTMLElement & { contentWrapper?: HTMLElement }).contentWrapper;
   if (!wrapper) return { drawn: null, reason: 'unknown' };
   if (isFlatPlayer(player)) return { drawn: true, reason: 'ok' };
+  // Nothing wrong with it, and a new one would wait for the same file.
+  if (waitsForCode(player)) return { drawn: null, reason: 'code-loading' };
   if (wrapper.classList.contains('error')) {
     return { drawn: false, reason: `error: ${wrapper.querySelector('.error-elem')?.textContent ?? ''}`.slice(0, 200) };
   }
