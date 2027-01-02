@@ -658,9 +658,13 @@ function nextTask(): Promise<void> {
 
 /** Holds `vantage`'s first render until its programs are linked (see above). */
 async function holdFirst(vantage: Obj): Promise<void> {
-  startFirstCompile(vantage);
-  let compile = firstCompiles.get(vantage);
-  if (compile instanceof Promise) compile = await compile;
+  // Asked twice: a compile begun before the cube was in the scene finds nothing to compile, and the
+  // cube that came while it was waited for would be drawn, and its programs linked, in this frame.
+  let compile: FirstCompile | null = null;
+  for (let ask = 0; !compile && ask < 2; ask++) {
+    startFirstCompile(vantage);
+    compile = await firstCompiles.get(vantage) ?? null;
+  }
   if (!compile || linked(compile) || !mayHold(vantage, compile)) return;
   const start = performance.now();
   for (;;) {
