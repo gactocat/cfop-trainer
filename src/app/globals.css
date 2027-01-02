@@ -280,9 +280,10 @@
     --guide-room: calc(var(--spacing-row) + var(--spacing-part) + 2px);
   }
 }
-/* The cube's player is drawn past its box (VirtualCube's FILL); what it spills past the window's sides is cut, not scrolled to. */
+/* The cube's player is drawn past its box (VirtualCube's FILL); what it spills past the window's sides is cut, not scrolled to.
+   So is what flies or comes in past the page's end (a best's confetti, the timer's motion): the page was taller for a second, with a scrollbar. */
 main:has([data-ui="SolveFrame"]) {
-  overflow-x: clip;
+  overflow: clip;
 }
 
 :root {

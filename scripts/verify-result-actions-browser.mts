@@ -18,7 +18,8 @@
 // - The best's tag is clear of the ground a smart cube's result has under its cube.
 // - Nothing in the time's part covers another thing there, at a phone's width,
 //   the narrowest one, an iPhone Duo's inner screen both ways and a desktop
-//   window, in the languages with the longest words.
+//   window, in the languages with the longest words, and nothing that comes in or flies
+//   (a best's confetti) makes the page taller than it is, not for a moment.
 // - DNF is drawn by the digits' font and in their seven segments, on the page and
 //   in the share image's copy of the font, and is the text "DNF" in the page.
 // - Delete (RecordLine) asks first; then the solve is gone from the records and
@@ -399,6 +400,16 @@ async function clear(browser: Browser, [width, height, locale]: typeof PLACES[nu
   const page = await open(browser, '/solve/cfop', width, height, locale);
   await scrambleComes(page);
   await keep(page);
+  // How far the page is taller than the window, on each frame of the result.
+  await page.evaluate((root) => {
+    const room = { most: 0 };
+    Object.assign(window, { __room: room });
+    const look = () => {
+      if (document.querySelector(root)) room.most = Math.max(room.most, document.documentElement.scrollHeight - innerHeight);
+      requestAnimationFrame(look);
+    };
+    look();
+  }, RESULT);
   await timeSolve(page);
   await rightAverages(page, `${width}x${height}`);
   // The best's tag has come in.
@@ -425,6 +436,9 @@ async function clear(browser: Browser, [width, height, locale]: typeof PLACES[nu
     for (const [i, [name, a]] of found.all.entries()) for (const [other, b] of found.all.slice(i + 1)) {
       assert.ok(Math.min(a[2], b[2]) - Math.max(a[0], b[0]) < 1 || Math.min(a[3], b[3]) - Math.max(a[1], b[1]) < 1, `${what}: ${name} is over ${other}: ${a.map(Math.round)}, ${b.map(Math.round)}`);
     }
+    // Nothing that flies or comes in makes the page taller: it would scroll under a finger, and the penalties close.
+    const { most, now } = await page.evaluate(() => ({ most: (window as unknown as { __room: { most: number } }).__room.most, now: document.documentElement.scrollHeight - innerHeight }));
+    assert.ok(most <= now, `${what}: the page was ${most} px taller than the window for a moment, and is ${now}`);
     const names = found.all.map(([name]) => name);
     assert.ok(names.includes('penalty') && names.includes('next') && names.includes(text === 'DNF' ? 'the time measured' : 'sticker'), `${what}: ${names}`);
     const [, penalty] = found.all.find(([name]) => name === 'penalty')!;

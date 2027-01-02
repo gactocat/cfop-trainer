@@ -729,7 +729,8 @@ As the timer goes from one state to the next, all of it goes in one motion
 
 Ease-out throughout. Transforms and
 opacities alone, over within 300 ms, and never waited for: the page is laid out at
-once, and a press ends the motion and does what it always does. With Reduce Motion
+once, and a press ends the motion and does what it always does. Nothing that moves or flies (a best's
+confetti) makes the page taller: what goes past its end is cut (`main` in `globals.css`). With Reduce Motion
 nothing travels, and what comes in fades. A time set by +2 or DNF changes the same way; the press that
 starts touches the digits and the lines round them alone, so its first answer is not
 later for it. The time that stops is the one that ran, so it goes to its place and never fades;
@@ -743,7 +744,8 @@ A new part of the frame gets a line in `PARTS` there and no animation of its own
 
 The frame, its motion and the penalty at the time came to `main` as one commit
 (`feat(solve): the timer without a card ...`), so one `git revert` of it brings back
-the screens of before, with their words, docs and checks. Nothing stored changed with
+the screens of before, with their words, docs and checks. A fix made to it since is
+reverted first (`fix(solve): a best's confetti ...`). Nothing stored changed with
 it: records, settings and links are the same on both sides, so no data is converted either way.
 
 ## A result judged
