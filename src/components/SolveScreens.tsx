@@ -25,6 +25,7 @@ import { getServerSnapshot as getServerSpeed, getSnapshot as getSpeed, setReplay
 import { CrossColourMark } from './CubeColourMark';
 import { Tokens, useCubeSteps } from './CubeSteps';
 import { ReplayClock, ReplayClockContext, type ReplayClockMode } from './ReplayClock';
+import { ReplayBarSample, useReplayBarLook } from './ReplayBarSample';
 import { ReplayControls, type ReplayState } from './ReplayControls';
 import { Figure, FIGURE_LABEL, Figures } from './Figure';
 import { InfoTip } from './InfoTip';
@@ -804,6 +805,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const { t } = useT();
   const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
   const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
+  const look = useReplayBarLook();
   const { step, last, go: turnTo, guide } = useCubeSteps(replay.points, moves, true);
   const firstTurn = replay.moves[0]?.move ?? '';
   const top = useHeaderHeight();
@@ -1019,7 +1021,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
         <div data-ui="ReplayCube" ref={box} style={{ top: `calc(${top}px / var(--solve-zoom, 1))` }}
           className={`${KEPT_IN_VIEW} -my-item flex w-full flex-col items-center gap-item py-item wide:gap-part ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
           <ResultCube rest="replay" guide={cubeGuide} onTap={playLive} />
-          <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} stages={stages} />
+          <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} stages={stages} look={look} />
         </div>
       </ScrambleCube>
       <ReplayClockContext.Provider value={clock}>{children}</ReplayClockContext.Provider>
@@ -1150,6 +1152,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
   }, []);
   return (
     <SolveScale value>
+    {record.timer === 'cube' && <ReplayBarSample />}
     <SolveFrame
       label={label}
       className={WIDE.frame}
