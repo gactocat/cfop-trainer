@@ -2,5 +2,6 @@
 • For solves timed by hand, tap the time to set +2 or DNF. You can now do it later too, on the saved solve’s page.
 • Drag the 3D cube to look at any side, now before a solve too.
 • Stats: a chart of your crosses by moves and time, how each stage’s time changes, and your mean figures for F2L, OLL and PLL, from your smart cube solves.
+• The replay bar and the bars in Stats now show recognition and execution time apart.
 • Random practice no longer repeats a case’s recent setups.
 • Your first result after opening the app appears sooner. If Bluetooth is not allowed, the smart cube screen now has a button to Settings.

@@ -2,5 +2,6 @@
 • En las resoluciones cronometradas a mano, toca el tiempo para poner +2 o DNF. Ahora también puedes hacerlo más tarde, en la página de la resolución guardada.
 • Arrastra el cubo 3D para ver cualquiera de sus lados, ahora también antes de resolver.
 • Estadísticas: una gráfica de tus Cross por movimientos y tiempo, tu progreso por etapas y tus medias de F2L, OLL y PLL, a partir de tus resoluciones con cubo inteligente.
+• La barra de reproducción y las barras de Estadísticas ahora distinguen el tiempo de reconocimiento del de ejecución.
 • La práctica al azar ya no repite los setups recientes de un caso.
 • El primer resultado después de abrir la app aparece antes. Si Bluetooth no está permitido, la pantalla del cubo inteligente ahora tiene un botón para abrir Ajustes.

@@ -2,5 +2,6 @@
 • Pour les résolutions chronométrées à la main, touchez le temps pour mettre +2 ou DNF. C’est désormais aussi possible plus tard, sur la page de la résolution enregistrée.
 • Faites glisser le cube 3D pour en voir toutes les faces, désormais aussi avant la résolution.
 • Statistiques : un graphique de vos Cross selon les mouvements et le temps, votre progression par étape et vos moyennes pour F2L, OLL et PLL, d’après vos résolutions avec un cube connecté.
+• La barre de lecture et les barres des statistiques distinguent maintenant le temps de reconnaissance et celui d’exécution.
 • L’entraînement aléatoire ne répète plus les derniers setups d’un cas.
 • Le premier résultat après l’ouverture de l’app s’affiche plus vite. Si le Bluetooth n’est pas autorisé, l’écran du cube connecté propose maintenant un bouton vers Réglages.

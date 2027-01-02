@@ -2,5 +2,6 @@
 • Bei von Hand gestoppten Solves tippst du für +2 oder DNF auf die Zeit. Das geht jetzt auch später, auf der Seite des gespeicherten Solves.
 • Zieh am 3D-Würfel, um jede Seite zu sehen, jetzt auch vor dem Solve.
 • Statistik: ein Diagramm deiner Crosses nach Zügen und Zeit, der Verlauf deiner Abschnitte und deine Mittelwerte für F2L, OLL und PLL, aus deinen Solves mit Smart Cube.
+• In der Wiedergabeleiste und den Balken der Statistik lassen sich Erkennen und Ausführen jetzt unterscheiden.
 • Beim zufälligen Üben wiederholen sich die letzten Setups eines Falls nicht mehr.
 • Das erste Ergebnis nach dem Öffnen der App erscheint schneller. Ist Bluetooth nicht erlaubt, führt jetzt ein Knopf im Smart-Cube-Fenster zu den Einstellungen.
