@@ -12,6 +12,7 @@ import type { StageFacts } from '@/lib/solve/record-facts';
 import type { SolveStage } from '@/lib/solve/cfop-split';
 import { recogExec } from '@/lib/solve/recog-exec';
 import { dayKey, type DayCount, type PeriodPoint } from '@/lib/solve/solve-analysis';
+import type { StagePoint } from '@/lib/solve/stage-trend';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import type { TimerStage } from '@/lib/solve/solve-screen';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
@@ -33,6 +34,7 @@ import { SolveRow } from '../SolveRecords';
 import { ShareButton } from '../SolveShare';
 import { DnfButton, SolveFigures } from '../SolveScreens';
 import { HintMark, RecogShare, SlipMark, SolveStages, StageBar } from '../SolveStages';
+import { StageTrendChart } from '../StageTrend';
 import { ActivityGrid, CrossChart, ProgressChart } from '../StatsCharts';
 import { TimeRow } from '../TimeHistoryPanel';
 import { TimerDigits } from '../TimerDigits';
@@ -115,6 +117,15 @@ const POINTS: PeriodPoint[] = [21.9, 21.2, 21.6, 20.4, 20.1, 20.6, 19.4, 19.7, 1
 function Chart({ points }: { points: readonly PeriodPoint[] }) {
   return <div className="w-full max-w-2xl"><ProgressChart points={points} better="low" format={(ms) => formatSolveTime(ms, { average: true })} axis={(ms) => String(ms / 1000)} period="week" label="ao5" /></div>;
 }
+/** Weeks of a solve getting shorter, PLL the most, one week without a solve; `cut`: and one week far slower than the rest. */
+function StageWeeks({ cut = false, weeks = 10 }: { cut?: boolean; weeks?: number }) {
+  const points = Array.from({ length: weeks }, (_, i): StagePoint => {
+    const slow = cut && i === 6 ? 3 : 1;
+    const parts = [3900 - i * 60, 12600 - i * 190 + (i % 3) * 300, 3300 - i * 30, 4900 - i * 210].map((ms) => ms * slow);
+    return { start: new Date(2026, 0, 4 + i * 7), count: cut && i === 6 ? 1 : 20 + i, parts, total: parts.reduce((a, b) => a + b, 0) };
+  }).filter((_, i) => i !== 3);
+  return <div className="w-full max-w-2xl"><StageTrendChart stages={['cross', 'f2l1', 'oll', 'pll']} points={points} period="week" label="CFOP" /></div>;
+}
 /** Crosses of 5 to 11 moves, slower with more of them, and a stop in one of nine. */
 function Crosses({ count }: { count: number }) {
   const made = Array.from({ length: count }, (_, i): StageFacts => {
@@ -194,6 +205,7 @@ export const RECORDS: Specimens<'records', ReactNode> = {
   timeline: { solve: <SolveLine />, practice: <PracticeLine /> },
   'cross-chart': { normal: <Crosses count={90} />, many: <Crosses count={3000} />, few: <Crosses count={3} /> },
   'progress-chart': { normal: <Chart points={POINTS} />, few: <Chart points={POINTS.slice(0, 2)} /> },
+  'stage-trend': { normal: <StageWeeks />, cut: <StageWeeks cut />, few: <StageWeeks weeks={2} /> },
   activity: { normal: <div className="w-full"><ActivityGrid days={DAYS} today={TODAY} /></div>, empty: <div className="w-full"><ActivityGrid days={NO_DAYS} today={TODAY} /></div> },
   session: { normal: <div className="w-full max-w-xl"><SessionStats results={ATTEMPTS} /></div>, 'wide-values': <div className="w-full max-w-xl"><SessionStats results={WIDE_ATTEMPTS} /></div>, empty: <div className="w-full max-w-xl"><SessionStats results={[]} /></div> },
   'drill-bars': { bars: <Bars />, timeline: <Line /> },

@@ -709,6 +709,16 @@ export const PARTS = {
     pairs: true,
     wide: true,
   },
+  'stage-trend': {
+    group: 'records', name: ['段階の推移のグラフ', 'Stage progress chart'],
+    code: ['StageTrendChart', 'StageTrend'], ui: ['StageTrendChart', 'StageTrend'], file: 'src/components/StageTrend.tsx',
+    use: ['期間ごとの平均のソルブを、段階の時間で積み上げた棒。推移のグラフは 1 つの値で、これは全体と内訳。', 'Each period’s mean solve as a bar of its stages’ times. The progress chart is of one figure; this one of the whole and its parts.'],
+    rule: ['0 から始まり、短いほど良い。上の数字の名前が色の説明を兼ねる。ソルブのない期間は空ける。ほかの 2 倍を超える棒は上を切り、値を書く。', 'From 0 up: shorter is better. The names over it are its key. A period without a solve stays empty; a bar over twice the others is cut, with its time over it.'],
+    where: ['stats'],
+    variants: { normal: '標準', cut: '飛び抜けて遅い期間', few: '期間が少ない' },
+    pairs: true,
+    wide: true,
+  },
   'cross-chart': {
     group: 'records', name: ['Cross のグラフ', 'Cross chart'],
     code: ['CrossChart'], ui: ['CrossChart', 'CrossChart.few'], file: 'src/components/StatsCharts.tsx',

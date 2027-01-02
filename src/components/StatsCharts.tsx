@@ -96,8 +96,8 @@ const PAD = { top: 16, right: 10, bottom: 18, left: 44 };
 const MEAN = 'stroke-emerald-600 dark:stroke-[#43bd89]';
 const BEST = 'fill-zinc-700 dark:fill-zinc-200';
 const RING = 'stroke-zinc-50 dark:stroke-[#101012]';
-const GRID = 'stroke-zinc-200 dark:stroke-zinc-800';
-const AXIS_TEXT = 'fill-faint text-note';
+export const GRID = 'stroke-zinc-200 dark:stroke-zinc-800';
+export const AXIS_TEXT = 'fill-faint text-note';
 
 /**
  * A figure's mean (a line) and best (dots) period by period, oldest at the
@@ -241,7 +241,7 @@ const CROSS_H = 212;
 const CROSS_FOOT = CROSS_H - CROSS_PAD.bottom;
 const DOT = { full: 'stroke-zinc-500 dark:stroke-zinc-400', faint: 'stroke-zinc-400 dark:stroke-zinc-600' };
 /** A tick's width in px: the note's size (12 px at most) in the monospaced face, and a little for a wider fallback. */
-const tickWidth = (text: string) => text.length * 7.6;
+export const tickWidth = (text: string) => text.length * 7.6;
 /** How many of a scale's steps apart its ticks are, so that each has `need` px. */
 const ticksApart = (step: number, need: number) => [1, 2, 5, 10, 20].find((n) => n * step >= need) ?? 50;
 

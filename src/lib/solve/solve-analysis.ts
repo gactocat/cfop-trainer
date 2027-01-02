@@ -493,19 +493,3 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
     pll: caseStats(timed, 'pll', stages),
   };
 }
-
-/** Recognition's share of each solve timed by a smart cube, by period (as Progress), for solves with recognition. */
-export function recognitionSeries(solves: readonly Solve[], period: Period): PeriodPoint[] {
-  const values = solves.flatMap((s) => {
-    if (!s.facts?.stages || s.record.penalty === 'dnf') return [];
-    let recognition = 0;
-    let execution = 0;
-    for (const st of s.facts.stages) {
-      if (st.skipped) continue;
-      recognition += st.recognitionMs;
-      execution += st.executionMs;
-    }
-    return recognition > 0 ? [{ at: new Date(s.record.recordedAt), value: (recognition / (recognition + execution)) * 100 }] : [];
-  });
-  return periodSeries(values, period, 'low');
-}

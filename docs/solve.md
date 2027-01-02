@@ -971,7 +971,7 @@ what the records say of the account: an import on offer, or a load that failed.
   the bar count a skip as it took (0, or a PLL skip's AUF) so they add up
   to the mean solve; its best and skip share under (the table's shares to a
   tenth, 0.7%; the page's others whole); Recog's
-  share and its trend; an XCross and a ZBLL are, like a skip, out of their
+  share; the stages over time (below); an XCross and a ZBLL are, like a skip, out of their
   stage's means and best and counted under its row ("XCross 9.1%"), out of the
   cross's moves and the slowest OLLs, but the ZBLL's OLL is met; the
   inspection. Then a card each for the cross, F2L, OLL and PLL
@@ -994,6 +994,25 @@ what the records say of the account: an import on offer, or a load that failed.
   (Stats' cases, below). The range is in the query (`?range=100`), so it is
   kept on the way back. A stage's share, and its bar, are of its own method's
   mean solve: Roux's stages beside CFOP's change none of CFOP's figures.
+
+**The stages over time** (`StageTrend`, its figures by
+`lib/solve/stage-trend.ts`): the mean solve of each day, week or month as a bar
+of its stages, Cross at the foot, then F2L, OLL and PLL, in the range chosen.
+It goes from 0 up, so shorter is better, which its top left says, as Progress
+has the better way up. The parts add up to the mean solve, as the table's shares
+do: a skip counts as it took, an XCross in Cross, a ZBLL in OLL, a layer at a time in F2L.
+So a part may be shorter than the table's Time, and a period's mean differ
+from Progress's, which has hand-timed solves and a +2's two seconds too. Over
+the chart stand the figures of the period pressed (the latest until one is),
+whose names are the key; they are to the thousandth and add up as written, and
+to the tenth where solves over a minute have no room on a phone. A period
+without a solve keeps its place, empty. A total over twice every other (one in
+ten at most, or one) is cut near the top with its time over it (`stackTop`), so
+one bad day does not flatten the rest. It opens by Day or Week as Progress, and
+says so where the period has none, the switch staying. Roux's stages do not
+stand on CFOP's: of solves made with both, it shows the method most were made with,
+FB, SB, CMLL and LSE for Roux, in the table's names and colours.
+`scripts/verify-stats-cases-browser.mts` checks it.
 
 **The Cross card's chart** (`CrossChart` in `StatsCharts.tsx`, laid out by
 `lib/solve/cross-chart.ts`): each cross a dot, its moves across and its time up

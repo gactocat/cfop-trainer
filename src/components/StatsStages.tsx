@@ -1,18 +1,19 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { usePathname } from '@/hooks/useAppNavigation';
 import { useT } from '@/hooks/useT';
 import { isRouxStage, type StageResult } from '@/lib/solve/cfop-split';
-import { inRange, recognitionSeries, stagedSolves, stageRanges, stageStatsOf, type CaseKind, type CaseSummary, type Period, type Solve, type StageMeans, type StageRange, type StageStats } from '@/lib/solve/solve-analysis';
+import { inRange, stagedSolves, stageRanges, stageStatsOf, type CaseKind, type CaseSummary, type Solve, type StageMeans, type StageRange, type StageStats } from '@/lib/solve/solve-analysis';
 import { caseSolvesPath, rangeIn, statsCasesPath, statsPathWith } from '@/lib/stats-pages';
 import { renamePage } from '@/lib/page-motion';
 import { formatSolveTime, formatSplit, formatStageTime } from '@/lib/solve/solve-stats';
 import { CaseRows } from './CaseRows';
 import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
-import { CrossChart, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
+import { CrossChart } from './StatsCharts';
+import { StageTrend } from './StageTrend';
 import { ShowAll } from './ShowAll';
 import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE, useStagesFit } from './SolveStages';
 import { CARD, Icon, Loader, Panel, Segmented } from './ui';
@@ -169,30 +170,11 @@ function StageFigures({ means, own = [], beside = [means] }: { means: StageMeans
   );
 }
 
-/** Recognition's share period by period: is the look-ahead getting better. */
-function RecogTrend({ solves }: { solves: readonly Solve[] }) {
-  const { t } = useT();
-  const periods = usePeriodOptions();
-  const [period, setPeriod] = useState<Period>('week');
-  const [today] = useState(() => new Date());
-  const points = useMemo(() => windowed(recognitionSeries(solves, period), period, today), [solves, period, today]);
-  if (points.length === 0) return null;
-  return (
-    <section data-ui="StatsStages.recog" className={`${CARD} p-surface`}>
-      <div className="mb-part flex flex-wrap items-center justify-between gap-item">
-        <h3 lang="en" className="text-read font-semibold text-body">{t('stats.recogShare')}</h3>
-        <Segmented label={t('stats.period')} value={period} onChange={setPeriod} options={periods} />
-      </div>
-      <ProgressChart key={period} points={points} better="low" period={period} label={t('stats.recogShare')} format={(v) => `${Math.round(v)}%`} axis={(v) => `${Math.round(v)}%`} />
-    </section>
-  );
-}
-
 // The stages of the solves a smart cube timed (DNFs left out), all of them
 // or the latest 100 or 12: the mean solve stage by stage (a bar, and the
 // stages table's figures as means, with each stage's share, best and
-// skips), recognition's share and how it went over time, the inspection,
-// then the cross, F2L (the four pairs together), OLL and PLL, each with its
+// skips), recognition's share, the inspection, the stages on each other over
+// time (StageTrend), then the cross, F2L (the four pairs together), OLL and PLL, each with its
 // means, the cross with its colours, its moves against the fewest, how often
 // in 8 or fewer, and each one by its moves and time (CrossChart), F2L with
 // the shares made LBL and M2L, if any; each of the last three with its
@@ -247,7 +229,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           {stats.stages.length > 1 && <MeansTable stats={stats} />}
         </div>
         <div className="min-w-0 space-y-area empty:hidden">
-          {stats.recognitionPct !== null && <RecogTrend solves={timed} />}
+          {stats.stages.length > 1 && <StageTrend solves={timed} />}
         </div>
         {/* As wide as both columns: in one it would leave the other's foot empty. On a wide screen its figures are as wide
             as F2L's under it, in the same rows, and its chart as OLL and PLL together. */}

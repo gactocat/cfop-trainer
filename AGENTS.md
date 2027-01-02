@@ -137,7 +137,7 @@ panels in the page in the order they are seen, at every width, in Chromium and W
 (the months over Stats' activity grid: one cut by the grid's edge is not shown,
 wherever it is scrolled, in every language, and the latest weeks, or the week scrolled
 back to, kept as the window's width changes, and a day pressed moving nothing, in Chromium and WebKit), `verify-stats-cases-browser.mts`
-(Stats' F2L, OLL and PLL cases, every one of them, the solves one came up in and the way back, and the Cross card's chart, in Chromium and WebKit), `verify-locale-pages.mts` (the pages under /de, /es,
+(Stats' F2L, OLL and PLL cases, every one of them, the solves one came up in and the way back, the Cross card's chart, and the stages over time, CFOP's and Roux's, in Chromium and WebKit), `verify-locale-pages.mts` (the pages under /de, /es,
 /fr, /vi, /th, /ja, /zh-hans and /zh-hant: their language in their HTML, hreflang and the sitemap, and the URL
 following the language shown; Japanese filling its lines),
 `verify-language-change.mts` (after a change of language, in Chromium and
@@ -194,7 +194,7 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   `/solve/[mode]` (cfop, cross, f2l, ll) with its records
   (`/solve/cfop/records`), the Stats page (`/stats`, and `/solve/cfop/stats` from Full Solve, so the solve is kept behind it, `lib/stats-behind.ts`; `StatsPage`: Full
   Solve's figures, the practice by day, averages to ao10000, progress, the newest
-  or best five solves with the way to all of them (`/solve/cfop/records`, under Stats) and the stages, the crosses also on a chart by moves and time, `lib/solve/cross-chart.ts`; `lib/solve/solve-analysis.ts`, each solve read in a
+  or best five solves with the way to all of them (`/solve/cfop/records`, under Stats) and the stages, over time too as the mean solve's stacked bars, `lib/solve/stage-trend.ts`, the crosses also on a chart by moves and time, `lib/solve/cross-chart.ts`; `lib/solve/solve-analysis.ts`, each solve read in a
   worker by `record-facts.ts` / `stats-client.ts`) with every F2L, OLL or PLL case met
   (`/stats/oll`) and the solves one came up in (`/stats/oll/solves?case=OLL-27`; `StatsCases`, `lib/stats-pages.ts`), `/cube-monitor` (developer mode), `/contact` (the contact form,
   `lib/inquiry/`), `/licenses` (the licences of the open source code and fonts we
