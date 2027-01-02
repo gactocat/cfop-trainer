@@ -1,5 +1,6 @@
-• Màn hình bấm giờ được thiết kế lại. Bắt đầu bằng nút tròn lớn, chạm vào bất kỳ đâu để dừng. Kết quả hiện ngay tại chỗ đó.
+• Màn hình bấm giờ được thiết kế lại: dưới cube 3D chỉ còn các chữ số. Giữ ở khu vực quanh các chữ số rồi thả ra để bắt đầu, chạm vào bất kỳ đâu để dừng. Kết quả hiện ngay tại chỗ đó.
+• Với lượt giải bấm giờ bằng tay, chạm vào thời gian để đặt +2 hoặc DNF. Giờ đây bạn cũng có thể làm việc này sau, ở trang của lượt giải đã lưu.
 • Kéo cube 3D để xem mọi mặt, giờ đây cả trước khi giải.
-• Thống kê: biểu đồ Cross của bạn theo số bước và thời gian, cùng số liệu trung bình của F2L, OLL và PLL, từ các lượt giải bằng smart cube.
+• Thống kê: biểu đồ Cross của bạn theo số bước và thời gian, tiến bộ theo giai đoạn, cùng số liệu trung bình của F2L, OLL và PLL, từ các lượt giải bằng smart cube.
 • Luyện ngẫu nhiên không còn lặp lại các setup gần đây của một trường hợp.
 • Kết quả đầu tiên sau khi mở ứng dụng hiện nhanh hơn. Nếu Bluetooth chưa được cho phép, màn hình smart cube giờ có nút mở Cài đặt.

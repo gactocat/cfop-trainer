@@ -79,6 +79,30 @@ ioreg -n Root -d1 | grep -o '"IOConsoleLocked" = [A-Za-z]*'
 defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists
 ```
 
+### Without the account, by an API key
+
+`xcodebuild -exportArchive` can sign with an App Store Connect API key
+(`-authenticationKeyPath`, an absolute path, `-authenticationKeyID`,
+`-authenticationKeyIssuerID`, with `-allowProvisioningUpdates`). This Mac has no
+Apple Distribution certificate of its own: Apple signs in the cloud, which people
+report to need a key with the role Admin. The App Manager key below then ends in
+"Cloud signing permission error". Not tried here yet.
+
+A key does not keep Xcode off its account. Read in the code of Xcode 27.2
+(January 2, 2027), not tried:
+
+- The list of who can sign (`IDEProvisioningTeamAccountPairManager`) asks for the
+  accounts first, and only then takes the key in their place.
+- The accounts are read from Xcode's settings, each with its credentials from the
+  keychain. One whose credentials cannot be read is left out, and the shorter
+  list is written back at once. That is how the account was lost on December 31.
+- The credentials themselves are not deleted there, so putting the list back
+  should bring the account back once the keychain is unlocked.
+
+So an export by a key with the screen locked keeps
+`DVTDeveloperAccountManagerAppleIDLists` first and puts it back afterwards, with
+Xcode closed.
+
 ## The key
 
 A team key with the role App Manager, made by an Admin in App Store Connect

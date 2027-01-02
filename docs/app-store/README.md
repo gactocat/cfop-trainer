@@ -37,11 +37,10 @@ releases: [app-store-connect.md](app-store-connect.md). The next version is
   place of ソルブ), as Apple lets this field alone change without a review; the
   draft of 1.2 has the same
 - Version 1.2 is there as a draft since then: a copy of 1.1, What's New
-  included, with the new names. Build 11 is the one for review: what is new for What's New,
+  included, with the new names. Build 12 is the one for review: what is new for What's New,
   what the script changes and all steps are in [submit-1.2.md](submit-1.2.md)
-- The timer with the round button was taken back after build 11, so build 11 is not
-  for review (the next is 12), and what What's New (its first two lines), `review-notes.txt`
-  and the pictures of 1.2 say or show of that timer is not to be used
+- Builds 9, 10 and 11, uploaded on December 31, 2026, have the timer with the round
+  button, which was taken back. They are not for review
 - Apple app ID: `6814041928`
 - Bundle ID: `com.gactocat.cfoptrainer`
 - SKU: `cfop-trainer-ios`
@@ -226,8 +225,8 @@ search shows the first three):
 | `01` | `07-home` | the top page: the algorithm lists, the timers, the settings | says first what the app is for, practising the CFOP method |
 | `02` | `04-case` | T Perm, its algorithm stopped halfway on the 3D cube | the algorithms, and the 3D cube's new look |
 | `03` | `05-list` | the PLL list, with labels, best times and Random | random practice of the cases chosen there; labels are new in 1.1 |
-| `04` | `08-timing` | Full Solve just after the timer was stopped by hand: scramble, time, ao5 and ao12, inspection | timing as in competitions, without a smart cube |
-| `05` | `02-stages` | a solve timed by a smart cube where OLL begins, with the time, moves and pace of every stage; on iPad the stages of all the solves, in Stats | new in 1.1: the replay follows the stages, fewer moves are pointed out |
+| `04` | `08-timing` | Full Solve just after the timer was stopped by hand: scramble, the 3D cube, the time with its flag for +2 and DNF, ao5 and ao12, inspection | timing as in competitions, without a smart cube |
+| `05` | `02-stages` | a solve timed by a smart cube where OLL begins, with the time, moves and pace of every stage; on iPad Stats' Stages: the mean solve stage by stage, and how it changed over time | new in 1.1: the replay follows the stages, fewer moves are pointed out; new in 1.2: the stages over time |
 | `06` | `03-stats` | Stats: the personal best and the practice by day, on iPad the charts too | new in 1.1 |
 
 The first three, which a search shows, need no smart cube: many people have

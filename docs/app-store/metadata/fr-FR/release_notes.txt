@@ -1,5 +1,6 @@
-• L’écran du chronomètre fait peau neuve. Lancez avec le grand bouton rond et touchez n’importe où pour arrêter. Le résultat s’affiche au même endroit.
+• Le chronomètre fait peau neuve : sous le cube 3D, rien que les chiffres. Maintenez le doigt près des chiffres et relâchez pour lancer ; touchez n’importe où pour arrêter. Le résultat s’affiche au même endroit.
+• Pour les résolutions chronométrées à la main, touchez le temps pour mettre +2 ou DNF. C’est désormais aussi possible plus tard, sur la page de la résolution enregistrée.
 • Faites glisser le cube 3D pour en voir toutes les faces, désormais aussi avant la résolution.
-• Statistiques : un graphique de vos Cross selon les mouvements et le temps, et vos moyennes pour F2L, OLL et PLL, d’après vos résolutions avec un cube connecté.
+• Statistiques : un graphique de vos Cross selon les mouvements et le temps, votre progression par étape et vos moyennes pour F2L, OLL et PLL, d’après vos résolutions avec un cube connecté.
 • L’entraînement aléatoire ne répète plus les derniers setups d’un cas.
 • Le premier résultat après l’ouverture de l’app s’affiche plus vite. Si le Bluetooth n’est pas autorisé, l’écran du cube connecté propose maintenant un bouton vers Réglages.

@@ -1,5 +1,6 @@
-• La pantalla del cronómetro es nueva. Inicia con el botón redondo grande y toca en cualquier parte para detener. El resultado aparece en el mismo lugar.
+• El cronómetro es nuevo: debajo del cubo 3D solo están los dígitos. Mantén pulsado cerca de los dígitos y suelta para iniciar; toca en cualquier parte para detener. El resultado aparece en el mismo lugar.
+• En las resoluciones cronometradas a mano, toca el tiempo para poner +2 o DNF. Ahora también puedes hacerlo más tarde, en la página de la resolución guardada.
 • Arrastra el cubo 3D para ver cualquiera de sus lados, ahora también antes de resolver.
-• Estadísticas: una gráfica de tus Cross por movimientos y tiempo, y tus medias de F2L, OLL y PLL, a partir de tus resoluciones con cubo inteligente.
+• Estadísticas: una gráfica de tus Cross por movimientos y tiempo, tu progreso por etapas y tus medias de F2L, OLL y PLL, a partir de tus resoluciones con cubo inteligente.
 • La práctica al azar ya no repite los setups recientes de un caso.
 • El primer resultado después de abrir la app aparece antes. Si Bluetooth no está permitido, la pantalla del cubo inteligente ahora tiene un botón para abrir Ajustes.
