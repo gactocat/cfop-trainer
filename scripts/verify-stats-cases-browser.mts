@@ -117,6 +117,11 @@ async function checkCard(page: Page, kind: 'cross' | 'f2l' | 'oll' | 'pll', wher
 
 /** The Cross card's chart: the means it is drawn and read out with are the card's own; whole, within the card, its words apart, nothing to press. */
 async function checkCrossChart(page: Page, where: string): Promise<string> {
+  // Drawn anew for a new width by a ResizeObserver, after the resize itself: read before that, it is still the earlier window's.
+  await page.waitForFunction(() => {
+    const svg = document.querySelector('[data-ui="StatsStages.cross"] [data-ui="CrossChart"] svg');
+    return svg && svg.getBoundingClientRect().width === Math.floor(svg.parentElement!.getBoundingClientRect().width);
+  }, undefined, { timeout: 10_000 }).catch(() => assert.fail(`${where}: the chart never took the width of its place`));
   const chart = await page.locator('[data-ui="StatsStages.cross"]').evaluate((card) => {
     const svg = card.querySelector('[data-ui="CrossChart"] svg')!;
     const [box, inside] = [svg.getBoundingClientRect(), card.getBoundingClientRect()];
