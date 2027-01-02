@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useContext, useMemo, type ReactNode } from 'react';
+import { useCallback, useContext, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
@@ -14,7 +14,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from './CubeColourMark';
 import { WASTED, Tokens } from './CubeSteps';
-import { DONE_TEXT, EXECUTION_ARC, GOOD_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, NOTICE_TEXT, Panel, PlayIcon, RECOGNITION_ARC, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
+import { DONE_TEXT, EXECUTION_ARC, EXECUTION_FILL, GOOD_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, NOTICE_TEXT, Panel, PlayIcon, RECOGNITION_ARC, RECOGNITION_FILL, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
@@ -61,6 +61,44 @@ export const STAGE_COLOUR: Record<SolveStage, string> = {
   cmll: STICKER_COLOURS.yellow,
   lse: STICKER_COLOURS.red,
 };
+
+/**
+ * A stage's recognition beside its execution, which has the stage's own
+ * colour: the same fainter, this much of it over the surface. The one place
+ * for it, on a solve's replay line (which sets less for what has not
+ * played), the bars of stages and the cases' alike.
+ */
+export const recogColour = (stage: SolveStage) => `color-mix(in srgb, ${STAGE_COLOUR[stage]} var(--stage-recog, 65%), var(--surface))`;
+
+/**
+ * A stage's piece of a bar as one background, so its two parts add no
+ * element: recognition up to `cut` (a CSS length from its left; null without
+ * any), execution from there.
+ */
+export const stageFill = (stage: SolveStage, cut: string | null): CSSProperties => (cut === null ? { backgroundColor: STAGE_COLOUR[stage] }
+  : { backgroundImage: `linear-gradient(90deg, ${recogColour(stage)} ${cut}, ${STAGE_COLOUR[stage]} ${cut})` });
+
+/**
+ * Where execution begins in a piece of a small bar, by recognition's share
+ * of it: nowhere when that is under a pixel, which would be a speck and not
+ * a part (the piece is then execution's whole). Its width is not measured:
+ * the length is negative there, and past it the share itself.
+ */
+export const recogCut = (recognitionMs: number, ms: number) => {
+  const share = `${ms > 0 ? (recognitionMs / ms) * 100 : 0}%`;
+  return recognitionMs > 0 ? `min(${share}, (${share} - 1px) * 999)` : null;
+};
+
+/**
+ * Recognition or execution as a small square before its name, so a bar
+ * needs no key of its own: in the stage's two colours, or in the two greys
+ * where the bars are of every stage.
+ */
+export function PartMark({ part, stage }: { part: 'recognition' | 'execution'; stage?: SolveStage }) {
+  const grey = part === 'recognition' ? RECOGNITION_FILL : EXECUTION_FILL;
+  const colour = stage && (part === 'recognition' ? recogColour(stage) : STAGE_COLOUR[stage]);
+  return <span data-ui="PartMark" aria-hidden className={`mr-pair inline-block size-2 rounded-mark ${stage ? '' : grey}`} style={colour ? { backgroundColor: colour } : undefined} />;
+}
 
 /**
  * A stage's colour as a short upright bar before its name; `tall`, as tall
@@ -221,8 +259,8 @@ const RING_C = 2 * Math.PI * RING_R;
 const RING_GAP = 1.4;
 
 /**
- * Recognition's share as a ring, in a case's bar's two shades and order: its
- * share the faint arc from the top round, execution the strong rest. A share
+ * Recognition's share as a ring, in a bar's order, and in greys as it is of
+ * every stage: its share the faint arc from the top round, execution the strong rest. A share
  * judged low leaves it as it is: a green arc is about as bright as
  * execution's in dark, and the shades say whose time, not how good.
  */
@@ -264,25 +302,32 @@ export function RecogShare({ split, ring, className = 'px-pair', low = null }: {
   return low ? <span data-ui="RecogShare.judged" className="contents">{share}</span> : share;
 }
 
+/** A piece of a StageBar: a stage's time, and the recognition it begins with. */
+export type BarStage = Pick<StageResult, 'stage' | 'ms' | 'recognitionMs'> & { skipped?: boolean };
+
 /**
  * A solve's stages as one thin bar across a records row, each stage as long
- * as its time and in its colour (StageMark's), a hairline apart so the four
- * pairs (or the two layers) read apart; skipped stages leave no part. `of`
+ * as its time and in its colour (StageMark's), its recognition fainter than
+ * its execution (stageFill), a hairline apart so the four
+ * pairs (or the two layers) read apart, and none inside a stage; skipped stages leave no part. `of`
  * is the whole it is measured against when longer than the stages (a DNF
  * stopped on the way: the rest is the gray track). Named for screen readers
- * stage by stage.
+ * stage by stage, each with its recognition.
  */
-export function StageBar({ stages, of = 0, className = '' }: { stages: readonly StageResult[]; of?: number; className?: string }) {
+export function StageBar({ stages, of = 0, className = '' }: { stages: readonly BarStage[]; of?: number; className?: string }) {
   const { t } = useT();
   const shown = stages.filter((stage) => !stage.skipped && stage.ms > 0);
   const whole = Math.max(shown.reduce((sum, stage) => sum + stage.ms, 0), of);
   if (whole <= 0) return null;
-  const label = shown.map((stage) => `${t(STAGE_LABEL[stage.stage])} ${formatStageTime(stage.ms)}`).join(', ');
+  const label = shown.map(({ stage, ms, recognitionMs }) => {
+    const recog = formatStageTime(recognitionMs);
+    return `${t(STAGE_LABEL[stage])} ${formatStageTime(ms)}${recog === formatStageTime(0) ? '' : ` (${t('solve.stage.recognition')} ${recog})`}`;
+  }).join(', ');
   return (
     <span data-ui="StageBar" role="img" aria-label={label} title={label}
       className={`flex h-1 min-w-0 gap-px overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800 ${className}`}>
       {shown.map((stage) => (
-        <span key={stage.stage} className="h-full" style={{ width: `${(stage.ms / whole) * 100}%`, backgroundColor: STAGE_COLOUR[stage.stage] }} />
+        <span key={stage.stage} className="h-full" style={{ width: `${(stage.ms / whole) * 100}%`, ...stageFill(stage.stage, recogCut(stage.recognitionMs, stage.ms)) }} />
       ))}
     </span>
   );

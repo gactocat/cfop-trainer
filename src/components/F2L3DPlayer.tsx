@@ -170,7 +170,7 @@ export function F2L3DPlayer({
     // Once: a cube that later turns flat (webgl-fallback.ts) is told again.
     let settle: (() => void) | null = null;
     // A player told to its caller is played at once (CasePlayback): its first frame is never held.
-    const unwatch = drawOnPage(player, { atOnce: !!tell.current, ...((flatUntilDrawn || tellDrawn.current) && { onDrawn: () => {
+    const unwatch = drawOnPage(player, { atOnce: !!tell.current, standIn: !flatUntilDrawn, ...((flatUntilDrawn || tellDrawn.current) && { onDrawn: () => {
       if (flatUntilDrawn) settle ??= fadeIn(host, player, () => setDrawn3D(true));
       else tellDrawn.current?.();
     } }) });

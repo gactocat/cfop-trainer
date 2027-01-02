@@ -225,6 +225,8 @@ export function cubeRenderEnd(perf: CubePerf, renderer: { info: { render: { call
   if (perf.firstDraw === 0) {
     if (renderer.info.render.calls === 0) return true;
     perf.firstDraw = performance.now();
+    // What was shown flat until now stood in for its code (webgl-fallback.ts): it is a 3D cube.
+    perf.flatAt = 0;
     perf.firstDrawFrame = perf.lastFrame;
     perf.firstFrameMs = perf.firstDraw - perf.renderStart;
     perf.renderer = renderer;

@@ -11,7 +11,7 @@ import type { TwistyPlayer } from 'cubing/twisty';
 import { drawAtOnce, FACELET_SCALE, forgetCube, hasDrawn, HOLD_LIMIT_MS, hookCubeScenes, measureCube, styleCube, whenDrawn } from '@/lib/cube-look';
 import { cubeShownFlat, endCubePerf, startCubePerf, type CubeKind } from '@/lib/cube-perf';
 import { watchDarkTheme } from '@/lib/theme-scheme';
-import { followCube, webglGone } from '@/lib/webgl-fallback';
+import { endStandIn, followCube, noteCubeCode, standsIn, webglGone } from '@/lib/webgl-fallback';
 
 const YELLOW = '#f5d83b';
 const BLUE = '#4779e8';
@@ -79,7 +79,7 @@ export function warmCube3D(): void {
   warming ??= loadRecolouredTwisty().then(() => {
     const wrapper = document.createElement('twisty-3d-scene-wrapper') as HTMLElement & { scene?: () => Promise<unknown> };
     return wrapper.scene?.();
-  }).catch(() => { warming = null; });
+  }).then(noteCubeCode).catch(() => { warming = null; });
 }
 
 interface ColorLike {
@@ -167,7 +167,8 @@ let playerSheet: CSSStyleSheet | null = null;
  * is measured for the field (cube-perf.ts; `kind`: VirtualCube's or a case's).
  * `atOnce` marks a cube made to play, whose first frame never waits for its
  * shaders to link (cube-look.ts's holdFirst). Without WebGL it is drawn flat
- * instead (webgl-fallback.ts), and `onDrawn` told then.
+ * instead (webgl-fallback.ts), and `onDrawn` told then; so it is for as long as
+ * the 3D code is on its way, but with `standIn` false (a picture stands there already).
  *
  * cubing.js's dark scheme suits its controls (darker buttons and scrubber),
  * but it also lays a grey, chequered panel behind the puzzle, which
@@ -176,7 +177,7 @@ let playerSheet: CSSStyleSheet | null = null;
  * `contentWrapper`, the player's public wrapper, as cubing.js adds its own;
  * it is added first, hence `!important` over the panel.
  */
-export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn, kind = 'case', atOnce = false }: { view?: '2d' | '3d'; onDrawn?: () => void; kind?: CubeKind; atOnce?: boolean } = {}): () => void {
+export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn, kind = 'case', atOnce = false, standIn = true }: { view?: '2d' | '3d'; onDrawn?: () => void; kind?: CubeKind; atOnce?: boolean; standIn?: boolean } = {}): () => void {
   player.setAttribute('background', 'none');
   player.setAttribute('hint-facelets', 'none');
   const root = (player as HTMLElement & { contentWrapper?: HTMLElement }).contentWrapper?.getRootNode();
@@ -196,7 +197,8 @@ export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn, kind = '
   const unfollow = followCube(player, () => hasDrawn(player), () => {
     cubeShownFlat(perf);
     onDrawn?.();
-  });
+  }, standIn);
+  void whenDrawn(player).then(() => (standsIn(player) ? endFadeIns(player).then(() => endStandIn(player)) : undefined));
   // A cube made to play draws its first frame at once, its shaders or not (cube-look.ts).
   if (atOnce) drawAtOnce(player);
   // After the caller has put the player on the page (cubing.js builds a

@@ -7,14 +7,14 @@
 // solves' pages, before it has played and at its end, in Chromium and WebKit:
 // - execution begins where the stage's Recog ends, to a pixel, and that Recog
 //   is the one the stages table on the same page shows;
-// - recognition is the fainter of the two, execution the stage's own colour;
+// - recognition is the fainter of the two, execution the stage's own colour, in the
+//   shades every bar of stages has (stage-pixels.mts) where it has played;
 // - a stage without recognition (the cross) has no faint part, and one skipped
 //   has no stretch;
 // - the same with holds, whose rotations are steps of the replay but no turns;
 // - a solve timed by hand has no line.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
-import { STICKER_COLOURS } from '@/lib/cube-colors';
 import { applyTurn, SOLVED, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { colourFrame, frameColours, rotateFrame, type ColourHolding } from '@/lib/smart-cube/holding';
 import type { Hold } from '@/lib/smart-cube/holds';
@@ -26,6 +26,7 @@ import { formatStageTime } from '@/lib/solve/solve-stats';
 import { invertMoves, solveTwoPhase, initTwoPhase } from '@/lib/solver/two-phase';
 import { expectWorkingBrowser } from './browser-state.mts';
 import { seeded, solveMaker, WCA } from './invented-solves.mts';
+import { apart, stageShades, type Rgb, type Theme } from './stage-pixels.mts';
 
 const option = (name: string) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const BASE = (process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -83,11 +84,6 @@ assert.deepEqual(SKIP.stages.filter((s) => s.skipped).map((s) => s.stage), ['pll
 
 // --- Reading the line
 
-const GREEN = STICKER_COLOURS.green;
-const COLOUR: Partial<Record<StageResult['stage'], string>> = { cross: STICKER_COLOURS.blue, f2l1: GREEN, f2l2: GREEN, f2l3: GREEN, f2l4: GREEN, oll: STICKER_COLOURS.yellow, pll: STICKER_COLOURS.red };
-type Rgb = readonly number[];
-const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const apart = (a: Rgb, b: Rgb) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
 /** From one pixel to the next, no more than this is one colour (a browser's rounding). */
 const SAME = 6;
 /** Drawn pixels to a CSS pixel. */
@@ -124,7 +120,7 @@ const tableRecog = (page: Page) => page.locator('[data-ui="SolveStages"] [role="
 
 let worst = 0;
 let boundaries = 0;
-async function check(page: Page, solve: Shown, when: 'unplayed' | 'played', where: string) {
+async function check(page: Page, solve: Shown, when: 'unplayed' | 'played', where: string, theme: Theme) {
   const { width, first, at, surface } = await pixels(page);
   const px = (ms: number) => (ms / solve.ms) * width;
   let end = 0;
@@ -139,7 +135,7 @@ async function check(page: Page, solve: Shown, when: 'unplayed' | 'played', wher
     const steps = [];
     for (let i = from; i < to; i++) if (apart(at(i), at(i + 1)) > SAME) steps.push(i + 1);
     const [left, right] = [at(from), at(to)];
-    if (when === 'played') assert.ok(apart(right, rgb(COLOUR[stage.stage]!)) <= 12, `${here}: execution is drawn in ${right}, not the stage's colour`);
+    if (when === 'played') assert.ok(apart(right, stageShades(stage.stage, theme).exec) <= 12, `${here}: execution is drawn in ${right}, not the stage's colour`);
     if (stage.recognitionMs === 0) {
       assert.equal(steps.length, 0, `${here}: a faint part where there is no recognition`);
       continue;
@@ -153,6 +149,7 @@ async function check(page: Page, solve: Shown, when: 'unplayed' | 'played', wher
     boundaries++;
     assert.ok(off <= 1, `${here}: execution begins ${off.toFixed(2)} px from where Recog ends (${drawn.toFixed(1)} of ${width.toFixed(0)} px)`);
     assert.ok(apart(left, surface) < apart(right, surface), `${here}: recognition (${left}) is not fainter than execution (${right})`);
+    if (when === 'played') assert.ok(apart(left, stageShades(stage.stage, theme).recog) <= 14, `${here}: recognition is drawn in ${left}, not the other bars' ${stageShades(stage.stage, theme).recog.map(Math.round)}`);
   }
 }
 
@@ -177,7 +174,7 @@ async function checkSolve(browser: Browser, size: (typeof SIZES)[number], solve:
   const line = page.locator('[data-ui="ReplayControls.timeline"]');
   await line.waitFor();
   assert.deepEqual(await tableRecog(page), solve.stages.map((s) => (s.skipped ? null : formatStageTime(s.recognitionMs))), `${where}: the table's Recog`);
-  await check(page, solve, 'unplayed', where);
+  await check(page, solve, 'unplayed', where, size.colorScheme);
   const box = (await line.boundingBox())!;
   await page.mouse.click(box.x + box.width - 1, box.y + box.height * 0.66);
   // At its end and drawn so: nothing on the line still on its way.
@@ -185,7 +182,7 @@ async function checkSolve(browser: Browser, size: (typeof SIZES)[number], solve:
     const slider = document.querySelector('[data-ui="ReplayControls.timeline"]')!;
     return slider.getAttribute('aria-valuenow') === slider.getAttribute('aria-valuemax') && slider.getAnimations({ subtree: true }).every((a) => a.playState === 'finished');
   });
-  await check(page, solve, 'played', where);
+  await check(page, solve, 'played', where, size.colorScheme);
   await context.close();
 }
 

@@ -8,7 +8,7 @@ import type { SolveStage } from '@/lib/solve/cfop-split';
 import { firstPeriod, type Period, type Solve } from '@/lib/solve/solve-analysis';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { periodsAfter, pointKey, roundedParts, stackTop, stageTrend, type StagePoint } from '@/lib/solve/stage-trend';
-import { STAGE_COLOUR, STAGE_LABEL, StageMark } from './SolveStages';
+import { PartMark, recogColour, STAGE_COLOUR, STAGE_LABEL, StageMark } from './SolveStages';
 import { AXIS_TEXT, axisMetric, GRID, niceTicks, tickWidth, usePeriodName, usePeriodOptions, useWidth, windowed } from './StatsCharts';
 import { CARD, GUIDE, Loader, Segmented } from './ui';
 
@@ -55,6 +55,8 @@ function Reading({ point, stages, name }: { point: StagePoint; stages: readonly 
           <span key={stage} className={cell}>
             <span lang="en" className="inline-flex items-baseline gap-pair"><StageMark stage={stage} className="!h-2.5 self-center" />{i === 1 && stage === 'f2l1' ? 'F2L' : t(STAGE_LABEL[stage])}</span>
             <span className="font-mono tabular-nums text-body">{figures[i]}</span>
+            {/* What the bar shows by its shades. */}
+            {point.recognition[i] > 0 && <span className="sr-only">({t('solve.stage.recognition')} {written(Math.round(shownMs(point.recognition[i]) / step) * step, step)})</span>}
           </span>
         ))}
       </p>
@@ -106,6 +108,15 @@ export function StageTrendChart({ stages, points, period, label }: { stages: rea
       let sum = 0;
       return [0, ...p.parts.map((ms) => (sum += ms))].map((ms) => y(shown(ms)));
     };
+    // Where each part's recognition ends, on its way up.
+    const cuts = (p: StagePoint) => {
+      let sum = 0;
+      return p.parts.map((ms, i) => {
+        const cut = y(shown(sum + p.recognition[i]));
+        sum += ms;
+        return cut;
+      });
+    };
     // Every period's date where each has the room; else the first, one about the middle and the last.
     const all = slot >= 64;
     const middle = (x(points[0]) + x(points[points.length - 1])) / 2;
@@ -115,7 +126,7 @@ export function StageTrendChart({ stages, points, period, label }: { stages: rea
       ...(points.length > 2 && Math.min(x(near) - x(points[0]), x(points[points.length - 1]) - x(near)) > 90 ? [{ p: near, anchor: 'middle' as const, at: x(near) }] : []),
       ...(points.length > 1 ? [{ p: points[points.length - 1], anchor: 'end' as const, at: x(points[points.length - 1]) + bar / 2 }] : []),
     ];
-    return { whole, top, ticks, tick, left, slot, bar, roof, y, x, edges, dates };
+    return { whole, top, ticks, tick, left, slot, bar, roof, y, x, edges, cuts, dates };
   }, [width, points, period, foot, scales]);
 
   const nearest = (event: PointerEvent<SVGElement> | React.MouseEvent<SVGElement>) => {
@@ -129,6 +140,13 @@ export function StageTrendChart({ stages, points, period, label }: { stages: rea
       {/* The box takes the height there is, and the drawing, laid over it, never holds it open. */}
       <div ref={ref} className="relative mt-item flex w-full flex-1 items-center justify-center" style={{ minHeight: least }}>
         {!chart && <Loader className="size-6 text-[#43bd89]" delayed />}
+        {/* What fainter and full mean, in grey as it is so of every stage; the figures above say it to who hears them. */}
+        {chart && (
+          <p aria-hidden data-ui="StageTrendChart.key" lang="en" className="pointer-events-none absolute right-0 top-px z-1 flex gap-item whitespace-nowrap text-note leading-none text-faint">
+            <span><PartMark part="recognition" />{t('solve.stage.recognition')}</span>
+            <span><PartMark part="execution" />{t('solve.stage.execution')}</span>
+          </p>
+        )}
         {chart && (
           <svg role="img" aria-label={label} width={width} height={H} data-picked={pointKey(point)} className="absolute inset-0 block touch-pan-y select-none"
             onPointerMove={(event) => { if (event.pointerType === 'mouse') setPicked(nearest(event)); }}
@@ -153,7 +171,7 @@ export function StageTrendChart({ stages, points, period, label }: { stages: rea
               <text key={pointKey(p)} x={at} y={H - 4} textAnchor={anchor} className={AXIS_TEXT}>{short.format(p.start)}</text>
             ))}
             <g clipPath={`url(#${clip})`}>
-              {points.map((p) => <Bar key={pointKey(p)} name={pointKey(p)} x={chart.x(p)} width={chart.bar} edges={chart.edges(p)} stages={stages} />)}
+              {points.map((p) => <Bar key={pointKey(p)} name={pointKey(p)} x={chart.x(p)} width={chart.bar} edges={chart.edges(p)} cuts={chart.cuts(p)} stages={stages} />)}
             </g>
             {/* One that goes on over the chart: a cut near its top, and its total over it. */}
             {points.filter((p) => chart.whole(p) > chart.top).map((p) => {
@@ -172,18 +190,25 @@ export function StageTrendChart({ stages, points, period, label }: { stages: rea
   );
 }
 
-/** One period's parts, a hairline apart as a StageBar's. */
-function Bar({ name, x, width, edges, stages }: { name: string; x: number; width: number; edges: readonly number[]; stages: readonly SolveStage[] }) {
+/** One period's parts, a hairline apart as a StageBar's, each from its recognition at the foot (fainter, left out under a pixel) up to its execution, with nothing between. */
+function Bar({ name, x, width, edges, cuts, stages }: { name: string; x: number; width: number; edges: readonly number[]; cuts: readonly number[]; stages: readonly SolveStage[] }) {
   const last = edges.findLastIndex((y, i) => i > 0 && edges[i - 1] - y > 0.25);
+  const left = x - width / 2;
   return (
     <g data-bar={name}>
       {stages.map((stage, i) => {
         const [low, high] = [edges[i], edges[i + 1]];
         if (low - high <= 0.25) return null;
-        const gap = i + 1 < last && low - high > 2 ? 1 : 0;
-        const left = x - width / 2;
-        return i + 1 === last ? <path key={stage} data-part={stage} d={topRounded(left, high, width, low - high)} fill={STAGE_COLOUR[stage]} />
-          : <rect key={stage} data-part={stage} x={left} y={high + gap} width={width} height={low - high - gap} fill={STAGE_COLOUR[stage]} />;
+        const top = high + (i + 1 < last && low - high > 2 ? 1 : 0);
+        const cut = low - cuts[i] < 1 ? low : Math.max(top, cuts[i]);
+        // A little under recognition's edge, so nothing shows between the two.
+        const foot = Math.min(low, cut + 0.5);
+        return (
+          <g key={stage} data-part={stage} style={{ fill: STAGE_COLOUR[stage] }}>
+            {i + 1 === last ? <path d={topRounded(left, top, width, foot - top)} /> : <rect x={left} y={top} width={width} height={foot - top} />}
+            {cut < low && <rect data-recog={stage} x={left} y={cut} width={width} height={low - cut} style={{ fill: recogColour(stage) }} />}
+          </g>
+        );
       })}
     </g>
   );

@@ -122,7 +122,7 @@ function StageWeeks({ cut = false, weeks = 10 }: { cut?: boolean; weeks?: number
   const points = Array.from({ length: weeks }, (_, i): StagePoint => {
     const slow = cut && i === 6 ? 3 : 1;
     const parts = [3900 - i * 60, 12600 - i * 190 + (i % 3) * 300, 3300 - i * 30, 4900 - i * 210].map((ms) => ms * slow);
-    return { start: new Date(2026, 0, 4 + i * 7), count: cut && i === 6 ? 1 : 20 + i, parts, total: parts.reduce((a, b) => a + b, 0) };
+    return { start: new Date(2026, 0, 4 + i * 7), count: cut && i === 6 ? 1 : 20 + i, parts, recognition: parts.map((ms, k) => ms * [0, 0.34, 0.3, 0.22][k]), total: parts.reduce((a, b) => a + b, 0) };
   }).filter((_, i) => i !== 3);
   return <div className="w-full max-w-2xl"><StageTrendChart stages={['cross', 'f2l1', 'oll', 'pll']} points={points} period="week" label="CFOP" /></div>;
 }

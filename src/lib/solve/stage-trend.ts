@@ -20,7 +20,9 @@ export interface StagePoint {
   count: number;
   /** Mean ms of each part, in the series' order. */
   parts: readonly number[];
-  /** Their sum: the mean solve. */
+  /** Recognition's ms of each part, counted alike: what it begins with. */
+  recognition: readonly number[];
+  /** The parts' sum: the mean solve. */
   total: number;
 }
 
@@ -36,20 +38,22 @@ export function stageTrend(solves: readonly Solve[], period: Period): StageTrend
   const isRoux = (s: Solve) => s.facts!.stages!.some((stage) => isRouxStage(stage.stage));
   const roux = timed.filter(isRoux).length * 2 > timed.length;
   const parts: readonly SolveStage[] = roux ? PARTS.roux : PARTS.cfop;
-  const groups = new Map<number, { count: number; sums: number[] }>();
+  const groups = new Map<number, { count: number; sums: number[]; recognition: number[] }>();
   for (const solve of timed) {
     if (isRoux(solve) !== roux) continue;
     const key = periodStart(new Date(solve.record.recordedAt), period).getTime();
-    const group = groups.get(key) ?? { count: 0, sums: parts.map(() => 0) };
+    const group = groups.get(key) ?? { count: 0, sums: parts.map(() => 0), recognition: parts.map(() => 0) };
     groups.set(key, group);
     group.count++;
-    for (const { stage, ms } of solve.facts!.stages!) {
-      const at = parts.indexOf(stage);
-      group.sums[at < 0 ? 1 : at] += ms;
+    for (const { stage, ms, recognitionMs } of solve.facts!.stages!) {
+      const own = parts.indexOf(stage);
+      const at = own < 0 ? 1 : own;
+      group.sums[at] += ms;
+      group.recognition[at] += recognitionMs;
     }
   }
-  const points = [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([start, { count, sums }]) => ({
-    start: new Date(start), count, parts: sums.map((sum) => sum / count), total: sums.reduce((a, b) => a + b, 0) / count,
+  const points = [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([start, { count, sums, recognition }]) => ({
+    start: new Date(start), count, parts: sums.map((sum) => sum / count), recognition: recognition.map((sum) => sum / count), total: sums.reduce((a, b) => a + b, 0) / count,
   }));
   return { parts, points };
 }

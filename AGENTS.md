@@ -137,7 +137,7 @@ panels in the page in the order they are seen, at every width, in Chromium and W
 (the months over Stats' activity grid: one cut by the grid's edge is not shown,
 wherever it is scrolled, in every language, and the latest weeks, or the week scrolled
 back to, kept as the window's width changes, and a day pressed moving nothing, in Chromium and WebKit), `verify-stats-cases-browser.mts`
-(Stats' F2L, OLL and PLL cases, every one of them, the solves one came up in and the way back, the Cross card's chart, and the stages over time, CFOP's and Roux's, in Chromium and WebKit), `verify-locale-pages.mts` (the pages under /de, /es,
+(Stats' F2L, OLL and PLL cases, every one of them, the solves one came up in and the way back, the Cross card's chart, the stages over time, CFOP's and Roux's, and, read from the pixels (`scripts/stage-pixels.mts`), recognition and execution in every bar of stages there and in the records list, in Chromium and WebKit), `verify-locale-pages.mts` (the pages under /de, /es,
 /fr, /vi, /th, /ja, /zh-hans and /zh-hant: their language in their HTML, hreflang and the sitemap, and the URL
 following the language shown; Japanese filling its lines),
 `verify-language-change.mts` (after a change of language, in Chromium and
@@ -503,9 +503,11 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   Slow, a figure worse than before, moves not in the algorithm), red a
   mistake, a failure or deleting (`ERROR_TEXT`, `SLIP_TEXT` for wasted
   moves). No other: no yellow, orange or sky. Recognition and execution have
-  none: their words take the grey of their role, and where they are drawn (a
-  case's bar and its squares, the share ring) recognition, waiting, is the
-  fainter grey and execution, moving, the stronger, by their names in `ui.tsx`
+  none: their words take the grey of their role, and where they are drawn
+  recognition, waiting, is the fainter and execution, moving, the stronger. In
+  a stage's bar (a replay's line, a solve's stages, the stages over time, a case's) they are two
+  shades of the stage's colour (`stageFill`, `recogColour`, `PartMark` in `SolveStages.tsx`, no other);
+  of every stage at once (the share ring, the key of the stages over time) two greys, by their names in `ui.tsx`
   (`RECOGNITION_FILL`, `EXECUTION_FILL`, `RECOGNITION_ARC`, `EXECUTION_ARC`). Three
   exceptions: the timer's digits, the favourite star, green on buttons and
   links. Bars and dots beside such words take the same colour.
@@ -712,7 +714,9 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   `lib/player-watch.ts`; until the page is loaded again) every 3D player is
   drawn flat from its own model, in the same place and view
   (`lib/webgl-fallback.ts`; `lib/flat-player.ts`, loaded only then), so it still
-  plays, steps, guides and turns by dragging. Never probe for WebGL: the first
+  plays, steps, guides and turns by dragging. So is a cube whose 3D
+  code is still loading a second after it was made, until its 3D drawing is there; it is
+  not made again for that (`waitsForCode`). Never probe for WebGL: the first
   cube's own refusal tells. A new 3D player goes through `drawOnPage`, which does
   all of it; `cube_perf` marks such a cube `flat`.
 - Commits: Conventional Commits with a scope (`feat(f2l): ...`,

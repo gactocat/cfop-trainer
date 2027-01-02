@@ -1,6 +1,6 @@
 // Run with Node 24, against the built app:
 //   npm run build && npm start -- -p 3100
-//   node --import ./scripts/register-src-alias.mjs scripts/verify-stats-cases-browser.mts [base URL] [--only chromium|webkit] [--part cases|stages]
+//   node --import ./scripts/register-src-alias.mjs scripts/verify-stats-cases-browser.mts [base URL] [--only chromium|webkit] [--part cases|stages|bars]
 //
 // Stats' F2L, OLL and PLL cases, in Chromium and WebKit, for a guest whose
 // cube solves (scripts/evaluation-solves.mjs) are put in this browser's
@@ -19,13 +19,24 @@
 // Roux, all in the table's names and colours; back, by the header and by the browser,
 // to each page as it was left (range and place), after a reload too; no
 // solve timed by a cube, and no page for an unknown case.
+// The bars of stages, read from their pixels in both themes: in a solve's row
+// (on Stats and in the whole list), over the table, in the stages over time and
+// in the cases' rows, each stage begins with its recognition in the faint shade
+// of its colour and goes on in the full one, each as long as it took; no faint
+// part where there is no recognition or under a pixel of it, no gap inside a
+// stage and one between two; the cases' marks in their bar's two shades; and
+// what a screen reader hears has each Recog.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
+import type { SolveStage } from '@/lib/solve/cfop-split';
+import { modeRecordStages } from '@/lib/solve/mode-record';
 import { dayKey, periodStart, type Period } from '@/lib/solve/solve-analysis';
 import type { SolveRecord } from '@/lib/solve/solve-record';
+import { formatStageTime } from '@/lib/solve/solve-stats';
 import { expectWorkingBrowser } from './browser-state.mts';
-import { copySolve, evaluationFixtures } from './evaluation-solves.mjs';
+import { copySolve, evaluationFixtures, pllSkipSolve } from './evaluation-solves.mjs';
 import { rouxSolves } from './roux-solves.mts';
+import { apart, drawnPage, stageShades, type Theme } from './stage-pixels.mts';
 
 const args = process.argv.slice(2);
 const given = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
@@ -195,6 +206,17 @@ function periodsOf(solves: readonly SolveRecord[], period: Period): [string, num
   }
   return [...counts];
 }
+/** Each period's mean recognition by stage in ms, a skip as none, the pairs as one: read from the records themselves. */
+function recognitionOf(solves: readonly SolveRecord[], period: Period): Map<string, Record<string, number>> {
+  const means = new Map<string, Record<string, number>>();
+  const counts = new Map(periodsOf(solves, period));
+  for (const record of solves) {
+    const key = dayKey(periodStart(new Date(record.recordedAt), period));
+    const own = means.get(key) ?? means.set(key, { cross: 0, f2l: 0, oll: 0, pll: 0, fb: 0, sb: 0, cmll: 0, lse: 0 }).get(key)!;
+    for (const { stage, recognitionMs } of modeRecordStages(record)!) own[stage.replace(/^f2l\d$/, 'f2l')] += recognitionMs / counts.get(key)!;
+  }
+  return means;
+}
 const seconds = (text: string) => text.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
 
 /** The chart as drawn: the figures over it and where they stand, each bar's parts from the foot up, and the scale. */
@@ -222,7 +244,8 @@ async function trend(page: Page) {
       }),
       bars: [...svg.querySelectorAll<SVGGElement>('[data-bar]')].map((bar) => ({
         key: bar.dataset.bar!, x: bar.getBoundingClientRect().left + bar.getBoundingClientRect().width / 2 - svg.getBoundingClientRect().left,
-        parts: [...bar.querySelectorAll('[data-part]')].map((part) => ({ colour: getComputedStyle(part).fill, top: part.getBoundingClientRect().top, bottom: part.getBoundingClientRect().bottom })),
+        parts: [...bar.querySelectorAll('[data-part]')].map((part) => ({ colour: getComputedStyle(part).fill, top: part.getBoundingClientRect().top, bottom: part.getBoundingClientRect().bottom,
+          recog: (() => { const at = part.querySelector('[data-recog]')?.getBoundingClientRect(); return at ? { top: at.top, bottom: at.bottom } : null; })() })),
       })),
       cut: [...svg.querySelectorAll<SVGGElement>('[data-cut]')].map((cut) => [cut.dataset.cut!, cut.textContent!]),
       foot: lines[0].y, second: (lines[0].y - lines[1].y) / (lines[1].at - lines[0].at), from: lines[0].at,
@@ -243,6 +266,7 @@ async function checkTrend(page: Page, solves: readonly SolveRecord[], period: Pe
   if (bars.length > 1) bars.forEach((bar, i) => near(bar.x, bars[0].x + (places[i] - places[0]) * each, `${where}: ${bar.key}'s place`));
 
   const svg = page.locator(`${TREND} svg[data-picked]`);
+  const recognition = recognitionOf(solves, period);
   let sum = 0;
   for (const [i, [key, count]] of periods.entries()) {
     await svg.tap({ position: { x: bars[i].x, y: 120 } });
@@ -260,6 +284,15 @@ async function checkTrend(page: Page, solves: readonly SolveRecord[], period: Pe
     assert.deepEqual(parts.map(({ colour }) => colour), drawn.map(({ colour }) => colour), `${where}: ${key}: the parts in the colours of their names, from the foot up`);
     near(parts[0].bottom, now.foot, `${where}: ${key} stands on 0`);
     drawn.forEach(({ value, name }, part) => near(parts[part].bottom - (parts[part + 1]?.bottom ?? parts[part].top), seconds(value) * now.second, `${where}: ${key}: ${name} as long as it took`));
+    drawn.forEach(({ name }, part) => {
+      // Its recognition at its foot: as long as it took, and none under a pixel.
+      const [{ recog, bottom }, long] = [parts[part], recognition.get(key)![name === 'F2L' ? 'f2l' : name.toLowerCase()] / 1000 * now.second];
+      if (long < 0.9) return assert.equal(recog, null, `${where}: ${key}: ${name} has no faint part for ${long.toFixed(2)} px`);
+      if (long < 1.1) return;
+      assert.ok(recog, `${where}: ${key}: ${name}'s recognition is told from its execution`);
+      near(recog.bottom, bottom, `${where}: ${key}: ${name} begins with its recognition`);
+      assert.ok(Math.abs(recog.bottom - recog.top - long) < 1, `${where}: ${key}: ${name}'s recognition ${(recog.bottom - recog.top).toFixed(1)} px, not ${long.toFixed(1)}`);
+    });
   }
   return sum / solves.length;
 }
@@ -353,6 +386,166 @@ async function checkStageTrend(name: string, browser: Browser) {
   await checkReading(narrow, `${name} 320`);
   await fits(narrow, 'solves over a minute at 320 px');
   await close(narrow);
+}
+
+// --- The bars of stages, as drawn
+
+interface Piece { stage: SolveStage; ms: number; recognitionMs: number }
+const SCALE = 2;
+
+/**
+ * A bar's pieces along its middle, each from its recognition to its
+ * execution. `gap`: the pixel between two pieces, which the bar's width is
+ * shared out after.
+ */
+function checkBar(page: { at(x: number, y: number): readonly number[] }, box: { left: number; width: number; y: number }, pieces: readonly Piece[], theme: Theme, where: string, whole = 0) {
+  const total = Math.max(whole, pieces.reduce((sum, { ms }) => sum + ms, 0));
+  const room = box.width - (pieces.length - 1);
+  let [faint, left] = [0, box.left];
+  for (const [i, { stage, ms, recognitionMs }] of pieces.entries()) {
+    const [from, width, here] = [left, (ms / total) * room, `${where}: ${stage}`];
+    left += width + 1;
+    const cut = (recognitionMs / ms) * width;
+    const shades = stageShades(stage, theme);
+    // Clear of an edge that falls inside a pixel, and of the bar's round ends.
+    const [start, end] = [from + (i === 0 ? 2 : 0.75), from + width - (i === pieces.length - 1 ? 2 : 0.75)];
+    const all = (a: number, b: number, shade: 'recog' | 'exec') => {
+      for (let x = a; x < b; x += 1 / SCALE) {
+        const drawn = page.at(x, box.y);
+        assert.ok(apart(drawn, shades[shade]) <= 14, `${here}: ${drawn} at ${(x - from).toFixed(1)} of ${width.toFixed(1)} px, not ${shade}'s ${shades[shade].map(Math.round)} (recognition to ${cut.toFixed(1)})`);
+      }
+    };
+    if (cut > 0.95 && cut < 1.05) continue;
+    if (cut < 1) all(start, end, 'exec');
+    else {
+      all(start, from + cut - 0.75, 'recog');
+      all(from + cut + 0.75, end, 'exec');
+      faint++;
+    }
+    // Something else than either piece between two: never lost, and only there.
+    if (i < pieces.length - 1 && width > 3) {
+      const between = [0, 0.5, 1].map((d) => page.at(from + width + d, box.y));
+      assert.ok(between.some((drawn) => Math.min(...[shades, stageShades(pieces[i + 1].stage, theme)].flatMap(({ recog, exec }) => [apart(drawn, recog), apart(drawn, exec)])) > 14), `${here}: nothing between it and the next`);
+    }
+  }
+  return faint;
+}
+
+/** The boxes of what `selector` finds, from the page's top left. */
+const boxesOf = (page: Page, selector: string) => page.locator(selector).evaluateAll((all) => all.map((el) => {
+  const { left, top, width, height } = el.getBoundingClientRect();
+  return { left: left + scrollX, width, y: top + scrollY + height / 2, label: el.getAttribute('aria-label') ?? '', within: el.parentElement!.getBoundingClientRect().width };
+}));
+/** The pieces of a solve's bar: its stages but those skipped. */
+const piecesOf = (record: SolveRecord) => modeRecordStages(record)!.filter((stage) => !stage.skipped && stage.ms > 0);
+
+/** What a screen reader hears of a bar: each stage with its time, and its Recog where it has any. */
+function checkLabel(label: string, pieces: readonly Piece[], where: string) {
+  const said = label.split(', ');
+  assert.equal(said.length, pieces.length, `${where}: ${label}`);
+  pieces.forEach(({ ms, recognitionMs }, i) => {
+    const recog = formatStageTime(recognitionMs);
+    assert.ok(said[i].endsWith(recog === formatStageTime(0) ? ` ${formatStageTime(ms)}` : ` ${formatStageTime(ms)} (Recog ${recog})`), `${where}: "${said[i]}" for ${ms} ms, ${recognitionMs} of them recognition`);
+  });
+}
+
+async function checkBars(name: string, browser: Browser) {
+  const at = (i: number) => new Date(Date.now() - (i + 1) * 3_600_000);
+  const uuid = (i: number) => `00000000-0000-4000-8006-${String(i).padStart(12, '0')}`;
+  const slow = [1, 4, 4, 4, 4, 4, 4];
+  // With much recognition; with so little that some of it is under a pixel; a PLL skipped; Roux's; a DNF on the way.
+  const made = [
+    copySolve(base[0], '', at(0), 30_000, { recog: slow }), copySolve(base[1], '', at(1), 11_000, { recog: [1, 0.03, 0.03, 0.2, 0.03, 0.03, 1] }),
+    pllSkipSolve(base[6], ''), rouxSolves(1)[0], { ...copySolve(base[2], '', at(4), 20_000), penalty: 'dnf' },
+  ] as SolveRecord[];
+  const records = [...made, ...base.slice(7, 15)].map((record, i) => ({ ...record, id: uuid(i), recordedAt: at(i).toISOString(), ...(i === 4 ? {} : { penalty: undefined }) })) as SolveRecord[];
+  for (const [width, colorScheme] of [[320, 'light'], [390, 'dark'], [1280, 'light']] as const) {
+    const where = `${name} ${width} ${colorScheme}`;
+    const context = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: SCALE, colorScheme, locale: 'en-US', serviceWorkers: 'block', reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await seed(page, records);
+
+    await page.goto(`${BASE}/stats`);
+    await page.waitForSelector(READY);
+    await page.locator(`${TREND} svg[data-picked]`).waitFor();
+    let drawn = await drawnPage(page, SCALE);
+    let faint = 0;
+    const newest = await boxesOf(page, '[data-ui="StatsSolves"] [data-ui="StageBar"]');
+    assert.equal(newest.length, 5, `${where}: the card's five solves, each with its bar`);
+    newest.forEach((box, i) => {
+      faint += checkBar(drawn, box, piecesOf(records[i]), colorScheme, `${where}, solve ${i + 1}`);
+      checkLabel(box.label, piecesOf(records[i]), `${where}, solve ${i + 1}`);
+    });
+    assert.ok(faint >= 12, `${where}: recognition is seen in the card's bars (${faint})`);
+
+    // Over the table: each method's mean solve.
+    const counted = records.filter(({ penalty }) => penalty !== 'dnf').map((record) => modeRecordStages(record)!);
+    const bars = await boxesOf(page, '[data-ui="StatsStages"] [data-ui="StageBar"]');
+    assert.equal(bars.length, 2, `${where}: CFOP's bar and Roux's`);
+    for (const [i, roux] of [false, true].entries()) {
+      const own = counted.filter((stages) => stages.some(({ stage }) => stage === 'fb') === roux);
+      const pieces = own[0].map(({ stage }) => {
+        const same = own.flatMap((stages) => stages.filter((s) => s.stage === stage));
+        return { stage, ms: same.reduce((sum, s) => sum + s.ms, 0) / own.length, recognitionMs: same.reduce((sum, s) => sum + s.recognitionMs, 0) / own.length };
+      });
+      assert.ok(checkBar(drawn, bars[i], pieces, colorScheme, `${where}, ${roux ? 'Roux' : 'CFOP'}'s mean solve`) >= 3, `${where}: recognition is seen in the mean solve`);
+      checkLabel(bars[i].label, pieces, `${where}, the mean solve`);
+    }
+
+    // The stages over time: its parts' two shades, and the key in greys.
+    const parts = await page.locator(`${TREND} [data-part]`).evaluateAll((all) => all.map((part) => {
+      const [whole, recog] = [part.getBoundingClientRect(), part.querySelector('[data-recog]')?.getBoundingClientRect()];
+      return { stage: (part as SVGElement).dataset.part!, x: whole.left + scrollX + whole.width / 2, top: whole.top + scrollY, bottom: whole.bottom + scrollY, cut: recog ? recog.top + scrollY : null };
+    }));
+    const split = parts.filter(({ cut }) => cut !== null);
+    assert.ok(split.length >= 3 && split.every(({ stage }) => stage !== 'cross'), `${where}: F2L, OLL and PLL in two, the cross whole`);
+    for (const { stage, x, top, bottom, cut } of parts) {
+      const shades = stageShades(stage as SolveStage, colorScheme);
+      if ((cut ?? bottom) - top > 4) assert.ok(apart(drawn.at(x, ((cut ?? bottom) + top) / 2), shades.exec) <= 14, `${where}: ${stage}'s execution over time`);
+      if (cut !== null && bottom - cut > 3) assert.ok(apart(drawn.at(x, (cut + bottom) / 2), shades.recog) <= 14, `${where}: ${stage}'s recognition over time`);
+    }
+    const key = page.locator('[data-ui="StageTrendChart.key"]');
+    assert.equal((await key.innerText()).replace(/\s+/g, ' ').trim(), 'Recog Exec', `${where}: what the shades mean`);
+    const greys = (await boxesOf(page, '[data-ui="StageTrendChart.key"] [data-ui="PartMark"]')).map((mark) => drawn.at(mark.left + mark.width / 2, mark.y));
+    assert.equal(greys.length, 2);
+    for (const grey of greys) assert.ok(Math.max(...grey) - Math.min(...grey) <= 16, `${where}: a grey, as it is of every stage: ${grey}`);
+    const ground = stageShades('cross', colorScheme).surface;
+    assert.ok(apart(greys[0], ground) + 30 < apart(greys[1], ground), `${where}: recognition's the fainter: ${greys}`);
+    const apartFromIt = await page.locator(TREND).evaluate((card) => {
+      const key = card.querySelector('[data-ui="StageTrendChart.key"]')!.getBoundingClientRect();
+      return [...card.querySelectorAll('svg[data-picked] text')].filter((el) => { const a = el.getBoundingClientRect(); return a.left < key.right && key.left < a.right + 4 && a.top < key.bottom && key.top < a.bottom; }).map((el) => el.textContent);
+    });
+    assert.deepEqual(apartFromIt, [], `${where}: the key on no other words`);
+    assert.match(await page.locator('[data-ui="StageTrendChart.reading"] p').nth(1).innerText(), /\(Recog [\d.]+\)/, `${where}: each stage's Recog is heard`);
+
+    // The cases, here and every one of them on their own page.
+    const checkCases = async (within: string, stage: SolveStage, shown: Awaited<ReturnType<typeof drawnPage>>) => {
+      const rows = await rowsIn(page, within);
+      const boxes = await boxesOf(page, `${within} [data-ui="SplitBar"]`);
+      assert.equal(boxes.length, rows.length, `${where} ${within}`);
+      assert.ok(rows.length > 0, `${where} ${within}: its cases`);
+      rows.forEach((row, i) => checkBar(shown, boxes[i], [{ stage, ms: row.time, recognitionMs: row.recognition }], colorScheme, `${where} ${row.id}`));
+      // Not those before a name that is for screen readers alone, where the row has a head.
+      const marks = (await boxesOf(page, `${within} [data-ui="PartMark"]`)).filter((mark) => mark.width > 0 && mark.within > mark.width);
+      assert.ok(marks.length >= 2 && marks.length % 2 === 0, `${where} ${within}: a mark before each name`);
+      marks.forEach((mark, i) => assert.ok(apart(shown.at(mark.left + mark.width / 2, mark.y), stageShades(stage, colorScheme)[i % 2 ? 'exec' : 'recog']) <= 14, `${where} ${within}: a mark in its part's shade`));
+    };
+    for (const [kind, stage] of [['f2l', 'f2l1'], ['oll', 'oll'], ['pll', 'pll']] as const) await checkCases(`[data-ui="StatsStages.${kind}"]`, stage, drawn);
+    await page.goto(`${BASE}/stats/f2l`);
+    await page.waitForSelector('[data-ui="StatsCases"] [data-ui="CaseRows.case"]');
+    await checkCases('[data-ui="StatsCases"]', 'f2l1', await drawnPage(page, SCALE));
+
+    // The whole list: the same part, with no more elements for its two shades.
+    await page.goto(`${BASE}/solve/cfop/records`);
+    await page.waitForSelector('[data-ui="SolveRow"]');
+    drawn = await drawnPage(page, SCALE);
+    const listed = await boxesOf(page, '[data-ui="SolveRecords"] [data-ui="StageBar"]');
+    assert.equal(listed.length, records.length, `${where}: every solve's bar`);
+    listed.forEach((box, i) => checkBar(drawn, box, piecesOf(records[i]), colorScheme, `${where}, listed ${i + 1}`));
+    assert.equal(await page.locator('[data-ui="StageBar"] > *').count(), records.reduce((sum, record) => sum + piecesOf(record).length, 0), `${where}: one element a stage`);
+    await context.close();
+  }
+  console.log(`${name}: recognition and execution in the bars of stages`);
 }
 
 async function verify(name: string, browser: Browser) {
@@ -535,9 +728,11 @@ for (const [name, type] of [['chromium', chromium], ['webkit', webkit]] as const
   const browser = await type.launch();
   try {
     await expectWorkingBrowser(browser);
-    if (part !== 'stages') await verify(name, browser);
-    if (part === 'cases') continue;
-    await checkStageTrend(name, browser);
-    console.log(`${name}: the stages over time`);
+    if (!part || part === 'cases') await verify(name, browser);
+    if (!part || part === 'stages') {
+      await checkStageTrend(name, browser);
+      console.log(`${name}: the stages over time`);
+    }
+    if (!part || part === 'bars') await checkBars(name, browser);
   } finally { await browser.close(); }
 }

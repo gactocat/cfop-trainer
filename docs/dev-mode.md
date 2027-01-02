@@ -364,7 +364,8 @@ nothing is kept.
 
 - `cube-redrawn`: a cube that should be on screen stayed empty (an empty or
   detached canvas, a lost WebGL context, a 2D view with no drawing, a player
-  that never started), so its component made it again
+  that never started; not one whose 3D code is still loading, which is shown
+  flat meanwhile), so its component made it again
   (`lib/player-watch.ts`, `hooks/usePlayerWatch.ts`: `VirtualCube`,
   `LastLayerPlayer`, `F2L3DPlayer` but the F2L grid's cards). The `detail`
   says which component, why, which attempt it was and what it showed. After

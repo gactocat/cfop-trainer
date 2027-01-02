@@ -261,5 +261,7 @@ export function drawFlat(player: HTMLElement, onShown: () => void): () => void {
   return () => {
     cancelAnimationFrame(frame);
     for (const stop of stops) stop();
+    wrapper.classList.remove('flat-cube');
+    svg.remove();
   };
 }

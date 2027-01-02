@@ -61,10 +61,11 @@ export const SLIP_TEXT = 'text-rose-600 dark:text-rose-400';
  */
 export const NOTICE_TEXT = 'text-amber-700 dark:text-amber-300';
 /**
- * A time's two parts where they are drawn, in greys (globals.css): recognition,
- * spent waiting, the fainter, and execution, moving, the stronger. The bars'
- * fills and the share ring's arcs; no other for either, and none for their
- * words, which take the grey of their role.
+ * A time's two parts where they are drawn of every stage at once, in greys
+ * (globals.css): recognition, spent waiting, the fainter, and execution,
+ * moving, the stronger. The marks of a key and the share ring's arcs; a
+ * stage's own are two shades of its colour (stageFill in SolveStages.tsx). No
+ * other for either, and none for their words, which take the grey of their role.
  */
 export const RECOGNITION_FILL = 'bg-recog';
 export const EXECUTION_FILL = 'bg-exec';
