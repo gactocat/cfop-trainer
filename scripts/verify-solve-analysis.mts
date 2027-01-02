@@ -22,6 +22,7 @@ import {
   stagedSolves, stageStatsOf, summaryOf, topSolves, type Solve,
 } from '@/lib/solve/solve-analysis';
 import { along, alongMoves, CROSS_CHART_FROM, movesScale, placeDots, timeScale } from '@/lib/solve/cross-chart';
+import { periodsAfter, roundedParts, stackTop, stageTrend } from '@/lib/solve/stage-trend';
 import { modeGoal } from '@/lib/solve/solve-goal';
 import type { Penalty, SolveRecord } from '@/lib/solve/solve-record';
 import { averageOf, averageTrim, bestAverageOf, bestAveragesOf, countedMs, DNF, formatSplit } from '@/lib/solve/solve-stats';
@@ -127,14 +128,11 @@ for (let round = 0; round < 60; round++) {
 
 const summary = summaryOf(recent.map((record) => ({ record })));
 eq(summary.count, 13, 'every solve counted');
-eq(summary.totalMs, recent.reduce((s, r) => s + r.ms, 0), 'the total: each as it took, a DNF too, a +2 without its two seconds');
 near(summary.mean.time, recent.filter((r) => r.penalty !== 'dnf').reduce((s, r) => s + countedMs(r), 0) / 12, 'the mean leaves DNFs out and counts +2s');
 eq(summary.best.moves, null, 'no moves by hand');
-eq(summary.totalMoves, null, 'no total moves by hand');
 const timed = (record: SolveRecord, moves: number): Solve => ({ record, facts: { id: record.id, moves } });
 const movesSummary = summaryOf([timed(recent[0], 40), timed(recent[2], 50), timed(recent[3], 61), { record: recent[4] }]);
-eq(movesSummary.totalMoves, 111, 'total moves: the DNF and the hand-timed solve left out, as Mean Moves');
-near(movesSummary.mean.moves, 111 / 2, 'the same solves as Mean Moves');
+near(movesSummary.mean.moves, 111 / 2, 'the mean of moves leaves the DNF and the hand-timed solve out');
 eq(summary.mean.tps, null, 'no TPS by hand');
 
 // --- Days in the device's time zone
@@ -452,6 +450,46 @@ eq(stats.oll!.cases.reduce((s, c) => s + c.count, 0) + stats.oll!.means.skips, 3
 ok(stats.oll!.cases.every((c, i, all) => i === 0 || all[i - 1].ms >= c.ms), 'the slowest case first');
 eq(stats.f2l!.lbl + stats.f2l!.m2l, 0, 'pairs, not layers');
 eq(stageStatsOf(recent.map((record) => ({ record }))), null, 'no stages by hand');
+
+// --- The stages on each other over time (stage-trend.ts)
+{
+  const NOTHING = { ms: 0, moves: 0, tps: null, recognitionMs: 0, executionMs: 0, skipped: true, skip: true };
+  const on = (day: number, change: (stage: string) => object = () => ({})): Solve => ({
+    record: { ...cube[0], id: `trend-${day}`, recordedAt: new Date(2026, 9, day, 12).toISOString(), penalty: undefined },
+    facts: { ...facts[0], stages: facts[0].stages!.map((s) => ({ ...s, ...change(s.stage) })) },
+  });
+  const made = [
+    on(1), on(1, (stage) => (stage === 'pll' ? NOTHING : {})),
+    on(2, (stage) => (stage === 'cross' ? { kind: 'XCross' } : stage === 'f2l1' ? NOTHING : {})),
+    on(5, (stage) => (stage === 'oll' ? { kind: 'ZBLL T' } : stage === 'pll' ? NOTHING : {})),
+  ];
+  const byHand: Solve = { record: { ...recent[0], recordedAt: new Date(2026, 9, 3, 12).toISOString() } };
+  const dnf: Solve = { ...made[0], record: { ...made[0].record, penalty: 'dnf' } };
+  const { parts, points } = stageTrend([...made, byHand, dnf], 'day');
+  eq(parts, ['cross', 'f2l1', 'oll', 'pll'], 'the four parts, from the foot up');
+  eq(points.map((p) => [p.start.getDate(), p.count]), [[1, 2], [2, 1], [5, 1]], 'a day with solves of a smart cube each, no DNF');
+  const month = stageTrend([...made, byHand, dnf], 'month').points[0];
+  const whole = stageStatsOf(made)!;
+  near(month.total, whole.totalMs, 'the whole is the mean solve of the table');
+  const shares = (names: string[]) => whole.stages.filter((s) => names.includes(s.stage)).reduce((sum, s) => sum + s.share, 0);
+  [['cross'], ['f2l1', 'f2l2', 'f2l3', 'f2l4'], ['oll'], ['pll']].forEach((names, i) => near(month.parts[i], shares(names), `${names[0]}: its share of the mean solve, a skip as it took`));
+  eq(points.map((p) => periodsAfter(points[0].start, p.start, 'day')), [0, 1, 4], 'a day without a solve keeps its place');
+  eq([periodsAfter(new Date(2026, 9, 31), new Date(2026, 10, 3), 'day'), periodsAfter(new Date(2026, 9, 25), new Date(2026, 10, 8), 'week'), periodsAfter(new Date(2025, 10, 1), new Date(2026, 1, 1), 'month')], [3, 2, 3], 'periods between two');
+  eq([stackTop([30, 28, 31]), stackTop([95, 28, 31]), stackTop([60, 31, 28]), stackTop([95])], [31, 31 * 1.15, 60, 95], 'only a total over twice the others is cut');
+  eq(roundedParts([1.4, 1.4, 1.4]).reduce((a, b) => a + b, 0), 4, 'parts add up as written');
+  eq(stageTrend([byHand], 'day').points, [], 'nothing by hand');
+  const layers: Solve = { ...made[0], facts: { ...made[0].facts!, stages: made[0].facts!.stages!.map((s) => (s.stage === 'f2l1' ? { ...s, stage: 'lbl1' } : s)) } };
+  eq(stageTrend([layers], 'day'), stageTrend([made[0]], 'day'), 'layers are F2L\'s part');
+  // Roux's four stages are parts of their own, and never stand on CFOP's: the method most solves were made with is shown.
+  const rouxOn = (day: number): Solve => ({ ...on(day), facts: { ...facts[0], stages: (['fb', 'sb', 'cmll', 'lse'] as const).map((stage, i) => ({ ...facts[0].stages![0], stage, ms: 1000 * (i + 1), kind: undefined })) } });
+  const roux = [rouxOn(7), rouxOn(8), rouxOn(8)];
+  eq(stageTrend(roux, 'month').parts, ['fb', 'sb', 'cmll', 'lse'], 'Roux from the foot up, in the table\'s order');
+  eq(stageTrend(roux, 'month').parts, stageStatsOf(roux)!.stages.map((s) => s.stage), 'as the table\'s rows');
+  eq(stageTrend(roux, 'month').points[0].parts, [1000, 2000, 3000, 4000], 'each its mean');
+  near(stageTrend(roux, 'month').points[0].total, stageStatsOf(roux)!.totalMs, 'the whole is the table\'s with Roux alone');
+  eq(stageTrend([...made, ...roux], 'month'), stageTrend(made, 'month'), 'fewer Roux solves change nothing of CFOP\'s');
+  eq(stageTrend([made[0], ...roux], 'month'), stageTrend(roux, 'month'), 'nor fewer CFOP solves of Roux\'s');
+}
 eq(metricOf(mixed[2], 'moves'), null, 'a DNF has no moves to count');
 ok(metricOf(mixed[0], 'tps')! > 0, 'a cube solve\'s TPS');
 

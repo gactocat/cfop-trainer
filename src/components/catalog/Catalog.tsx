@@ -13,6 +13,7 @@ import { GROUPS, PART_IDS, PARTS, SCREENS, type CatalogPart, type GroupId, type 
 import { RECORDS } from './records';
 import { SURFACES } from './surfaces';
 import { WORDS } from './words';
+import '../solve-timer.css';
 
 // The component catalog (docs/dev-mode.md): the app's own parts with sample
 // data, each with the names to call it by, its variants and where it is.

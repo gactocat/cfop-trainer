@@ -18,18 +18,29 @@ export const SEEK_END_PX = 6;
 export interface HeldPlace {
   get: () => number | null;
   set: (ms: number | null) => void;
+  /** The knob is in the hand: the clock goes with it, at the very start too. */
+  inHand: () => boolean;
+  hold: (on: boolean) => void;
   subscribe: (listener: () => void) => () => void;
 }
 
 export function createHeldPlace(): HeldPlace {
   let held: number | null = null;
+  let hand = false;
   const listeners = new Set<() => void>();
+  const tell = () => listeners.forEach((listener) => listener());
   return {
     get: () => held,
     set: (ms) => {
       if (ms === held) return;
       held = ms;
-      listeners.forEach((listener) => listener());
+      tell();
+    },
+    inHand: () => hand,
+    hold: (on) => {
+      if (on === hand) return;
+      hand = on;
+      tell();
     },
     subscribe: (listener) => {
       listeners.add(listener);

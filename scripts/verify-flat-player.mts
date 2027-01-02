@@ -446,7 +446,8 @@ async function goneForThePage(browser: Browser, name: string, fault: Fault) {
   let made = await playersMade(page);
   await playOther(page);
   await flatAtOnce(made, 'the next cube');
-  // It plays and steps.
+  // It plays and steps. The cube it takes the place of, paused, stands after it in the page until it leaves, and is not the one to follow.
+  await page.waitForFunction((selector) => [...document.querySelectorAll(selector)].pop() === (window as unknown as Faulty).__players.filter((made) => made.isConnected).pop(), PLAYER);
   const still = await stoodStill(page, 6);
   assert.equal(still, '', `${where}: played, the flat cube turns with every step of its time (${still})`);
   await page.keyboard.press('Home');

@@ -1,6 +1,6 @@
 // Run with Node 24, against the built app:
 //   npm run build && npm start -- -p 3100
-//   node --import ./scripts/register-src-alias.mjs scripts/verify-stats-cases-browser.mts [base URL] [--only chromium|webkit]
+//   node --import ./scripts/register-src-alias.mjs scripts/verify-stats-cases-browser.mts [base URL] [--only chromium|webkit] [--part cases|stages]
 //
 // Stats' F2L, OLL and PLL cases, in Chromium and WebKit, for a guest whose
 // cube solves (scripts/evaluation-solves.mjs) are put in this browser's
@@ -12,18 +12,25 @@
 // of the table's rows in each range, F2L's its four rows added up, and the last
 // three's in line side by side; the Cross card's chart: its means the card's
 // Moves and Time in each range, all of it in the card, nothing in it to press,
-// and a line in its place under five crosses; back, by the header and by the browser,
+// and a line in its place under five crosses; the stages over time: a bar for each
+// day, week or month with a solve, one without an empty place, its four parts as
+// long as the figures over it, which add up, the means of the table, each
+// period's figures as it is pressed, a day far slower cut, Roux's stages for
+// Roux, all in the table's names and colours; back, by the header and by the browser,
 // to each page as it was left (range and place), after a reload too; no
 // solve timed by a cube, and no page for an unknown case.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
+import { dayKey, periodStart, type Period } from '@/lib/solve/solve-analysis';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { expectWorkingBrowser } from './browser-state.mts';
-import { evaluationFixtures } from './evaluation-solves.mjs';
+import { copySolve, evaluationFixtures } from './evaluation-solves.mjs';
+import { rouxSolves } from './roux-solves.mts';
 
 const args = process.argv.slice(2);
-const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
-const BASE = (args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--only') ?? 'http://localhost:3100').replace(/\/$/, '');
+const given = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
+const [only, part] = [given('--only'), given('--part')];
+const BASE = (args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')) ?? 'http://localhost:3100').replace(/\/$/, '');
 
 const base = (evaluationFixtures().cfop as SolveRecord[]).filter((s) => s.timer === 'cube');
 /** The same solves again, older, so there are more than 100. */
@@ -117,6 +124,11 @@ async function checkCard(page: Page, kind: 'cross' | 'f2l' | 'oll' | 'pll', wher
 
 /** The Cross card's chart: the means it is drawn and read out with are the card's own; whole, within the card, its words apart, nothing to press. */
 async function checkCrossChart(page: Page, where: string): Promise<string> {
+  // Drawn anew for a new width by a ResizeObserver, after the resize itself: read before that, it is still the earlier window's.
+  await page.waitForFunction(() => {
+    const svg = document.querySelector('[data-ui="StatsStages.cross"] [data-ui="CrossChart"] svg');
+    return svg && svg.getBoundingClientRect().width === Math.floor(svg.parentElement!.getBoundingClientRect().width);
+  }, undefined, { timeout: 10_000 }).catch(() => assert.fail(`${where}: the chart never took the width of its place`));
   const chart = await page.locator('[data-ui="StatsStages.cross"]').evaluate((card) => {
     const svg = card.querySelector('[data-ui="CrossChart"] svg')!;
     const [box, inside] = [svg.getBoundingClientRect(), card.getBoundingClientRect()];
@@ -163,6 +175,184 @@ async function checkRowOfCards(page: Page, where: string) {
     assert.deepEqual(at, cards[0].at, `${where}: the cards' rows in line`);
     assert.deepEqual(cut, [], `${where}: every figure whole`);
   }
+}
+
+// --- The stages over time
+
+const TREND = '[data-ui="StageTrend"]';
+/** `solves` on the days so many back from today (one of them as often as it has solves), newest first. */
+const today = new Date();
+const onDays = (solves: readonly SolveRecord[], ago: readonly number[]): SolveRecord[] => ago.map((days, i) => ({
+  ...solves[i % solves.length], id: `00000000-0000-4000-8005-${String(i).padStart(12, '0')}`,
+  recordedAt: new Date(today.getFullYear(), today.getMonth(), today.getDate() - days, 0, 59 - i).toISOString(),
+}));
+/** The start of each period with a solve, oldest first, and how many it has. */
+function periodsOf(solves: readonly SolveRecord[], period: Period): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const { recordedAt } of solves.toReversed()) {
+    const key = dayKey(periodStart(new Date(recordedAt), period));
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts];
+}
+const seconds = (text: string) => text.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+
+/** The chart as drawn: the figures over it and where they stand, each bar's parts from the foot up, and the scale. */
+async function trend(page: Page) {
+  await page.waitForFunction((within) => {
+    const svg = document.querySelector(`${within} svg[data-picked]`);
+    return svg && svg.getBoundingClientRect().width === Math.floor(svg.parentElement!.getBoundingClientRect().width);
+  }, TREND, { timeout: 10_000 });
+  return page.locator(TREND).evaluate((card) => {
+    const svg = card.querySelector<SVGElement>('svg[data-picked]')!;
+    const [first, second] = card.querySelectorAll<HTMLElement>('[data-ui="StageTrendChart.reading"] > p');
+    const box = second.getBoundingClientRect();
+    const lines = [...svg.querySelectorAll('g:has(> line)')].map((g) => ({ at: Number(g.querySelector('text')!.textContent), y: g.querySelector('line')!.getBoundingClientRect().top }));
+    return {
+      picked: svg.dataset.picked!, period: (first.children[0] as HTMLElement).innerText, count: parseInt((first.children[1] as HTMLElement).innerText, 10),
+      figures: [...second.children].map((cell) => {
+        const [name, value] = [...cell.children] as HTMLElement[];
+        const mark = name.querySelector('[aria-hidden]');
+        const at = cell.getBoundingClientRect();
+        return {
+          name: name.innerText.trim(), value: value.innerText, colour: mark && getComputedStyle(mark).backgroundColor,
+          tops: [name, value].map((el) => { const range = document.createRange(); range.selectNodeContents(el.lastChild!); return range.getBoundingClientRect().top; }),
+          left: at.left - box.left, right: at.right - box.left, room: box.width,
+        };
+      }),
+      bars: [...svg.querySelectorAll<SVGGElement>('[data-bar]')].map((bar) => ({
+        key: bar.dataset.bar!, x: bar.getBoundingClientRect().left + bar.getBoundingClientRect().width / 2 - svg.getBoundingClientRect().left,
+        parts: [...bar.querySelectorAll('[data-part]')].map((part) => ({ colour: getComputedStyle(part).fill, top: part.getBoundingClientRect().top, bottom: part.getBoundingClientRect().bottom })),
+      })),
+      cut: [...svg.querySelectorAll<SVGGElement>('[data-cut]')].map((cut) => [cut.dataset.cut!, cut.textContent!]),
+      foot: lines[0].y, second: (lines[0].y - lines[1].y) / (lines[1].at - lines[0].at), from: lines[0].at,
+    };
+  });
+}
+
+/** Every bar, pressed one after another: where it stands, its parts and the figures over the chart. The mean of all of them, in seconds. */
+async function checkTrend(page: Page, solves: readonly SolveRecord[], period: Period, where: string): Promise<number> {
+  where = `${where}, by ${period}`;
+  const periods = periodsOf(solves, period);
+  const { bars, cut, picked } = await trend(page);
+  assert.deepEqual(bars.map((bar) => bar.key), periods.map(([key]) => key), `${where}: a bar for each with a solve`);
+  assert.equal(picked, periods.at(-1)![0], `${where}: the latest until one is pressed`);
+  // Each at its place in time, so one without a solve between two is an empty place.
+  const places = periods.map(([key]) => { const [y, m, d] = key.split('-').map(Number); return period === 'month' ? y * 12 + m : Math.round(Date.UTC(y, m - 1, d) / 86_400_000); });
+  const each = (bars.at(-1)!.x - bars[0].x) / (places.at(-1)! - places[0]);
+  if (bars.length > 1) bars.forEach((bar, i) => near(bar.x, bars[0].x + (places[i] - places[0]) * each, `${where}: ${bar.key}'s place`));
+
+  const svg = page.locator(`${TREND} svg[data-picked]`);
+  let sum = 0;
+  for (const [i, [key, count]] of periods.entries()) {
+    await svg.tap({ position: { x: bars[i].x, y: 120 } });
+    await page.locator(`${TREND} svg[data-picked="${key}"]`).waitFor();
+    const now = await trend(page);
+    assert.equal(now.count, count, `${where}: ${key}'s solves`);
+    const [mean, ...stages] = now.figures.map(({ value }) => seconds(value));
+    assert.equal(stages.length, 4);
+    assert.ok(Math.abs(stages.reduce((a, b) => a + b, 0) - mean) < 1e-6, `${where}: ${key}: ${stages} make ${mean}`);
+    sum += mean * count;
+    const parts = now.bars[i].parts;
+    if (cut.some(([name]) => name === key)) continue;
+    // A stage of no time (a skip) has no part.
+    const drawn = now.figures.slice(1).filter(({ value }) => seconds(value) > 0.1);
+    assert.deepEqual(parts.map(({ colour }) => colour), drawn.map(({ colour }) => colour), `${where}: ${key}: the parts in the colours of their names, from the foot up`);
+    near(parts[0].bottom, now.foot, `${where}: ${key} stands on 0`);
+    drawn.forEach(({ value, name }, part) => near(parts[part].bottom - (parts[part + 1]?.bottom ?? parts[part].top), seconds(value) * now.second, `${where}: ${key}: ${name} as long as it took`));
+  }
+  return sum / solves.length;
+}
+
+/** The five figures side by side, none on another, and each kind on one line. */
+async function checkReading(page: Page, where: string) {
+  const { figures } = await trend(page);
+  for (const [i, { name, tops, left, right, room }] of figures.entries()) {
+    assert.ok(left >= (figures[i - 1]?.right ?? 0) && right <= room + 0.5, `${where}: ${name} has its place`);
+    for (const k of [0, 1]) assert.ok(Math.abs(tops[k] - figures[0].tops[k]) < 0.1, `${where}: ${name} ${k ? 'time' : 'name'} on ${figures[0].name}'s line: ${tops[k]}, ${figures[0].tops[k]}`);
+  }
+}
+
+const trendPeriod = (page: Page, name: 'Day' | 'Week' | 'Month') => page.locator(TREND).getByRole('radio', { name, exact: true }).tap();
+/** The table's rows: their names and marks' colours. */
+const tableStages = (page: Page) => page.locator('[data-ui="StatsStages.table"] [role="rowgroup"] [role="row"]').evaluateAll((all) => all.map((row) => ({
+  name: row.querySelector('[role="rowheader"] span')!.textContent!.trim(), colour: getComputedStyle(row.querySelector('[aria-hidden]')!).backgroundColor,
+})));
+const namesOf = async (page: Page) => (await trend(page)).figures.slice(1).map(({ name, colour }) => ({ name, colour: colour! }));
+
+async function checkStageTrend(name: string, browser: Browser) {
+  const show = async (records: readonly SolveRecord[], width = 390) => {
+    const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: true, locale: 'en-US', serviceWorkers: 'block' });
+    const page = await context.newPage();
+    await seed(page, records);
+    await page.goto(`${BASE}/stats`);
+    await page.locator('[data-ui="StatsSummary"]').waitFor();
+    return page;
+  };
+  const close = (page: Page) => page.context().close();
+
+  // Days with and without solves, one of a solve far slower, and some of before the last 30 days.
+  const ago = [0, 0, 1, 4, 5, 5, 5, 9, 12, 20, 41, 45];
+  const cfop = onDays(base, ago);
+  const slow = ago.indexOf(9);
+  cfop[slow] = { ...copySolve(cfop[slow], cfop[slow].id, new Date(cfop[slow].recordedAt), 74_000), penalty: undefined };
+  const page = await show(cfop);
+  await checkTrend(page, cfop.filter((_, i) => ago[i] < 30), 'day', `${name}: the days first`);
+  assert.deepEqual((await trend(page)).cut, [[dayKey(new Date(cfop[slow].recordedAt)), '74']], `${name}: the slow day alone is cut, its time over it`);
+  await checkReading(page, `${name} 390`);
+  const table = seconds(await page.locator('[data-ui="StatsStages"] [data-ui="Figure"]', { hasText: 'Mean Time' }).locator('dd').innerText());
+  for (const [label, period, called] of [['Week', 'week', /^Week of \w+ \d+$/], ['Month', 'month', /^\w+ \d{4}$/]] as const) {
+    await trendPeriod(page, label);
+    await page.waitForFunction(([within, called]) => new RegExp(called).test(document.querySelector<HTMLElement>(`${within} [data-ui="StageTrendChart.reading"] p > span`)!.innerText), [TREND, called.source] as const);
+    const mean = await checkTrend(page, cfop, period, name);
+    assert.ok(Math.abs(mean - table) < 0.011, `${name}: the periods' mean ${mean} is the table's Mean Time ${table}`);
+  }
+  // In the table's names and colours, its four pairs as F2L.
+  const rows = (await tableStages(page)).filter(({ name }) => !/^F2L ?[2-4]$/.test(name)).map((row) => ({ ...row, name: row.name.replace(/^F2L ?1$/, 'F2L') }));
+  assert.deepEqual(await namesOf(page), rows, `${name}: the table's stages`);
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await checkReading(page, `${name} 1280`);
+  await close(page);
+
+  // Roux's stages in the table's names and colours, alone and where they are the more; else CFOP's.
+  const roux = rouxSolves(5);
+  for (const [what, records, count, names] of [
+    ['Roux alone', onDays(roux, [0, 1, 1, 3, 8]), 5, ['FB', 'SB', 'CMLL', 'LSE']],
+    ['more Roux', onDays([...roux, ...base.slice(0, 2)], [0, 1, 1, 3, 8, 8, 9]), 5, ['FB', 'SB', 'CMLL', 'LSE']],
+    ['more CFOP', onDays([...base.slice(0, 3), ...roux.slice(0, 2)], [0, 1, 1, 3, 8]), 3, ['Cross', 'F2L', 'OLL', 'PLL']],
+  ] as const) {
+    const mixed = await show(records);
+    await checkTrend(mixed, records.slice(0, count), 'day', `${name}: ${what}`);
+    const [chart, rows] = [await namesOf(mixed), await tableStages(mixed)];
+    assert.deepEqual(chart.map((stage) => stage.name), names, `${name}: ${what}`);
+    for (const stage of chart) assert.ok(rows.some((row) => row.name.replace(/^(F2L) ?1$/, '$1') === stage.name && row.colour === stage.colour), `${name}: ${what}: ${stage.name} as in the table`);
+    await close(mixed);
+  }
+
+  // One solve: one bar. None in the last 30 days: weeks first, and by Day a line that says so, with the way back.
+  const one = onDays(base, [2]);
+  const single = await show(one);
+  await checkTrend(single, one, 'day', `${name}: one solve`);
+  await close(single);
+  const before = onDays(base, [40, 47]);
+  const away = await show(before);
+  await checkTrend(away, before, 'week', `${name}: none of late`);
+  const tall = () => away.locator(TREND).evaluate((card) => card.getBoundingClientRect().height);
+  const withChart = await tall();
+  await trendPeriod(away, 'Day');
+  await away.locator(TREND).getByText('Nothing in this period yet.').waitFor();
+  near(await tall(), withChart, `${name}: the card as tall without a chart`);
+  await trendPeriod(away, 'Month');
+  await checkTrend(away, before, 'month', `${name}: none of late`);
+  await close(away);
+
+  // Solves over a minute on the narrowest phone.
+  const long = onDays(base, [0, 3]).map((s) => copySolve(s, s.id, new Date(s.recordedAt), 155_000) as SolveRecord);
+  const narrow = await show(long, 320);
+  await checkTrend(narrow, long, 'day', `${name}: over a minute`);
+  await checkReading(narrow, `${name} 320`);
+  await fits(narrow, 'solves over a minute at 320 px');
+  await close(narrow);
 }
 
 async function verify(name: string, browser: Browser) {
@@ -322,7 +512,7 @@ async function verify(name: string, browser: Browser) {
     await fits(empty, 'an empty list');
     await empty.goto(`${BASE}/stats`);
     await empty.locator(records.length ? '[data-ui="StatsSummary"]' : '[data-ui="StatsEmpty"]').waitFor();
-    assert.equal(await empty.locator('[data-ui="StatsStages.cross"], [data-ui^="CrossChart"]').count(), 0, 'no cross, no chart');
+    assert.equal(await empty.locator('[data-ui="StatsStages.cross"], [data-ui^="CrossChart"], [data-ui="StageTrend"]').count(), 0, 'no stages, no chart');
     await other.close();
   }
   // Four crosses have a line that says when the chart comes; the fifth brings it.
@@ -345,6 +535,9 @@ for (const [name, type] of [['chromium', chromium], ['webkit', webkit]] as const
   const browser = await type.launch();
   try {
     await expectWorkingBrowser(browser);
-    await verify(name, browser);
+    if (part !== 'stages') await verify(name, browser);
+    if (part === 'cases') continue;
+    await checkStageTrend(name, browser);
+    console.log(`${name}: the stages over time`);
   } finally { await browser.close(); }
 }

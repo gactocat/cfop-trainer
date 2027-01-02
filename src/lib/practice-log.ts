@@ -24,6 +24,8 @@ export interface PracticeResult extends PracticeCase {
   cube?: PracticeCubeSolve | null;
   /** Faster than every time of its algorithm before it (personal-best.ts); set by the practice only. */
   pb?: boolean;
+  /** Where its time was saved; none where it was not. */
+  saved?: SavedTime | null;
 }
 
 export interface PracticeLogSnapshot {
@@ -49,6 +51,10 @@ export class PracticeLog {
   add(result: Omit<PracticeResult, 'key' | 'at'>) {
     const key = ++this.resultKeys;
     this.publish({ results: [{ ...result, key, at: Date.now() }, ...this.snapshot.results] });
+  }
+
+  remove(key: number) {
+    this.publish({ results: this.snapshot.results.filter((result) => result.key !== key) });
   }
 }
 
@@ -78,6 +84,8 @@ export interface PracticeTimes {
   scope: TimeScope;
   /** Returns where the time went, or null when nothing was saved. */
   add: (caseId: string, used: UsedAlgorithm, seconds: number) => SavedTime | null;
+  /** Takes a time out again. */
+  remove: (saved: SavedTime) => void;
 }
 
 /** The practised algorithm's figures, for case practice's result screen. */

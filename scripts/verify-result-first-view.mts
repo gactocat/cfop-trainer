@@ -9,9 +9,10 @@
 // Judged a best with best averages, which takes the most room. The timer's 3D
 // cube is the result's, the same player in the same place. The
 // row to the solve before is not there; on a solve's page it still is.
-// With a smart cube the row with the star, the date and Share is whole: the
-// replay's ground, which covers what passes under the cube, hides none of it
-// until it is under the cube, and lets none of it through from there on.
+// With a smart cube the record's line (the star, the date and Share, over the panel)
+// is whole until the page scrolls it under the header: the grounds of the cube and its
+// replay, which cover what passes under them, hide none of it, and let nothing
+// of the time and its figures through once those are under the cube.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { expectWorkingBrowser } from './browser-state.mts';
@@ -32,7 +33,7 @@ const SIZES: Size[] = [
   { name: 'the app at 402 x 874', width: 402, height: 874, top: 62, bottom: 34 },
   { name: 'the smallest iPhone', width: 320, height: 568, top: 0, bottom: 0, small: true },
 ];
-/** Where the row with Share is looked at; `right`: the app beside iPhone Duo's strip, whose header is lower. */
+/** Where the record's line is looked at; `right`: the app beside iPhone Duo's strip, whose header is lower. */
 const ROW_SIZES: Size[] = [
   { name: '360x672', width: 360, height: 672, top: 0, bottom: 0 },
   { name: '390x844', width: 390, height: 844, top: 47, bottom: 34 },
@@ -90,12 +91,12 @@ async function keepSolves(page: Page) {
 async function twoLines(page: Page): Promise<string[]> {
   for (;;) {
     await scrambleComes(page);
-    const { alg, lines } = await page.locator('main [data-ui="ScrambleMoves"]').evaluate((moves) => ({
+    const { alg, lines } = await page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *)').evaluate((moves) => ({
       alg: (moves.querySelector('[aria-hidden]') ?? moves).textContent ?? '', lines: Math.round(moves.getBoundingClientRect().height / 24),
     }));
     if (lines <= 2 || page.viewportSize()!.width < 360) return alg.match(/[RLUDFB][2']?/g)!;
     await page.locator('main [data-ui="SolveToolbar"]').getByRole('button', { name: 'New scramble' }).click();
-    await page.waitForFunction((alg) => document.querySelector('main [data-ui="ScrambleMoves"]')?.textContent !== alg, alg, { timeout: LONG });
+    await page.waitForFunction((alg) => document.querySelector('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *)')?.textContent !== alg, alg, { timeout: LONG });
   }
 }
 
@@ -110,8 +111,8 @@ async function solveByCube(page: Page, inspectedMs = 0) {
   const moves = await twoLines(page);
   await page.locator('[data-ui="CubeConnection"]').click();
   // The guide begins once the cube has told its state: the first move is underlined.
-  await page.waitForFunction(() => document.querySelector('main [data-ui="ScrambleMoves"] [aria-hidden]') !== null
-    && document.querySelector('main [data-ui="TimerRing.next"]') !== null, null, { timeout: LONG });
+  await page.waitForFunction(() => document.querySelector('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *) [aria-hidden]') !== null
+    && document.querySelector('main [data-ui="TimerFace.next"]') !== null, null, { timeout: LONG });
   const turn = (alg: string[]) => page.evaluate(async (alg) => {
     for (const move of alg) {
       (window as unknown as { __fakeCube: { turn(move: string): void } }).__fakeCube.turn(move);
@@ -150,7 +151,7 @@ const places = (page: Page, root: string) => page.evaluate(async (root) => {
       scrolled: scrollY,
       time: bottom(part.querySelector('[data-ui="TimerDigits"]')),
       figures: Object.fromEntries([...part.querySelectorAll('[data-ui="Figure"]')].map((f) => [f.querySelector('dt')!.textContent, bottom(f)])),
-      inspection: bottom(part.querySelector('[data-ui="ResultTime.over"]')),
+      inspection: bottom(part.querySelector('[data-ui="ResultTime.inspection"]')),
       next: bottom([...part.querySelectorAll('button')].find((b) => /bg-emerald-600/.test(b.className) && b.textContent)),
       row: document.querySelectorAll('main [data-ui="RecordNeighbours"]').length,
     };
@@ -224,7 +225,7 @@ async function drawn(page: Page, clip: { x: number; y: number; width: number; he
 const sameWithout = async (page: Page, clip: { x: number; y: number; width: number; height: number }, hidden: string) => (await drawn(page, clip, hidden)).equals(await drawn(page, clip, 'none'));
 
 async function rowIsWhole(browser: Browser, size: Size, judged: keyof typeof JUDGED): Promise<string> {
-  const what = `${browser.browserType().name()}, ${size.name}, ${judged}, the row with Share`;
+  const what = `${browser.browserType().name()}, ${size.name}, ${judged}, the record's line`;
   const page = await open(browser, size, '/solve/cfop');
   await scrambleComes(page);
   await keepSolves(page);
@@ -236,7 +237,7 @@ async function rowIsWhole(browser: Browser, size: Size, judged: keyof typeof JUD
   await places(page, '[data-ui="SolveFrame"]');
   const read = () => page.evaluate(() => {
     const box = (selector: string) => { const { left, top, right, bottom } = document.querySelector(`main [data-ui="SolveFrame"] ${selector}`)!.getBoundingClientRect(); return { left, top, right, bottom }; };
-    return { row: box('.tc-date'), share: box('.tc-date > :last-child'), cube: box('.tc-cube'), replay: box('.tc-replay'), foot: innerHeight, wide: innerWidth, y: scrollY };
+    return { row: box('[data-ui="RecordLine"]'), share: box('[data-ui="RecordLine"] > :last-child'), time: box('.tc-timer'), header: document.querySelector('[data-ui="AppHeader"]')!.getBoundingClientRect().bottom, cube: box('.tc-cube'), replay: box('.tc-replay'), foot: innerHeight, wide: innerWidth, y: scrollY };
   });
   /** The page scrolled there at once, and what is drawn by it. */
   const scroll = async (y: number) => {
@@ -245,25 +246,29 @@ async function rowIsWhole(browser: Browser, size: Size, judged: keyof typeof JUD
   };
   const first = await read();
   // In two columns nothing passes under the cube.
-  const beside = first.row.left >= first.cube.right;
-  // As it is, a little on, and as far as it stays clear of the cube: in the view at each.
-  const least = Math.max(0, Math.ceil(first.row.bottom - first.foot + 24));
+  const beside = first.time.left >= first.cube.right;
+  // As it is, a little on, and as far as it stays clear of the header: in the view at each.
+  const most = Math.floor(first.row.top - first.header);
+  assert.ok(most >= 0 && first.row.bottom <= first.cube.top, `${what}: it is at ${first.row.top} to ${first.row.bottom}, the header ends at ${first.header}, the cube begins at ${first.cube.top}`);
   const seen: number[] = [];
-  for (const y of new Set([0, least, least + 12, least + 40])) {
+  for (const y of new Set([0, Math.floor(most / 2), most])) {
     const now = await scroll(y);
-    if (now.row.bottom > now.foot || (!beside && now.row.top < now.cube.bottom) || seen.includes(now.y)) continue;
+    if (seen.includes(now.y)) continue;
     seen.push(now.y);
-    const covered = await page.evaluate(({ left, right, bottom }) => [0.02, 0.25, 0.5, 0.75, 0.98].filter((part) => !document.elementFromPoint(left + (right - left) * part, bottom - 1.5)?.closest('.tc-date')), now.share);
+    const covered = await page.evaluate(({ left, right, bottom }) => [0.02, 0.25, 0.5, 0.75, 0.98].filter((part) => !document.elementFromPoint(left + (right - left) * part, bottom - 1.5)?.closest('[data-ui="RecordLine"]')), now.share);
     assert.equal(covered.length, 0, `${what}, scrolled by ${now.y}: another part takes the presses along Share's lower edge`);
     const x = Math.floor(now.row.left), top = Math.floor(now.row.top);
     const clip = { x, y: top, width: Math.ceil(now.row.right) - x, height: Math.ceil(now.row.bottom) - top };
-    assert.ok(await sameWithout(page, clip, 'main .tc-replay'), `${what}, scrolled by ${now.y}: the replay's ground hides some of it (it ends at ${now.row.bottom}, the replay begins at ${now.replay.top})`);
+    assert.ok(await sameWithout(page, clip, 'main .tc-cube, main .tc-replay'), `${what}, scrolled by ${now.y}: the cube's ground or its replay's hides some of it (it ends at ${now.row.bottom}, the cube begins at ${now.cube.top})`);
   }
-  assert.ok(seen.length > 0, `${what}: never in view`);
-  // The replay kept in view, the row and what is over it under the cube: nothing of them shows.
+  // The replay kept in view, the time and its figures under the cube: nothing of them shows.
   if (!beside) {
-    // Room to scroll in: a solve of few stages ends before the replay is kept.
-    await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; });
+    // Room to scroll in, in the frame that keeps it: a solve of few stages ends before the replay is kept.
+    await page.evaluate(() => {
+      const room = document.createElement('div');
+      room.style.cssText = 'order: 9; flex: none; height: 100vh';
+      document.querySelector('main [data-ui="SolveFrame"]')!.append(room);
+    });
     const end = await scroll(first.y + first.replay.top);
     const from = first.y + first.replay.top - end.replay.top;
     assert.ok(end.replay.top < end.cube.bottom, `${what}: the replay is not kept under the cube`);
@@ -271,7 +276,7 @@ async function rowIsWhole(browser: Browser, size: Size, judged: keyof typeof JUD
       const now = await scroll(from + by);
       // The line under the buttons kept in view is drawn after the scroll is heard.
       await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
-      assert.ok(Math.abs(now.replay.top - end.replay.top) < 1, `${what}: the replay is not kept in view`);
+      assert.ok(Math.abs(now.replay.top - end.replay.top) < 1, `${what}: the replay is not kept in view: at ${now.replay.top}, was at ${end.replay.top}`);
       const top = Math.max(0, Math.ceil(now.cube.top));
       const clip = { x: Math.ceil(now.cube.left), y: top, width: Math.floor(now.cube.right - now.cube.left) - 1, height: Math.floor(now.replay.bottom) - top };
       assert.ok(await sameWithout(page, clip, 'main .tc-timer, main .tc-timer *'), `${what}, ${by} px on from where the replay is kept: something shines through`);
@@ -313,4 +318,4 @@ for (const type of [chromium, webkit]) {
   await browser.close();
 }
 assert.equal(failures.length, 0, `${failures.length} failed`);
-console.log("ok: after a solve or an attempt, the figures and Next are in the first view; the row beside stays on a solve's page alone, and the one with Share is whole");
+console.log("ok: after a solve or an attempt, the figures and Next are in the first view; the row beside stays on a solve's page alone, and the record's line is whole");

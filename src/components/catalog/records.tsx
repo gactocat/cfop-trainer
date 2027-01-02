@@ -4,7 +4,6 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useReplaySeek } from '@/hooks/useReplaySeek';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
-import { HOLD_MS } from '@/lib/hold-timer';
 import type { PracticeMove } from '@/lib/practice-replay';
 import { runScale } from '@/lib/practice-runs';
 import { useCubeSteps } from '../CubeSteps';
@@ -13,7 +12,9 @@ import type { StageFacts } from '@/lib/solve/record-facts';
 import type { SolveStage } from '@/lib/solve/cfop-split';
 import { recogExec } from '@/lib/solve/recog-exec';
 import { dayKey, type DayCount, type PeriodPoint } from '@/lib/solve/solve-analysis';
+import type { StagePoint } from '@/lib/solve/stage-trend';
 import type { SolveRecord } from '@/lib/solve/solve-record';
+import type { TimerStage } from '@/lib/solve/solve-screen';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { DrillBars, Swatch, type DrillBar } from '../drills/DrillBars';
 import { DrillTimeline } from '../drills/DrillCharts';
@@ -27,29 +28,32 @@ import { CaseRows } from '../CaseRows';
 import { CasePart } from '../StatsCases';
 import { SessionStats } from '../SessionStats';
 import { AverageLine, JudgedTime, StageEvaluationContext } from '../SolveEvaluation';
-import { RecordLead, SolveRow } from '../SolveRecords';
+import { DeleteRecord, RecordLine } from '../RecordLine';
+import { FavoriteButton } from '../SolvePenalty';
+import { SolveRow } from '../SolveRecords';
+import { ShareButton } from '../SolveShare';
 import { DnfButton, SolveFigures } from '../SolveScreens';
 import { HintMark, RecogShare, SlipMark, SolveStages, StageBar } from '../SolveStages';
+import { StageTrendChart } from '../StageTrend';
 import { ActivityGrid, CrossChart, ProgressChart } from '../StatsCharts';
 import { TimeRow } from '../TimeHistoryPanel';
 import { TimerDigits } from '../TimerDigits';
-import { RingFill, RingWhole, TimerRing } from '../TimerRing';
-import { NextAction, RingProblem } from '../SolveTimer';
+import { NextAction, TimerFace, TimerProblem } from '../TimerFace';
 import { CARD } from '../ui';
 import { Still, useSay } from './frame';
 import type { Specimens } from './parts';
 import { ATTEMPTS, WIDE_ATTEMPTS, CUBE_ATTEMPT, CUBE_SOLVE, DNF_SOLVE, EVALUATION, HAND_ATTEMPT, HAND_SOLVE, PLUS2_SOLVE, REPLAY, STAGES, T_REPLAY } from './sample';
 
-/** The timer's button in one of its states; a press in the catalog starts nothing. */
-function RoundButton({ says, problem, tone = 'plain', ms = 0, down, press, meter, dnf }: { says: MessageKey | null; /** Why the smart cube is not connected. */ problem?: MessageKey; tone?: 'plain' | 'held' | 'ready'; ms?: number; down?: boolean; press?: boolean; meter?: ReactNode; dnf?: boolean }) {
+/** The timer's digits in one of their states; a press in the catalog starts nothing. */
+function Face({ stage = 'rest', says, problem, ms = 0, dnf }: { stage?: TimerStage; says?: MessageKey; /** Why the smart cube is not connected. */ problem?: MessageKey; ms?: number; dnf?: boolean }) {
   const { t } = useT();
   return (
-    <div className="tc-ring">
-      <TimerRing label={t(says ?? 'trainer.hold.aria')} track down={down} onPress={press ? () => {} : undefined} meter={meter}>
+    <div className="tc-alone" data-stage={stage}>
+      <TimerFace label={t(says ?? 'trainer.hold.aria')} onPress={() => {}}>
         <div className="tc-over" />
-        <div className="tc-digits"><TimerDigits size="inherit" tone={tone} ms={ms} /></div>
-        <div className="tc-line">{problem ? <RingProblem text={t(problem)} /> : dnf ? <DnfButton onDnf={() => {}} /> : says && <NextAction touch={t(says)} />}</div>
-      </TimerRing>
+        <div className="tc-digits"><TimerDigits size="inherit" tone={stage === 'held' || stage === 'ready' ? stage : 'plain'} ms={ms} /></div>
+        <div className="tc-line">{problem ? <TimerProblem text={t(problem)} /> : dnf ? <DnfButton onDnf={() => {}} /> : says && <NextAction touch={t(says)} />}</div>
+      </TimerFace>
     </div>
   );
 }
@@ -94,7 +98,7 @@ function SolveLine() {
     ...place, live: false, toggle: () => {}, invite: false, stage: stages[now].stage, timed: true, pace: place.speed,
     prevStage: () => place.go(place.step > stages[now].from ? stages[now].from : stages[Math.max(0, now - 1)].from), nextStage: () => place.go(stages[now].to),
   };
-  return <div className="w-full max-w-xl"><ReplayControls state={state} replay={REPLAY} leadMs={0} /></div>;
+  return <div className="w-full max-w-xl"><ReplayControls state={state} replay={REPLAY} leadMs={0} stages={STAGES} /></div>;
 }
 const T_START = runScale(T_REPLAY.moves).start;
 const T_TIMES = [T_START, ...T_REPLAY.moves.map((move) => move.t)];
@@ -112,6 +116,15 @@ function PracticeLine() {
 const POINTS: PeriodPoint[] = [21.9, 21.2, 21.6, 20.4, 20.1, 20.6, 19.4, 19.7, 18.9, 18.3].map((mean, i) => ({ start: new Date(2026, 0, 5 + i * 7), count: 20 + i, mean: mean * 1000, best: (mean - 3.1) * 1000 }));
 function Chart({ points }: { points: readonly PeriodPoint[] }) {
   return <div className="w-full max-w-2xl"><ProgressChart points={points} better="low" format={(ms) => formatSolveTime(ms, { average: true })} axis={(ms) => String(ms / 1000)} period="week" label="ao5" /></div>;
+}
+/** Weeks of a solve getting shorter, PLL the most, one week without a solve; `cut`: and one week far slower than the rest. */
+function StageWeeks({ cut = false, weeks = 10 }: { cut?: boolean; weeks?: number }) {
+  const points = Array.from({ length: weeks }, (_, i): StagePoint => {
+    const slow = cut && i === 6 ? 3 : 1;
+    const parts = [3900 - i * 60, 12600 - i * 190 + (i % 3) * 300, 3300 - i * 30, 4900 - i * 210].map((ms) => ms * slow);
+    return { start: new Date(2026, 0, 4 + i * 7), count: cut && i === 6 ? 1 : 20 + i, parts, total: parts.reduce((a, b) => a + b, 0) };
+  }).filter((_, i) => i !== 3);
+  return <div className="w-full max-w-2xl"><StageTrendChart stages={['cross', 'f2l1', 'oll', 'pll']} points={points} period="week" label="CFOP" /></div>;
 }
 /** Crosses of 5 to 11 moves, slower with more of them, and a stop in one of nine. */
 function Crosses({ count }: { count: number }) {
@@ -155,9 +168,9 @@ export const RECORDS: Specimens<'records', ReactNode> = {
     plain: <TimerDigits ms={0} />, held: <TimerDigits ms={0} tone="held" />, ready: <TimerDigits ms={0} tone="ready" />,
     dnf: <TimerDigits text="DNF" />, plus2: <TimerDigits ms={21_250} suffix="+" />, minutes: <TimerDigits ms={83_450} />, md: <TimerDigits ms={18_300} size="md" />, replay: <ReplayClock ms={18_300} />,
   },
-  'timer-button': {
-    rest: <RoundButton says="timer.hold" press />, held: <RoundButton says={null} tone="held" down press meter={<RingFill ms={HOLD_MS} className="to-held" />} />, ready: <RoundButton says="timer.release" tone="ready" down press meter={<RingWhole className="to-ready" />} />,
-    timing: <RoundButton says={null} ms={18_300} meter={<RingFill ms={60_000} steps={60} className="to-running" />} />, cube: <RoundButton says="timer.turn" />, 'cube-timing': <RoundButton says={null} ms={18_300} dnf meter={<RingFill ms={60_000} steps={60} className="to-running" />} />, problem: <RoundButton says="timer.hold" problem="smartCube.problem.lost" press />,
+  'timer-face': {
+    rest: <Face says="timer.hold" />, held: <Face stage="held" />, ready: <Face stage="ready" says="timer.release" />, timing: <Face stage="timing" ms={18_300} />,
+    cube: <Face stage="armed" says="timer.turn" />, 'cube-timing': <Face stage="timing" ms={18_300} dnf />, problem: <Face says="timer.hold" problem="smartCube.problem.lost" />,
   },
   'judged-time': {
     best: <div className="flex text-[4rem] sm:text-[6rem]"><JudgedTime judgement={EVALUATION.time} fresh={false}><TimerDigits ms={18_300} size="inherit" /></JudgedTime></div>,
@@ -176,7 +189,11 @@ export const RECORDS: Specimens<'records', ReactNode> = {
     wide: <div className={`${CARD} w-full max-w-xl p-surface`}><Still><SlowCases /></Still></div>,
     narrow: <div className={`${CARD} w-[16.5rem] p-surface`}><Still><SlowCases /></Still></div>,
   },
-  'record-lead': { hand: <Still><RecordLead record={HAND_SOLVE} /></Still>, cube: <Still><RecordLead record={CUBE_SOLVE} /></Still> },
+  'record-line': {
+    hand: <Still><RecordLine at={HAND_SOLVE.recordedAt} by="hand" star={<FavoriteButton record={HAND_SOLVE} />} share={<ShareButton record={HAND_SOLVE} from="record" />} remove={<DeleteRecord what="solve" onDelete={() => {}} />} /></Still>,
+    cube: <Still><RecordLine at={CUBE_SOLVE.recordedAt} by="cube" star={<FavoriteButton record={CUBE_SOLVE} />} share={<ShareButton record={CUBE_SOLVE} from="record" />} remove={<DeleteRecord what="solve" onDelete={() => {}} />} /></Still>,
+    practice: <Still><RecordLine at={HAND_SOLVE.recordedAt} by="hand" share={<ShareButton record={HAND_SOLVE} from="record" />} remove={<DeleteRecord what="time" onDelete={() => {}} />} /></Still>,
+  },
   stages: { normal: <Stages />, hints: <Stages hints />, playing: <Stages playing="f2l2" />, judged: <Judged><Stages /></Judged> },
   'stage-bar': { normal: <StageBar stages={STAGES} className="w-full max-w-xl" />, dnf: <StageBar stages={STAGES.slice(0, 4)} of={CUBE_SOLVE.ms} className="w-full max-w-xl" /> },
   'recog-share': { normal: <RecogShare split={SPLIT} />, low: <RecogShare split={SPLIT} low={EVALUATION.recogShare} /> },
@@ -188,6 +205,7 @@ export const RECORDS: Specimens<'records', ReactNode> = {
   timeline: { solve: <SolveLine />, practice: <PracticeLine /> },
   'cross-chart': { normal: <Crosses count={90} />, many: <Crosses count={3000} />, few: <Crosses count={3} /> },
   'progress-chart': { normal: <Chart points={POINTS} />, few: <Chart points={POINTS.slice(0, 2)} /> },
+  'stage-trend': { normal: <StageWeeks />, cut: <StageWeeks cut />, few: <StageWeeks weeks={2} /> },
   activity: { normal: <div className="w-full"><ActivityGrid days={DAYS} today={TODAY} /></div>, empty: <div className="w-full"><ActivityGrid days={NO_DAYS} today={TODAY} /></div> },
   session: { normal: <div className="w-full max-w-xl"><SessionStats results={ATTEMPTS} /></div>, 'wide-values': <div className="w-full max-w-xl"><SessionStats results={WIDE_ATTEMPTS} /></div>, empty: <div className="w-full max-w-xl"><SessionStats results={[]} /></div> },
   'drill-bars': { bars: <Bars />, timeline: <Line /> },

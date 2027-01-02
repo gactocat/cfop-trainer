@@ -264,7 +264,7 @@ and PLL:
    half-done step shows on the 3D cube, which turns it part of the way; turns
    that take wrong ones back take the next token's place, in red, so no line
    comes and goes. What the cube needs first (step 1) and why it is not
-   connected go on the line of the timer's ring.
+   connected go on the line under the timer's digits.
 3. When the cube reaches the setup's state the case is ready. The first
    turn after that starts the timer. When recognition is timed (see below),
    it counts under the cube from ready and ready to first turn is kept as

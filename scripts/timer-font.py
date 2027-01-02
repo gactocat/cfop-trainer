@@ -1,7 +1,8 @@
 # Makes the big timer's font (src/fonts/timer-segments.woff2) from DSEG
 # (keshikan, SIL OFL 1.1): DSEG7 Classic Bold for the figures, the point, the
-# colon and the minus, DSEG14 Classic Bold for the + of a +2 and the letters of
-# DNF, which seven segments cannot draw. Only those characters are kept, so the
+# colon, the minus and DNF, whose capitals are drawn there as seven segments
+# can (a low d and n, a high F), so the text stays "DNF"; DSEG14 Classic Bold for
+# the + of a +2, which they cannot draw. Only those characters are kept, so the
 # file is about 3 KB rather than 11 KB for the two fonts whole. A subset is a
 # Modified Version under the OFL, and "DSEG" is a Reserved Font Name, so the
 # result is named Timer Segments; the copyright and licence stay in its name
@@ -40,8 +41,8 @@ def subset(path, text, tmp):
 
 
 tmp = tempfile.mkdtemp()
-seven = subset(f'{fonts_dir}/DSEG7-Classic/DSEG7Classic-Bold.ttf', '0123456789.:-', f'{tmp}/seven.ttf')
-fourteen = subset(f'{fonts_dir}/DSEG14-Classic/DSEG14Classic-Bold.ttf', '+DNF', f'{tmp}/fourteen.ttf')
+seven = subset(f'{fonts_dir}/DSEG7-Classic/DSEG7Classic-Bold.ttf', '0123456789.:-DNF', f'{tmp}/seven.ttf')
+fourteen = subset(f'{fonts_dir}/DSEG14-Classic/DSEG14Classic-Bold.ttf', '+', f'{tmp}/fourteen.ttf')
 merged = Merger().merge([seven, fourteen])
 
 names = merged['name']

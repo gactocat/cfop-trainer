@@ -1,21 +1,22 @@
 'use client';
 
-import Link from '@/components/LocaleLink';
 import { useSearchParams } from 'next/navigation';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { usePathname } from '@/hooks/useAppNavigation';
 import { useT } from '@/hooks/useT';
 import { isRouxStage, type StageResult } from '@/lib/solve/cfop-split';
-import { inRange, recognitionSeries, stagedSolves, stageRanges, stageStatsOf, type CaseKind, type CaseSummary, type Period, type Solve, type StageMeans, type StageRange, type StageStats } from '@/lib/solve/solve-analysis';
+import { inRange, stagedSolves, stageRanges, stageStatsOf, type CaseKind, type CaseSummary, type Solve, type StageMeans, type StageRange, type StageStats } from '@/lib/solve/solve-analysis';
 import { caseSolvesPath, rangeIn, statsCasesPath, statsPathWith } from '@/lib/stats-pages';
 import { renamePage } from '@/lib/page-motion';
 import { formatSolveTime, formatSplit, formatStageTime } from '@/lib/solve/solve-stats';
 import { CaseRows } from './CaseRows';
 import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
-import { CrossChart, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
+import { CrossChart } from './StatsCharts';
+import { StageTrend } from './StageTrend';
+import { ShowAll } from './ShowAll';
 import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE, useStagesFit } from './SolveStages';
-import { buttonClass, CARD, Icon, Loader, Panel, Segmented } from './ui';
+import { CARD, Icon, Loader, Panel, Segmented } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
 const { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } = STAGES_TABLE;
@@ -23,6 +24,9 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 /** A share in whole percent; one above none but under half a percent is "<1%", not 0 %. */
 const pct = (share: number) => (share > 0 && share < 0.005 ? '<1%' : `${Math.round(share * 100)}%`);
+
+/** The table's shares, to a tenth as its moves: a skip's is often of one percent or two. One above none is "<0.1%" at the least. */
+const pctTenth = (share: number) => (share > 0 && share < 0.0005 ? '<0.1%' : `${(share * 100).toFixed(1)}%`);
 
 /** A loader in a figure's place while it is worked out (the fewest moves), as tall as the value. */
 const Waiting = () => <Loader className="my-pair size-4 text-[#43bd89]" />;
@@ -56,9 +60,7 @@ function SlowestCases({ kind, cases, range }: { kind: CaseKind; cases: readonly 
     <div data-ui="StatsStages.cases">
       <CaseRows kind={kind} cases={cases.slice(0, LISTED)} slowest={cases[0].ms} label={t('stats.slowest')} hrefOf={(id) => caseSolvesPath({ kind, id, range, fromCases: false })} />
       {cases.length > LISTED && (
-        <Link data-ui="StatsStages.allCases" href={statsCasesPath(kind, range)} className={`${buttonClass('secondary', 'row')} mt-item w-full`}>
-          {t('stats.cases.all', { count: cases.length })}
-        </Link>
+        <ShowAll data-ui="StatsStages.allCases" href={statsCasesPath(kind, range)}>{t('stats.cases.all', { count: cases.length })}</ShowAll>
       )}
     </div>
   );
@@ -93,8 +95,8 @@ function MeansTable({ stats }: { stats: StageStats }) {
           {stats.stages.map((s) => {
             const notes = [
               s.bestMs !== null && `${t('solve.records.best')} ${formatStageTime(s.bestMs)}`,
-              s.apart > 0 && `${s.stage === 'cross' ? 'XCross' : 'ZBLL'} ${pct(s.apart / s.count)}`,
-              s.skips > 0 && `${t('solve.stage.skip')} ${pct(s.skips / s.count)}`,
+              s.apart > 0 && `${s.stage === 'cross' ? 'XCross' : 'ZBLL'} ${pctTenth(s.apart / s.count)}`,
+              s.skips > 0 && `${t('solve.stage.skip')} ${pctTenth(s.skips / s.count)}`,
             ].filter(Boolean).join(' · ');
             return (
               <div key={s.stage} role="row" className={`${ROW} relative -mx-item min-h-10 px-item py-pair text-body`}>
@@ -102,7 +104,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
                 <span role="rowheader" className={`col-span-2 grid grid-cols-subgrid items-center ${NAME}`}>
                   <span className={NAME_ROOM}>{t(STAGE_LABEL[s.stage])}</span>
                   {/* Its share of the mean solve. */}
-                  <span className={`${NUM} text-left`}>{stats.totalMs > 0 ? pct(s.share / s.wholeMs) : ''}</span>
+                  <span className={`${NUM} text-left`}>{stats.totalMs > 0 ? pctTenth(s.share / s.wholeMs) : ''}</span>
                 </span>
                 <span role="cell" className={TIME}>{stageTime(s.ms)}</span>
                 <span role="cell" className={`${NUM} ${MOVES}`}>{s.moves === null ? NONE : s.moves.toFixed(1)}</span>
@@ -168,30 +170,11 @@ function StageFigures({ means, own = [], beside = [means] }: { means: StageMeans
   );
 }
 
-/** Recognition's share period by period: is the look-ahead getting better. */
-function RecogTrend({ solves }: { solves: readonly Solve[] }) {
-  const { t } = useT();
-  const periods = usePeriodOptions();
-  const [period, setPeriod] = useState<Period>('week');
-  const [today] = useState(() => new Date());
-  const points = useMemo(() => windowed(recognitionSeries(solves, period), period, today), [solves, period, today]);
-  if (points.length === 0) return null;
-  return (
-    <section data-ui="StatsStages.recog" className={`${CARD} p-surface`}>
-      <div className="mb-part flex flex-wrap items-center justify-between gap-item">
-        <h3 lang="en" className="text-read font-semibold text-body">{t('stats.recogShare')}</h3>
-        <Segmented label={t('stats.period')} value={period} onChange={setPeriod} options={periods} />
-      </div>
-      <ProgressChart key={period} points={points} better="low" period={period} label={t('stats.recogShare')} format={(v) => `${Math.round(v)}%`} axis={(v) => `${Math.round(v)}%`} />
-    </section>
-  );
-}
-
 // The stages of the solves a smart cube timed (DNFs left out), all of them
 // or the latest 100 or 12: the mean solve stage by stage (a bar, and the
 // stages table's figures as means, with each stage's share, best and
-// skips), recognition's share and how it went over time, the inspection,
-// then the cross, F2L (the four pairs together), OLL and PLL, each with its
+// skips), recognition's share, the inspection, the stages on each other over
+// time (StageTrend), then the cross, F2L (the four pairs together), OLL and PLL, each with its
 // means, the cross with its colours, its moves against the fewest, how often
 // in 8 or fewer, and each one by its moves and time (CrossChart), F2L with
 // the shares made LBL and M2L, if any; each of the last three with its
@@ -246,7 +229,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           {stats.stages.length > 1 && <MeansTable stats={stats} />}
         </div>
         <div className="min-w-0 space-y-area empty:hidden">
-          {stats.recognitionPct !== null && <RecogTrend solves={timed} />}
+          {stats.stages.length > 1 && <StageTrend solves={timed} />}
         </div>
         {/* As wide as both columns: in one it would leave the other's foot empty. On a wide screen its figures are as wide
             as F2L's under it, in the same rows, and its chart as OLL and PLL together. */}

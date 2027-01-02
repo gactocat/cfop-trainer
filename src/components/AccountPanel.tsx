@@ -18,7 +18,7 @@ import { AccountDeletionError, deleteCurrentAccount } from '@/lib/delete-account
 import { track } from '@/lib/analytics';
 import { PublicLinks } from './PublicLinks';
 import { closeAppDialog } from '@/lib/app-dialog';
-import { BusyLabel, buttonClass, CARD, ERROR_TEXT, GOOD_TEXT, GUIDE, INPUT_ROW, LoaderArea, TOUCH_TARGET } from './ui';
+import { BusyLabel, buttonClass, CARD, ERROR_TEXT, GOOD_TEXT, GUIDE, INPUT_ROW, LoaderArea, signInButtonClass, TOUCH_TARGET } from './ui';
 
 type Mode = 'signIn' | 'signUp' | 'reset';
 const button = buttonClass('secondary');
@@ -258,7 +258,7 @@ export function AccountPanel() {
               <input type="password" id="account-confirm-password" name="confirm-password" autoComplete="new-password" minLength={8} required className={input} />
             </label>
           </>}
-          <button className={`${buttonClass('primary', 'row')} w-full`} disabled={busy || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy && !pending}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button>
+          <button className={signInButtonClass('primary')} disabled={busy || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy && !pending}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button>
         </form>
         {!recovery && <div className="flex flex-wrap gap-item pointer-coarse:gap-y-part border-t border-zinc-200 pt-part dark:border-zinc-800">
           {(['signIn', 'signUp', 'reset'] as const).filter((item) => item !== mode).map((item) => <button key={item} disabled={busy} className={button} onClick={() => {

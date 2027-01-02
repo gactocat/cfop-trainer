@@ -43,10 +43,6 @@ export interface Best { value: number; id: string }
 
 export interface Summary {
   count: number;
-  /** Every solve's time as it took (a DNF's too, a +2 without its two seconds). */
-  totalMs: number;
-  /** The moves of the solves Mean Moves counts (no DNF, none timed by hand) added up; null without any. */
-  totalMoves: number | null;
   best: Record<Metric, Best | null>;
   mean: Record<Metric, number | null>;
 }
@@ -68,11 +64,8 @@ export function summaryOf(solves: readonly Solve[]): Summary {
     const v = metricOf(s, m);
     return v === null ? [] : [v];
   });
-  const moves = valuesOf('moves');
   return {
     count: solves.length,
-    totalMs: solves.reduce((sum, s) => sum + s.record.ms, 0),
-    totalMoves: moves.length ? moves.reduce((sum, v) => sum + v, 0) : null,
     best: Object.fromEntries(metrics.map((m) => [m, bestOf(solves, m)])) as Summary['best'],
     mean: Object.fromEntries(metrics.map((m) => [m, mean(valuesOf(m))])) as Summary['mean'],
   };
@@ -499,20 +492,4 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
     oll: caseStats(timed, 'oll', stages),
     pll: caseStats(timed, 'pll', stages),
   };
-}
-
-/** Recognition's share of each solve timed by a smart cube, by period (as Progress), for solves with recognition. */
-export function recognitionSeries(solves: readonly Solve[], period: Period): PeriodPoint[] {
-  const values = solves.flatMap((s) => {
-    if (!s.facts?.stages || s.record.penalty === 'dnf') return [];
-    let recognition = 0;
-    let execution = 0;
-    for (const st of s.facts.stages) {
-      if (st.skipped) continue;
-      recognition += st.recognitionMs;
-      execution += st.executionMs;
-    }
-    return recognition > 0 ? [{ at: new Date(s.record.recordedAt), value: (recognition / (recognition + execution)) * 100 }] : [];
-  });
-  return periodSeries(values, period, 'low');
 }

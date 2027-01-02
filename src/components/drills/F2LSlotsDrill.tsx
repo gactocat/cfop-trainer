@@ -37,11 +37,11 @@ import { cubeSolveStatus, ScrambleHead } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, KeyHint, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, KeyHint, Loader, NEXT_STEP, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline } from './DrillCharts';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
-import { drillLapMs, DrillTimer } from './DrillTimer';
+import { DrillTimer } from './DrillTimer';
 import { useDevOnly } from './F2LLookaheadDrill';
 import { SlotCompare, SlotTrend } from './SlotCharts';
 
@@ -158,7 +158,7 @@ function SlotsScreens() {
           {shown.moves && shown.reading && <DrillTimeline moves={shown.moves} reading={shown.reading} />}
           <Verdict attempt={shown.attempt} />
           {!strip && (
-            <button data-ui="SlotsDrill.next" type="button" onClick={goNext} className={buttonClass('primary')}>
+            <button data-ui="SlotsDrill.next" type="button" onClick={goNext} className={`${buttonClass('primary')} ${NEXT_STEP}`}>
               {nextLabel}
               <KeyHint>Space</KeyHint>
             </button>
@@ -175,8 +175,7 @@ function SlotsScreens() {
     );
   }
 
-  const lapMs = drillLapMs(data.slots.filter((a) => a.correct && a.way === session.way).map((a) => a.ms));
-  const attemptProps = { lapMs, key: `${session.id}-${session.index}`, planned: current, progress, onDone: finish };
+  const attemptProps = { key: `${session.id}-${session.index}`, planned: current, progress, onDone: finish };
   return session.way === 'cube'
     ? <SolveScale value><CubeAttempt {...attemptProps} /></SolveScale>
     : <SolveScale value><TimerAttempt {...attemptProps} /></SolveScale>;
@@ -224,7 +223,7 @@ function Intro({ way, useSelected, selectedCount, oneCase, connected, onStart }:
             <CubeConnection />
           </div>
         ) : (
-          <button data-ui="SlotsDrill.start" type="button" onClick={onStart} className={buttonClass('primary')}>{t('drills.slots.start')}</button>
+          <button data-ui="SlotsDrill.start" type="button" onClick={onStart} className={`${buttonClass('primary')} ${NEXT_STEP}`}>{t('drills.slots.start')}</button>
         )}
       </section>
     </div>
@@ -268,7 +267,7 @@ type Finish = (attempt: Omit<SlotAttempt, 'id' | 'session' | 'at' | 'way' | 'cas
  * from the first turn to F2L done (the pair in its slot); the pair still in
  * another slot for a moment is a wrong slot.
  */
-function CubeAttempt({ planned, progress, onDone, lapMs }: { planned: Planned; progress: ReactNode; onDone: Finish; lapMs: number }) {
+function CubeAttempt({ planned, progress, onDone }: { planned: Planned; progress: ReactNode; onDone: Finish }) {
   const { t } = useT();
   const place = usePlace();
   const cube = useSmartCube();
@@ -351,7 +350,7 @@ function CubeAttempt({ planned, progress, onDone, lapMs }: { planned: Planned; p
   const guide = cube.state ? { state: cube.state, move: screen?.phase === 'scramble' ? screen.nextMove : { frame, alg: '' } } : null;
   const running = screen?.phase === 'running';
   return (
-    <DrillTimer by="cube" view={setup ?? ''} setUp frame={t('drills.slots.title')} label={t('drills.slots.title')} lapMs={lapMs} hold="idle" guide={guide}
+    <DrillTimer by="cube" view={setup ?? ''} setUp frame={t('drills.slots.title')} label={t('drills.slots.title')} hold="idle" guide={guide}
       ready={screen?.phase === 'ready'} timingSince={running ? startedAt : null}
       head={(
         <ScrambleHead action={<CubeConnection />} scramble={setup} tokens={tokens} done={done} undo={screen?.phase === 'scramble' ? screen.undo : ''} rerouted={screen?.routeKind === 'reroute'}
@@ -363,7 +362,7 @@ function CubeAttempt({ planned, progress, onDone, lapMs }: { planned: Planned; p
 }
 
 /** Without a cube: the setup shown, set up by hand, then hold, let go and press to stop, as a practice's timer. */
-function TimerAttempt({ planned, progress, onDone, lapMs }: { planned: Planned; progress: ReactNode; onDone: Finish; lapMs: number }) {
+function TimerAttempt({ planned, progress, onDone }: { planned: Planned; progress: ReactNode; onDone: Finish }) {
   const { t } = useT();
   const place = usePlace();
   const frame = holdingFrame(useCaseHolding('f2l'));
@@ -384,7 +383,7 @@ function TimerAttempt({ planned, progress, onDone, lapMs }: { planned: Planned; 
   });
   const state = useMemo(() => (setup ? scrambleState(setup, frame) : null), [setup, frame]);
   return (
-    <DrillTimer by="hand" view={setup ?? ''} frame={t(since !== null ? 'trainer.tapToStopAria' : 'drills.slots.title')} label={t('trainer.hold.aria')} lapMs={lapMs} hold={hold.phase}
+    <DrillTimer by="hand" view={setup ?? ''} frame={t(since !== null ? 'trainer.tapToStopAria' : 'drills.slots.title')} label={t('trainer.hold.aria')} hold={hold.phase}
       guide={state && { state, move: { frame, alg: '' } }} ready={setup !== null} timingSince={since}
       onPress={setup !== null && since === null ? hold.pressProps.onPointerDown : undefined}
       head={(

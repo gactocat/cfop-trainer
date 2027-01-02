@@ -24,7 +24,7 @@ const ROW = 'col-span-full grid grid-cols-subgrid items-center';
 const MOVES = 'min-w-0 font-mono text-read leading-7 text-body';
 const COUNT = 'text-right font-mono text-read font-semibold tabular-nums text-body';
 /** The cube at a case's size (CASE_CUBE) where the window has room for it and the moves under it, smaller where it has not. */
-const CUBE = 'size-[clamp(11rem,min(66vw,30dvh),18rem)]';
+const CUBE = 'size-[clamp(11rem,min(66vw,30svh),18rem)]';
 const MUTED = 'text-faint';
 const CHECK = <Icon className="size-4 text-[#43bd89]"><path d="M20 6 9 17l-5-5" /></Icon>;
 

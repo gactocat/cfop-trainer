@@ -2,11 +2,10 @@
 //   npm run build && npm start -- -p 3100
 //   node scripts/verify-turn-cube-browser.mts [base URL] [--only chromium|webkit]
 //
-// The 3D cube of the timer's screens with the round button
-// (docs/solve.md) turned by dragging, on a solve and a practice, in Chromium
+// The timer's 3D cube (docs/solve.md, The timer's frame) turned by dragging, on a solve and a practice, in Chromium
 // (by the mouse and by touch) and WebKit (by the mouse: Playwright's has no
-// held touch): a drag turns it and starts nothing, also one that ends on the
-// button; a tap does nothing; nothing is drawn once a drag is over. Turned, it
+// held touch): a drag turns it and starts nothing, also one that ends in the
+// room where a hold starts; a tap does nothing; nothing is drawn once a drag is over. Turned, it
 // is back in the standard view, by small steps, before a hold starts the time;
 // also after a new scramble and after Next. While the time runs a press on it
 // stops and turns nothing.
@@ -74,7 +73,7 @@ const watch = (page: Page) => page.evaluate((PLAYER) => {
 const watched = (page: Page) => page.evaluate(() => { window.turned.watching = false; return window.turned.views; });
 const apart = (a: View, b: View) => Math.hypot(a.latitude - b.latitude, (((a.longitude - b.longitude) % 360) + 540) % 360 - 180);
 const until = (page: Page, wanted: string) => page.waitForFunction((wanted) => document.querySelector<HTMLElement>('[data-ui="SolveFrame"]')?.dataset.stage === wanted, wanted, { timeout: 5000 }).then(() => true, () => false);
-const scrambled = (page: Page) => page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 4 && window.turned.draws > 0);
+const scrambled = (page: Page) => page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]:not(.tc-ghosts *)')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 4 && window.turned.draws > 0);
 const middle = async (page: Page, selector: string): Promise<Point> => {
   const box = (await page.locator(selector).filter({ visible: true }).last().boundingBox())!;
   return [box.x + box.width / 2, box.y + box.height / 2];
@@ -91,12 +90,12 @@ async function screen(browser: Browser, name: string, [width, height]: readonly 
   const page = await context.newPage();
   page.on('pageerror', (error) => { if (!/Transition was aborted/.test(error.message)) failures.push(`${name}: ${error.message}`); });
   await page.goto(`${BASE}${path}`);
-  await page.locator('[data-ui="TimerRing.area"]').waitFor();
+  await page.locator('[data-ui="TimerFace.area"]').waitFor();
   await scrambled(page);
   await sleep(REST_MS);
   const standard = await view(page);
   const cube = await middle(page, '.tc-cube-box');
-  const button = await middle(page, '[data-ui="TimerRing.area"]');
+  const button = await middle(page, '[data-ui="TimerFace.area"]');
   for (const input of await inputs(page, name)) {
     const where = `${name}, ${path}, ${width}x${height}, ${input.name}`;
     const drag = async (to: Point = [cube[0] + 90, cube[1] + 20]) => {
@@ -140,7 +139,7 @@ async function screen(browser: Browser, name: string, [width, height]: readonly 
     }
     check(still, `${where}: the cube is drawn with nobody touching it`);
     // Not straight down: the view is at its lowest there already.
-    await turns('a drag that ends on the button', 'rest', [button[0] + 50, button[1]]);
+    await turns('a drag that ends where a hold starts', 'rest', [button[0] + 50, button[1]]);
 
     // Turned far round, then a hold.
     for (let i = 0; i < 3; i++) await drag();
@@ -151,7 +150,7 @@ async function screen(browser: Browser, name: string, [width, height]: readonly 
     }
     do {
       await drag();
-      // A finger's way from the cube to the button.
+      // A finger's way from the cube to where a hold starts.
       await sleep(250);
       // Again where it came once round by chance.
     } while (apart(standard, await view(page)) < 20);
@@ -174,7 +173,7 @@ async function screen(browser: Browser, name: string, [width, height]: readonly 
     check(await until(page, 'result'), `${where}: a press on the cube does not stop`);
     await isStandard('stopped on the cube');
     await turns('the result', 'result');
-    await page.locator('.tc-buttons button').last().click();
+    await page.locator('.tc-next button').last().click();
     check(await until(page, 'rest'), `${where}: Next`);
     await scrambled(page);
     await isStandard('Next');

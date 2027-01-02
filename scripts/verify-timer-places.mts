@@ -3,13 +3,16 @@
 //   node scripts/verify-timer-places.mts [base URL] [--only chromium|webkit]
 //
 // Where the timer's parts are, in Chromium and WebKit, on phones, tablets and wide
-// windows (docs/solve.md, The round button). One column wherever the window is
+// windows (docs/solve.md, The timer's frame). One column wherever the window is
 // 720px tall or held upright, two only on its side and lower; a smart cube's result
 // alone, with its stages, has two in any window from 900px wide. The panel's, the
-// cube's and the ring's boxes are the same from waiting to the end of the timing,
+// cube's and the timer's boxes are the same from waiting to the end of the timing,
 // by hand, while a smart cube is looked for, once that has failed, and with one
-// connected (a GoCube stood in for Web Bluetooth; on a phone from there on); the panel and the cube also on
-// the result, but for that one. No page is wider than the window, and none scrolls
+// connected (a GoCube stood in for Web Bluetooth). Where its result has one column too, connecting
+// makes the cube smaller, by no more than the row of figures the result has, and they are
+// the same from there on. The cube and the digits' middle are where they were on
+// the result too, but for that one in two columns, and the panel as large, lower by the record's
+// line over it alone. No page is wider than the window, and none scrolls
 // until its result. The cube is never smaller in a wider window as tall, and a
 // window resized while it waits, times or shows a result keeps all of it. Moves of up
 // to 24 characters stand on one line and longer ones on two (three on the narrowest
@@ -44,7 +47,7 @@ const SHORT = '/f2l/F2L-1/practice?alg=preset-F2L-1-URUiRi';
 const SAME = 1, LEVEL = 3;
 
 type Box = [left: number, top: number, right: number, bottom: number];
-interface Places { panel: Box | null; cube: Box | null; ring: Box | null; digits: Box | null; wide: number; tall: number }
+interface Places { panel: Box | null; cube: Box | null; timer: Box | null; line: Box | null; digits: Box | null; wide: number; tall: number }
 
 let checks = 0;
 const failures: string[] = [];
@@ -54,7 +57,7 @@ function check(good: boolean, what: string) {
 }
 const close = (a: Box | null, b: Box | null) => !!a && !!b && a.every((n, i) => Math.abs(n - b[i]) <= SAME);
 
-/** The parts' places, once two frames agree; while the digits run, as they are now. */
+/** The parts' places, once nothing is on its way and two frames agree; while the digits run, as they are now. */
 const places = (page: Page, still = true) => page.evaluate(async (still) => {
   const read = () => {
     const box = (selector: string) => {
@@ -65,11 +68,15 @@ const places = (page: Page, still = true) => page.evaluate(async (still) => {
     };
     const { scrollWidth, scrollHeight } = document.documentElement;
     return {
-      panel: box('.tc-head [data-ui="Panel"]'), cube: box('[data-ui="ResultCube"]'), ring: box('[data-ui="TimerRing"]'), digits: still ? box('[data-ui="TimerDigits"]') : null,
+      panel: box('.tc-head [data-ui="Panel"]'), cube: box('[data-ui="ResultCube"]'), timer: box('[data-ui="TimerFace"]'), line: box('[data-ui="RecordLine"]'), digits: still ? box('[data-ui="TimerDigits"]') : null,
       wide: scrollWidth - innerWidth, tall: scrollHeight - innerHeight,
     };
   };
   if (!still) return read();
+  // Between two states the parts are on their way (lib/timer-motion.ts), or wait for it where they set out.
+  const moving = () => [...document.querySelectorAll('main [data-ui="SolveFrame"]')].some((frame) => frame.getAnimations({ subtree: true })
+    .some((a) => !(a instanceof CSSAnimation || a instanceof CSSTransition) && a.playState === 'running'));
+  while (moving()) await new Promise(requestAnimationFrame);
   for (let last = ''; ;) {
     const now = JSON.stringify(read());
     if (now === last) return read();
@@ -93,7 +100,7 @@ async function open(browser: Browser, [width, height]: Size, path: string, touch
 }
 
 /** The line each move stands on, from 0: as shown, and as written under a cube's dimmed ones (the same without a cube); and the room over the first, in px of the frame's own. */
-const lines = (page: Page) => page.locator('main [data-ui="ScrambleMoves"]').evaluate((moves) => {
+const lines = (page: Page) => page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *)').evaluate((moves) => {
   const height = parseFloat(getComputedStyle(moves).lineHeight), grown = moves.getBoundingClientRect().height / (moves as HTMLElement).offsetHeight;
   const top = moves.getBoundingClientRect().top;
   const of = (part: Element) => [...part.querySelectorAll('span')].filter((move) => !move.children.length).map((move) => Math.floor((move.getBoundingClientRect().top - top) / grown / height + 0.1));
@@ -107,26 +114,34 @@ const count = (tokens: readonly number[]) => new Set(tokens).size;
 const beside = (cube: Box, part: Box) => cube[2] <= part[0] + SAME;
 const under = (cube: Box, part: Box) => cube[3] <= part[1] + SAME && Math.abs(cube[0] + cube[2] - part[0] - part[2]) <= 2 * LEVEL;
 
+/** The digits' middle is the same, across and down: they differ in number and size. */
+const level = (a: Box, b: Box) => Math.abs(a[0] + a[2] - b[0] - b[2]) <= 2 * LEVEL && Math.abs(a[1] + a[3] - b[1] - b[3]) <= 2 * LEVEL;
+
 /** The parts of one window as they were first, against every later moment. */
 function against(where: string, size: Size, first: Places) {
   const two = twoColumns(size);
-  check(!!first.cube && !!first.ring && (two ? beside : under)(first.cube, first.ring), `${where}: waiting is not in ${two ? 'two columns' : 'one column'}: the cube ${first.cube}, the ring ${first.ring}`);
+  check(!!first.cube && !!first.timer && (two ? beside : under)(first.cube, first.timer), `${where}: waiting is not in ${two ? 'two columns' : 'one column'}: the cube ${first.cube}, the timer ${first.timer}`);
   return (moment: string, now: Places, stages = false) => {
     check(now.wide <= 0, `${where}, ${moment}: the page is ${now.wide} px wider than the window`);
-    if (now.ring) {
+    let panel = first.panel;
+    if (now.timer) {
       check(now.tall <= 0, `${where}, ${moment}: the page scrolls by ${now.tall} px`);
-      check(close(first.ring, now.ring), `${where}, ${moment}: the ring is at ${now.ring}, was at ${first.ring}`);
+      check(close(first.timer, now.timer), `${where}, ${moment}: the timer is at ${now.timer}, was at ${first.timer}`);
+      check(now.line === null, `${where}, ${moment}: the record's line is there before the result`);
     } else {
       const split = stages ? twoForStages(size) : two;
       check(!!now.digits && !!now.cube && (split ? beside : under)(now.cube, now.digits), `${where}, ${moment}: not in ${split ? 'two columns' : 'one column'}`);
       // The one that goes from one column to two.
       if (split !== two) return;
+      check(!!first.digits && !!now.digits && level(first.digits, now.digits), `${where}, ${moment}: the digits are at ${now.digits}, were at ${first.digits}`);
+      // The record's line has come over the panel, which is lower by it and by nothing else.
+      check(!!now.line && !!now.panel && now.line[3] <= now.panel[1], `${where}, ${moment}: the record's line is at ${now.line}, the panel at ${now.panel}`);
+      if (now.line && panel) panel = [panel[0], panel[1] + now.line[3] - now.line[1], panel[2], panel[3] + now.line[3] - now.line[1]];
     }
     check(close(first.cube, now.cube), `${where}, ${moment}: the cube is at ${now.cube}, was at ${first.cube}`);
-    check(close(first.panel, now.panel), `${where}, ${moment}: the panel is at ${now.panel}, was at ${first.panel}`);
+    check(close(panel, now.panel), `${where}, ${moment}: the panel is at ${now.panel}, not ${panel}`);
   };
 }
-const middle = (box: Box | null) => (box ? (box[1] + box[3]) / 2 : NaN);
 
 async function byHand(browser: Browser, size: Size, path: string) {
   const where = `${browser.browserType().name()}, ${size.join('x')}, ${path}, by hand`;
@@ -149,15 +164,15 @@ async function byHand(browser: Browser, size: Size, path: string) {
   await page.locator('main [data-ui="ResultTime"]').waitFor({ timeout: LONG });
   const result = await places(page);
   same('the result', result);
-  check(result.ring === null, `${where}: the ring is on the result`);
-  if (twoColumns(size)) check(Math.abs(middle(result.digits) - middle(first.digits)) <= LEVEL, `${where}: the time's middle is at ${middle(result.digits)}, the ring's digits' was at ${middle(first.digits)}`);
+  check(result.timer === null, `${where}: the timer is on the result`);
   await page.context().close();
 }
 
 async function withCube(browser: Browser, size: Size) {
   const where = `${browser.browserType().name()}, ${size.join('x')}, with a smart cube`;
   const page = await open(browser, size, '/solve/cfop');
-  let same = against(where, size, await places(page));
+  const alone = await places(page);
+  let same = against(where, size, alone);
   const connect = page.locator('main [data-ui="CubeConnection"]').first();
   // The chooser open, then a cube that does not answer; then one that does.
   await page.evaluate(() => {
@@ -173,25 +188,33 @@ async function withCube(browser: Browser, size: Size) {
   await page.waitForFunction(() => '__answer' in window, null, { timeout: LONG });
   same('looking for a cube', await places(page));
   await page.evaluate(() => (window as unknown as { __answer: () => void }).__answer());
-  await page.locator('main [data-ui="TimerRing.problem"]').waitFor({ timeout: LONG });
+  await page.locator('main [data-ui="TimerFace.problem"]').waitFor({ timeout: LONG });
   same('why it is not connected', await places(page));
   await connect.click();
   const retry = page.locator('[data-app-overlay] button', { hasText: /connect|again|choose/i }).first();
   await Promise.race([page.locator('main [data-ui="SolveFrame"][data-by="cube"]').waitFor({ timeout: LONG }), retry.click({ timeout: LONG }).catch(() => {})]);
   // The guide begins once the cube has told its state.
-  await page.waitForFunction(() => document.querySelector('main [data-ui="ScrambleMoves"] [aria-hidden]') && document.querySelector('main [data-ui="TimerRing.next"]'), null, { timeout: LONG });
-  // A phone's own form, as wide as its window, keeps room for the replay with a cube.
-  if (size[0] < 600) same = against(where, size, await places(page));
-  same('connected', await places(page));
+  await page.waitForFunction(() => document.querySelector('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *) [aria-hidden]') && document.querySelector('main [data-ui="TimerFace.next"]'), null, { timeout: LONG });
+  const connected = await places(page);
+  // Where the result has one column too, room is kept from here on for its row of figures, which the cube gives.
+  if (!twoForStages(size)) {
+    const [before, now] = [alone.timer!, connected.timer!], given = before[1] - now[1];
+    check([0, 2, 3].every((i) => Math.abs(before[i] - now[i]) <= SAME) && given >= -SAME, `${where}, connected: the timer is at ${now}, was at ${before}`);
+    check(close(alone.panel, connected.panel), `${where}, connected: the panel is at ${connected.panel}, was at ${alone.panel}`);
+    const [large, small] = [alone.cube!, connected.cube!], less = large[3] - large[1] - small[3] + small[1];
+    check(less >= -SAME && less <= given + SAME && Math.abs(large[0] + large[2] - small[0] - small[2]) <= 2 * SAME, `${where}, connected: the cube is at ${small}, was at ${large}, for ${given} px`);
+    same = against(where, size, connected);
+  }
+  same('connected', connected);
   const turn = (moves: string[]) => page.evaluate(async (moves) => {
     for (const move of moves) {
       (window as unknown as { __fakeCube: { turn(move: string): void } }).__fakeCube.turn(move);
       await new Promise((done) => { setTimeout(done, 50); });
     }
   }, moves);
-  const moves = (await page.locator('main [data-ui="ScrambleMoves"] [aria-hidden]').textContent())!.match(/[RLUDFB][2']?/g)!;
+  const moves = (await page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *) [aria-hidden]').textContent())!.match(/[RLUDFB][2']?/g)!;
   await turn(moves.slice(0, 3));
-  await page.waitForFunction(() => document.querySelectorAll('main [data-ui="ScrambleMoves"] .opacity-35').length === 3, null, { timeout: LONG });
+  await page.waitForFunction(() => document.querySelectorAll('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *) .opacity-35').length === 3, null, { timeout: LONG });
   const { shown, written } = await lines(page);
   check(shown.join() === written.join(), `${where}: the moves break into lines at ${shown}, as written at ${written}`);
   await turn(moves.slice(3));
@@ -216,10 +239,10 @@ async function shortMoves(browser: Browser, size: Size) {
   check(count(short.shown) === 1, `${where}: ${short.shown.length} moves on ${count(short.shown)} lines`);
   check(Math.abs(short.over - 12) <= SAME, `${where}: ${short.over} px under its title's row`);
   await page.locator('main [data-ui="CubeConnection"]').first().click();
-  await page.locator('main [data-ui="ScrambleMoves"] [aria-hidden]').waitFor({ state: 'attached', timeout: LONG });
-  const move = (await page.locator('main [data-ui="ScrambleMoves"] [aria-hidden]').textContent())!.split(' ')[0];
+  await page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *) [aria-hidden]').waitFor({ state: 'attached', timeout: LONG });
+  const move = (await page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *) [aria-hidden]').textContent())!.split(' ')[0];
   await page.evaluate((move) => (window as unknown as { __fakeCube: { turn(move: string): void } }).__fakeCube.turn(move), move);
-  await page.locator('main [data-ui="ScrambleMoves"] .opacity-35').first().waitFor({ timeout: LONG });
+  await page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *) .opacity-35').first().waitFor({ timeout: LONG });
   const guided = await lines(page);
   check(count(guided.shown) === 1 && count(guided.written) === 1, `${where}, a move made on a cube: on ${count(guided.shown)} lines, written on ${count(guided.written)}`);
   await page.context().close();
@@ -227,14 +250,14 @@ async function shortMoves(browser: Browser, size: Size) {
   // The longest on one line and the shortest on two, put in the place of the page's own.
   const other = await open(browser, size, SHORT, size[0] === 720);
   for (const [moves, on] of [[LONGEST_ON_ONE, 1], [SHORTEST_ON_TWO, 2]] as const) {
-    await other.locator('main [data-ui="ScrambleMoves"]').evaluate((part, moves) => {
+    await other.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *)').evaluate((part, moves) => {
       (part as HTMLElement).style.setProperty('--moves', String(moves.length));
       part.innerHTML = moves.split(' ').map((move) => `<span>${move}</span>`).join(' ');
     }, moves);
     const now = await lines(other);
     check(count(now.shown) === on, `${where}: ${moves} on ${count(now.shown)} lines, not ${on}`);
     const all = await places(other);
-    check(close(first.panel, all.panel) && close(first.cube, all.cube) && close(first.ring, all.ring), `${where}: ${moves} moves the panel, the cube or the ring`);
+    check(close(first.panel, all.panel) && close(first.cube, all.cube) && close(first.timer, all.timer), `${where}: ${moves} moves the panel, the cube or the timer`);
   }
   await other.context().close();
 }
@@ -258,18 +281,18 @@ async function resized(browser: Browser) {
   const where = `${browser.browserType().name()}, resized`;
   const page = await open(browser, [1280, 800], '/solve/cfop');
   const player = await page.locator('main [data-ui="ResultCube"] twisty-player').elementHandle();
-  const scramble = await page.locator('main [data-ui="ScrambleMoves"]').textContent();
+  const scramble = await page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *)').textContent();
   const shown = () => page.locator('main [data-ui="TimerDigits"]').first().textContent();
   const both = async (moment: string, stage: string, running = false) => {
     const before = Number(await shown());
     for (const [size, name] of [[[1280, 640], 'low'], [[1280, 800], 'as it was']] as const) {
       await page.setViewportSize({ width: size[0], height: size[1] });
       const now = await places(page, !running);
-      const part = now.ring ?? now.digits;
+      const part = now.timer ?? now.digits;
       check(!!now.cube && !!part && (twoColumns(size) ? beside : under)(now.cube, part), `${where}, ${moment}, ${name}: the columns do not follow`);
       check(await page.evaluate((stage) => document.querySelector(`main [data-ui="SolveFrame"][data-stage="${stage}"]`) !== null, stage), `${where}, ${moment}, ${name}: no longer ${stage}`);
       check(await player!.evaluate((e) => e.isConnected && e === document.querySelector('main [data-ui="ResultCube"] twisty-player')), `${where}, ${moment}, ${name}: another player`);
-      check(await page.locator('main [data-ui="ScrambleMoves"]').textContent() === scramble, `${where}, ${moment}, ${name}: another scramble`);
+      check(await page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *)').textContent() === scramble, `${where}, ${moment}, ${name}: another scramble`);
     }
     if (running) check(await page.waitForFunction((before) => Number(document.querySelector('main [data-ui="TimerDigits"]')?.textContent) > before, before, { timeout: LONG }).then(() => true, () => false), `${where}, ${moment}: the time stands at ${before}`);
     else check(Number(await shown()) === before, `${where}, ${moment}: the time went from ${before} to ${await shown()}`);
@@ -296,4 +319,4 @@ for (const type of [chromium, webkit]) {
   await browser.close();
 }
 assert.equal(failures.length, 0, `${failures.length} failed`);
-console.log(`ok: one column but in low windows, and the ring and the cube keep their places from waiting to the result, short moves on one line (${checks} checks)`);
+console.log(`ok: one column but in low windows, and the digits and the cube keep their places from waiting to the result, short moves on one line (${checks} checks)`);

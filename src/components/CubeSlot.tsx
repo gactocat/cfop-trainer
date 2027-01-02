@@ -85,6 +85,10 @@ export function SlotCube({ slot, box, guide, still, view, of, cover }: { slot: C
   const down = useRef<{ x: number; y: number } | null>(null);
   const onTap = shown?.onTap;
   const on = shown?.guide ?? guide;
+  // While the next case's setup is worked out there is none: the last one's cube stays, never an empty place.
+  const [last, setLast] = useState(of);
+  if (of && of !== last) setLast(of);
+  const at = of ?? (of === null ? last : null);
   return (
     <div ref={box} className="tc-cube">
       <div data-ui="ResultCube" className={`tc-cube-box [--cube-fill:1] ${onTap ? 'cursor-pointer' : ''} ${cover ? 'relative invisible' : ''}`}
@@ -93,7 +97,7 @@ export function SlotCube({ slot, box, guide, still, view, of, cover }: { slot: C
           const from = down.current;
           if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) < 8) onTap();
         })}>
-        {of ? <PracticeCube key={of.id} of={of} guide={on} still={still} view={view} /> : on && <VirtualCube practice={null} holding={null} guide={on} still={still} view={view} className="h-full w-full" />}
+        {at ? <PracticeCube key={at.id} of={at} guide={on} still={still} view={view} /> : on && <VirtualCube practice={null} holding={null} guide={on} still={still} view={view} className="h-full w-full" />}
         {cover && <div className="visible absolute inset-0">{cover}</div>}
       </div>
     </div>

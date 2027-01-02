@@ -9,10 +9,10 @@
 //   a setup and without. The DNF button, which hid it once, is there from the
 //   first turn on and not before.
 // - An inspection over 15 s makes the solve a +2, over 17 s a DNF.
-// - Before the first turn Space, Escape and a press on the ring do nothing,
+// - Before the first turn Space, Escape and a press on the timer do nothing,
 //   and back leaves; nothing of it is saved.
-// - Everything the ring says is inside it, on two lines at most, in every
-//   language, in the smallest rings.
+// - Everything said under the time is inside the timer, on two lines at most, in
+//   every language, at the smallest sizes.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { LOCALES } from '@/i18n/locales';
@@ -30,7 +30,7 @@ const LONG = 20_000;
 const words = messages.en;
 const TURN = words['timer.turn'];
 const FRAME = 'main [data-ui="SolveFrame"]';
-const LINE = `${FRAME} [data-ui="TimerRing"] .tc-line`;
+const LINE = `${FRAME} [data-ui="TimerFace"] .tc-line`;
 
 type Settings = { inspection?: boolean; setup?: boolean };
 async function open(browser: Browser, path: string, { inspection = true, setup = false }: Settings = {}, size = { width: 390, height: 844 }): Promise<Page> {
@@ -82,10 +82,10 @@ async function scrambled(page: Page): Promise<string[]> {
   await scrambleComes(page);
   await connect(page);
   // The guide begins once the cube has told its state: the first move is underlined.
-  await page.waitForFunction(() => document.querySelector('main [data-ui="ScrambleMoves"] [aria-hidden]') !== null
-    && document.querySelector('main [data-ui="TimerRing.next"]') !== null, null, { timeout: LONG });
+  await page.waitForFunction(() => document.querySelector('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *) [aria-hidden]') !== null
+    && document.querySelector('main [data-ui="TimerFace.next"]') !== null, null, { timeout: LONG });
   await page.waitForFunction(([LINE, text]) => document.querySelector<HTMLElement>(LINE)?.innerText.trim() === text, [LINE, words['timer.scramble']], { timeout: LONG });
-  const alg = await page.locator('main [data-ui="ScrambleMoves"]').evaluate((moves) => (moves.querySelector('[aria-hidden]') ?? moves).textContent ?? '');
+  const alg = await page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *)').evaluate((moves) => (moves.querySelector('[aria-hidden]') ?? moves).textContent ?? '');
   const moves = alg.match(/[RLUDFB][2']?/g)!;
   await watch(page);
   await turn(page, moves);
@@ -131,8 +131,8 @@ async function practiceStarts(browser: Browser, path: string, setup: boolean) {
   await connect(page);
   if (setup) {
     await page.waitForFunction(([LINE, text]) => document.querySelector<HTMLElement>(LINE)?.innerText.trim() === text
-      && document.querySelector('main [data-ui="ScrambleMoves"] [aria-hidden]') !== null, [LINE, words['timer.setup']], { timeout: LONG });
-    const alg = await page.locator('main [data-ui="ScrambleMoves"]').evaluate((moves) => (moves.querySelector('[aria-hidden]') ?? moves).textContent ?? '');
+      && document.querySelector('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *) [aria-hidden]') !== null, [LINE, words['timer.setup']], { timeout: LONG });
+    const alg = await page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *)').evaluate((moves) => (moves.querySelector('[aria-hidden]') ?? moves).textContent ?? '');
     const frame = holdingFrame(DEFAULT_HOLDING);
     await turn(page, alg.match(/[RLUDFB][2']?/g)!.map((move) => frame[move[0] as Face] + move.slice(1)));
   }
@@ -181,7 +181,7 @@ async function waysOut(browser: Browser, inspection: boolean) {
   const waiting = inspection ? 'inspection' : 'armed';
   const page = await open(browser, '/solve/cfop', { inspection });
   await scrambled(page);
-  for (const press of [() => page.keyboard.press('Space'), () => page.keyboard.press('Escape'), () => page.locator(`${FRAME} [data-ui="TimerRing"]`).click()]) await press();
+  for (const press of [() => page.keyboard.press('Space'), () => page.keyboard.press('Escape'), () => page.locator(`${FRAME} [data-ui="TimerFace"]`).click()]) await press();
   await saysTurn(page, what, waiting);
   assert.deepEqual((await seen(page)).filter((frame) => !/^(rest|inspection|armed):/.test(frame)), [], `${what}: Space, Escape and a press start and end nothing`);
   await page.locator('header a[data-nav="back"]').filter({ visible: true }).first().click();
@@ -191,20 +191,20 @@ async function waysOut(browser: Browser, inspection: boolean) {
   await page.context().close();
 }
 
-/** Everything the ring can say, put where it says it, in every language's own font. */
-async function inside(browser: Browser, size: { width: number; height: number; ring?: string }) {
+/** Everything the timer can say, put where it says it, in every language's own font. */
+async function inside(browser: Browser, size: { width: number; height: number }) {
   const page = await open(browser, '/solve/cfop', {}, size);
   await scrambleComes(page);
-  await page.locator(`${LINE} [data-ui="TimerRing.next"]`).waitFor({ timeout: LONG });
-  // A ring of a drill's, as those are for developers' accounts.
-  if (size.ring) await page.locator(FRAME).evaluate((frame, ring) => (frame as HTMLElement).style.setProperty('--to-width', ring), size.ring);
+  await page.locator(`${LINE} [data-ui="TimerFace.next"]`).waitFor({ timeout: LONG });
+  // Where the words are once they have come in: they do so from a little under their place.
+  await page.waitForFunction((frame) => !document.querySelector('.tc-ghosts > *')
+    && document.querySelector(frame)!.getAnimations({ subtree: true }).every(({ playState }) => playState === 'finished'), FRAME, { timeout: LONG });
   const keys = (Object.keys(words) as (keyof typeof words)[]).filter((key) => /^timer\.(inspect|hold|release|scramble|setup|turn)(\.key)?$/.test(key));
-  assert.equal(keys.length, 8, 'what the ring says: the action by hand (a finger, a key), let go, the scramble, the setup, the turn');
+  assert.equal(keys.length, 8, 'what is said: the action by hand (a finger, a key), let go, the scramble, the setup, the turn');
   const said = LOCALES.flatMap((locale) => keys.map((key) => ({ locale, key, text: messages[locale][key] })));
   const wrong = await page.evaluate(({ LINE, said }) => {
-    const next = document.querySelector<HTMLElement>(`${LINE} [data-ui="TimerRing.next"]`)!;
-    const ring = next.closest('[data-ui="TimerRing"]')!.getBoundingClientRect();
-    const middle = { x: ring.x + ring.width / 2, y: ring.y + ring.height / 2 };
+    const next = document.querySelector<HTMLElement>(`${LINE} [data-ui="TimerFace.next"]`)!;
+    const timer = next.closest('[data-ui="TimerFace"]')!.getBoundingClientRect();
     return said.flatMap(({ locale, key, text }) => {
       document.documentElement.lang = locale;
       next.textContent = text;
@@ -212,12 +212,11 @@ async function inside(browser: Browser, size: { width: number; height: number; r
       range.selectNodeContents(next);
       const boxes = [...range.getClientRects()];
       const lines = new Set(boxes.map((box) => Math.round(box.top))).size;
-      // The letters' own height, not the line's: a corner of the box is empty.
-      const far = Math.max(...boxes.flatMap((box) => [box.left, box.right].map((x) => Math.hypot(x - middle.x, box.bottom - 3 - middle.y))));
-      return lines > 2 || far > ring.width / 2 - 6 ? [`${locale} ${key} "${text}": ${lines} lines, ${Math.round(far)} of ${Math.round(ring.width / 2)} px from the middle`] : [];
+      const room = Math.min(...boxes.flatMap((box) => [box.left - timer.left - 6, timer.right - 6 - box.right, timer.bottom - box.bottom]));
+      return lines > 2 || room < 0 ? [`${locale} ${key} "${text}": ${lines} lines, ${Math.round(-room)} px too far out`] : [];
     });
   }, { LINE, said });
-  assert.deepEqual(wrong, [], `${browser.browserType().name()}, ${size.width} x ${size.height}${size.ring ? `, a ring of ${size.ring}` : ''}: outside the ring or on more than two lines`);
+  assert.deepEqual(wrong, [], `${browser.browserType().name()}, ${size.width} x ${size.height}: outside the timer or on more than two lines`);
   await page.context().close();
 }
 
@@ -235,7 +234,7 @@ for (const type of [chromium, webkit]) {
     ...['/pll/T', '/f2l/F2L-1'].flatMap((path) => [true, false].map((setup) => () => practiceStarts(browser, path, setup))),
     () => waysOut(browser, true),
     () => waysOut(browser, false),
-    ...[{ width: 320, height: 568 }, { width: 360, height: 672 }, { width: 568, height: 320 }, { width: 1280, height: 720 }, { width: 320, height: 568, ring: '8rem' }].map((size) => () => inside(browser, size)),
+    ...[{ width: 320, height: 568 }, { width: 360, height: 672 }, { width: 568, height: 320 }, { width: 1280, height: 720 }, { width: 320, height: 480 }].map((size) => () => inside(browser, size)),
   ];
   await Promise.all([0, 1, 2].map(async () => {
     for (let run = runs.shift(); run; run = runs.shift()) {
@@ -245,4 +244,4 @@ for (const type of [chromium, webkit]) {
   await browser.close();
 }
 assert.equal(failures.length, 0, `${failures.length} failed`);
-console.log(`ok: ${done} runs: the ring says how to start until the cube's first turn, DNF comes with it, and nothing it says leaves the ring in any language`);
+console.log(`ok: ${done} runs: the timer says how to start until the cube's first turn, DNF comes with it, and nothing it says leaves the timer in any language`);

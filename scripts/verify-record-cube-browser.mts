@@ -190,7 +190,7 @@ async function fromTheTimer(browser: Browser, size: Size) {
   const page = await open(browser, size);
   await page.reload();
   await scrambleComes(page);
-  const scramble = (await page.locator('main [data-ui="ScrambleMoves"]').textContent())!.match(/[RLUDFB][2']?/g)!.join(' ');
+  const scramble = (await page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *)').textContent())!.match(/[RLUDFB][2']?/g)!.join(' ');
   const want = solvePattern(byHand('new', 0, 1000, scramble));
   await timeSolve(page);
   await shows(page, 'the result', want, 'just timed');

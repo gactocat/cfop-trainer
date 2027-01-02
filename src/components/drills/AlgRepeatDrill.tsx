@@ -42,10 +42,10 @@ import { Figure, Figures } from '../Figure';
 import { ScrambleMoves } from '../SolveScreens';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, KeyHint, NextIcon, Panel, primaryIconButtonClass, Segmented, Select, NOTICE_TEXT } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, KeyHint, NEXT_STEP, NextIcon, Panel, primaryIconButtonClass, Segmented, Select, NOTICE_TEXT } from '../ui';
 import { DrillBars, Swatch } from './DrillBars';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
-import { DrillRing, drillLapMs } from './DrillTimer';
+import { DrillDigits } from './DrillTimer';
 import { useDevOnly } from './F2LLookaheadDrill';
 
 // The algorithm repeat drill (developer mode only for now, docs/drills.md):
@@ -259,7 +259,7 @@ function RepeatScreens() {
           {result.reading && <StopsByMove reading={result.reading} labels={result.labels} />}
           {result.reading && <Verdict reading={result.reading} labels={result.labels} />}
           {!strip && (
-            <button type="button" onClick={goNext} className={buttonClass('primary')}>
+            <button type="button" onClick={goNext} className={`${buttonClass('primary')} ${NEXT_STEP}`}>
               {nextLabel}
               <KeyHint>Space</KeyHint>
             </button>
@@ -323,11 +323,10 @@ function RepeatScreens() {
             <CubeProgress track={track} onGoOn={() => setTrack(goOnTrack(track))} onRestart={() => setTrack(startTrack(target.algorithm, frame, reps))} />
           ) : <p className={`text-read ${ERROR_TEXT}`}>{t('drills.reps.unreadable')}</p>
         ) : (
-          <div data-ui="RepeatDrill.timer" onContextMenu={hold.pressProps.onContextMenu} className="tc-ring flex w-full flex-col items-center gap-item select-none">
-            <DrillRing by="hand" label={t('trainer.hold.aria')} ready timingSince={timing} hold={hold.phase} onPress={timing === null ? hold.pressProps.onPointerDown : undefined}
-              lapMs={drillLapMs(data.reps.filter((a) => a.reps === reps && a.set === set).map((a) => a.ms))} />
-            {/* How to start is on the button; the line keeps its place for how to stop. */}
-            <p className={`h-5 text-center ${GUIDE}`}>{timing !== null && t('drills.reps.stop')}</p>
+          <div data-ui="RepeatDrill.timer" onContextMenu={hold.pressProps.onContextMenu} className="relative w-full select-none">
+            <DrillDigits by="hand" label={t('trainer.hold.aria')} ready timingSince={timing} hold={hold.phase} onPress={timing === null ? hold.pressProps.onPointerDown : undefined} />
+            {/* In the place of how to start, which has gone by then. */}
+            {timing !== null && <p className={`absolute inset-x-0 bottom-0 text-center ${GUIDE}`}>{t('drills.reps.stop')}</p>}
           </div>
         )}
       </section>

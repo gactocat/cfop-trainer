@@ -34,7 +34,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { answerClass, buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, KeyHint, LinkChip, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
+import { answerClass, buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, KeyHint, LinkChip, Loader, NEXT_STEP, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillBars, Swatch } from './DrillBars';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
@@ -190,7 +190,7 @@ function AufScreens() {
               <CubeConnection />
             </div>
           ) : (
-            <button data-ui="AufDrill.start" type="button" onClick={start} className={buttonClass('primary')}>{t('drills.twoSide.start')}</button>
+            <button data-ui="AufDrill.start" type="button" onClick={start} className={`${buttonClass('primary')} ${NEXT_STEP}`}>{t('drills.twoSide.start')}</button>
           )}
         </section>
       </div>
@@ -210,7 +210,7 @@ function AufScreens() {
       <button type="button" onClick={goOn} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
     </StripPortal>
   ) : (
-    <button data-ui="AufDrill.next" type="button" onClick={goOn} className={buttonClass('primary')}>{nextLabel}</button>
+    <button data-ui="AufDrill.next" type="button" onClick={goOn} className={`${buttonClass('primary')} ${NEXT_STEP}`}>{nextLabel}</button>
   ));
 
   if (session.way === 'cube') {
@@ -447,7 +447,7 @@ function CubeResult({ answer, session, next, onNext, strip }: { answer: Answer; 
           </p>
         )}
         {strip ? next : (
-          <button type="button" onClick={onNext} className={buttonClass('primary')}>
+          <button type="button" onClick={onNext} className={`${buttonClass('primary')} ${NEXT_STEP}`}>
             {t(session.attempts.length >= AUF_SESSION ? 'drills.auf.toSummary' : 'trainer.noScramble.next')}
             <KeyHint>Space</KeyHint>
           </button>
@@ -570,7 +570,7 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
             {missed.map((id) => <LinkChip key={id} href={`/pll/${id}`}><span translate="no">{id}</span></LinkChip>)}
           </CaseRow>
         )}
-        <button data-ui="AufDrill.again" type="button" onClick={onAgain} className={buttonClass('primary')}>{t('drills.twoSide.again')}</button>
+        <button data-ui="AufDrill.again" type="button" onClick={onAgain} className={`${buttonClass('primary')} ${NEXT_STEP}`}>{t('drills.twoSide.again')}</button>
       </section>
     </div>
   );

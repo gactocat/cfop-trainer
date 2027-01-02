@@ -52,7 +52,7 @@ npm run store:connect # what a release changes in App Store Connect; --apply mak
 There is no test suite. Before finishing a change, run `npm run check` and
 verify the affected screen in the browser; `npm run build` is what Vercel runs.
 CI (`.github/workflows/ci.yml`) runs the same three steps on every PR and push
-to main and the `scripts/verify-*.mts` checks, in nine jobs side by side. Which
+to main and the `scripts/verify-*.mts` checks, in ten jobs side by side. Which
 check runs in which job is listed in `scripts/ci-jobs.mts` alone: add a new one
 to a job there (`docs/ci.md`; `scripts/verify-ci-jobs.mts` fails on a check in no
 job or in two). Among them are `verify-next-dev.mts` (`next dev` opens the app, which a
@@ -73,9 +73,13 @@ result's in its place, and no row to the solve before; with a cube the row with 
 replay, in Chromium and WebKit),
 `verify-record-cube-browser.mts` (a solve's page and a practice time's, however come to: the cube is that
 record's, never missing, one player kept from a record to the one beside, in Chromium and WebKit),
+`verify-result-actions-browser.mts` (a result just made: +2 and DNF, opened by pressing its time, one at a
+time and taken back, closed by a press elsewhere, the timer's motion short and ended by a press, nothing of the time's part over another, a
+solve or an attempt deleted in no list and no average, and +2 and DNF on a saved solve timed by hand, and on no other record, followed
+at once and after a reload by the list, the records beside it and Stats, in Chromium and WebKit),
 `verify-cube-start-browser.mts` (a smart cube's start: how to start under the time until the first
-turn, DNF from it on, an inspection too long, leaving before it with nothing saved, and all the ring
-says inside it in every language, in Chromium and WebKit),
+turn, DNF from it on, an inspection too long, leaving before it with nothing saved, and all that is said
+there on two lines at most in every language, in Chromium and WebKit),
 `verify-case-labels.mts` (labels on cases given, chosen in a list, made and
 deleted, a label's cases chosen there, and undone, in Chromium and WebKit),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
@@ -112,14 +116,18 @@ stays, drawing nothing, where its algorithm ends or is stopped, and no frame
 is empty as one takes the figure's or another's place),
 `verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
 swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
-under the pointer), `verify-guide-text.mts` (guiding text has one look on
+under the pointer), `verify-replay-recog.mts` (each stage's recognition on that line, read from its
+pixels: as long as the stages table's Recog, none where there is none, with holds too, in
+Chromium and WebKit), `verify-guide-text.mts` (guiding text has one look on
 the screens a guest comes to), `verify-hold-area-browser.mts` (a solve timed by hand
-starts from a hold on the round button alone, never on the cube, the scramble or the
-background, and stops anywhere, in Chromium and WebKit), `verify-turn-cube-browser.mts`
+starts from a hold in the room under the cube alone, never on the cube, the scramble or
+beside them, and stops anywhere, in Chromium and WebKit), `verify-turn-cube-browser.mts`
 (the timer's cube turned by dragging, which starts nothing, and back in the
 standard view before the time starts, in Chromium and WebKit), `verify-timer-places.mts`
-(one column but in low windows on their side and for a smart cube's result; the ring and the cube keep
-their places, by hand and with a smart cube, from waiting to the result, and a window resized all it shows, in Chromium and WebKit), `verify-prepare-result-browser.mts`
+(one column but in low windows on their side and for a smart cube's result; the digits and the cube keep
+their places, by hand and with a smart cube, from waiting to the result, and a window resized all it shows, in Chromium and WebKit), `verify-steady-cube-browser.mts` (a solve's and a practice's 3D cube as the browser's bar goes and comes while
+a page is scrolled: one size, never drawn for it, and fitted anew to a window really resized, in Chromium and WebKit),
+`verify-prepare-result-browser.mts`
 (what the first result works out is made ahead on the scramble screen, and stops for a turn of the cube until
 that solve's result is over, in Chromium and WebKit), `verify-stats-records.mts`
 (the Stats page's Records with 0 to 10,000 solves: the averages there are solves
@@ -129,7 +137,7 @@ panels in the page in the order they are seen, at every width, in Chromium and W
 (the months over Stats' activity grid: one cut by the grid's edge is not shown,
 wherever it is scrolled, in every language, and the latest weeks, or the week scrolled
 back to, kept as the window's width changes, and a day pressed moving nothing, in Chromium and WebKit), `verify-stats-cases-browser.mts`
-(Stats' F2L, OLL and PLL cases, every one of them, the solves one came up in and the way back, and the Cross card's chart, in Chromium and WebKit), `verify-locale-pages.mts` (the pages under /de, /es,
+(Stats' F2L, OLL and PLL cases, every one of them, the solves one came up in and the way back, the Cross card's chart, and the stages over time, CFOP's and Roux's, in Chromium and WebKit), `verify-locale-pages.mts` (the pages under /de, /es,
 /fr, /vi, /th, /ja, /zh-hans and /zh-hant: their language in their HTML, hreflang and the sitemap, and the URL
 following the language shown; Japanese filling its lines),
 `verify-language-change.mts` (after a change of language, in Chromium and
@@ -186,7 +194,7 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   `/solve/[mode]` (cfop, cross, f2l, ll) with its records
   (`/solve/cfop/records`), the Stats page (`/stats`, and `/solve/cfop/stats` from Full Solve, so the solve is kept behind it, `lib/stats-behind.ts`; `StatsPage`: Full
   Solve's figures, the practice by day, averages to ao10000, progress, the newest
-  or best five solves with the way to all of them (`/solve/cfop/records`, under Stats) and the stages, the crosses also on a chart by moves and time, `lib/solve/cross-chart.ts`; `lib/solve/solve-analysis.ts`, each solve read in a
+  or best five solves with the way to all of them (`/solve/cfop/records`, under Stats) and the stages, over time too as the mean solve's stacked bars, `lib/solve/stage-trend.ts`, the crosses also on a chart by moves and time, `lib/solve/cross-chart.ts`; `lib/solve/solve-analysis.ts`, each solve read in a
   worker by `record-facts.ts` / `stats-client.ts`) with every F2L, OLL or PLL case met
   (`/stats/oll`) and the solves one came up in (`/stats/oll/solves?case=OLL-27`; `StatsCases`, `lib/stats-pages.ts`), `/cube-monitor` (developer mode), `/contact` (the contact form,
   `lib/inquiry/`), `/licenses` (the licences of the open source code and fonts we
@@ -341,10 +349,10 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   the `@/` alias via `scripts/register-src-alias.mjs` and Node's built-in type
   stripping, so they need Node 24.
 - `components/SolveTimer.tsx`, `PracticeTimer.tsx`, `drills/DrillTimer.tsx`,
-  `TimerRing.tsx`, `CubeSlot.tsx`, `solve-timer.css`, `lib/cube-view.ts` — the
-  timer's one frame from the scramble to the result (`docs/solve.md`, The round
-  button): the round button (or Space) alone starts, a press anywhere stops, the 3D cube is
-  turned by dragging and stays the same player in its place. Its moment is on
+  `TimerFace.tsx`, `CubeSlot.tsx`, `TimerMotion.tsx`, `lib/timer-motion.ts`, `solve-timer.css`, `lib/cube-view.ts` — the
+  timer's one frame from the scramble to the result (`docs/solve.md`, The timer's
+  frame): a hold in the room under the cube (or Space) alone starts, a press anywhere stops, the 3D cube is
+  turned by dragging and stays the same player in its place, and the digits keep theirs. Its moment is on
   `data-stage` (`timerStageOf`), which the checks read.
 - `src/fonts/` — the big timer's face (`TimerDigits`), a subset of DSEG made
   by `scripts/timer-font.py` (Python, fontTools); commit the output, never
@@ -526,19 +534,30 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   corner)? `plain`. None of these? `secondary`. While what one turned on is on
   (a penalty, a filter) it is drawn `on`, the same for every button. Google's
   and Apple's look as they ask.
+- A button is as wide as its words and 32 px tall, never stretched to its line
+  or column (no `w-full`, `flex-1` or `h-row`). Where it stands says what it is
+  for. In doubt, ask in this order: does it act on a whole panel or list with a
+  name? At the right of that name's line. Does it open the rest of a list, or
+  all of it? Under the list's last row, in the middle (`ShowAll`). Is it the
+  screen's next step (Next, Start)? In the middle, alone, and so never narrower
+  than 120 px (`NEXT_STEP`), the one least width there is. One small button alone at the left
+  of an empty line is none of these. Things to do that are stacked are a menu's
+  rows, not buttons (`GROUP_ROW` in a `SettingsGroup`). The one exception is
+  signing in (`signInButtonClass`): its buttons are as large as the form's
+  boxes, Google's and Apple's. `scripts/verify-shapes.mts` fails on another
+  stretched or tall button, and on a row not listed there with its reason.
 - A key's name on a button is `KeyHint` (`ui.tsx`), and other words on the
   screen that name a key are drawn with `keyboard:`: only where a keyboard is
   likely (a mouse or trackpad as the main pointer, or a key pressed since the
   load, `lib/keyboard.ts`), so not on an iPad. An (i) may name keys anywhere.
-- What is pressed or typed into has two heights, theme tokens. Does it take the
-  whole width of a line (a list's row, choices stacked, a form's box, a quiz's
-  answers; a result's round play too)? `h-row` (44 px; `min-h-row` where what is
-  in it may need more, `buttonClass(kind, 'row')`, `INPUT_ROW`). Else, in a line
-  with other things? `h-control` (32 px; `min-h-control`, `size-control`). A
+- What is pressed or typed into has two heights, theme tokens. Does what is
+  in it use the line's width (a row of a list, of settings or of a menu, a
+  form's box; a quiz's answers and a result's round play too)? `h-row` (44 px;
+  `min-h-row` where what is in it may need more, `GROUP_ROW`, `INPUT_ROW`). Else
+  (every button)? `h-control` (32 px; `min-h-control`, `size-control`). A
   finger's press is taken over 44 px however low it is drawn (`TOUCH_TARGET`),
   and neighbours' areas do not overlap: where they stand too close, spread them
-  with `pointer-coarse:`. The green button straight under a form's boxes, on a line of
-  its own (signing in), is as wide as they are and `h-row` too.
+  with `pointer-coarse:`.
 - Corners have three sizes by what they are on, theme tokens too, and round. In
   doubt, ask in this order: a tag, a bar or a round button? `rounded-full`.
   Drawn smaller than a finger (a chart's bar, a tick box, a colour beside
@@ -575,7 +594,9 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   chevron: a case in a result's stages, in Stats, a drill's missed case);
   something that opens in place a small tinted tag (the hint mark); a mark
   that is not pressed a `MarkChip` (a dashed outline: Stuck, a skip, an
-  algorithm's AUF). Numbers and values are never pressed. Green fill means
+  algorithm's AUF). Numbers and values are never pressed, but for one: the time of
+  a solve timed by hand, on its result and on its page in the records, which opens +2 and DNF,
+  because it carries their flag (`PenaltySwitch`); a time without the flag is not pressed. Green fill means
   a primary button only: a chosen option is a raised white pill
   (`Segmented`) or a dark ring round a colour (`Swatches`, `Segmented`'s
   `swatches`), never the green fill (a `Switch`'s green "on" is allowed as
@@ -612,6 +633,14 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   `data-nav="back"`. A step through history is held and handed on to
   Next.js inside its view transition, and the page is put back where it was
   scrolled there (scroll restoration is manual).
+- The timer's screens go from state to state in one motion, tuned in
+  `lib/timer-motion.ts` alone (`MOTION`), its look in the catalog (Timer's motion).
+  In doubt, ask in this order: is it there before and after? It goes from its old
+  place and size to the new. Does it say something else in the same place? The old
+  fades out, then the new comes in. Is it on one side only? It fades, or comes in from
+  a little beside its place. A new part of a frame gets its line in `PARTS` there, no
+  animation of its own. Transforms and opacities alone; nothing waits for a motion, a
+  press ends the one under way, and with Reduce Motion nothing travels.
 - A link pressed again while its page is on its way does nothing
   (`lib/move-under-way.ts`, `docs/links.md`): Next.js would drop the move and
   ask for the page anew. The app's `Link` and `useRouter` see to it; replace
@@ -624,7 +653,7 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   insertBefore from throwing on them; mark notation, scrambles and times
   `translate="no"`, never the UI's words.
 - Layout stays put: a message that comes and goes takes a place kept for it
-  (the line on the timer's ring, a row's second line) or
+  (the line under the timer's digits, a row's second line) or
   replaces words in place, so nothing around it moves.
 - Words that say what went wrong are `ERROR_TEXT`, words of warning `NOTICE_TEXT`
   (`ui.tsx`), never a red or amber of their own.

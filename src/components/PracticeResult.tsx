@@ -130,9 +130,9 @@ export function usePlayer(replay: PracticeReplay): Player {
     }, step >= last ? 0 : Math.max(0, live + replay.moves[step].t / pace - performance.now()));
     return () => window.clearTimeout(timer);
   }, [live, pace, step, last, replay, turnTo, heldPlace]);
-  // As a solve's: the time recorded until the replay is used and at its end, else its clock.
+  // As a solve's: the time recorded until the replay is used, at rest at its start and at its end, else its clock.
   const clock: ReplayClockMode = !touched || (live === null && step >= last) ? { kind: 'final' }
-    : live !== null ? { kind: 'run', origin: live, speed: pace, ms: at(step), held: heldPlace } : { kind: 'at', ms: at(step), held: heldPlace };
+    : live !== null ? { kind: 'run', origin: live, speed: pace, ms: at(step), held: heldPlace } : { kind: 'at', ms: at(step), start: step === 0 ? start : null, held: heldPlace };
   const invite = !touched && step === 0;
   // Not a whole-cube rotation: the hint is a face's turn.
   const head = replay.moves[0];
@@ -165,25 +165,6 @@ export function CaseFigure({ practice, holding, solution, className = 'size-16' 
     );
   }
   return <LastLayerPlayer practice={practice} setupAlg={setup} holding={holding} className={`${className} shrink-0`} />;
-}
-
-/**
- * The algorithm as written, quiet, its moves a little closer (a PLL's fourteen in a line on a phone) and none left alone on a second line. Without a smart cube's moves on the timeline, the one the cube is at is lit when `follow`.
- */
-export function AlgorithmMoves({ replay, at, follow = false, className = '' }: { replay: PracticeReplay; /** The moves made, -1 before the replay is used. */ at: number; follow?: boolean; className?: string }) {
-  // Which of the algorithm's moves the cube has passed (extra moves do not count).
-  let made = 0;
-  for (let i = 0; i < at; i++) if (!replay.moves[i].extra) made++;
-  return (
-    <p translate="no" className={`font-mono text-note leading-5 text-pretty break-words [word-spacing:-0.1em] text-faint ${className}`}>
-      {replay.expected.map((move, i) => (
-        <span key={i}>
-          {i > 0 && ' '}
-          <span className={follow && at > 0 && i === made - 1 ? 'text-body transition-colors' : 'transition-colors'}>{move}</span>
-        </span>
-      ))}
-    </p>
-  );
 }
 
 /** The solve's play button: round and green, breathing a ring until it is first played. */

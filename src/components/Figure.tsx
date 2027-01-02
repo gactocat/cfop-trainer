@@ -11,14 +11,16 @@ export const FIGURE_LABEL = 'truncate border-b border-zinc-200 px-pair pb-pair t
  * fill or frame, so nothing reads as a button. Columns are of one width (as
  * wide as fits, up to a limit) and centred, so a row of three and a row of
  * five keep the same shape; `fill` spreads them over the width given
- * instead, so a result's figures span the column the stages below span. A
+ * instead, so a result's figures span the column the stages below span: of
+ * one width too, but for a figure that needs more, which takes it from the
+ * others (Stats' "1:47.228" among four on a phone). A
  * lone figure is as wide as its label: WebKit does not grow the limit with the
  * zoom a large window draws a result at, and cut "Inspection" there.
  */
 export function Figures({ children, fill = false, className = '' }: { children: ReactNode; fill?: boolean; className?: string }) {
   const columns = Children.count(children) === 1 ? 'auto-cols-[minmax(5.5rem,max-content)]' : 'auto-cols-[minmax(0,5.5rem)]';
   return (
-    <dl data-ui="Figures" className={`grid grid-flow-col ${fill ? 'w-full auto-cols-fr' : `${columns} justify-center`} ${className}`}>
+    <dl data-ui="Figures" className={`grid grid-flow-col ${fill ? 'w-full auto-cols-[minmax(max-content,1fr)]' : `${columns} justify-center`} ${className}`}>
       {children}
     </dl>
   );

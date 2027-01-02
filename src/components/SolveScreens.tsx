@@ -10,7 +10,7 @@ import type { MessageKey } from '@/i18n/messages';
 import { pressMoment } from '@/lib/hold-timer';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { solveTps, type SolveStage } from '@/lib/solve/cfop-split';
-import { modeMoveCount, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
+import { modeMoveCount, modeRecordStages, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { OPTIMAL_STAGES, stageOptimalRequest } from '@/lib/solve/stage-optimal-request';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
@@ -180,7 +180,7 @@ export function SolveFrame({ label, guide, head, cube, cubeSize, tail, className
   return (
     <section data-ui="SolveFrame" data-solve-guided={guide ? '' : undefined} data-solve-scaled={scaled || undefined} data-solve-columns={aroundCube || undefined} data-solve-fit={scaled ? (aroundCube ? 'set' : 'result') : undefined}
       aria-label={label}
-      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-area p-surface max-[375px]:p-part max-[360px]:p-item ${frame} ${className} ${aroundCube ? 'min-h-[var(--solve-page-room)]' : 'min-h-[calc(100dvh-9rem)]'}`}
+      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-area p-surface max-[375px]:p-part max-[360px]:p-item ${frame} ${className} ${aroundCube ? 'min-h-[var(--solve-page-room)]' : 'min-h-[calc(100svh-9rem)]'}`}
     >
       <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM} ${scaled ? (aroundCube ? STACKED.head : SCALED.head) : ''} ${aroundCube ? `${FILLED.over} ${BESIDE.head}` : ''}`}>
         {guide && <div data-ui="SolveFrame.guide" className={`mx-auto mb-part w-full ${scaled ? 'tall-wide:max-w-[var(--solve-column-in)]' : ''}`}>{guide}</div>}
@@ -254,7 +254,7 @@ const MOVES_FLOOR = 'pointer-coarse:large:text-[max(1rem,calc(17px/var(--solve-z
  */
 export function ScrambleMoves({ tokens, done = null, undo }: { tokens: readonly string[]; done?: number | null; undo?: string }) {
   return (
-    <p data-ui="ScrambleMoves" translate="no" style={{ '--moves': tokens.join(' ').length } as CSSProperties} className={`w-full text-center font-mono text-lead font-semibold leading-6 [word-spacing:-0.1em] text-balance sm:tracking-wide sm:[word-spacing:normal] break-words text-body ${MOVES_FLOOR}`}>
+    <p data-ui="ScrambleMoves" data-moves={tokens.join(' ')} translate="no" style={{ '--moves': tokens.join(' ').length } as CSSProperties} className={`w-full text-center font-mono text-lead font-semibold leading-6 [word-spacing:-0.1em] text-balance sm:tracking-wide sm:[word-spacing:normal] break-words text-body ${MOVES_FLOOR}`}>
       {done === null ? <Tokens tokens={tokens} done={null} /> : (
         <span className="relative block">
           <span aria-hidden className="invisible"><Tokens tokens={tokens} done={null} /></span>
@@ -490,6 +490,7 @@ function ReplaySteps({ record, replay, crossPlay, after, children }: {
 }) {
   const { t } = useT();
   const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
+  const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
   const { step, last, go: turnTo, guide } = useCubeSteps(replay.points, moves, true);
   const firstTurn = replay.moves[0]?.move ?? '';
   // The stage pressed, while the cube stays where it took it.
@@ -677,12 +678,12 @@ function ReplaySteps({ record, replay, crossPlay, after, children }: {
       </span>
     ) : undefined,
   };
-  // The big clock: the time recorded until the replay is first used and at its
-  // end, the solve's clock where the cube stands or running while it plays;
+  // The big clock: the time recorded until the replay is first used, at rest at its
+  // start and at its end, the solve's clock where the cube stands or running while it plays;
   // not for a time with a penalty, or a shortest cross on the cube (no times).
   const clockAt = times[step];
   const clock = useMemo<ReplayClockMode>(() => record.penalty || crossOn || !touched || (!liveOn && step >= last) ? { kind: 'final' }
-    : liveOn ? { kind: 'run', origin: live!, speed: pace, ms: clockAt, held: heldPlace } : { kind: 'at', ms: clockAt, held: heldPlace },
+    : liveOn ? { kind: 'run', origin: live!, speed: pace, ms: clockAt, held: heldPlace } : { kind: 'at', ms: clockAt, start: step === 0 ? 0 : null, held: heldPlace },
   [record.penalty, crossOn, touched, liveOn, step, last, live, pace, clockAt, heldPlace]);
   // Where the cube is in each stage's moves: the next move to make underlined, from the
   // first stage's first before the solve is played; at a stage's end, the next stage's first.
@@ -694,7 +695,7 @@ function ReplaySteps({ record, replay, crossPlay, after, children }: {
   // Until the solve is first played, the scrambled cube hints at its first turn, calmly.
   const cubeGuide = crossOn ? crossPlay!.guide!
     : state.invite && firstTurn ? { ...guide, move: { ...guide.move, alg: firstTurn }, calm: true } : guide;
-  const controls = <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} />;
+  const controls = <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} stages={stages} />;
   useSlotGuide(cubeGuide, playLive);
   return (
     <>

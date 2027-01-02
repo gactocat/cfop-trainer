@@ -57,7 +57,7 @@ export function loadRecolouredTwisty(): Promise<Twisty> {
       };
       cube3x3x3.svg = recolour(cube3x3x3.svg);
       if (cube3x3x3.llSVG) cube3x3x3.llSVG = recolour(cube3x3x3.llSVG);
-      hookCubeScenes();
+      hookCubeScenes(recolourMaterials);
       return twisty;
     },
   );
@@ -114,18 +114,22 @@ const BACK_SIDE = 1;
 const HINT_OPACITY = 0.8;
 const IGNORED = 0x666666;
 const IGNORED_HINT = 0xcccccc;
-// A regular hint for each face and the ignored one.
-const HINT_KINDS = 7;
-const hintsSet = new Set<MaterialLike>();
+/** Materials already in the palette, or with no colour of it. */
+const recoloured = new WeakSet<MaterialLike>();
 
-function recolour(root: NodeLike) {
+/**
+ * Recolours the sticker materials in `root` not seen yet. They are shared by every cube, but
+ * a hint's is reachable only once a stickering mask has put it on a sticker, so cube-look.ts
+ * also asks for it before each frame a cube is drawn in: cubing.js tells of one change a
+ * frame, and a second set of hints in it stayed in cubing.js's own colours on a cube at rest.
+ */
+function recolourMaterials(root: NodeLike) {
   root.traverse((node) => {
     for (const material of [node.material ?? []].flat()) {
       const color = material.color;
-      if (!color) continue;
-      const hint = material.side === BACK_SIDE && material.transparent;
-      if (hint && !hintsSet.has(material)) {
-        hintsSet.add(material);
+      if (!color || recoloured.has(material)) continue;
+      recoloured.add(material);
+      if (material.side === BACK_SIDE && material.transparent) {
         material.opacity = HINT_OPACITY;
         if (isColor(color, IGNORED_HINT)) color.setHex(IGNORED).convertLinearToSRGB();
       }
@@ -138,16 +142,10 @@ function recolour(root: NodeLike) {
 
 // Recolours the shared 3D sticker materials. Only the first call changes them,
 // but every player may have drawn a frame with the old colours, so each one
-// is asked to redraw. A hint's material is reachable only once a stickering
-// mask has put it on a sticker, so it is looked for again before each frame
-// the player draws, until every kind has been found.
+// is asked to redraw.
 export async function recolour3DPlayer(player: TwistyPlayer): Promise<void> {
   if (webglGone()) return;
-  let root: NodeLike | null = null;
-  root = (await player.experimentalCurrentThreeJSPuzzleObject(() => {
-    if (root && hintsSet.size < HINT_KINDS) recolour(root);
-  })) as unknown as NodeLike;
-  recolour(root);
+  recolourMaterials((await player.experimentalCurrentThreeJSPuzzleObject()) as unknown as NodeLike);
   // A player already played or gone to a step (CasePlayback) is drawn again where it is, not set back to its start.
   if (await player.experimentalModel.timestampRequest.get() === 'auto') player.timestamp = 'start';
   else for (const vantage of await player.experimentalCurrentVantages()) vantage.scheduleRender();

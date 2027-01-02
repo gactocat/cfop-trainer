@@ -43,11 +43,11 @@ import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { TimerDigits, timerDigitsEm } from '../TimerDigits';
 import { ResultRows, ResultDigits } from '../SolveTimer';
-import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, iconButtonClass, KeyHint, Loader, NextIcon, Panel, PlayIcon, primaryIconButtonClass, Segmented, StopIcon, Switch, NOTICE_TEXT } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, iconButtonClass, KeyHint, Loader, NEXT_STEP, NextIcon, Panel, PlayIcon, primaryIconButtonClass, Segmented, StopIcon, Switch, NOTICE_TEXT } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { ColumnChart, RowChart, type KeyItem, type Row } from './CrossDrillCharts';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
-import { drillLapMs, DrillTimer } from './DrillTimer';
+import { DrillTimer } from './DrillTimer';
 import { useDevOnly } from './F2LLookaheadDrill';
 
 // The cross drills (developer mode only for now, docs/drills.md), one set
@@ -313,7 +313,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
           </StripPortal>
         )}
         <AttemptResult result={result} drill={drill} action={!strip && (
-          <button type="button" onClick={goNext} className={buttonClass('primary')}>
+          <button type="button" onClick={goNext} className={`${buttonClass('primary')} ${NEXT_STEP}`}>
             {nextLabel}
             <KeyHint>Space</KeyHint>
           </button>
@@ -366,7 +366,6 @@ function CrossScreens({ drill }: { drill: Drill }) {
       guide={state ? { state, move: connected && screen?.phase === 'scramble' ? screen.nextMove : { frame: settings.frame, alg: '' } } : null}
       cover={blind && <Blindfold open={report !== null} />}
       ready={byCube ? cubeReady : scramble !== null} inspect={tapToInspect} inspectionSince={inspectionSince} limitMs={limitMs} timingSince={run?.since ?? null} hold={hold.phase}
-      lapMs={drillLapMs(data.cross.filter((a) => a.drill === drill && a.shape === shape).map((a) => a.execMs))}
       onPress={connected || run || !scramble ? undefined : tapToInspect ? (event) => { event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); } : hold.pressProps.onPointerDown}
       onStop={cubeRunning ? (event) => { onlyStops(event.nativeEvent); finish.current(); } : undefined}
       row={cubeRunning ? <button type="button" onClick={() => finish.current()} className={buttonClass('secondary')}>{t(plan ? 'drills.cross.end' : 'drills.cross.giveUp')}</button>

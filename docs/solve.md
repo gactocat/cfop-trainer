@@ -39,7 +39,7 @@ screen is on and what the timer shows are worked out in
   The solve is the route's layout (`KeptScreen`), so it stays mounted
   behind those pages: back in the header finds the scramble, the result and
   the cube as they were left.
-- Timer: one frame from the scramble to the result (The round button, below).
+- Timer: one frame from the scramble to the result (The timer's frame, below).
   While timing, the footer and the header's page
   icons step aside (the header's back and title stay; back leaves the
   attempt unrecorded, and a press on it never stops the timer); the scramble is not shown from the inspection on (a hint once the
@@ -57,8 +57,8 @@ screen is on and what the timer shows are worked out in
   (or DNF) does, so touching the screen mid-solve cannot end it. While the
   cube's link is down or gone mid-solve, a press or Space stops it by hand
   (recorded as an on-screen time, `pressStops` in `solve-screen.ts`), so it
-  can always be ended; Escape abandons it. Without a cube, the timer's round
-  button (or Space) is held: 0.000 red while held too briefly, green once
+  can always be ended; Escape abandons it. Without a cube, the room
+  under the 3D cube (or Space) is held: 0.000 red while held too briefly, green once
   letting go starts the solve (0.3 s, `useHoldTimer`), the timer running in
   the plain colour after; let go too soon and it waits
   again. Long enough is judged by the press's and the release's own times
@@ -83,14 +83,14 @@ screen is on and what the timer shows are worked out in
   start and stop each on its own. The inspection ends and the solve begins at
   the one moment, so they add up. When a stop is handled late the digits step
   back to it. A smart cube's time is the cube's and passes none of this. With
-  inspection on, a tap on the button (or Space) starts the
+  inspection on, a tap there (or Space) starts the
   inspection first, as a WCA judge starts it when the
   cube is uncovered; the press is held from there, 0.000 showing its colour
   with the count going on under it. Escape ends an inspection. Starting is
   never in a hurry, so the press that holds (or starts the inspection)
-  counts only where it begins on the round button (a finger that slides off
-  while holding goes on). The cube, the scramble, the background, the header and
-  the controls' row start nothing (`scripts/verify-hold-area-browser.mts`); a
+  counts only where it begins in that room, from the digits to the window's foot (a finger
+  that slides off while holding goes on). The cube, the scramble, what is beside them, the
+  header and the controls' row start nothing (`scripts/verify-hold-area-browser.mts`); a
   practice and the drills with a hand timer are the same.
   The edge swipes back stay on throughout, as on every screen: leaving
   drops the attempt unrecorded (`useNativeTimer`). While the timer runs, a
@@ -100,9 +100,12 @@ screen is on and what the timer shows are worked out in
   part (`TimerDigits`): the time to the thousandth ("12.345", "1:02.345") in
   seven segments, as a stopwatch's display draws it, cut as a timer is, the
   thousandths a size smaller on the same baseline, in figures of one width.
-  The face is DSEG7 Classic Bold with DSEG14's + and DNF, kept to the
-  characters the timer shows (`src/fonts/timer-segments.woff2`, 3 KB, made
-  by `scripts/timer-font.py`); it is blocked rather than swapped while it
+  The face is DSEG7 Classic Bold, kept with DSEG14's + to the
+  characters the timer shows. DNF is in the digits' own seven segments, a low
+  d and n and a high F: the font draws its capitals so, and the text stays
+  "DNF" for a screen reader, a copy and the checks; only the + of a +2 has no
+  such form. The file (`src/fonts/timer-segments.woff2`, 3 KB, made
+  by `scripts/timer-font.py`) is blocked rather than swapped while it
   loads, so the digits never show in another face at another width. The
   inspection's count is in the same face at the same size (whole seconds,
   +2, DNF), with or without a smart cube. Solves keep their time in milliseconds,
@@ -142,16 +145,16 @@ screen is on and what the timer shows are worked out in
   scrambled cube without them, as a solve timed by hand does; one timed by
   hand keeps no scramble orientation, so it is shown held as the kind's
   setting has it. The stepping and its buttons are `CubeSteps`. Then the
-  time (with its penalty), +2 and DNF under it for a solve timed by hand
-  (the result's alone; a smart cube's solve needs neither), moves, TPS, inspection and the cross colour read
+  time (with its penalty), which a press opens +2 and DNF from for a solve timed by hand
+  (a smart cube's solve needs neither), moves, TPS, inspection and the cross colour read
   (a square of the colour, named in English in every language as the
   figures' names are, White or Green, on hover and for screen readers, as
   the stages' colours are; the scramble orientation's setting names
   colours in the reader's language) (a dash where there is none) as a row of figures (`Figures`, as
   practice's result and the records show theirs: the labels, a rule, the
   values, with no fill or frame) spread over the column the stages below
-  take, then Next. A solve timed by hand has no such row: its inspection is a
-  small line over the time. Try again is the same scramble again (back to the
+  take, then Next. A solve timed by hand has no such row: its inspection ends
+  the line of the averages. Try again is the same scramble again (back to the
   scramble screen; with a cube, guided from where the cube is); Next, or
   Space, is a new one. On a solve's page in the records, Try again goes back
   to its kind's solve screen with that solve's scramble
@@ -159,7 +162,7 @@ screen is on and what the timer shows are worked out in
   cube with its buttons stays in view as the page scrolls, just under the
   header, so it is seen with them: the scramble scrolls away, the time and
   the figures pass under the cube. In a window from 900px wide, and a low one
-  on its side, a solve with a cube is in two columns (The round button, below),
+  on its side, a solve with a cube is in two columns (The timer's frame, below),
   and the cube stays in view beside the stages.
 
   The first view of a result. On a phone the time, the figures and Next are
@@ -193,7 +196,7 @@ screen is on and what the timer shows are worked out in
   and the gaps), so every part keeps the phone's proportions to the others. The
   zoom is worked out from the window in CSS with no steps: 1 at least, 1.75
   at most. Below that size the phone's card is kept. A timer's frame
-  (`TimerFrame`) has a card and a zoom of its own (The round button, below);
+  (`TimerFrame`) has a card and a zoom of its own (The timer's frame, below);
   `solve-timer.css` divides the window's sizes by it.
 
   Pressing a stage's row (a skipped one too) takes the
@@ -264,18 +267,58 @@ screen is on and what the timer shows are worked out in
   back).
 - Moves and TPS (cube solves): moves counted as in practice (turns of one
   face in a row merged, a slice one move), TPS over the whole time.
-- +2 and DNF: buttons under a hand-timed solve's time on the result set or
-  take off a penalty (one at a time), whether the inspection set it or not;
-  a smart cube's solve has none (the inspection still sets its own). A solve's page in the
-  records only shows it.
-  A +2 shows as "8.90+" (two seconds added), a DNF as "DNF" with the measured
-  time under it. Cube data stays as it was.
+- +2 and DNF: a hand-timed solve's time is pressed, on its result and on its page in the
+  records (`PenaltySwitch`).
+  At rest a flag at its upper right says so, filled with what is set (`+2`, `DNF`);
+  pressed, the two choices come out of the flag over what is there, and go back
+  once one is chosen (the one that is on is taken off; one at a time), whether the
+  inspection set it or not. A press anywhere else, Escape or scrolling closes them
+  without a change; only Next and the record's line take that press too. The press
+  that stops the time, one within half a second of it (`lib/stop-press.ts`) and a
+  drag do not open them. The flag's place is measured from the column, so it stays
+  as the digits change, and no + is drawn after them there: the filled flag says it. By keyboard the focus goes
+  into the choices and back to the time; a press by mouse or touch leaves no focus, so
+  Space goes on to the next solve (`scripts/verify-result-actions-browser.mts`);
+  a smart cube's solve has none (the inspection still sets its own), nor has a shared
+  solve, a sample's or a practice's. Set later, the record keeps its date and its place
+  in the order by date, and the list, the records beside it, Stats and the account have the new
+  time at once.
+  Elsewhere a +2 shows as "8.90+" (two seconds added); a DNF is "DNF" with the measured
+  time small over it. How long a solve by hand was inspected ends the line of
+  the averages. Cube data stays as it was.
 - Favourite: a star at the top left of the result and of a solve's page,
-  before when it was recorded and how it was timed (`RecordLead`), marks
+  before when it was recorded and how it was timed (`RecordLine`, which has Share
+  and Delete at its right; Delete asks first, and after a result just made goes on
+  to the next scramble), marks
   the solve as a favourite or takes it off (`favorite: true` on the record,
   absent otherwise), saved without a word as a penalty is. Filled in the
   algorithms' star colour when on. In the records a favourite has a small
   star before its date.
+
+### While the browser's bar moves
+
+On a phone and a tablet the browser's bar goes as the page is scrolled down and
+comes back as it is scrolled up, and `dvh` follows it at every frame. The cubes
+were sized by it, so a solve's cube went from 99 to 160 px and back on a phone
+(390 x 664 to 745), made and drawn anew each time. All of a solve's and a
+practice's sizes now come from heights that stay:
+
+- `svh`, the window's height with the bar shown. WebViews and browsers that
+  know `dvh` know it too (Safari 15.4, Chromium 108), so it needs no fallback.
+- `--window-room` (`globals.css`), the smaller of `100svh` and `100dvh` less the
+  safe area at the top, wherever that area is taken away. On iPhone Duo's inner
+  display the page reaches under the status bar once the bar is gone, and Safari
+  then gives it a safe area it did not have before (0, then 33 px of the 83 it is
+  taller). `svh` less that area made the cube smaller, 255 to 215 px. In the app,
+  which has no bar, `svh` and `dvh` are one and it is the height less the area, as before.
+
+Safari's media queries on the height go by `svh` already (seen on simulators
+with iOS 27.2: iPhone, iPhone Duo, iPad). Without a bar that moves every size is
+as it was. A new size of these screens takes `svh` or `--window-room`, never `dvh`:
+`scripts/verify-steady-cube-browser.mts`.
+
+With the bar gone the cube is as large as with it, so on a phone it no longer
+grows into the room the bar leaves.
 
 ## Stages
 
@@ -602,31 +645,33 @@ do not replay to its stored stages (the cube resynced to another state
 mid-solve) keeps them, as does one from the first version whose scramble
 cannot be read. Nothing is written back.
 
-## The round button
+## The timer's frame
 
 One frame from the scramble to the result (`TimerFrame`, `SolveTimer.tsx`,
-`solve-timer.css`), its moment on `data-stage` (`timerStageOf`): the scramble's panel, the 3D cube, and under them one
-room, as tall as the taller of what it holds, so the panel and the cube keep
-their places from waiting to the result. The cube takes what the window leaves,
-down to 4rem, and the button takes only what does not make the cube smaller. Its
-player stays too: a result hands it what to show (`CubeSlot.tsx`), so nothing is
+`solve-timer.css`), its moment on `data-stage` (`timerStageOf`): the scramble's
+panel, the 3D cube, and under it the digits, on the page's ground with no card
+and no ring round them. Every place is worked out from the window alone, as if it
+held the result from the start, so the cube and the digits keep theirs from waiting
+to the result. The cube takes what is left, as wide as the panel at most.
+Its player stays too: a result hands it what to show (`CubeSlot.tsx`), so nothing is
 loaded again, nor from a record's page to the one beside it: a result takes
 its cube back as it goes, before the next gives its own, and both before the page is drawn.
 
-- Before the result the room holds the timer's button (`TimerRing`) and nothing
-  else, so the button is large (`--to-width` in `solve-timer.css`). Only a press
-  on its disc starts; any press stops. The line on it says the next action
-  (`timer.…` in the messages). The ring is the inspection used up, the hold, then
-  the solve: one lap is the latest ao12, else ao5, else a minute. With a smart
-  cube there is no disc, as nothing is pressed. Why a smart cube is not
-  connected is said on that line too while waiting (`RingProblem`).
-- The result has no ring, and no figure "Best": only the tags on the time, the
-  averages and the figures. ao5 and ao12 are the line under the
-  time, never in a row with this solve's own figures. With a smart
-  cube, a row of figures (Moves, TPS, Inspection, Cross) and Next follow. By hand
-  there is no table: the inspection is a small line over the time (under the
-  averages it read as a third one), and +2, DNF and Next follow. In one column
-  on a wide row a smart cube's figures and Next share a line, so no button is a long bar.
+- Before the result (`TimerFace`): the digits, quiet while they wait; over them the
+  inspection's name, or a practice's recognition; under them one line that says what to do now
+  (`timer.…` in the messages), or why a smart cube is not connected (`TimerProblem`).
+  By hand a hold anywhere in the room under the cube starts, and nowhere else; the
+  hold is a line under the digits, red until letting go starts, then green. A press
+  anywhere stops. While the time runs all else steps aside and the digits are a fifth
+  larger, less where a time of its length has no room for that. With a smart cube nothing is pressed.
+- The result: the time stands where it ran, its Best tag at its upper left and the flag
+  of +2 and DNF at its upper right (CFOP, above); under it the averages,
+  by hand the inspection at their end; with a smart cube and in a practice a row of this
+  attempt's figures (Moves, TPS, Inspection, Cross); Next alone in the middle of the foot, 120 px wide at least
+  (`NEXT_STEP`), its arrow after the word (case practice's Again has its round arrow before it).
+- The record's line (`RecordLine`: star, when, how it was timed, Share, Delete) comes over
+  the panel with the result alone, and the panel stands that much lower then. Nobody
+  sees it move: it was away while the time ran. Until then that is air under the panel.
 - The moves stand 12 px under their title's row, and the panel is as low as two
   lines of them, also with one. Only below 360 px has a solve's panel three.
   Moves of up to 24 characters (about nine) stand on one line, longer ones on two,
@@ -638,27 +683,19 @@ its cube back as it goes, before the next gives its own, and both before the pag
   name the case in the title's row, not on a row of its own.
 - The window's height decides the columns. Held upright, or 720px tall and
   more, it has one, however wide it is: easier to follow than two, and nothing
-  has to fill the width. On a phone the frame is as wide as the window. From
-  600px it is one card, 568px wide in the middle; a taller window than it
-  needs (55rem of room) grows it as a whole, to 1.27 times (720px), its words
-  with it (`--tc-grown`, `--solve-zoom`). The cube has 0.52 of what it shares
-  with the button, by the window's height alone, so a wider window never has the
-  smaller cube.
-- In that card the panel, the cube and the ring have one place each, by hand and with a
-  smart cube, connected or not, whatever is said on the ring. From 880px of
-  height a replay is over the time; lower, the time and Next come first and the
-  replay follows after the rows, as on a phone.
-- A window on its side and lower than 720px has two columns as wide, waiting and
-  after: the panel over the cube on the left, the ring in one fixed place in the
-  middle of the right. A result by hand and a practice's fill the ring's place: the
-  date and Share at its top, the time where the ring had its digits, the
-  buttons at its foot. The replay follows in the right column.
+  has to fill the width. On a phone the frame is as wide as the window; from 600px
+  it is 568px wide in the middle, and a taller window than it needs (55rem of room)
+  grows it as a whole, to 1.27 times, its words with it (`--solve-zoom`).
+- A window on its side and lower than 720px has two columns: the cube on the left over
+  the whole height, on the right the panel and the digits, whose middle is the cube's
+  where the panel leaves them that. A result's rows follow there.
 - A smart cube's solve has its stages to show (`tc-tall`), so its result, its
-  page and one shared have two columns in any window from 900px wide too: the panel
-  and the cube go to the left, the replay under the cube, and the right column begins
-  at the top with the date, the time, the averages, the figures, Next and the
-  stages. It grows with the window (`--tc-set`). That the cube goes from the middle
+  page and one shared have two columns in any window from 900px wide and 720px tall too: the panel,
+  the cube and its replay on the left; the time, the figures, Next and the stages on the right.
+  It grows with the window (`--tc-set`). That the cube goes from the middle
   to the left there is meant.
+- A replay (a smart cube's solve, every practice attempt) follows after Next, and the cube stays in view
+  over it and the stages as the page scrolls.
 - A solve's page is laid out as its result, its neighbours over everything.
   A window resized keeps all it shows, and the time runs on: the layout is CSS
   alone. `scripts/verify-timer-places.mts` checks the columns, the places and the lines of moves.
@@ -669,16 +706,47 @@ its cube back as it goes, before the next gives its own, and both before the pag
   the stop and at Next, since a scramble is read from that view. It draws nothing
   for a cube nobody dragged. While the time runs a press stops and turns nothing
   (`scripts/verify-turn-cube-browser.mts`). A cube drawn flat does not turn.
-- One column under 720px tall has the date, Share and the replay after the rows.
-- The buttons come where the timer was pressed, so a press within half a second
+- The result comes where the timer was pressed, so a press within half a second
   of the stop does nothing (`pressesSettle`, `lib/stop-press.ts`), and the
   finger that stopped does nothing however long it rests.
 
 A practice (`PracticeTimer.tsx`) is laid out the same: the setup's panel (or,
 without a setup, where the algorithm will be) turns into the case's figure and
-algorithm, the line under its time is the case's ao5 or the session's mean (from
-two attempts), and the ring's lap is that average. Drills with a timer:
-`docs/drills.md`.
+algorithm, and the line under its time is the case's ao5 or the session's mean (from
+two attempts). Drills with a timer: `docs/drills.md`.
+
+### Its motion
+
+As the timer goes from one state to the next, all of it goes in one motion
+(`lib/timer-motion.ts`, all its times and the easing in `MOTION` there; played by
+`TimerMotion`, which reads the places just before React changes the page):
+
+| | | ms |
+| --- | --- | --- |
+| there before and after (the cube, the time, the panel) | goes from its old place and size to the new | 220 |
+| says something else in the same place (digits, moves, what to do) | the old fades out, the new comes in once it has all but gone | 80, then 150 |
+| on one side only | fades out, or comes in from 10 px beside its place, each 20 ms after the one before it | 80 or 150 |
+
+Ease-out throughout. Transforms and
+opacities alone, over within 300 ms, and never waited for: the page is laid out at
+once, and a press ends the motion and does what it always does. Nothing that moves or flies (a best's
+confetti) makes the page taller: what goes past its end is cut (`main` in `globals.css`). With Reduce Motion
+nothing travels, and what comes in fades. A time set by +2 or DNF changes the same way; the press that
+starts touches the digits and the lines round them alone, so its first answer is not
+later for it. The time that stops is the one that ran, so it goes to its place and never fades;
+to another column it goes across before it goes up (`aroundEasing`), round the cube's corner.
+The 3D cube is scaled as the picture it is;
+its canvas is drawn in its new size in the same frame (`hookCubeScenes` in
+`lib/cube-look.ts`), and its stickers change at once as its state does.
+A new part of the frame gets a line in `PARTS` there and no animation of its own.
+
+### Taking it back
+
+The frame, its motion and the penalty at the time came to `main` as one commit
+(`feat(solve): the timer without a card ...`), so one `git revert` of it brings back
+the screens of before, with their words, docs and checks. A fix made to it since is
+reverted first (`fix(solve): a best's confetti ...`). Nothing stored changed with
+it: records, settings and links are the same on both sides, so no data is converted either way.
 
 ## A result judged
 
@@ -838,9 +906,10 @@ A solve's page (`SolveRecordPage`) shows the solve as its result did
 stages), so the two read alike; only what can be done differs: when it was
 recorded and how it was timed sit at the top left after its star (as on
 the result), over them a row leads to the solves before and after it in the
-records (`SolveNeighbours`, on this page alone), Share and Delete quietly at the top right, and there is no +2, DNF or Next. The page is there to look back at a solve, and Try
-again to solve its scramble once more; a penalty is set on the result,
-right after it.
+records (`SolveNeighbours`, on this page alone), Share and Delete quietly at the top right, and there is no Next. Try
+again solves its scramble once more. The time of a solve timed by hand opens +2 and
+DNF here as on its result (the owner's decision of 2027-01-02, in place of the one
+of 2026-11-29, by which a penalty was set right after the solve alone).
 
 ### Stats
 
@@ -859,11 +928,11 @@ across), else one with Solves second. They are put in the page in the order
 they are seen (`useWideWindow`), for screen readers and Tab. Over them stand
 what the records say of the account: an import on offer, or a load that failed.
 
-- **Summary**: Best Time, Best Moves, Best TPS large; under them Solves and
-  Total Time, then Mean Time, Mean Moves and Mean TPS. Time counts a +2 with
-  its two seconds and leaves DNFs out; Total Time adds every solve's time
-  as it took (a DNF's too, a +2 without its two seconds). Moves and TPS are
-  cube solves' (not DNFs'), TPS the whole solve's moves over its time.
+- **Summary**: Best Time, Best Moves, Best TPS large; under them, in one row
+  at every width, Solves, Mean Time, Mean Moves and Mean TPS (the last two only
+  with a cube's solves). Time counts a +2 with its two seconds and leaves DNFs
+  out. Moves and TPS are cube solves' (not DNFs'), TPS the whole solve's moves
+  over its time.
 - **Activity**: a square a day over the last 53 weeks (Sunday at the top),
   every kind's solves and every practice attempt (the algorithm lists'
   times) together. A day's shade is 0 for none,
@@ -902,9 +971,10 @@ what the records say of the account: an import on offer, or a load that failed.
   of the stages that were no skip (`stage-skips.ts`), Time so Recog plus
   Exec, a row of skips alone `-`; each stage's share beside its name and
   the bar count a skip as it took (0, or a PLL skip's AUF) so they add up
-  to the mean solve; its best and skip share under; Recog's
-  share and its trend; an XCross and a ZBLL are, like a skip, out of their
-  stage's means and best and counted under its row ("XCross 9%"), out of the
+  to the mean solve; its best and skip share under (the table's shares to a
+  tenth, 0.7%; the page's others whole); Recog's
+  share; the stages over time (below); an XCross and a ZBLL are, like a skip, out of their
+  stage's means and best and counted under its row ("XCross 9.1%"), out of the
   cross's moves and the slowest OLLs, but the ZBLL's OLL is met; the
   inspection. Then a card each for the cross, F2L, OLL and PLL
   (`StageFigures`): Time, Moves, TPS, Recog and Exec as means, times to the
@@ -926,6 +996,25 @@ what the records say of the account: an import on offer, or a load that failed.
   (Stats' cases, below). The range is in the query (`?range=100`), so it is
   kept on the way back. A stage's share, and its bar, are of its own method's
   mean solve: Roux's stages beside CFOP's change none of CFOP's figures.
+
+**The stages over time** (`StageTrend`, its figures by
+`lib/solve/stage-trend.ts`): the mean solve of each day, week or month as a bar
+of its stages, Cross at the foot, then F2L, OLL and PLL, in the range chosen.
+It goes from 0 up, so shorter is better, which its top left says, as Progress
+has the better way up. The parts add up to the mean solve, as the table's shares
+do: a skip counts as it took, an XCross in Cross, a ZBLL in OLL, a layer at a time in F2L.
+So a part may be shorter than the table's Time, and a period's mean differ
+from Progress's, which has hand-timed solves and a +2's two seconds too. Over
+the chart stand the figures of the period pressed (the latest until one is),
+whose names are the key; they are to the thousandth and add up as written, and
+to the tenth where solves over a minute have no room on a phone. A period
+without a solve keeps its place, empty. A total over twice every other (one in
+ten at most, or one) is cut near the top with its time over it (`stackTop`), so
+one bad day does not flatten the rest. It opens by Day or Week as Progress, and
+says so where the period has none, the switch staying. Roux's stages do not
+stand on CFOP's: of solves made with both, it shows the method most were made with,
+FB, SB, CMLL and LSE for Roux, in the table's names and colours.
+`scripts/verify-stats-cases-browser.mts` checks it.
 
 **The Cross card's chart** (`CrossChart` in `StatsCharts.tsx`, laid out by
 `lib/solve/cross-chart.ts`): each cross a dot, its moves across and its time up
@@ -1289,12 +1378,26 @@ on the same clock as the moves while it plays, then where the cube stands
 (the time its last move was made) when paused, stepped, sought, sent to a
 stage or a stage's row plays; a shade lighter (zinc-500) all that time, so
 a time on the way does not read as the result. Before the replay is first
-used, and at its end, it shows the time recorded, in its own colour. The
+used, at its end, and whenever it stands still at its start, it shows the
+time recorded, in its own colour, not 0.000. While the knob
+is in the hand the clock goes with it, at the very start too, and reads the
+time recorded once it is let go there. The
 recorded time is laid under it unseen, so the digits keep its width and
 place. A time with +2 or DNF, a solve timed by hand and a shortest cross
-on the cube (no times) keep the time recorded. The line lights up to where the replay is, and all of it, the names' row
-too, is pressed and dragged, by a mouse, a finger or a pen
-(`hooks/useReplaySeek.ts`, `lib/replay-seek.ts`): the knob goes under the
+on the cube (no times) keep the time recorded.
+
+On the line the fainter part of a stage's colour is its recognition
+(Recog), from where the stage before ended to its first turn, and the
+stronger part its execution (Exec). Recog there is as long as in the
+stages table: both read `modeRecordStages`. A stage without recognition
+(the first one, one skipped) has no faint part. The line lights up to
+where the replay is; what has not played yet is dimmed, recognition and
+execution alike. A line with no recognition at all (a cross alone) is one
+colour, dimmed a little more until played. `scripts/verify-replay-recog.mts`
+(CI) reads the drawn line against the table, with holds too.
+
+All of the line, the names' row too, is pressed and dragged, by a mouse, a
+finger or a pen (`hooks/useReplaySeek.ts`, `lib/replay-seek.ts`): the knob goes under the
 pointer (the last 6 px at each end are the end), the clock to the time
 there and the cube to how it was then, its last move made, and they follow
 it, outside the line too, until it is let go. A replay that was playing
@@ -1415,7 +1518,7 @@ practice's result Retry / Next (Space); on a shared one Practice this case.
 When it was and Share stand in a row of their own, never in the panel, so
 Share and Delete read as the attempt's, not the algorithm's (no Undo, as a
 solve's result has none: a time is deleted from its page in the case's
-times). The round button's section says when it is in two columns.
+times). The timer's frame, above, says when it is in two columns.
 
 The replay (`lib/practice-replay.ts`): with a smart cube, the attempt's
 turns read as moves (slices included) from the case's cube, each at the

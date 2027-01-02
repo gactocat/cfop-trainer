@@ -47,7 +47,7 @@ export const WORDS: Specimens<'words', ReactNode> = {
   'value-tag': {
     best: <span className="relative inline-flex pr-group pt-item font-mono text-read">1.92<StageTag kind="best" index={0} /></span>, fast: <span className="relative inline-flex pr-group pt-item font-mono text-read">1.92<StageTag kind="fast" index={0} /></span>,
     slow: <span className="relative inline-flex pr-group pt-item font-mono text-read">4.92<StageTag kind="slow" index={0} /></span>,
-    lg: <span style={{ paddingRight: 68 }} className="relative inline-flex pt-part text-hero font-semibold">18.30<BestTag size="lg" pop={false} /></span>, sm: <span style={{ paddingRight: 44 }} className="relative inline-flex pt-part text-lead font-semibold">19.12<ValueTag kind="best" size="sm" pop={false} /></span>,
+    lg: <span className="relative inline-flex pt-area text-hero font-semibold">18.30<BestTag size="lg" pop={false} /></span>, sm: <span style={{ paddingRight: 44 }} className="relative inline-flex pt-part text-lead font-semibold">19.12<ValueTag kind="best" size="sm" pop={false} /></span>,
   },
   'timer-badge': { hand: <TimerBadge record={{ timer: 'hand' }} />, cube: <TimerBadge record={{ timer: 'cube' }} /> },
   'label-mark': {

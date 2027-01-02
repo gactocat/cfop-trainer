@@ -20,11 +20,11 @@ export const SPACE: Hand = {
   down: (page) => page.keyboard.down('Space'),
   up: (page) => page.keyboard.up('Space'),
 };
-/** On the timer's round button, or its ring while it runs. */
+/** In the middle of the timer, where a hold starts. */
 export const MOUSE: Hand = {
   ready: async () => {},
   down: async (page) => {
-    const box = await page.locator('main [data-ui="TimerRing"]').filter({ visible: true }).first().boundingBox();
+    const box = await page.locator('main [data-ui="TimerFace"]').filter({ visible: true }).first().boundingBox();
     if (!box) throw new Error(`nothing to press; ${await seen(page)}`);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
@@ -36,9 +36,9 @@ const tap = async (page: Page, hand: Hand) => { await hand.down(page); await han
 /** What the timer's screen shows, for a failure's words. */
 const seen = (page: Page) => page.evaluate(() => {
   const words = (selector: string) => document.querySelector<HTMLElement>(selector)?.innerText.replace(/\s+/g, ' ').trim();
-  const scramble = words('main [data-ui="ScrambleMoves"]');
+  const scramble = words('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *)');
   const stage = document.querySelector<HTMLElement>('main [data-ui="SolveFrame"]')?.dataset.stage;
-  const timer = !stage ? 'no timer' : `the timer at ${stage}, showing ${JSON.stringify(words('main [data-ui="TimerRing"]') ?? '')}`;
+  const timer = !stage ? 'no timer' : `the timer at ${stage}, showing ${JSON.stringify(words('main [data-ui="TimerFace"]') ?? '')}`;
   return `at ${location.pathname}: ${scramble ? `the scramble ${scramble}` : document.querySelector('main [data-ui="Loader"]') ? 'no scramble on the screen, a loader' : 'no scramble on the screen'}; ${timer}; ${document.querySelector('[data-ui="ResultTime"]') ? 'a result' : 'no result'}`;
 });
 
@@ -49,9 +49,9 @@ async function comes(page: Page, selector: string, what: string) {
   });
 }
 
-/** The scramble is there, and the screen has drawn it and takes presses. */
+/** The scramble is there (not the last one's copy, fading out while the next is made), and the screen has drawn it and takes presses. */
 export async function scrambleComes(page: Page) {
-  await comes(page, 'main [data-ui="ScrambleMoves"]:not(:empty)', 'the scramble');
+  await comes(page, 'main [data-ui="ScrambleMoves"]:not(.tc-ghosts *):not(:empty)', 'the scramble');
   await page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => { requestAnimationFrame(() => { setTimeout(done); }); }); }));
 }
 /** A tap begins the inspection, which is on until it is switched off in the settings. */

@@ -64,8 +64,8 @@ const SETTLE_MS = 500;
 export function pressesSettle(stoppedAt = performance.now()) {
   const dropped = new Set<number>();
   const onDown = (event: PointerEvent) => {
-    // The round button is there again: the result was left (by a key), and with it what is guarded.
-    if (event.timeStamp - stoppedAt >= SETTLE_MS || (event.target as Element | null)?.closest?.('[data-ui="TimerRing.area"]')) return end();
+    // The timer is there again: the result was left (by a key), and with it what is guarded.
+    if (event.timeStamp - stoppedAt >= SETTLE_MS || (event.target as Element | null)?.closest?.('[data-ui="TimerFace.area"]')) return end();
     dropped.add(event.pointerId);
     event.preventDefault();
     event.stopPropagation();

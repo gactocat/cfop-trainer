@@ -17,11 +17,11 @@ const nameFor = (id: OLLId) => getOLLDefinition(id)?.name ?? id;
 
 // Saves each solve to the times of the algorithm it was solved with.
 function useOllTimes(scope: TimeScope) {
-  const { all, add, addTime } = useOLLAlgorithms();
+  const { all, add, addTime, removeTime } = useOLLAlgorithms();
   return useMemo(() => practiceTimes({
-    scope, records: all, caseOf: (r) => r.ollId, addTime,
+    scope, records: all, caseOf: (r) => r.ollId, addTime, removeTime,
     register: (caseId, used) => add({ ollId: caseId as OLLId, auf: used.auf, algorithm: used.algorithm }),
-  }), [scope, all, add, addTime]);
+  }), [scope, all, add, addTime, removeTime]);
 }
 
 export function OLLRandomTrainer() {

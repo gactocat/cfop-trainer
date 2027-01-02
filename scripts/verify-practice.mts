@@ -216,6 +216,7 @@ const timesOf = (scope: TimeScope, records: Rec[]) => practiceTimes({
   scope, records, caseOf: (r) => r.caseId,
   register: (caseId, used) => { saved.push(`register ${caseId} ${used.algorithm}`); return rec('new', caseId, used.algorithm); },
   addTime: (algorithmId, seconds, s) => { saved.push(`time ${seconds} to ${algorithmId} (${s})`); return 't1'; },
+  removeTime: (algorithmId, timeId) => { saved.push(`no ${timeId} in ${algorithmId}`); },
 });
 const caseTimes = timesOf('case', [rec('a1', 'T', "R U R'")]);
 const smartSaves = { saveSmart: (solve: string, at: SavedTime | null) => { saved.push(`smart ${solve}${at ? ` as ${at.timeId}` : ''}`); return at?.timeId ?? 's1'; } };
@@ -237,6 +238,9 @@ randomTimes.add('Z', { auf: 'U0', algorithm: 'L U' }, 3);
 ok(saved.join() === 'register Z L U,time 3 to new (random)', 'a case without algorithms gets its preset registered');
 saved.length = 0;
 ok(randomTimes.add('T', used, 0) === null && saved.length === 0, 'no time is saved for nothing');
+randomTimes.remove(randomTimes.add('Y', { id: 'b1', auf: 'U0', algorithm: 'F R' }, 3)!);
+ok(saved.join() === 'time 3 to b1 (random),no t1 in b1', 'an attempt deleted takes its time from the algorithm it went to');
+saved.length = 0;
 
 // --- The AUF choice
 ok(aufStartOf({ randomAuf: true }) === 'random', 'saved random AUF reads as random');

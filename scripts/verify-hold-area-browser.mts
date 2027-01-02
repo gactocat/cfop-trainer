@@ -2,12 +2,12 @@
 //   npm run build && npm start -- -p 3100
 //   node scripts/verify-hold-area-browser.mts [base URL] [--only chromium|webkit]
 //
-// Where a hold starts a solve timed by hand: on the timer's round button alone,
-// not on the 3D cube nor on the scramble, nor on the background between and
-// round them. In Chromium and WebKit, by the mouse and by touch, at a phone's
+// Where a hold starts a solve timed by hand: in the room under the 3D cube
+// alone (the digits and all round them), not on the cube nor on the scramble, nor on the
+// background between and round them. In Chromium and WebKit, by the mouse and by touch, at a phone's
 // size, an iPhone Duo's inner screen both ways and a desktop window. Where the
 // cube is drawn is read from a picture of the page.
-// Also: a finger that slides off the button while holding goes on, Space
+// Also: a finger that slides out of it while holding goes on, Space
 // starts, and a running timer stops wherever it is pressed, the screen's
 // corners included; the other kinds of solve, and with an inspection.
 // And the key's name on the result's Next (KeyHint): on a computer, not on an
@@ -60,19 +60,21 @@ async function inputs(page: Page, name: string): Promise<Input[]> {
 
 /** Nothing of the timer: the scramble shown, the frame at rest, nothing stepped aside. */
 const isIdle = () => {
-  return document.querySelector<HTMLElement>('[data-ui="SolveFrame"]')?.dataset.stage === 'rest' && !!document.querySelector('[data-ui="ScrambleMoves"]') && !document.documentElement.hasAttribute('data-timer-focus');
+  return document.querySelector<HTMLElement>('[data-ui="SolveFrame"]')?.dataset.stage === 'rest' && !!document.querySelector('[data-ui="ScrambleMoves"]:not(.tc-ghosts *)') && !document.documentElement.hasAttribute('data-timer-focus');
 };
 const idle = (page: Page) => page.evaluate(isIdle);
-/** The timer's round button: its middle and a point near its left, right, top and foot. */
-const roundButton = async (page: Page): Promise<{ middle: Point; ends: [string, Point][]; least: number }> => {
-  const box = (await page.locator('[data-ui="TimerRing.area"]').boundingBox())!;
+/** The room under the cube: its middle and a point near its left, right, top and foot. */
+const roomUnder = async (page: Page): Promise<{ middle: Point; ends: [string, Point][]; least: number; has(at: Point): boolean }> => {
+  const box = (await page.locator('[data-ui="TimerFace.area"]').boundingBox())!;
   const at = (u: number, v: number): Point => [box.x + box.width * u, box.y + box.height * v];
-  return { middle: at(0.5, 0.5), ends: [['left', at(0.03, 0.5)], ['right', at(0.97, 0.5)], ['top', at(0.5, 0.03)], ['foot', at(0.5, 0.97)]], least: Math.min(box.width, box.height) };
+  // A press is given to what is drawn there, whose edges stand on whole pixels.
+  const edges = [box.x, box.x + box.width, box.y, box.y + box.height].map(Math.round);
+  return { middle: at(0.5, 0.5), ends: [['left', at(0.03, 0.5)], ['right', at(0.97, 0.5)], ['top', at(0.5, 0.03)], ['foot', at(0.5, 0.97)]], least: Math.min(box.width, box.height), has: ([x, y]) => x >= edges[0] && x <= edges[1] && y >= edges[2] && y <= edges[3] };
 };
 const green = (page: Page) => page.waitForFunction(() => !!document.querySelector('[data-ui="TimerDigits"].text-emerald-600'), null, { timeout: 3000 }).then(() => true, () => false);
 /** The digits go on. */
 const running = (page: Page) => page.waitForFunction(() => Number(document.querySelector('[data-ui="TimerDigits"]:not(.text-emerald-600)')?.textContent) > 0.05, null, { timeout: 3000 }).then(() => true, () => false);
-const scrambled = (page: Page) => page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5);
+const scrambled = (page: Page) => page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]:not(.tc-ghosts *)')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5);
 
 /** Held long enough, then let go where `to` is: the timer runs, or nothing happened at any moment. */
 async function hold(page: Page, input: Input, at: Point, starts: boolean, what: string, to: Point = at) {
@@ -134,7 +136,7 @@ async function drawn(page: Page): Promise<Record<'left' | 'right' | 'top' | 'bot
 
 /** The scramble: its panel, the first move, the gap after it and the one between two lines (null: one line). */
 const scramblePlaces = (page: Page) => page.evaluate(() => {
-  const moves = document.querySelector('[data-ui="ScrambleMoves"]')!;
+  const moves = document.querySelector('[data-ui="ScrambleMoves"]:not(.tc-ghosts *)')!;
   const words: DOMRect[] = [];
   const walk = document.createTreeWalker(moves, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
@@ -175,15 +177,15 @@ async function open(browser: Browser, name: string, [width, height]: readonly [n
   const middle: Point = [(cube.left[0] + cube.right[0]) / 2, (cube.top[1] + cube.bottom[1]) / 2];
   // 8% in from the canvas's sides: a third of the way to the cube.
   const corners = ([[0, 0], [1, 0], [0, 1], [1, 1]] as const).map(([u, v]): Point => [canvas.x + canvas.width * (0.08 + 0.84 * u), canvas.y + canvas.height * (0.08 + 0.84 * v)]);
-  const button = await roundButton(page);
-  return { context, page, cube, middle, corners, button, start: button.middle, inputs: await inputs(page, name) };
+  const room = await roomUnder(page);
+  return { context, page, cube, middle, corners, room, start: room.middle, inputs: await inputs(page, name) };
 }
 
 /** Every place, at one size. */
 async function areas(browser: Browser, name: string, size: readonly [number, number]) {
-  const { context, page, cube, middle, corners, button, start, inputs: ways } = await open(browser, name, size, '/solve/cfop');
+  const { context, page, cube, middle, corners, room, start, inputs: ways } = await open(browser, name, size, '/solve/cfop');
   const scramble = await scramblePlaces(page);
-  check(button.least >= 44, `${name}, ${size.join('x')}: the button is ${button.least} px across`);
+  check(room.least >= 44, `${name}, ${size.join('x')}: the room is ${room.least} px across`);
   const parts: [string, Point | null][] = [
     ['the cube', middle],
     ['the cube\'s left end', [cube.left[0] + 3, cube.left[1]]],
@@ -204,14 +206,14 @@ async function areas(browser: Browser, name: string, size: readonly [number, num
     ['the scramble\'s name', scramble.title],
     ...corners.map((at, i): [string, Point] => [`the canvas's ${['top left', 'top right', 'bottom left', 'bottom right'][i]} corner`, at]),
   ];
-  const starts: [string, Point][] = [['the button', button.middle], ...button.ends.map(([side, at]): [string, Point] => [`the button's ${side}`, at])];
-  // Of the places round the cube, those that lie on the button start there.
-  const nothing = [...parts, ...around].filter(([, at]) => at && Math.hypot(at[0] - button.middle[0], at[1] - button.middle[1]) > (button.ends[1][1][0] - button.middle[0]) * 1.15);
+  const starts: [string, Point][] = [['the room under the cube', room.middle], ...room.ends.map(([side, at]): [string, Point] => [`the room's ${side}`, at])];
+  // Of the places round the cube, those that lie in that room start there.
+  const nothing = [...parts, ...around].filter(([, at]) => at && !room.has(at));
   for (const input of ways) {
     const where = `${name}, ${size.join('x')}, ${input.name}`;
     for (const [what, at] of starts) await hold(page, input, at, true, `${where}, ${what}`);
     for (const [what, at] of nothing) if (at) await hold(page, input, at, false, `${where}, ${what}`);
-    await hold(page, input, start, true, `${where}, from the button off it`, corners[0]);
+    await hold(page, input, start, true, `${where}, from the room out of it`, corners[0]);
   }
 
   // Space starts; a press on the background and in each corner of the screen stops.
@@ -248,17 +250,18 @@ async function areas(browser: Browser, name: string, size: readonly [number, num
 async function kind(browser: Browser, name: string, mode: string) {
   const { context, page, middle, corners, start, inputs: [mouse] } = await open(browser, name, SIZES[1], `/solve/${mode}`);
   const { between } = await scramblePlaces(page);
-  await hold(page, mouse, start, true, `${name}, ${mode}, the button`);
+  await hold(page, mouse, start, true, `${name}, ${mode}, the room`);
   await hold(page, mouse, middle, false, `${name}, ${mode}, the cube`);
   await hold(page, mouse, between, false, `${name}, ${mode}, between two moves`);
   await hold(page, mouse, corners[0], false, `${name}, ${mode}, the canvas's corner`);
   await context.close();
 }
 
-/** With an inspection: a tap on the button starts it, then a hold on it, beside its digits or on them, the solve. */
+/** With an inspection: a tap in the room under the cube starts it, then a hold there, beside the digits or on them, the solve. */
 async function inspected(browser: Browser, name: string) {
   const { context, page, corners, start, inputs: ways } = await open(browser, name, SIZES[0], '/solve/cross', true);
-  const digits = page.locator('[data-ui="TimerDigits"]');
+  // Not the copy of those before, on its way out.
+  const digits = page.locator('.tc-face [data-ui="TimerDigits"]');
   for (const input of ways) {
     const where = `${name}, an inspection, ${input.name}`;
     /** Back to the scramble, also from what should not have begun: Escape drops the solve, then the inspection. */
@@ -269,9 +272,9 @@ async function inspected(browser: Browser, name: string) {
     await tap(corners[0]);
     check(await idle(page), `${where}: a tap on the background starts it`);
     await leave();
-    for (const on of ['the button', 'the digits']) {
+    for (const on of ['the room', 'the digits']) {
       await tap(start);
-      check(await digits.count() === 1 && !await idle(page), `${where}: a tap on the button starts it`);
+      check(await digits.count() === 1 && !await idle(page), `${where}: a tap in the room starts it`);
       const colour = () => digits.evaluate((d) => /text-(rose|emerald)-600/.test(d.className));
       await input.down(corners[0]);
       await sleep(HOLD_MS + 100);

@@ -163,7 +163,7 @@ async function scrambleAndReady(page: Page): Promise<string> {
   const scramble = invertAlg((await back.getAttribute('title'))!);
   await hint(page, 'scramble').click();
   await page.waitForSelector(INSPECTION, { timeout: 30_000 });
-  await page.locator('[data-ui="TimerRing.next"]').getByText(m()['timer.turn'], { exact: true }).filter({ visible: true }).waitFor({ timeout: 5_000 });
+  await page.locator('[data-ui="TimerFace.next"]').getByText(m()['timer.turn'], { exact: true }).filter({ visible: true }).waitFor({ timeout: 5_000 });
   return scramble;
 }
 
@@ -279,15 +279,15 @@ async function planCube(browser: Browser, width: number, scheme: 'light' | 'dark
 
 // --- By hand
 
-/** The timer's round button (docs/drills.md). */
-const RING = '[data-ui="TimerRing"]';
+/** Where the timer is pressed (docs/drills.md). */
+const TIMER = '[data-ui="TimerFace"]';
 /** The tap that starts the inspection. */
 async function inspect(page: Page) {
-  await page.locator(RING).click();
+  await page.locator(TIMER).click();
   await page.waitForSelector(INSPECTION);
 }
 async function holdAndGo(page: Page) {
-  const box = (await page.locator(RING).boundingBox())!;
+  const box = (await page.locator(TIMER).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(500);

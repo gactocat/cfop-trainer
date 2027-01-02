@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useAutoNext } from '@/hooks/useAutoNext';
+import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
-import { HOLD_MS, toneOf, type HoldPhase } from '@/lib/hold-timer';
+import { toneOf, type HoldPhase } from '@/lib/hold-timer';
 import type { PracticeResult } from '@/lib/practice-log';
 import { practiceReplay, type PracticeReplay } from '@/lib/practice-replay';
 import { formatTps } from '@/lib/shown-time';
@@ -14,30 +15,25 @@ import { formatSolveTime, formatTimerTime } from '@/lib/solve/solve-stats';
 import { useSlotGuide, useSlotStep, type CaseCube } from './CubeSlot';
 import { Figure, Figures } from './Figure';
 import { PracticeRuns } from './PracticeRuns';
-import { ALGORITHM_ICON, AlgorithmMoves, CaseFigure, Controls, PERSONAL_BEST, Timeline, usePlayer } from './PracticeResult';
+import { ALGORITHM_ICON, CaseFigure, Controls, PERSONAL_BEST, Timeline, usePlayer } from './PracticeResult';
 import { ReplayClock, ReplayClockContext } from './ReplayClock';
 import { AverageItems, JudgedTime } from './SolveEvaluation';
 import { SolveScale } from './SolveScale';
-import { useCubeProblem, useNow } from './SolveScreens';
-import { TimerDigits, timerDigitsEm } from './TimerDigits';
-import { RingFill, RingWhole, TimerRing } from './TimerRing';
-import { NextAction, ResultDigits, ResultRows, RingProblem, TimerFrame, UnderTime } from './SolveTimer';
-import { buttonClass, GUIDE, KeyHint, Panel } from './ui';
+import { ScrambleMoves, useCubeProblem, useNow } from './SolveScreens';
+import { runningDigitsEm, TimerDigits, timerDigitsEm } from './TimerDigits';
+import { NextAction, TimerFace, TimerProblem } from './TimerFace';
+import { ResultDigits, ResultRows, TimerFrame, UnderTime } from './SolveTimer';
+import { buttonClass, GUIDE, KeyHint, NEXT_STEP, NextIcon, Panel, ReplayIcon } from './ui';
 import type { CubeGuide } from './VirtualCube';
 
 // A practice in the solve's places (SolveTimer.tsx): the panel, the case's 3D cube, whose player stays from
-// the case to its result, the timer's ring, and in its room the result's rows.
+// the case to its result, and the digits, then the result's rows.
 // The panel has the setup, or without one says what comes there, and after the
-// attempt the case with its algorithm. One lap of the ring is the practice's own
-// average. The replay, which every attempt has, stands where a smart cube's solve
-// has its own.
+// attempt the case with its algorithm. The replay, which every attempt has, stands
+// where a smart cube's solve has its own.
 
 /** What a practice has to compare with: a case's own ao5, or the session's mean; in seconds. */
 export interface PracticeStats { kind: 'ao5' | 'mean'; average: number | null }
-
-/** One lap without an average yet: a case takes seconds, not a solve's minute. */
-const FIRST_LAP_MS = 10_000;
-const lapOf = ({ average }: PracticeStats) => (average !== null && average > 0 ? average * 1000 : FIRST_LAP_MS);
 
 /** The panel of a practice without a setup, before its result: its controls, and what will be in it. */
 export function LaterPanel({ action, lead }: { action?: ReactNode; /** Where a round is and what it deals from. */ lead?: ReactNode }) {
@@ -53,29 +49,28 @@ const replayOf = (result: PracticeResult, holding: CubeHolding) => practiceRepla
   holding: result.cube?.holding ?? holding, solution: result.solution, seconds: result.seconds, recognitionMs: result.recognitionMs, cube: result.cube,
 });
 
-/** The algorithm as practised, the move the cube is at lit where no line under it has the moves. */
-function FollowedMoves({ replay }: { replay: PracticeReplay }) {
-  return <AlgorithmMoves replay={replay} at={useSlotStep()} follow={!replay.timed} />;
+/** The algorithm as practised, in the setup's letters and place, so only the words change; where no line under it has the moves, those made dimmed and the next underlined, as a setup's. */
+function PanelMoves({ replay }: { replay: PracticeReplay }) {
+  const at = useSlotStep();
+  const made = replay.moves.slice(0, Math.max(0, at)).filter((m) => !m.extra).length;
+  return <ScrambleMoves tokens={replay.expected} done={replay.timed || made === 0 || made >= replay.expected.length ? null : made} />;
 }
 
-/** The case solved, named in the title's row, and its algorithm: as tall as the setup it takes the place of. */
-function AlgorithmPanel({ practice, holding, result, replay, action }: { practice: TrainerPractice; holding: CubeHolding; result: PracticeResult; replay: PracticeReplay | null; action?: ReactNode }) {
+/** Characters of its longest line, about: one line up to 24, else two (solve-timer.css). */
+const lineOf = (length: number) => (length <= 24 ? length : Math.ceil(length / 2) + 2);
+
+/** The case solved and its algorithm, as tall as the setup it takes the place of. Named in the title's row, but where the header names the case (`named`). */
+function AlgorithmPanel({ practice, holding, result, replay, action, named = false }: { practice: TrainerPractice; holding: CubeHolding; result: PracticeResult; replay: PracticeReplay | null; action?: ReactNode; named?: boolean }) {
+  const { t } = useT();
+  const title = named ? t('practice.result.algorithm') : <span data-ui="PracticeResult.case">{result.name}</span>;
   return (
-    <Panel title={<span data-ui="PracticeResult.case">{result.name}</span>} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 shrink-0 items-center">{action}</div>} className="@container w-full">
-      <div className="tc-come flex min-h-12 items-center gap-part">
-        <CaseFigure practice={practice} holding={result.cube?.holding ?? holding} solution={result.solution} className="size-12" />
-        <div className="min-w-0 flex-1">
-          {replay ? <FollowedMoves replay={replay} /> : <p translate="no" className="font-mono text-note leading-5 break-words text-faint">{result.solution}</p>}
-        </div>
+    <Panel title={title} icon={ALGORITHM_ICON} action={<div className="flex min-h-8 shrink-0 items-center">{action}</div>} className="@container w-full">
+      <div className="tc-moves tc-come" data-long={result.solution.length > 40 || undefined} data-short={result.solution.length <= 24 || undefined} style={{ '--line': lineOf(result.solution.length) } as CSSProperties}>
+        <CaseFigure practice={practice} holding={result.cube?.holding ?? holding} solution={result.solution} className="tc-case" />
+        <div className="min-w-0 flex-1">{replay ? <PanelMoves replay={replay} /> : <ScrambleMoves tokens={result.solution.split(' ')} />}</div>
       </div>
     </Panel>
   );
-}
-
-/** The ring filling while the attempt runs, from when the trainer began to count. */
-function RunningMeter({ elapsed, lapMs }: { elapsed: number; lapMs: number }) {
-  const [since] = useState(() => performance.now() - elapsed * 1000);
-  return <RingFill ms={lapMs} since={since} steps={60} className="to-running" />;
 }
 
 /** The recognition over the digits: counting from `since` until the first turn, then as it was. */
@@ -86,13 +81,15 @@ function Recognition({ since, ms }: { since: number | null; ms: number | null })
   return <span className="text-note text-faint">{t('trainer.cube.recognition')} <span className="font-mono tabular-nums">{formatSolveTime(ms ?? Math.max(0, now - since!), { recog: true })}</span></span>;
 }
 
-/** Next (Retry with one case), as wide as its row; with a cube and "Next case by itself" a line fills along its foot. */
-export function NextAttempt({ label, autoNext, onNext }: { label: string; autoNext: { seconds: number | null; armed: boolean; paused: boolean }; onNext: () => void }) {
+/** Next, its arrow after the word (Again with one case, its arrow before it); with a cube and "Next case by itself" a line fills along its foot. */
+export function NextAttempt({ label, again = false, autoNext, onNext }: { label: string; again?: boolean; autoNext: { seconds: number | null; armed: boolean; paused: boolean }; onNext: () => void }) {
   const bar = useRef<HTMLSpanElement>(null);
   const waiting = useAutoNext({ ...autoNext, onNext, bar });
   return (
-    <button type="button" data-ui="PracticeResult.next" onClick={onNext} className={`${buttonClass('primary')} relative overflow-hidden`}>
+    <button type="button" data-ui="PracticeResult.next" onClick={onNext} className={`${buttonClass('primary')} ${NEXT_STEP} relative overflow-hidden`}>
+      {again && <ReplayIcon />}
       {label}
+      {!again && <NextIcon />}
       <KeyHint>Space</KeyHint>
       {waiting && (
         <span aria-hidden data-ui="PracticeResult.autoNext" className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-emerald-900/25 dark:bg-emerald-950/40">
@@ -108,17 +105,16 @@ interface AttemptProps {
   result: PracticeResult;
   stats: PracticeStats | null;
   pb: boolean;
-  corner?: ReactNode;
   actions?: ReactNode;
 }
 
-/** The attempt's time with the average under it, its figures and buttons, and Share. */
-function AttemptRows({ result, stats, pb, corner, actions }: AttemptProps) {
+/** The attempt's time with the average under it, its figures and the way on. */
+function AttemptRows({ result, stats, pb, actions }: AttemptProps) {
   const { t } = useT();
   const ms = result.seconds * 1000;
   const average = stats?.average != null ? { ms: stats.average * 1000, best: false, previous: null } : null;
   return (
-    <ResultRows buttons={actions} corner={corner}
+    <ResultRows next={actions}
       time={<ResultDigits em={timerDigitsEm({ ms })}><JudgedTime judgement={pb ? PERSONAL_BEST : null} fresh><ReplayClock ms={ms} size="inherit" /></JudgedTime></ResultDigits>}
       averages={average && <UnderTime><AverageItems items={[[stats!.kind === 'ao5' ? 'ao5' : t('trainer.session.mean'), average]]} /></UnderTime>}
       table={(
@@ -152,7 +148,7 @@ function useReplayOf(result: PracticeResult | null, holding: CubeHolding) {
 }
 
 /** The practice's screen from the case to its result. */
-export function PracticeTimer({ practice, holding, by, label, of, view, guide = null, head, ready, running, elapsed, hold, onPress, onStop, recognition = null, says, stats, result }: {
+export function PracticeTimer({ practice, holding, by, label, of, view, guide = null, head, ready, running, elapsed, hold, onPress, onStop, recognition = null, says, stats, named = false, result }: {
   practice: TrainerPractice;
   holding: CubeHolding;
   by: 'hand' | 'cube';
@@ -171,19 +167,22 @@ export function PracticeTimer({ practice, holding, by, label, of, view, guide = 
   /** Seconds, as the trainer times it. */
   elapsed: number;
   hold: HoldPhase;
-  /** A press on the disc (nothing outside it starts). */
+  /** A press in the room under the cube (nothing outside it starts). */
   onPress?: (event: ReactPointerEvent) => void;
   /** A press anywhere, where it stops what the cube cannot. */
   onStop?: (event: ReactPointerEvent) => void;
   /** Recognition, where it is timed: counting since then, or as it was. */
   recognition?: { since: number | null; ms: number | null } | null;
-  /** On the ring's line in place of the next action: what the cube is waited for, or a button that begins the case again. */
+  /** In place of what to do now: what the cube is waited for, or a button that begins the case again. */
   says?: ReactNode;
   stats: PracticeStats;
-  result: { result: PracticeResult; pb: boolean; again?: ReactNode; corner: ReactNode; actions?: ReactNode } | null;
+  /** The header says which case it is (a case's own practice). */
+  named?: boolean;
+  result: { result: PracticeResult; pb: boolean; again?: ReactNode; line: ReactNode; actions?: ReactNode } | null;
 }) {
   const { t } = useT();
   const problem = useCubeProblem();
+  const { status: link, battery } = useSmartCube();
   const replay = useReplayOf(result?.result ?? null, holding);
   const tone = toneOf(hold);
   const stage = timerStageOf({ result: result !== null, timing: running, hold, cubeReady: by === 'cube' && ready });
@@ -191,26 +190,21 @@ export function PracticeTimer({ practice, holding, by, label, of, view, guide = 
   const next = by === 'cube' ? (stage === 'timing' ? null : ready ? [t('timer.turn'), t('timer.turn')] : [t('timer.setup'), t('timer.setup')])
     : !ready ? null : stage === 'rest' ? [t('timer.hold'), t('timer.hold.key')] : stage === 'ready' ? [t('timer.release'), t('timer.release')] : null;
   return (
-    <TimerFrame by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} view={view} of={of} onStop={onStop}
-      head={result ? <AlgorithmPanel practice={practice} holding={holding} result={result.result} replay={replay} action={result.again} /> : head}>
+    <TimerFrame by={by} stage={stage} label={label} replay={!!replay} away={away} guide={guide} view={view} of={of} onStop={onStop} line={result?.line}
+      shown={result ? String(result.result.key) : null}
+      shows={[result ? result.result.key : view, by, result ? '' : `${link} ${battery === null}`].join('|')}
+      says={result ? '' : [problem, !!says, next?.[0]].join('|')}
+      head={result ? <AlgorithmPanel practice={practice} holding={holding} result={result.result} replay={replay} action={result.again} named={named} /> : head}>
       {result ? (() => {
-        const props = { practice, stats, ...result };
+        const props = { practice, stats, result: result.result, pb: result.pb, actions: result.actions };
         return replay ? <PlayedAttempt key={result.result.key} {...props} replay={replay} /> : <AttemptRows key={result.result.key} {...props} />;
       })() : (
         <div className="tc-timer">
-          <TimerRing label={next ? next[1] : label} track down={stage === 'held' || stage === 'ready'}
-            onPress={onPress && ((event) => { if (!document.querySelector('[data-app-overlay]')) onPress(event); })}
-            meter={(
-              <>
-                {stage === 'held' && <RingFill ms={HOLD_MS} className="to-held" />}
-                {stage === 'ready' && <RingWhole className="to-ready" />}
-                {stage === 'timing' && <RunningMeter elapsed={elapsed} lapMs={lapOf(stats)} />}
-              </>
-            )}>
+          <TimerFace label={next ? next[1] : label} onPress={onPress}>
             <div className="tc-over">{recognition && <Recognition key={recognition.since} {...recognition} />}</div>
-            <div className="tc-digits"><TimerDigits size="inherit" tone={tone} ms={running ? elapsed * 1000 : 0} /></div>
-            <div className="tc-line">{stage === 'rest' && problem ? <RingProblem text={problem} /> : says || (next && <NextAction key={next[0]} touch={next[0]} keys={next[1]} />)}</div>
-          </TimerRing>
+            <div className="tc-digits" style={{ '--digits-em': runningDigitsEm(elapsed * 1000) } as CSSProperties}><TimerDigits size="inherit" tone={tone} ms={running ? elapsed * 1000 : 0} /></div>
+            <div className="tc-line">{stage === 'rest' && problem ? <TimerProblem text={problem} /> : says || (next && <NextAction key={next[0]} touch={next[0]} keys={next[1]} />)}</div>
+          </TimerFace>
         </div>
       )}
     </TimerFrame>
@@ -218,18 +212,18 @@ export function PracticeTimer({ practice, holding, by, label, of, view, guide = 
 }
 
 /** An attempt's page (a case's time, the session's, one shared): the same places, what goes with the page over them. */
-export function PracticeResultPage({ label, practice, holding, result, actions, lead, corner, nav }: {
+export function PracticeResultPage({ label, practice, holding, result, named, actions, line, nav }: {
   label: string;
   practice: TrainerPractice;
   holding: CubeHolding;
   result: PracticeResult;
+  /** The header says which case it is. */
+  named?: boolean;
   /** Under the figures: the way to practise the case on a shared attempt. */
   actions?: ReactNode;
-  /** At the top left, over the panel (when the time was recorded). */
-  lead?: ReactNode;
-  /** At the top right, over the panel (Share and Delete on a recorded attempt). */
-  corner?: ReactNode;
-  /** The times beside this one (RecordNeighbours), in a row over the lead and the corner. */
+  /** Over the panel: when it was recorded, Share and Delete (RecordLine). */
+  line?: ReactNode;
+  /** The times beside this one (RecordNeighbours), in a row over the line. */
   nav?: ReactNode;
 }) {
   const replay = useReplayOf(result, holding);
@@ -237,9 +231,9 @@ export function PracticeResultPage({ label, practice, holding, result, actions, 
   const props = { practice, result, stats: null, pb: false, actions };
   return (
     <SolveScale value>
-      <TimerFrame by={result.cube ? 'cube' : 'hand'} stage="result" className={actions ? '' : 'tc-page'} label={label} replay={!!replay} over={nav} when={(lead || corner) && <>{lead ?? <span />}{corner}</>} guide={null}
+      <TimerFrame by={result.cube ? 'cube' : 'hand'} stage="result" className={`tc-opened ${actions ? '' : 'tc-page'}`} label={label} replay={!!replay} over={nav} line={line} guide={null}
         of={{ id: `${practice}:${held}`, practice, holding: held }}
-        head={<AlgorithmPanel practice={practice} holding={holding} result={result} replay={replay} />}>
+        head={<AlgorithmPanel practice={practice} holding={holding} result={result} replay={replay} named={named} />}>
         {replay ? <PlayedAttempt key={result.key} {...props} replay={replay} /> : <AttemptRows {...props} />}
       </TimerFrame>
     </SolveScale>

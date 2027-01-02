@@ -48,7 +48,7 @@ function hooks(ownIdle: boolean) {
 
 async function open(page: Page) {
   await page.goto(`${BASE}/solve/cfop`);
-  await page.locator('main [data-ui="ScrambleMoves"]:not(:empty)').first().waitFor();
+  await page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *):not(:empty)').first().waitFor();
 }
 /**
  * Hand out one idle moment, too short for a second step; how many of those who
@@ -133,7 +133,7 @@ for (const type of [chromium, webkit]) {
 
   // Next: the rest is made.
   await page.locator('[data-ui="ResultTime"] button', { hasText: 'Next' }).first().click();
-  await page.locator('main [data-ui="ScrambleMoves"]:not(:empty)').first().waitFor();
+  await page.locator('main [data-ui="ScrambleMoves"]:not(.tc-ghosts *):not(:empty)').first().waitFor();
   await underWay(page, `${name}: the next scramble goes on with the rest`);
 
   // The solve's own page, loaded anew: nothing made ahead there.

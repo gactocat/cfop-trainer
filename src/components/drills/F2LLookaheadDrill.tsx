@@ -40,7 +40,7 @@ import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { TimerDigits } from '../TimerDigits';
-import { buttonClass, CARD, DONE_TEXT, GUIDE, Icon, iconButtonClass, KeyHint, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Switch } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, GUIDE, Icon, iconButtonClass, KeyHint, Loader, NEXT_STEP, NextIcon, Panel, primaryIconButtonClass, Segmented, Switch } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline, DrillTrend } from './DrillCharts';
 import { DrillMoves } from './DrillMoves';
@@ -248,7 +248,7 @@ function LookaheadScreens() {
           {result.parts && <DrillMoves parts={result.parts} colours={result.colours} sceneOf={sceneOf} />}
           <Verdict reading={result.reading} onTempo={setTempo} />
           {!strip && (
-            <button type="button" onClick={goNext} className={buttonClass('primary')}>
+            <button type="button" onClick={goNext} className={`${buttonClass('primary')} ${NEXT_STEP}`}>
               {nextLabel}
               <KeyHint>Space</KeyHint>
             </button>
