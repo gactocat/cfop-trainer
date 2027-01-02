@@ -14,6 +14,7 @@ import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { CrossChart, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
 import { ShowAll } from './ShowAll';
+import { useTrial } from './Trial';
 import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE, useStagesFit } from './SolveStages';
 import { CARD, Icon, Loader, Panel, Segmented } from './ui';
 import { formatTps } from '@/lib/shown-time';
@@ -51,13 +52,16 @@ const LISTED = 5;
 /** The slowest cases met of a kind, and the way to every one of them. */
 function SlowestCases({ kind, cases, range }: { kind: CaseKind; cases: readonly CaseSummary[]; range: StageRange }) {
   const { t } = useT();
+  const { all } = useTrial();
   if (cases.length === 0) return null;
+  const showAll = (at: 'head' | 'foot') => cases.length > LISTED && (
+    <ShowAll at={at} data-ui="StatsStages.allCases" href={statsCasesPath(kind, range)}>{t('stats.cases.all', { count: cases.length })}</ShowAll>
+  );
   return (
     <div data-ui="StatsStages.cases">
       <CaseRows kind={kind} cases={cases.slice(0, LISTED)} slowest={cases[0].ms} label={t('stats.slowest')} hrefOf={(id) => caseSolvesPath({ kind, id, range, fromCases: false })}
-        action={cases.length > LISTED && (
-          <ShowAll data-ui="StatsStages.allCases" href={statsCasesPath(kind, range)}>{t('stats.cases.all', { count: cases.length })}</ShowAll>
-        )} />
+        action={all === 'a' && showAll('head')} />
+      {showAll('foot')}
     </div>
   );
 }

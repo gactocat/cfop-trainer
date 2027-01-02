@@ -5,10 +5,19 @@ import { useDevMode } from '@/hooks/useDevMode';
 import { useShownSolves, useSolves } from '@/hooks/useSolves';
 import { getSampleDataServerSnapshot, getSampleDataSnapshot, isSampleId, subscribeSampleData } from '@/lib/dev-mode/dev-mode-settings';
 import { getSampleSet, loadSampleSet, subscribeSampleSet, type SampleSet } from '@/lib/dev-mode/sample-data';
+import { isAuthConfigured } from '@/lib/supabase';
+import { getTrialRecords, loadTrialRecords, subscribeTrialRecords } from '@/lib/trial/records';
 import type { SolvesSnapshot } from '@/lib/solve-store';
 import type { SolveEvent } from '@/lib/solve/solve-record';
 
 const noSet = () => null;
+
+/** The trial's made-up records (lib/trial/records.ts), in place of the viewer's own where there are no accounts: its preview. */
+function useTrialRecords() {
+  const set = useSyncExternalStore(subscribeTrialRecords, getTrialRecords, noSet);
+  useEffect(() => { if (!isAuthConfigured) void loadTrialRecords(); }, []);
+  return useMemo(() => (isAuthConfigured ? null : { set }), [set]);
+}
 
 /**
  * Developer mode's sample data: null when none is shown (the real records
@@ -24,7 +33,8 @@ export function useSampleData(): { set: SampleSet | null } | null {
   useEffect(() => { if (kind !== 'none') void loadSampleSet(kind); }, [kind]);
   const made = useSyncExternalStore(subscribeSampleSet, () => getSampleSet(kind), noSet);
   const waiting = !known && enabled && chosen !== 'none';
-  return useMemo(() => (kind !== 'none' || waiting ? { set: made } : null), [kind, waiting, made]);
+  const trial = useTrialRecords();
+  return useMemo(() => (kind !== 'none' || waiting ? { set: made } : trial), [kind, waiting, made, trial]);
 }
 
 /**

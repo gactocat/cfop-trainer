@@ -11,6 +11,7 @@ import {
 } from '@/lib/account-session';
 import { deletionMethod, OAuthCanceled, oauthProviders, signInWithProvider, type OAuthProvider } from '@/lib/oauth';
 import { OAuthButtons } from './OAuthButtons';
+import { TrialSwitch, useTrial } from './Trial';
 import { initializeAccount, reloadAccount, wouldLose } from '@/lib/persistence';
 import { StorageStatus } from './AccountBoundary';
 import { authRedirectUrl } from '@/lib/native';
@@ -20,6 +21,7 @@ import { PublicLinks } from './PublicLinks';
 import { closeAppDialog } from '@/lib/app-dialog';
 import { BusyLabel, buttonClass, CARD, ERROR_TEXT, GOOD_TEXT, GUIDE, INPUT_ROW, LoaderArea, signInButtonClass, TOUCH_TARGET } from './ui';
 
+const LOOKED_AT: OAuthProvider[] = ['google', 'apple'];
 type Mode = 'signIn' | 'signUp' | 'reset';
 const button = buttonClass('secondary');
 const input = `${INPUT_ROW} mt-pair font-normal`;
@@ -62,7 +64,9 @@ export function AccountPanel() {
   const [deletePassword, setDeletePassword] = useState('');
   // The provider whose sheet or page is open.
   const [pending, setPending] = useState<OAuthProvider | null>(null);
-  const providers = oauthProviders();
+  // The trial's preview has no accounts: the form is there to be looked at, and sends nothing.
+  const providers = isAuthConfigured ? oauthProviders() : LOOKED_AT;
+  const small = useTrial().signIn === 'small';
   // A Google or Apple account confirms its deletion by signing in again.
   const deleteWith = deletionMethod(accountProviders);
   const reauth = reauthState && reauthState.userId === state.userId && reauthState.provider === deleteWith ? reauthState : null;
@@ -87,7 +91,7 @@ export function AccountPanel() {
     finally { setBusy(false); setDeletePassword(''); }
   };
   const withProvider = async (provider: OAuthProvider, purpose: 'signIn' | 'delete') => {
-    if (busy) return;
+    if (busy || !isAuthConfigured) return;
     setBusy(true); setPending(provider); setError(null); setNotice(null);
     try {
       const userId = purpose === 'delete' ? state.userId : null;
@@ -180,8 +184,9 @@ export function AccountPanel() {
   return <div data-ui="AccountPanel" className="space-y-area">
     <p className={`px-pair ${GUIDE}`}>{t('account.description')}</p>
     <StorageStatus />
+    <TrialSwitch of="signIn" />
     <div className={`${CARD} space-y-area p-surface`}>
-    {!isAuthConfigured ? <p className="text-read text-secondary">{t('account.unavailable')}</p> : <>
+    <>
       {state.mode === 'boot' && !state.error && !recovery ? (
         // The session is not known yet: neither the sign-in form nor the account.
         <LoaderArea className="min-h-48" loader="size-6 text-[#43bd89]" delayed />
@@ -258,7 +263,7 @@ export function AccountPanel() {
               <input type="password" id="account-confirm-password" name="confirm-password" autoComplete="new-password" minLength={8} required className={input} />
             </label>
           </>}
-          <button className={signInButtonClass('primary')} disabled={busy || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy && !pending}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button>
+          <div className={small ? 'flex justify-center pt-pair' : ''}><button className={small ? buttonClass('primary') : signInButtonClass('primary')} disabled={busy || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy && !pending}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button></div>
         </form>
         {!recovery && <div className="flex flex-wrap gap-item pointer-coarse:gap-y-part border-t border-zinc-200 pt-part dark:border-zinc-800">
           {(['signIn', 'signUp', 'reset'] as const).filter((item) => item !== mode).map((item) => <button key={item} disabled={busy} className={button} onClick={() => {
@@ -269,7 +274,7 @@ export function AccountPanel() {
       </>}
       {notice && <p role="status" className={`text-read ${GOOD_TEXT}`}>{t(notice)}</p>}
       {(error || callbackError) && <p role="alert" className={`text-read ${ERROR_TEXT}`}>{t(error ?? callbackError ?? 'account.linkFailed')}</p>}
-    </>}
+    </>
     </div>
     <div className="px-pair"><PublicLinks onNavigate={closeAppDialog} /></div>
   </div>;

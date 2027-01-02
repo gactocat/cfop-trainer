@@ -29,6 +29,7 @@ import { ImportOffer, LoadFailed, openFromStats, SolveRow } from './SolveRecords
 import { ActivityGrid, axisMetric, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
 import { SampleSwitch } from './SampleSwitch';
 import { ShowAll } from './ShowAll';
+import { TrialSwitch, useTrial } from './Trial';
 import { StatsIcon } from './StatsIcon';
 import { StatsStages } from './StatsStages';
 import { CARD, GUIDE, Icon, LoaderArea, Panel, Segmented } from './ui';
@@ -252,18 +253,24 @@ function Solves({ records, solves }: { records: readonly SolveRecord[]; solves: 
   const asked = orderIn(query);
   const order: SolveRecordsOrder = orders.some((o) => o.value === asked) ? asked : 'date';
   const shown = useMemo(() => (order === 'date' ? records.slice(0, LISTED) : topSolves(solves, order, LISTED).map((s) => s.record)), [records, solves, order]);
-  return (
-    <Section area="lg:[grid-area:top]" title={<span className="whitespace-nowrap">{t('stats.list')}</span>} icon={SOLVES_ICON}
-      // Without the button, a head as tall: Progress beside it has one.
-      action={records.length > LISTED ? (
-        <ShowAll data-ui="StatsSolves.all" href={solveRecordsPath('cfop')} onClick={() => openFromStats(order)}>{t('stats.list.all', { count: records.length })}</ShowAll>
-      ) : <span />}>
+  const atHead = useTrial().all === 'a';
+  const showAll = (at: 'head' | 'foot') => records.length > LISTED && (
+    <ShowAll at={at} data-ui="StatsSolves.all" href={solveRecordsPath('cfop')} onClick={() => openFromStats(order)}>{t('stats.list.all', { count: records.length })}</ShowAll>
+  );
+  const sort = (
       <Segmented label={t('solve.records.sort')} value={order} onChange={(next) => renamePage(statsPathWith(pathname, query, { order: next }))} options={orders}
         // As the list's own switch on the narrowest phones.
-        className="mb-part max-[359px]:[&_button]:px-pair" />
+        className={`max-[359px]:[&_button]:px-pair ${atHead ? 'mb-part' : ''}`} />
+  );
+  return (
+    <Section area="lg:[grid-area:top]" title={<span className="whitespace-nowrap">{t('stats.list')}</span>} icon={SOLVES_ICON} wrapAction={!atHead}
+      // Without the button, a head as tall: Progress beside it has one.
+      action={atHead ? showAll('head') || <span /> : sort}>
+      {atHead && sort}
       <ol data-ui="StatsSolves" className="divide-y divide-zinc-200 dark:divide-zinc-800">
         {shown.map((record) => <SolveRow key={record.id} record={record} href={fromStats(solveRecordPath('cfop', record.id), order)} />)}
       </ol>
+      {showAll('foot')}
     </Section>
   );
 }
@@ -321,6 +328,7 @@ export function StatsPage() {
   return (
     <div data-ui="StatsPage" className="mx-auto w-full max-w-2xl lg:max-w-6xl">
       <HeaderPageLink label="" icon={null} href="/" show={false} lead={<><InfoTip help="stats.screen" className="shrink-0" /><SampleSwitch /></>} />
+      <TrialSwitch of="stats" className="sticky top-[calc(var(--app-header)+env(safe-area-inset-top))] z-[5] -mx-pair -mt-area mb-item bg-zinc-50 px-pair py-item dark:bg-zinc-950" />
       {/* What the records' list says over its solves, as this is where the links to them lead now. */}
       {offer > 0 && <ImportOffer event="cfop" count={offer} className="mb-area" />}
       {status === 'error' && <LoadFailed event="cfop" className="mb-area" />}

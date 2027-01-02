@@ -773,6 +773,7 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   ListHeaderActions: 'goes into the page’s own header; seen in header’s list',
   MarkSolvedButton: 'only with a smart cube connected: a secondary button or a link',
   SampleSwitch: 'developer mode’s own, beside a title while it is on',
+  TrialSwitch: 'the trial’s own, on its branch alone',
   // Developers’ reports.
   Change: 'a report’s own figure, on /reports only',
   BreakdownBars: 'a report’s own chart, on /reports only',

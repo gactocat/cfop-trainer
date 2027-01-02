@@ -24,7 +24,14 @@ import { formatShareTime } from '@/lib/solve/solve-stats';
 import type { CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { AppModal } from './AppModal';
+import { oldButtonClass, TrialSwitch, useTrial } from './Trial';
 import { buttonClass, GROUP_ROW, Icon, Loader, SettingsGroup } from './ui';
+
+/** The trial's: the ways one over another as on main, or the rows of a card. */
+function Ways({ children }: { children: ReactNode }) {
+  return useTrial().all === 'old' ? <div data-ui="SolveShare.choice" className="flex flex-col gap-item">{children}</div>
+    : <SettingsGroup ui="SolveShare.choice" className="overflow-hidden">{children}</SettingsGroup>;
+}
 
 /** The scales times are shown at: the link and the post follow them. */
 const useShownScales = () => useSyncExternalStore(subscribeShownScales, getShownScales, getShownScalesServer);
@@ -303,10 +310,14 @@ function ShareDialogButton({ subject, className }: { subject: ShareSubject; clas
     void shareImage(file).catch((error) => console.warn('The share image could not be shared', error));
   };
 
+  // The trial's old shape: three buttons, each as wide as the dialog.
+  const old = useTrial().all === 'old';
+  const way = old ? `${oldButtonClass('secondary')} justify-start` : GROUP_ROW;
+  const mark = `inline-flex size-4 shrink-0 items-center justify-center ${old ? '' : 'text-faint'}`;
   const option = (target: Exclude<Target, 'x'>, icon: ReactNode, label: MessageKey) => (
     <button type="button" data-ui={`SolveShare.${target}`} onClick={() => void choose(target)} aria-busy={chosen === target || undefined}
-      className={GROUP_ROW}>
-      <span className="inline-flex size-4 shrink-0 items-center justify-center text-faint">
+      className={way}>
+      <span className={mark}>
         {chosen === target ? <Loader className="size-4 text-[#43bd89]" label={t(label)} /> : icon}
       </span>
       <span className="min-w-0 text-read font-medium">{t(label)}</span>
@@ -326,16 +337,17 @@ function ShareDialogButton({ subject, className }: { subject: ShareSubject; clas
       </span>
       {choosing && (
         <AppModal title={t('solve.share.title')} onClose={close}>
-          <SettingsGroup ui="SolveShare.choice" className="overflow-hidden">
+          <TrialSwitch of="share" className="mb-area" />
+          <Ways>
             {/* A link, not a button: a tap on one is what hands x.com to X's app (a universal / app link). */}
             <a data-ui="SolveShare.x" href={xPostUrl(postText(choosing.short ?? choosing.link))} target="_blank" rel="noopener noreferrer" onClick={post}
-              className={GROUP_ROW}>
-              <span className="inline-flex size-4 shrink-0 items-center justify-center text-faint">{X_LOGO}</span>
+              className={way}>
+              <span className={mark}>{X_LOGO}</span>
               <span className="min-w-0 text-read font-medium">{t('solve.share.x')}</span>
             </a>
             {choosing.sheet ? option('image', SHARE_ICON, 'solve.share.image') : option('image', SAVE_ICON, 'solve.share.save')}
             {choosing.link && option('link', copied ? CHECK_ICON : LINK_ICON, 'solve.share.link')}
-          </SettingsGroup>
+          </Ways>
           <span role="status" className="sr-only">{copied ? t('solve.share.copied') : ''}</span>
         </AppModal>
       )}

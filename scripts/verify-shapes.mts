@@ -205,7 +205,10 @@ for (const source of sources) {
           const which = /\bsignInButtonClass\(/.test(look.getText()) ? 'signIn' : /\bbuttonClass\(/.test(look.getText()) || looks(look, 'buttonClass') ? 'button' : 'other';
           const bad = TALL.exec(own)?.[0] ?? STRETCHED.exec(own)?.[0];
           const ui = attribute('data-ui'), name = ui && ts.isStringLiteral(ui) ? ui.text : within(node);
-          if (which === 'button') {
+          // The trial shows the shape of before beside the new one: on its branch alone.
+          if (looks(look, 'oldButtonClass')) {
+            ROWS.forEach(([file, n], k) => { if (file === source.fileName && n === name) rows.add(k); });
+          } else if (which === 'button') {
             buttons++;
             if (bad) wrong.push(`${at}: a button is h-control and as wide as its words, not ${bad}`);
             const box = ts.isJsxOpeningElement(node) ? node.parent.parent : node.parent;
