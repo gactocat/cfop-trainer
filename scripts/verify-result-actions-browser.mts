@@ -564,7 +564,8 @@ async function saved(browser: Browser) {
   await keep(page, [...BEFORE, { ...CUBE_SOLVE, id: 'by-cube', event: 'cfop', recordedAt: '2026-01-01T00:00:00.000Z' }]);
   const was = await kept(page);
   const shownAs = (record: SolveRecord) => (record.penalty === 'dnf' ? 'DNF' : formatSolveTime(countedMs(record)));
-  const row = page.locator('[data-ui="SolveRow"]');
+  // The list's own: Stats has such rows too, and is still there until the list has come.
+  const row = page.locator('[data-ui="SolveRecords"] [data-ui="SolveRow"]');
   /** The list, by date: its first rows' times, as the records want them. */
   const list = async (want: readonly SolveRecord[], what: string) => {
     await row.nth(2).waitFor();

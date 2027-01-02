@@ -49,6 +49,9 @@ for example, has `verify-<name>.mts <site>` in a job with the build `site` and
   not have happened yet is looked at while the check itself holds the answer
   back; it lets it go then, by a promise and not after a delay.
   A fixed time is for what must not come at all.
+- A part that other pages have too (`SolveRow` is on Stats and in the list) is looked
+  for inside the page's own block: the page before is still there until the next
+  one has come, and on a slow machine the check goes on with that.
 - On the timer's screens what goes is there for some frames more, as a copy that
   fades out (`.tc-ghosts`, `lib/timer-motion.ts`), and what comes starts a little
   beside its place. A check that waits for a scramble leaves the copies out
