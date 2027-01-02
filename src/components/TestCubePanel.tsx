@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useTestCube, useTestCubeHints, useTestCubePace } from '@/hooks/useTestCube';
 import { useT } from '@/hooks/useT';
+import { useDemoCube } from '@/lib/demo-cube';
 import type { MessageKey } from '@/i18n/messages';
 import { CUBE_COLOURS } from '@/lib/smart-cube/holding';
 import { TEST_CUBE_KEYS, moveForKey } from '@/lib/smart-cube/test-cube';
@@ -50,7 +51,7 @@ const typing = (target: EventTarget | null) => {
 export function TestCubePanel() {
   const { t } = useT();
   const cube = useSmartCube();
-  const on = cube.virtual && cube.status === 'connected';
+  const on = !useDemoCube() && cube.virtual && cube.status === 'connected';
   const { run, rotated, solving, unsolvable } = useTestCube();
   const hints = useTestCubeHints();
   const [open, setOpen] = useState(true);

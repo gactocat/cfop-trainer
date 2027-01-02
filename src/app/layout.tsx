@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import { Suspense } from 'react';
 import { AppDialogs } from '@/components/AppDialogs';
 import { DevMode } from '@/components/DevMode';
+import { DemoCube } from '@/components/DemoCube';
 import { TestCubePanel } from '@/components/TestCubePanel';
 import { HeadTaken } from '@/components/HeadTaken';
 import { HtmlLang } from '@/components/HtmlLang';
@@ -125,6 +126,7 @@ export default function RootLayout({
           <AccountWaiting />
           <AppUpdate />
           <TestCubePanel />
+          <DemoCube />
           <DevMode />
           <AppFooter />
         </WordsGate>

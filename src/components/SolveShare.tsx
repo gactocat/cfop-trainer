@@ -5,6 +5,7 @@ import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { track } from '@/lib/analytics';
+import { useDemoCube } from '@/lib/demo-cube';
 import type { PracticeResult } from '@/lib/practice-log';
 import { attemptOf, resultSharePayload } from '@/lib/practice-share';
 import { practiceLink } from '@/lib/practice-link';
@@ -173,6 +174,7 @@ interface ShareSubject {
 
 function ShareDialogButton({ subject, className }: { subject: ShareSubject; className: string }) {
   const { t, locale } = useT();
+  const demo = useDemoCube(); // demo-cube
   const [note, setNote] = useState<MessageKey | null>(null);
   /** The dialog, open: whether it shares to a sheet, the solve's link (null when it has none) and its short one once there. */
   const [choosing, setChoosing] = useState<{ sheet: boolean; link: string | null; short: string | null } | null>(null);
@@ -316,7 +318,7 @@ function ShareDialogButton({ subject, className }: { subject: ShareSubject; clas
   return (
     <span className="relative inline-flex">
       {/* Named as well as drawn, and framed as a button: the one way out of the screen with the solve. */}
-      <button data-ui="SolveShare.button" type="button" onClick={press} className={`${buttonClass('secondary')} ${className}`}>
+      <button data-ui="SolveShare.button" type="button" disabled={demo} onClick={press} className={`${buttonClass('secondary')} ${className}`}>
         {SHARE_ICON}
         {t('solve.share')}
       </button>

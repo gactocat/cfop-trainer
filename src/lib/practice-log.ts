@@ -1,6 +1,7 @@
 // The solves of one practice session, newest first. Kept in memory only: the trainer creates one per session
 // (usePracticeLog), so closing the practice or starting it again begins empty.
 
+import { demoCubeOn } from '@/lib/demo-cube';
 import type { PracticeCubeSolve } from '@/lib/practice-replay';
 import type { Auf, TimeRecord } from '@/types/pll';
 
@@ -111,6 +112,7 @@ export function saveCubeSolve<Solve>({ times, caseId, used, seconds, solve, save
   /** Keeps the cube's record, beside the time when one was saved; returns its id. */
   saveSmart: (solve: Solve, saved: SavedTime | null) => string;
 }): SavedTime | null {
+  if (demoCubeOn()) return null; // demo-cube
   const saved = used ? times.add(caseId, used, seconds) : null;
   if (solve) saveSmart(solve, saved);
   return saved;

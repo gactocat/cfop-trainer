@@ -23,6 +23,8 @@ import { usePrepareResult } from '@/hooks/usePrepareResult';
 import { useReviewRequest } from '@/hooks/useReviewRequest';
 import { invertAlg } from '@/lib/invert-alg';
 import { FACE_COLOUR } from '@/lib/smart-cube/holding';
+import { demoHistory, demoSolve } from '@/lib/demo-cube';
+import { isSampleId } from '@/lib/dev-mode/dev-mode-settings';
 import { deleteSolve, saveSolve } from '@/lib/solve-store';
 import { inspectionPenalty } from '@/lib/solve/inspection';
 import { track } from '@/lib/analytics';
@@ -128,7 +130,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   if (stored && seen !== stored.id) setSeen(stored.id);
   const result = latest === null || (!stored && seen === latest.id) ? null : stored ?? latest;
   // A personal best of its kind (single, ao5, ao12), with a success tap in the app once it shows.
-  const pb = useSolvePersonalBest(mode, result && latest);
+  const pb = useSolvePersonalBest(mode, result && !isSampleId(result.id) ? latest : null);
   usePbHaptic(result?.id ?? null, pb !== null);
   // In the iOS app, a PB may ask for an App Store review (lib/review-store.ts).
   useReviewRequest(result?.id ?? null, pb !== null, result?.penalty === 'dnf');
@@ -144,7 +146,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
 
   // When the last solve stopped: the Space that stopped it must not also go on to the next.
   const stoppedAt = useRef(-Infinity);
-  const record = useCallback((solve: SolveRecord) => {
+  const record = useCallback((made: SolveRecord) => {
+    const solve = demoSolve(made); // demo-cube
     stoppedAt.current = performance.now();
     // Shown at once; kept for this visit only when it cannot be stored.
     saveSolve(solve).catch(() => {});
@@ -356,7 +359,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
         scramble={scramble}
         guide={guide || null}
         lapMs={lapMs}
-        history={solves.status === 'loading' ? undefined : solves.solves}
+        history={demoHistory(result, solves.status === 'loading' ? undefined : solves.solves)}
         // From the first turn on: until then its place says how to start.
         dnf={withCube && timer !== null && <DnfButton onDnf={(at) => stopByHand(at, 'dnf')} />}
         result={result && {
