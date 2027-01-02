@@ -404,10 +404,10 @@ main:has([data-ui="SolveFrame"]) {
   --radius-mark: 0.1875rem;
   --radius-control: 0.5rem;
   --radius-surface: 0.75rem;
-  /* Heights of what is pressed or typed into. Does it take the whole
-     width of a line (a row of a list, a choice stacked over others, a form's
-     box, a quiz's answers; a result's round play too)? h-row / min-h-row (more
-     where what is in it needs it). Else, in a line with other things: h-control.
+  /* Heights of what is pressed or typed into. Does what is in it use the
+     line's width (a row of a list, of settings or of a menu, a form's box; a
+     quiz's answers and a result's round play too)? h-row / min-h-row (more
+     where what is in it needs it). Else, every button: h-control.
      No other corner or height but those scripts/verify-shapes.mts lists. */
   --spacing-control: 2rem;
   --spacing-row: 2.75rem;

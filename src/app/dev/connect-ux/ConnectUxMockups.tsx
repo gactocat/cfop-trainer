@@ -173,7 +173,7 @@ function ProposalB({ resume }: { resume: boolean }) {
           <SettingRow label="自動で読む準備ができました" detail={<span className={`flex items-center gap-1 ${DONE_TEXT}`}>{CHECK}Chrome がキューブの MAC を読めます</span>} />
           <div className="flex flex-col items-center gap-3 px-4 py-5">
             <p className="text-center text-secondary">キューブを回して起こしてから、つないでください。</p>
-            <button type="button" className={buttonClass('primary', 'row')}>{NAME} をつなぐ</button>
+            <button type="button" className={buttonClass('primary')}>{NAME} をつなぐ</button>
           </div>
         </SettingsGroup>
       </Dialog>

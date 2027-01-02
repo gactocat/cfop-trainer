@@ -2,7 +2,6 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import Link from '@/components/LocaleLink';
 import { useSampleData } from '@/hooks/usePastSolves';
 import { useSolves } from '@/hooks/useSolves';
 import { usePathname } from '@/hooks/useAppNavigation';
@@ -29,9 +28,10 @@ import { InfoTip } from './InfoTip';
 import { ImportOffer, LoadFailed, openFromStats, SolveRow } from './SolveRecords';
 import { ActivityGrid, axisMetric, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
 import { SampleSwitch } from './SampleSwitch';
+import { ShowAll } from './ShowAll';
 import { StatsIcon } from './StatsIcon';
 import { StatsStages } from './StatsStages';
-import { buttonClass, CARD, GUIDE, Icon, LoaderArea, Panel, Segmented } from './ui';
+import { CARD, GUIDE, Icon, LoaderArea, Panel, Segmented } from './ui';
 import { TimerDigits } from './TimerDigits';
 import { formatTps, shownMs, shownTps } from '@/lib/shown-time';
 
@@ -236,12 +236,12 @@ function Progress({ solves, chosen: chosenPeriod, onChoose: setPeriod, fill = fa
   );
 }
 
-/** How many of the solves the card shows; the rest are in the list its button opens. */
+/** How many of the solves the card shows; the rest are in the list ShowAll opens. */
 const LISTED = 5;
 
 /**
- * The newest solves, or the five best by a figure, and the way to every one
- * of them (Full Solve's records), which open in the order chosen here. The
+ * The newest solves, or the five best by a figure, and by the card's name the
+ * way to every one of them (Full Solve's records), which open in the order chosen here. The
  * order is in the query, so a step back to Stats finds it.
  */
 function Solves({ records, solves }: { records: readonly SolveRecord[]; solves: readonly Solve[] }) {
@@ -253,18 +253,17 @@ function Solves({ records, solves }: { records: readonly SolveRecord[]; solves: 
   const order: SolveRecordsOrder = orders.some((o) => o.value === asked) ? asked : 'date';
   const shown = useMemo(() => (order === 'date' ? records.slice(0, LISTED) : topSolves(solves, order, LISTED).map((s) => s.record)), [records, solves, order]);
   return (
-    <Section area="lg:[grid-area:top]" title={<span className="whitespace-nowrap">{t('stats.list')}</span>} icon={SOLVES_ICON} wrapAction
-      action={<Segmented label={t('solve.records.sort')} value={order} onChange={(next) => renamePage(statsPathWith(pathname, query, { order: next }))} options={orders}
+    <Section area="lg:[grid-area:top]" title={<span className="whitespace-nowrap">{t('stats.list')}</span>} icon={SOLVES_ICON}
+      // Without the button, a head as tall: Progress beside it has one.
+      action={records.length > LISTED ? (
+        <ShowAll data-ui="StatsSolves.all" href={solveRecordsPath('cfop')} onClick={() => openFromStats(order)}>{t('stats.list.all', { count: records.length })}</ShowAll>
+      ) : <span />}>
+      <Segmented label={t('solve.records.sort')} value={order} onChange={(next) => renamePage(statsPathWith(pathname, query, { order: next }))} options={orders}
         // As the list's own switch on the narrowest phones.
-        className="max-[359px]:[&_button]:px-pair" />}>
+        className="mb-part max-[359px]:[&_button]:px-pair" />
       <ol data-ui="StatsSolves" className="divide-y divide-zinc-200 dark:divide-zinc-800">
         {shown.map((record) => <SolveRow key={record.id} record={record} href={fromStats(solveRecordPath('cfop', record.id), order)} />)}
       </ol>
-      {records.length > LISTED && (
-        <Link data-ui="StatsSolves.all" href={solveRecordsPath('cfop')} onClick={() => openFromStats(order)} className={`${buttonClass('secondary', 'row')} mt-item w-full`}>
-          {t('stats.list.all', { count: records.length })}
-        </Link>
-      )}
     </Section>
   );
 }

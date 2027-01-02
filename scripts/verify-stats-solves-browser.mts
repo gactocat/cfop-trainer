@@ -218,7 +218,8 @@ async function verify(name: string, browser: Browser) {
   // To the list in the card's order, and back.
   await order(page, 'moves');
   assert.equal(await page.locator(ALL).innerText(), `Show all ${many.length}`);
-  await page.locator(ALL).scrollIntoViewIfNeeded();
+  // At the right of the card's name, so in sight without a scroll: brought up under the header.
+  await page.locator(ALL).evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().top - 120));
   await page.waitForTimeout(200);
   const y = await scrolled(page);
   assert.ok(y > 100, 'down the page');

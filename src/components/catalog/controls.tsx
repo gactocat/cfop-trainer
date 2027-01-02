@@ -11,10 +11,11 @@ import { StepButtons } from '../CubeSteps';
 import { ReplaySpeedControl } from '../ReplaySpeed';
 import { FavoriteButton, PenaltyButtons } from '../SolvePenalty';
 import { ShareButton } from '../SolveShare';
+import { ShowAll } from '../ShowAll';
 import { CubeConnection } from '../SolveToolbar';
 import { Swatches } from '../SolveSettings';
 import {
-  AlgorithmsIcon, buttonClass, BusyLabel, CopyButton, CopyText, CubeIcon, EditIcon, GearIcon, groupedIconButtonClass, GUIDE, ICON_GROUP, iconButtonClass, INPUT, INPUT_ROW, KeyHint, LINK, primaryIconButtonClass, Segmented, Select,
+  AlgorithmsIcon, buttonClass, BusyLabel, CopyButton, CopyText, CubeIcon, EditIcon, GearIcon, groupedIconButtonClass, GUIDE, ICON_GROUP, iconButtonClass, INPUT, INPUT_ROW, KeyHint, LINK, primaryIconButtonClass, Segmented, Select, signInButtonClass,
   Slider, StarIcon, StopwatchIcon, Switch, TEXTAREA, type ButtonKind,
 } from '../ui';
 import { Still, useSay } from './frame';
@@ -23,8 +24,8 @@ import { usePickingSample } from './picking';
 import { CUBE_SOLVE, DNF_SOLVE, HAND_SOLVE, PLUS2_SOLVE, SCRAMBLE } from './sample';
 
 const Said = ({ words }: { words: Say }) => useSay()(words);
-const Button = ({ kind, height, disabled, children }: { kind: ButtonKind; height?: 'row'; disabled?: boolean; children: ReactNode }) => (
-  <button type="button" disabled={disabled} className={buttonClass(kind, height)}>{children}</button>
+const Button = ({ kind, disabled, children }: { kind: ButtonKind; disabled?: boolean; children: ReactNode }) => (
+  <button type="button" disabled={disabled} className={buttonClass(kind)}>{children}</button>
 );
 const Glyph = ({ className, disabled, children }: { className: string; disabled?: boolean; children: ReactNode }) => (
   <button type="button" disabled={disabled} aria-label="Icon button" className={className}>{children}</button>
@@ -113,9 +114,14 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
     primary: <Button kind="primary"><Said words={SAVE} /></Button>, secondary: <Button kind="secondary"><Said words={RETRY} /></Button>, plain: <Button kind="plain"><Said words={CHANGE} /></Button>,
     danger: <Button kind="danger"><Said words={REMOVE} /></Button>,
     on: <Button kind="on">+2</Button>, 'on-words': <Button kind="on"><Said words={['練習中 3', 'Learning 3']} /></Button>, google: <Button kind="google">Google</Button>, apple: <Button kind="apple">Apple</Button>,
-    row: <Button kind="secondary" height="row"><Said words={RETRY} /></Button>,
+    'sign-in': <div className="w-full max-w-xs"><button type="button" className={signInButtonClass('primary')}><Said words={['ログイン', 'Sign in']} /></button></div>,
     icon: <Button kind="secondary"><StopwatchIcon /><Said words={['タイマー', 'Timer']} /></Button>, disabled: <Button kind="primary" disabled><Said words={SAVE} /></Button>,
     busy: <Button kind="primary"><BusyLabel busy><Said words={SAVE} /></BusyLabel></Button>, long: <Button kind="secondary"><Said words={['お気に入りの記録だけを表示', 'Show favourite records only']} /></Button>,
+  },
+  'show-all': {
+    heading: (
+      <Still className="w-full max-w-xs"><div className="flex min-h-control items-center justify-between gap-item text-note font-medium text-faint"><Said words={['遅いケース', 'Slowest cases']} /><ShowAll data-ui="ShowAll" href="/stats/oll"><Said words={['すべて見る (21)', 'Show all (21)']} /></ShowAll></div></Still>
+    ),
   },
   'key-hint': { normal: <Button kind="primary"><Said words={['次へ', 'Next']} /><KeyHint>Space</KeyHint></Button> },
   'icon-button': {

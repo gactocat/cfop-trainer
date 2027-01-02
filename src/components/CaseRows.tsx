@@ -43,19 +43,27 @@ const Name = ({ mark, children }: { mark?: string; children: ReactNode }) => <sp
  * `slowest`'s mean (of every case met, also where only some are listed). A
  * row opens the solves the case came up in.
  */
-export function CaseRows({ kind, cases, slowest, label, hrefOf }: {
+export function CaseRows({ kind, cases, slowest, label, action, hrefOf }: {
   kind: CaseKind;
   cases: readonly CaseSummary[];
   slowest: number;
   label: string;
+  /** At the label's right (the way to every case, where some are listed): the columns' names then have the line under them. */
+  action?: ReactNode;
   hrefOf: (id: string) => string;
 }) {
   const { t } = useT();
   const head = 'hidden text-right @md:block';
   return (
     <div data-ui="CaseRows" className="@container">
+      {action && (
+        <div className="flex min-h-control items-center justify-between gap-item text-note font-medium text-faint pointer-coarse:mb-pair">
+          {label}
+          {action}
+        </div>
+      )}
       <div className={`${GRID} border-b border-zinc-200 pb-pair text-note font-medium text-faint dark:border-zinc-800`}>
-        <span className="col-span-full row-start-1 @md:col-end-3">{label}</span>
+        {!action && <span className="col-span-full row-start-1 @md:col-end-3">{label}</span>}
         <span aria-hidden className={`${head} [grid-area:count]`}>{t('stats.count')}</span>
         <span aria-hidden className={`${head} [grid-area:time]`}>{t('solve.time')}</span>
         <span aria-hidden className={`${head} [grid-area:recog]`}><Mark fill={RECOGNITION_FILL} />{t('solve.stage.recognition')}</span>

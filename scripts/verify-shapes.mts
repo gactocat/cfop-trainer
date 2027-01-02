@@ -8,10 +8,14 @@
 //   rounded-surface 12 px  holds other things: a card, a panel, a dialog, a menu, a picture
 //   rounded-full           a tag, a bar, a round button
 //   h-control       32 px  in a line with other things
-//   h-row           44 px  takes the whole width of a line (min-h-row: more where what is in it needs it)
+//   h-row           44 px  what is in it uses the line's width: a row, a box (min-h-row: more where what is in it needs it)
 //   primary, secondary, plain, danger; `on` while what it turned on is on; Google's and Apple's
-// A primary button straight in a form is on a line of its own under the boxes,
-// so it is h-row and as wide as they are.
+// A button (buttonClass) is h-control and as wide as its words. It fails when it
+// is as tall as a row or stretched: by a class of its own (w-full, flex-1,
+// self-stretch...) or by a column or a grid straight around it that stretches
+// what is in it. So does anything else pressed that is as tall as a row or takes
+// its line's width, unless it is in ROWS with why it is no button, and
+// signInButtonClass anywhere but where SIGN_IN has it.
 // Any other corner in src fails, and so does another height written on what is
 // pressed or typed into (a button, a link, a box, a menu, a summary, or what
 // has such a role), or on a class string it is given by name, unless it is
@@ -45,6 +49,43 @@ const KEPT: readonly (readonly [file: string, classes: readonly string[], why: s
   [`${C}ContactForm.tsx`, ['min-h-36'], 'the box for a message of some lines'],
   [`${C}drills/DrillMoves.tsx`, ['h-[18px]'], "a drill's stop among its moves, a tag's height"],
 ];
+
+/** What is pressed, as tall as a row or as wide as its line, and is no button: the file, its data-ui or the component it is in, and why. */
+const ROWS: readonly (readonly [file: string, name: string, why: string])[] = [
+  [`${C}AccountChoice.tsx`, 'AccountChoice', 'the line atop a page: a sentence and a chevron'],
+  [`${C}CaseLabelMenus.tsx`, 'TickRows', "a menu's row"],
+  [`${C}CaseLabelMenus.tsx`, 'CaseLabelMenu.new', "a menu's row"],
+  [`${C}CaseLabelMenus.tsx`, 'ShowLabelMenu', "a menu's row"],
+  [`${C}CaseNeighbours.tsx`, 'CaseNeighbours', 'a link to the case beside this one: its picture and name, no frame'],
+  [`${C}ContactForm.tsx`, 'ContactForm', 'the head of what is folded, a row of its card'],
+  [`${C}GuideBand.tsx`, 'GuideBand', "the guide's band: its name and what it is about in a line"],
+  [`${C}HeaderLogo.tsx`, 'AppHeader.logo', 'the logo, no frame'],
+  [`${C}HomeSettings.tsx`, 'DialogRow', 'a row of settings'],
+  [`${C}LandingPage.tsx`, 'LandingPage.entry', 'an entrance, a card: its cube over its name'],
+  [`${C}LicensesPage.tsx`, 'LicensesPage', 'the head of what is folded, a row of its card'],
+  [`${C}PracticeResult.tsx`, 'PracticeResult.play', 'the round button that plays a result, as wide as it is tall'],
+  [`${C}ReplayControls.tsx`, 'ReplayControls.play', 'the same, of a solve'],
+  [`${C}ReplaySpeed.tsx`, 'ReplaySpeed', "a finger's height around a button drawn 32 px tall"],
+  [`${C}PracticeSessionPage.tsx`, 'SessionAttempts.row', "a record's row"],
+  [`${C}SolveRecords.tsx`, 'SolveRow', "a record's row"],
+  [`${C}TimeHistoryPanel.tsx`, 'TimeRow', "a record's row"],
+  [`${C}PublicLinks.tsx`, 'PublicLinks', "words at a page's foot, no frame; a finger's height"],
+  [`${C}RecordNeighbours.tsx`, 'RecordNeighbours', 'a link to the record beside this one: its time and date, no frame'],
+  [`${C}ReportContent.tsx`, 'ExactTable', "the words over what is folded, no frame; a finger's height"],
+  [`${C}ReportContent.tsx`, 'Notes', 'the same'],
+  [`${C}ReportSmartCube.tsx`, 'Attempts', 'the same'],
+  [`${C}ReportContent.tsx`, 'ReleaseFigure', 'a picture, pressed to be seen larger'],
+  [`${C}Reports.tsx`, 'Reports.day', "a list's row"],
+  [`${C}Reports.tsx`, 'Reports.release', "a list's row"],
+  [`${C}SmartCubePanel.tsx`, 'SmartCubePanel.brand', "a list's row: a maker and its cubes"],
+  [`${C}SolveShare.tsx`, 'ShareDialogButton', 'a row of where to share'],
+  [`${C}SolveShare.tsx`, 'SolveShare.x', 'a row of where to share'],
+  [`${C}drills/AufDrill.tsx`, 'AufAnswers', "a quiz's answers: keys of one size in a grid, pressed against the clock"],
+  [`${C}drills/PllTwoSideDrill.tsx`, 'Answers', 'the same'],
+  [`${C}drills/DrillAdvice.tsx`, 'DrillAdvice.item', "a list's row: a drill and why it is for you"],
+];
+/** Where a button is as wide and tall as the boxes: signing in, the owner's choice. */
+const SIGN_IN = [`${C}AccountPanel.tsx`, `${C}OAuthButtons.tsx`, `${C}catalog/controls.tsx`];
 
 const VARIANTS = String.raw`(?:[@a-z][\w/@-]*(?:\[[^\]\s]*\])?(?:\/[\w-]+)?:|\[[^\]\s]*\]:)*`;
 /** Any corner but the four (and none). */
@@ -90,7 +131,7 @@ const add = (source: ts.SourceFile, position: number, name: string) => {
 };
 const isText = (node: ts.Node): node is ts.StringLiteral | ts.TemplateHead => ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node);
 const read = new Set<ts.Node>();
-let controls = 0;
+let controls = 0, buttons = 0;
 /** What a control is given for its look: every string in it, names followed to where they are written. */
 const heights = (node: ts.Node) => {
   if (read.has(node)) return;
@@ -107,6 +148,43 @@ const heights = (node: ts.Node) => {
   if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) return;
   ts.forEachChild(node, heights);
 };
+/** Every string a look is made of, names followed to where they are written. */
+const words = (node: ts.Node, from = new Set<ts.Node>()): string => {
+  if (from.has(node) || ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) return '';
+  from.add(node);
+  if (isText(node)) return ` ${node.text} `;
+  let out = '';
+  if (ts.isIdentifier(node) && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)) {
+    const name = node.getSourceFile().fileName;
+    const there = consts.get(name)?.get(node.text) ?? consts.get(imports.get(name)?.get(node.text) ?? '')?.get(node.text);
+    // What every button has is read once, where it is written (below), not at each.
+    if (there && node.text !== 'buttonClass' && !/^[A-Z][a-z]/.test(node.text)) out += words(there, from);
+  }
+  ts.forEachChild(node, (child) => { out += words(child, from); });
+  return out;
+};
+/** The look is made with `name`, also through a const of the file (`const small = buttonClass('secondary')`). */
+const looks = (node: ts.Node, name: string): boolean => {
+  if (ts.isIdentifier(node)) {
+    if (node.text === name) return true;
+    const own = consts.get(node.getSourceFile().fileName)?.get(node.text);
+    return !!own && (ts.isCallExpression(own) || ts.isTemplateExpression(own) || ts.isConditionalExpression(own)) && new RegExp(String.raw`\b${name}\(`).test(own.getText());
+  }
+  return !!ts.forEachChild(node, (child) => looks(child, name) || undefined);
+};
+const line = (names: string) => new RegExp(String.raw`(?<![\w:-])${VARIANTS}(?:${names})!?(?![\w-])`);
+const TALL = line('(?:h|min-h|size)-row');
+const STRETCHED = line(String.raw`w-full|w-screen|w-\[100%\]|min-w-full|flex-1|flex-auto|grow|basis-full|self-stretch|justify-self-stretch|place-self-stretch|col-span-full`);
+const COLUMN = line('grid|inline-grid|flex-col|flex-col-reverse'), HELD = line('(?:items|justify-items|place-items)-(?:start|center|end|baseline)'), OWN = line('(?:self|justify-self|place-self)-(?:start|center|end)|w-fit|w-max|mx-auto|ml-auto|mr-auto');
+const rows = new Set<number>();
+/** The component something is in. */
+const within = (node: ts.Node): string => {
+  for (let n: ts.Node | undefined = node.parent; n; n = n.parent) {
+    if (ts.isFunctionDeclaration(n) && n.name && /^[A-Z]/.test(n.name.text)) return n.name.text;
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && /^[A-Z]/.test(n.name.text)) return n.name.text;
+  }
+  return '';
+};
 const kinds = new Map<string, number>();
 for (const source of sources) {
   const visit = (node: ts.Node) => {
@@ -121,15 +199,33 @@ for (const source of sources) {
         controls++;
         const look = attribute('className');
         if (look) heights(look);
-        // Straight in a form, not in a line with others (Cancel beside Save).
-        const own = ts.isJsxOpeningElement(node) && ts.isJsxElement(node.parent.parent) && node.parent.parent.openingElement.tagName.getText() === 'form';
-        if (own && look && /buttonClass\('primary'/.test(look.getText()) && !(/buttonClass\('primary', 'row'\)/.test(look.getText()) && /(?<![\w:-])w-full(?![\w-])/.test(look.getText()))) wrong.push(`${source.fileName}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: a form's primary button on a line of its own is buttonClass('primary', 'row') and w-full`);
+        const tag = node.tagName.getText();
+        if (look && !['input', 'select', 'textarea'].includes(tag)) {
+          const own = words(look), at = `${source.fileName}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
+          const which = /\bsignInButtonClass\(/.test(look.getText()) ? 'signIn' : /\bbuttonClass\(/.test(look.getText()) || looks(look, 'buttonClass') ? 'button' : 'other';
+          const bad = TALL.exec(own)?.[0] ?? STRETCHED.exec(own)?.[0];
+          const ui = attribute('data-ui'), name = ui && ts.isStringLiteral(ui) ? ui.text : within(node);
+          if (which === 'button') {
+            buttons++;
+            if (bad) wrong.push(`${at}: a button is h-control and as wide as its words, not ${bad}`);
+            const box = ts.isJsxOpeningElement(node) ? node.parent.parent : node.parent;
+            const around = ts.isJsxElement(box) ? box.openingElement.attributes.properties.find((p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText() === 'className')?.initializer : undefined;
+            const room = around ? words(around) : '';
+            if (COLUMN.test(room) && !HELD.test(room) && !OWN.test(own)) wrong.push(`${at}: the column or grid around this button stretches it: items-start, items-center or self-start`);
+          } else if (which === 'signIn') {
+            if (!SIGN_IN.includes(source.fileName)) wrong.push(`${at}: signInButtonClass is for signing in alone`);
+          } else if (bad) {
+            const kept = ROWS.findIndex(([file, n]) => file === source.fileName && n === name);
+            if (kept >= 0) rows.add(kept); else wrong.push(`${at}: ${name} is pressed and ${bad}: a button is buttonClass alone; a row goes in ROWS with its reason`);
+          }
+        }
       }
     }
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'buttonClass') {
       const names: string[] = [];
       const strings = (n: ts.Node) => { if (ts.isStringLiteral(n) && !(ts.isBinaryExpression(n.parent))) names.push(n.text); ts.forEachChild(n, strings); };
       if (node.arguments[0]) strings(node.arguments[0]);
+      if (node.arguments.length > 1) wrong.push(`${source.fileName}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: buttonClass takes a kind alone, no height: a button is h-control and as wide as its words, not ${node.arguments[1].getText()}`);
       for (const name of names) {
         kinds.set(name, (kinds.get(name) ?? 0) + 1);
         if (![...KINDS, ...STATES].includes(name)) wrong.push(`${source.fileName}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: buttonClass('${name}') is no kind of button`);
@@ -149,6 +245,11 @@ for (const [at, names] of found) {
 }
 KEPT.forEach(([file, classes, why], k) => { if (!seen.has(k)) wrong.push(`KEPT has ${classes.join(' ')} in ${file} (${why}), which is not there any more: take it out`); });
 
+const every = consts.get(join(C, 'ui.tsx'))?.get('buttonClass');
+const wide = every && words(every);
+if (!wide || TALL.test(wide) || STRETCHED.test(wide)) wrong.push(`buttonClass in ${C}ui.tsx makes every button as tall as a row, or stretches it`);
+ROWS.forEach(([file, name, why], k) => { if (!rows.has(k)) wrong.push(`ROWS has ${name} in ${file} (${why}), which is no row any more: take it out`); });
+
 const css = readFileSync('src/app/globals.css', 'utf8');
 const px = (name: string) => { const rem = new RegExp(String.raw`--${name}: ([\d.]+)rem;`).exec(css)?.[1]; return rem === undefined ? null : Number(rem) * 16; };
 for (const [prefix, values] of [['radius', CORNERS], ['spacing', HEIGHTS]] as const) for (const [name, value] of Object.entries(values)) {
@@ -166,4 +267,4 @@ if (wrong.length > 0) {
   console.error(`${wrong.join('\n')}\n\n${wrong.length} to put right. Corners are rounded-mark, rounded-control, rounded-surface or rounded-full, what is pressed or typed into is h-control or h-row (globals.css), and a button is ${KINDS.join(', ')} (BUTTON_KIND in ui.tsx); the catalog's Corner, Height and Button say which. Anything else goes in KEPT in scripts/verify-shapes.mts with its reason.`);
   process.exit(1);
 }
-console.log(`Corners: ${Object.entries(CORNERS).map(([name, value]) => `${value} px in ${used(`rounded-${name}`)} places`).join(', ')}, round in ${used('rounded-full')}. ${controls} controls are ${HEIGHTS.control} or ${HEIGHTS.row} px tall, or as tall as what is in them. Buttons: ${KINDS.map((kind) => `${kind} ${kinds.get(kind)}`).join(', ')}. ${KEPT.length} others are kept, each with a reason.`);
+console.log(`Corners: ${Object.entries(CORNERS).map(([name, value]) => `${value} px in ${used(`rounded-${name}`)} places`).join(', ')}, round in ${used('rounded-full')}. ${controls} controls are ${HEIGHTS.control} or ${HEIGHTS.row} px tall, or as tall as what is in them. ${buttons} places draw a button, each as wide as its words; ${ROWS.length} rows and others are wider or taller, each with a reason. Buttons: ${KINDS.map((kind) => `${kind} ${kinds.get(kind)}`).join(', ')}. ${KEPT.length} others are kept, each with a reason.`);

@@ -13,7 +13,7 @@ import { openSmartCubeDialog } from '@/lib/smart-cube-store';
 import { WritableArea } from './AccountBoundary';
 import { LocaleSelect } from './LocaleSelect';
 import { ThemeToggle } from './ThemeToggle';
-import { AlgorithmsIcon, ChevronIcon, SmartCubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon } from './ui';
+import { AlgorithmsIcon, ChevronIcon, SmartCubeIcon, GearIcon, GROUP_ROW, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon } from './ui';
 
 /**
  * A row of settings that opens something: its dialog (`onClick`) or another
@@ -25,7 +25,6 @@ export function DialogRow({ icon, label, detail, trailing, onClick, href, ui = '
   icon: ReactNode; label: MessageKey; detail?: ReactNode; trailing?: ReactNode; ui?: string;
 } & ({ onClick: () => void; href?: undefined } | { href: string; onClick?: undefined })) {
   const { t } = useT();
-  const look = 'flex min-h-row w-full items-center gap-part px-surface py-part text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60';
   const inside = (
     <>
       <span className="shrink-0 text-faint">{icon}</span>
@@ -38,8 +37,8 @@ export function DialogRow({ icon, label, detail, trailing, onClick, href, ui = '
     </>
   );
   return href !== undefined
-    ? <Link href={href} data-ui={ui} className={look}>{inside}</Link>
-    : <button type="button" onClick={onClick} data-ui={ui} className={look}>{inside}</button>;
+    ? <Link href={href} data-ui={ui} className={GROUP_ROW}>{inside}</Link>
+    : <button type="button" onClick={onClick} data-ui={ui} className={GROUP_ROW}>{inside}</button>;
 }
 
 /** The sections' icons: a list of algorithms, a stopwatch for solves, a gear for settings. */

@@ -512,19 +512,29 @@ React having the page (`live`), the scramble (`scripts/timer-keys.mts`).
   corner)? `plain`. None of these? `secondary`. While what one turned on is on
   (a penalty, a filter) it is drawn `on`, the same for every button. Google's
   and Apple's look as they ask.
+- A button is as wide as its words and 32 px tall, never stretched to its line
+  or column (no `w-full`, `flex-1` or `h-row`). Where it stands says what it is
+  for. In doubt, ask in this order: does it act on, or open all of, a whole
+  panel or list with a name? At the right of that name's line (`ShowAll`). Does
+  it bring more of a list that has been read to its end? At the list's end. Is
+  it the screen's next step? In the middle. One small button alone at the left
+  of an empty line is none of these. Things to do that are stacked are a menu's
+  rows, not buttons (`GROUP_ROW` in a `SettingsGroup`). The one exception is
+  signing in (`signInButtonClass`): its buttons are as large as the form's
+  boxes, Google's and Apple's. `scripts/verify-shapes.mts` fails on another
+  stretched or tall button, and on a row not listed there with its reason.
 - A key's name on a button is `KeyHint` (`ui.tsx`), and other words on the
   screen that name a key are drawn with `keyboard:`: only where a keyboard is
   likely (a mouse or trackpad as the main pointer, or a key pressed since the
   load, `lib/keyboard.ts`), so not on an iPad. An (i) may name keys anywhere.
-- What is pressed or typed into has two heights, theme tokens. Does it take the
-  whole width of a line (a list's row, choices stacked, a form's box, a quiz's
-  answers; a result's round play too)? `h-row` (44 px; `min-h-row` where what is
-  in it may need more, `buttonClass(kind, 'row')`, `INPUT_ROW`). Else, in a line
-  with other things? `h-control` (32 px; `min-h-control`, `size-control`). A
+- What is pressed or typed into has two heights, theme tokens. Does what is
+  in it use the line's width (a row of a list, of settings or of a menu, a
+  form's box; a quiz's answers and a result's round play too)? `h-row` (44 px;
+  `min-h-row` where what is in it may need more, `GROUP_ROW`, `INPUT_ROW`). Else
+  (every button)? `h-control` (32 px; `min-h-control`, `size-control`). A
   finger's press is taken over 44 px however low it is drawn (`TOUCH_TARGET`),
   and neighbours' areas do not overlap: where they stand too close, spread them
-  with `pointer-coarse:`. The green button straight under a form's boxes, on a line of
-  its own (signing in), is as wide as they are and `h-row` too.
+  with `pointer-coarse:`.
 - Corners have three sizes by what they are on, theme tokens too, and round. In
   doubt, ask in this order: a tag, a bar or a round button? `rounded-full`.
   Drawn smaller than a finger (a chart's bar, a tick box, a colour beside
