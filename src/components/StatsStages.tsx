@@ -24,6 +24,9 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 /** A share in whole percent; one above none but under half a percent is "<1%", not 0 %. */
 const pct = (share: number) => (share > 0 && share < 0.005 ? '<1%' : `${Math.round(share * 100)}%`);
 
+/** The table's shares, to a tenth as its moves: a skip's is often of one percent or two. One above none is "<0.1%" at the least. */
+const pctTenth = (share: number) => (share > 0 && share < 0.0005 ? '<0.1%' : `${(share * 100).toFixed(1)}%`);
+
 /** A loader in a figure's place while it is worked out (the fewest moves), as tall as the value. */
 const Waiting = () => <Loader className="my-pair size-4 text-[#43bd89]" />;
 
@@ -91,8 +94,8 @@ function MeansTable({ stats }: { stats: StageStats }) {
           {stats.stages.map((s) => {
             const notes = [
               s.bestMs !== null && `${t('solve.records.best')} ${formatStageTime(s.bestMs)}`,
-              s.apart > 0 && `${s.stage === 'cross' ? 'XCross' : 'ZBLL'} ${pct(s.apart / s.count)}`,
-              s.skips > 0 && `${t('solve.stage.skip')} ${pct(s.skips / s.count)}`,
+              s.apart > 0 && `${s.stage === 'cross' ? 'XCross' : 'ZBLL'} ${pctTenth(s.apart / s.count)}`,
+              s.skips > 0 && `${t('solve.stage.skip')} ${pctTenth(s.skips / s.count)}`,
             ].filter(Boolean).join(' · ');
             return (
               <div key={s.stage} role="row" className={`${ROW} relative -mx-item min-h-10 px-item py-pair text-body`}>
@@ -100,7 +103,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
                 <span role="rowheader" className={`col-span-2 grid grid-cols-subgrid items-center ${NAME}`}>
                   <span className={NAME_ROOM}>{t(STAGE_LABEL[s.stage])}</span>
                   {/* Its share of the mean solve. */}
-                  <span className={`${NUM} text-left`}>{stats.totalMs > 0 ? pct(s.share / s.wholeMs) : ''}</span>
+                  <span className={`${NUM} text-left`}>{stats.totalMs > 0 ? pctTenth(s.share / s.wholeMs) : ''}</span>
                 </span>
                 <span role="cell" className={TIME}>{stageTime(s.ms)}</span>
                 <span role="cell" className={`${NUM} ${MOVES}`}>{s.moves === null ? NONE : s.moves.toFixed(1)}</span>

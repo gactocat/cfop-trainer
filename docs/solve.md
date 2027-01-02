@@ -939,9 +939,10 @@ what the records say of the account: an import on offer, or a load that failed.
   of the stages that were no skip (`stage-skips.ts`), Time so Recog plus
   Exec, a row of skips alone `-`; each stage's share beside its name and
   the bar count a skip as it took (0, or a PLL skip's AUF) so they add up
-  to the mean solve; its best and skip share under; Recog's
+  to the mean solve; its best and skip share under (the table's shares to a
+  tenth, 0.7%; the page's others whole); Recog's
   share and its trend; an XCross and a ZBLL are, like a skip, out of their
-  stage's means and best and counted under its row ("XCross 9%"), out of the
+  stage's means and best and counted under its row ("XCross 9.1%"), out of the
   cross's moves and the slowest OLLs, but the ZBLL's OLL is met; the
   inspection. Then a card each for the cross, F2L, OLL and PLL
   (`StageFigures`): Time, Moves, TPS, Recog and Exec as means, times to the
