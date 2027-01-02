@@ -75,6 +75,22 @@ async function visit(browser: Browser, path: string, { locale = 'ja-JP', data = 
     await route.continue().catch(() => {});
   });
   await context.addInitScript((kept) => { if (kept) localStorage.setItem('sb-127-auth-token', JSON.stringify(kept)); }, signedIn ? session : null);
+  // What becomes of a press, for a failure's words.
+  await context.addInitScript(() => {
+    const came: string[] = [];
+    Object.assign(window, { __came: came });
+    const note = (what: string) => { came.push(`${what} at ${Math.round(performance.now())}`); };
+    for (const type of ['click', 'popstate']) window.addEventListener(type, () => note(type), true);
+    (window as { navigation?: EventTarget }).navigation?.addEventListener('navigateerror', () => note('navigateerror'));
+    new MutationObserver((changes) => {
+      for (const { type, target, removedNodes } of changes) {
+        if (type === 'attributes') note(`${(target as Element).getAttribute('href') ?? (target as Element).tagName} ${(target as Element).hasAttribute('data-pressed') ? 'pressed' : 'let go'}`);
+        else if ([...removedNodes].some((node) => node instanceof Element && (node.matches('a[data-pressed]') || node.querySelector('a[data-pressed]')))) note('the link pressed taken away');
+      }
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-pressed'] });
+    let last = performance.now();
+    setInterval(() => { const now = performance.now(); if (now - last > 250) note(`busy for ${Math.round(now - last)} ms`); last = now; }, 50);
+  });
   const page = await context.newPage();
   const been: string[] = [];
   page.on('framenavigated', (frame) => { const at = frame.url().slice(BASE.length); if (been.at(-1) !== at) been.push(at); });
@@ -100,7 +116,9 @@ async function press(page: Page, selector: string, how: How = 'the mouse'): Prom
 /** The site has come to know what it would move for: the link is still pressed, and once its page is let go it opens, at `to` in the end. */
 async function arrives({ context, page, held, been }: Visit, href: string, to: string, what: string) {
   await page.waitForTimeout(SITE_MS);
-  assert.deepEqual(await pressedNow(page), [href], `${what}: the link pressed looks pressed while its page is on its way`);
+  const looks = await pressedNow(page);
+  const came = await page.evaluate(() => (window as unknown as { __came: string[] }).__came.slice(-10).join('; '));
+  assert.deepEqual(looks, [href], `${what}: the link pressed looks pressed while its page is on its way (${looks.join(', ') || 'nothing does'}; been at ${been.join(', ')}; ${came})`);
   held.pages.open();
   held.copy.open();
   await page.waitForURL(`${BASE}${to}`, { timeout: 4000 }).catch(() => { assert.fail(`${what}: ${href} was pressed and ${to} never came; been at ${been.join(', ')}`); });
