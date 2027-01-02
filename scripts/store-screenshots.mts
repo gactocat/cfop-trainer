@@ -36,7 +36,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { averageOf, countedMs, formatSolveTime } from '@/lib/solve/solve-stats';
 import { PLL_IDS, type AlgorithmRecord, type PllId } from '@/types/pll';
 import { seeded, solveMaker } from './invented-solves.mts';
-import { readLook } from './store-promo-layout.mts';
+import { DEVICES as PROMO_DEVICES, readLook, shownShare } from './store-promo-layout.mts';
 
 const args = process.argv.slice(2);
 const option = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
@@ -83,8 +83,11 @@ interface Hands {
   end: (selector: string, gap: number) => Promise<void>;
   /** Space pressed or let go, now or (`at`) at another moment of the page's clock, which it gives back. */
   space: (type: 'keydown' | 'keyup', at?: number) => number;
-  /** Where each line of words on the page stands in the window. */
-  lines: () => { top: number; bottom: number }[];
+  /**
+   * Scrolls the panel under `above`'s lower edge, by the first of `gaps` (a negative one: its edge just behind it) with
+   * which the promotional image's bottom edge (store-promo-layout.mts) cuts no words, no small picture and no row's beginning.
+   */
+  under: (panel: Element, above: string, gaps: number[]) => Promise<void>;
   /** From now on a new record is dated as the newest invented solve, not after the bar's 9:41. */
   date: () => void;
 }
@@ -107,21 +110,15 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // On an iPad a solve's page ends two thirds down, so there the stages of all the solves: Stats, from their panel on.
+    // On an iPad the stages of all the solves: Stats, from their panel on.
     name: '02-stages', path: '/solve/cfop/records', iPadPath: '/stats',
-    act: async ({ device, press, see, sleep, end, lines }) => {
+    act: async ({ device, press, see, sleep, end, under }) => {
       if (device === 'ipad-13') {
         const stages = (await see('[data-ui="StatsStages"]')).closest('[data-ui="Panel"]')!;
         // The fewest moves of every cross and the cases are worked out first, and what comes changes the height.
         for (let i = 0; i < 200 && (i < 10 || stages.querySelector('[data-ui="Loader"]')); i++) await sleep(100);
         if (stages.querySelector('[data-ui="Loader"]')) throw new Error('the stages still load');
-        // Under the header, or its edge just behind it: where the promotional image's bottom edge (2601 of 2752 px, store-promo-layout.mts) cuts no words.
-        const under = stages.getBoundingClientRect().top - (await see('[data-ui="AppHeader"]')).getBoundingClientRect().bottom;
-        const foot = window.innerHeight * 2601 / 2752;
-        const words = lines();
-        const gap = [16, -2, -4, -6, 8, 4].find((room) => !words.some((line) => line.top - under + room < foot && line.bottom - under + room > foot - 2));
-        if (gap === undefined) throw new Error('the bottom edge cuts words wherever the stages stand');
-        window.scrollBy({ top: under - gap, behavior: 'instant' });
+        await under(stages, '[data-ui="AppHeader"]', [16, 15, 14, 13, 12, 10, 8, 6, 4, 2, 0, -2, -4, -6, 18, 20, 22, 24, 26]);
         return;
       }
       await press('[data-ui="SolveRow"] a');
@@ -132,19 +129,13 @@ const SHOTS: Shot[] = [
       await end('[data-ui="SolveStages"]', 30);
       // The stages' panel begins right under the replay, which stays in view: no row of figures between them without its names.
       const panel = (await see('[data-ui="SolveStages"]')).closest('[data-ui="Panel"]')!;
-      window.scrollBy({ top: panel.getBoundingClientRect().top - (await see('[data-ui="ReplayControls"]')).getBoundingClientRect().bottom - 12, behavior: 'instant' });
-      // Where the page ends before that, the row is half under the replay: all of it then, names and all.
-      const row = async () => {
-        const replay = (await see('[data-ui="ReplayControls"]')).getBoundingClientRect().bottom;
-        const figures = (await see('[data-ui="Figures"]')).getBoundingClientRect();
-        return figures.bottom > replay ? replay + 8 - figures.top : 0;
-      };
       // A scroll right after another is undone as iOS answers the first.
       await sleep(500);
-      const hidden = await row();
-      if (hidden > 0) window.scrollBy({ top: -hidden, behavior: 'instant' });
+      const gaps = [12, 10, 8, 6, 4, 3, 2, 1, 0, -1, -2, -3, -4, 14, 16, 18, 20];
+      await under(panel, '[data-ui="ReplayControls"]', gaps);
       await sleep(1000);
-      if (await row() > 1) throw new Error('the row of figures is half under the replay');
+      const stands = panel.getBoundingClientRect().top - (await see('[data-ui="ReplayControls"]')).getBoundingClientRect().bottom;
+      if (stands < -5 || stands > 21) throw new Error('the stages do not stand under the replay: ' + stands);
     },
   },
   { name: '03-stats', path: '/stats' },
@@ -314,6 +305,7 @@ try {
 
 const DRIVER = `(async () => {
 ${NATIVE}
+const SHOWN = ${JSON.stringify(Object.fromEntries(PROMO_DEVICES.map((d) => [d.folder, shownShare(d)])))};
 const SHOTS = {${SHOTS.map((s) => `${JSON.stringify(s.name)}: { act: ${s.act ? s.act.toString() : 'null'} }`).join(',\n')}};
 try {
   const [locale, device, name] = (await get('store-shots') ?? '').split('/');
@@ -363,9 +355,23 @@ try {
     const cut = (by) => all.some((line) => line.top - by < window.innerHeight && line.bottom - by > window.innerHeight - 6);
     for (let by = 0; by <= free; by++) if (!cut(by)) { window.scrollTo({ top: by, behavior: 'instant' }); return; }
   };
+  const under = async (panel, above, gaps) => {
+    const from = panel.getBoundingClientRect().top - (await see(above)).getBoundingClientRect().bottom;
+    const foot = window.innerHeight * SHOWN[device];
+    const inside = [...panel.querySelectorAll('[role="rowgroup"] > *')].map((row) => row.getBoundingClientRect().top);
+    const pictures = [...panel.querySelectorAll('svg')].map((drawing) => drawing.getBoundingClientRect()).filter((at) => at.height > 0 && at.height < 60);
+    const first = Math.min(...lines().filter((line) => line.top > panel.getBoundingClientRect().top).map((line) => line.top)) - panel.getBoundingClientRect().top;
+    const fits = (gap) => first + gap > 1 && !lines().some((line) => line.top - from + gap < foot && line.bottom - from + gap > foot)
+      && !pictures.some((at) => at.top - from + gap < foot && at.bottom - from + gap > foot)
+      // A row's coloured bar begins 6 or 7 px down.
+      && !inside.some((top) => top - from + gap < foot - 5 && top - from + gap > foot - 20);
+    const gap = gaps.find(fits);
+    if (gap === undefined) throw new Error('the bottom edge cuts words wherever the stages stand');
+    window.scrollBy({ top: from - gap, behavior: 'instant' });
+  };
   await see('main');
   await sleep(2500);
-  if (shot.act) await shot.act({ device, sleep, see, press, end, space, date, lines });
+  if (shot.act) await shot.act({ device, sleep, see, press, end, under, space, date });
   tidy();
   // The cubes drawn, what arrives arrived, the scroll bar gone.
   await sleep(3000);

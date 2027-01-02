@@ -54,9 +54,11 @@ export interface Device {
  */
 export const DEVICES: Device[] = [
   { folder: 'iphone-63', width: 1206, height: 2622, top: 122, frameTop: 676, headline: 128, explain: 46, screen: 912, bezel: 20, corner: 104 },
-  { folder: 'iphone-duo-inner', width: 2007, height: 2853, top: 122, frameTop: 800, headline: 156, explain: 60, screen: 1440, bezel: 26, corner: 84 },
-  { folder: 'ipad-13', width: 2064, height: 2752, top: 122, frameTop: 800, headline: 156, explain: 60, screen: 1522, bezel: 34, corner: 56 },
+  { folder: 'iphone-duo-inner', width: 2007, height: 2853, top: 122, frameTop: 800, headline: 156, explain: 60, screen: 1435, bezel: 26, corner: 84 },
+  { folder: 'ipad-13', width: 2064, height: 2752, top: 122, frameTop: 800, headline: 156, explain: 60, screen: 1488, bezel: 34, corner: 56 },
 ];
+/** How much of a screen, from its top, the image shows: where its bottom edge cuts it. */
+export const shownShare = (d: Device) => (d.height - d.frameTop - d.bezel) * d.width / d.screen / d.height;
 
 /** A language's faces after Geist, which draws the Latin letters of all (Vietnamese too). */
 const FACES: Record<string, string> = { ja: 'NotoSansJP', 'zh-Hans': 'NotoSansSC', 'zh-Hant': 'NotoSansTC', th: 'NotoSansThai' };
