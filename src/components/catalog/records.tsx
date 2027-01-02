@@ -96,7 +96,7 @@ function SolveLine() {
     ...place, live: false, toggle: () => {}, invite: false, stage: stages[now].stage, timed: true, pace: place.speed,
     prevStage: () => place.go(place.step > stages[now].from ? stages[now].from : stages[Math.max(0, now - 1)].from), nextStage: () => place.go(stages[now].to),
   };
-  return <div className="w-full max-w-xl"><ReplayControls state={state} replay={REPLAY} leadMs={0} /></div>;
+  return <div className="w-full max-w-xl"><ReplayControls state={state} replay={REPLAY} leadMs={0} stages={STAGES} /></div>;
 }
 const T_START = runScale(T_REPLAY.moves).start;
 const T_TIMES = [T_START, ...T_REPLAY.moves.map((move) => move.t)];

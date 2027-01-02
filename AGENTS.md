@@ -116,7 +116,9 @@ stays, drawing nothing, where its algorithm ends or is stopped, and no frame
 is empty as one takes the figure's or another's place),
 `verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
 swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
-under the pointer), `verify-guide-text.mts` (guiding text has one look on
+under the pointer), `verify-replay-recog.mts` (each stage's recognition on that line, read from its
+pixels: as long as the stages table's Recog, none where there is none, with holds too, in
+Chromium and WebKit), `verify-guide-text.mts` (guiding text has one look on
 the screens a guest comes to), `verify-hold-area-browser.mts` (a solve timed by hand
 starts from a hold in the room under the cube alone, never on the cube, the scramble or
 beside them, and stops anywhere, in Chromium and WebKit), `verify-turn-cube-browser.mts`

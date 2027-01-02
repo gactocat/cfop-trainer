@@ -1363,9 +1363,20 @@ is in the hand the clock goes with it, at the very start too, and reads the
 time recorded once it is let go there. The
 recorded time is laid under it unseen, so the digits keep its width and
 place. A time with +2 or DNF, a solve timed by hand and a shortest cross
-on the cube (no times) keep the time recorded. The line lights up to where the replay is, and all of it, the names' row
-too, is pressed and dragged, by a mouse, a finger or a pen
-(`hooks/useReplaySeek.ts`, `lib/replay-seek.ts`): the knob goes under the
+on the cube (no times) keep the time recorded.
+
+On the line the fainter part of a stage's colour is its recognition
+(Recog), from where the stage before ended to its first turn, and the
+stronger part its execution (Exec). Recog there is as long as in the
+stages table: both read `modeRecordStages`. A stage without recognition
+(the first one, one skipped) has no faint part. The line lights up to
+where the replay is; what has not played yet is dimmed, recognition and
+execution alike. A line with no recognition at all (a cross alone) is one
+colour, dimmed a little more until played. `scripts/verify-replay-recog.mts`
+(CI) reads the drawn line against the table, with holds too.
+
+All of the line, the names' row too, is pressed and dragged, by a mouse, a
+finger or a pen (`hooks/useReplaySeek.ts`, `lib/replay-seek.ts`): the knob goes under the
 pointer (the last 6 px at each end are the end), the clock to the time
 there and the cube to how it was then, its last move made, and they follow
 it, outside the line too, until it is let go. A replay that was playing

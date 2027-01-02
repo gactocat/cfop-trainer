@@ -694,6 +694,7 @@ export const PARTS = {
     group: 'records', name: ['タイムライン', 'Timeline'],
     code: ['ReplayControls', 'PracticeRuns'], ui: ['ReplayControls', 'PracticeResult.timeline'], file: 'src/components/ReplayControls.tsx',
     use: ['再生の位置。線を押すかなぞると、その時間へ移る。', 'Where a replay is; press or drag the line to go to a time.'],
+    rule: ['ソルブの線は、ステージの色の薄い所が認識（Recog）、濃い所が実行（Exec）。長さは「段階」の表の Recog と同じ。まだ再生していない所は、両方とも暗い。', 'On a solve’s line the fainter part of a stage’s colour is its recognition (Recog), the stronger its execution (Exec), as long as the stages table’s Recog. What has not played is dimmed, both alike.'],
     where: ['solve', 'random'],
     variants: { solve: 'ソルブ', practice: '練習' },
     pairs: true,

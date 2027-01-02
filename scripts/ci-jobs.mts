@@ -211,6 +211,7 @@ export const JOBS: Record<string, { browsers: boolean; parts: Part[] }> = {
         checks: [
           'verify-cube-look.mts <site>',
           'verify-replay-seek.mts <site>',
+          'verify-replay-recog.mts <site>',
           'verify-case-playback.mts <site>',
           'verify-flat-player.mts <site>',
           'verify-hold-area-browser.mts <site>',

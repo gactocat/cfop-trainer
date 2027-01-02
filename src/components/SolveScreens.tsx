@@ -10,7 +10,7 @@ import type { MessageKey } from '@/i18n/messages';
 import { pressMoment } from '@/lib/hold-timer';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { solveTps, type SolveStage } from '@/lib/solve/cfop-split';
-import { modeMoveCount, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
+import { modeMoveCount, modeRecordStages, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { OPTIMAL_STAGES, stageOptimalRequest } from '@/lib/solve/stage-optimal-request';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
@@ -490,6 +490,7 @@ function ReplaySteps({ record, replay, crossPlay, after, children }: {
 }) {
   const { t } = useT();
   const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
+  const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
   const { step, last, go: turnTo, guide } = useCubeSteps(replay.points, moves, true);
   const firstTurn = replay.moves[0]?.move ?? '';
   // The stage pressed, while the cube stays where it took it.
@@ -694,7 +695,7 @@ function ReplaySteps({ record, replay, crossPlay, after, children }: {
   // Until the solve is first played, the scrambled cube hints at its first turn, calmly.
   const cubeGuide = crossOn ? crossPlay!.guide!
     : state.invite && firstTurn ? { ...guide, move: { ...guide.move, alg: firstTurn }, calm: true } : guide;
-  const controls = <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} />;
+  const controls = <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} stages={stages} />;
   useSlotGuide(cubeGuide, playLive);
   return (
     <>
