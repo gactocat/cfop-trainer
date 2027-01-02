@@ -896,11 +896,11 @@ across), else one with Solves second. They are put in the page in the order
 they are seen (`useWideWindow`), for screen readers and Tab. Over them stand
 what the records say of the account: an import on offer, or a load that failed.
 
-- **Summary**: Best Time, Best Moves, Best TPS large; under them Solves and
-  Total Time, then Mean Time, Mean Moves and Mean TPS. Time counts a +2 with
-  its two seconds and leaves DNFs out; Total Time adds every solve's time
-  as it took (a DNF's too, a +2 without its two seconds). Moves and TPS are
-  cube solves' (not DNFs'), TPS the whole solve's moves over its time.
+- **Summary**: Best Time, Best Moves, Best TPS large; under them, in one row
+  at every width, Solves, Mean Time, Mean Moves and Mean TPS (the last two only
+  with a cube's solves). Time counts a +2 with its two seconds and leaves DNFs
+  out. Moves and TPS are cube solves' (not DNFs'), TPS the whole solve's moves
+  over its time.
 - **Activity**: a square a day over the last 53 weeks (Sunday at the top),
   every kind's solves and every practice attempt (the algorithm lists'
   times) together. A day's shade is 0 for none,

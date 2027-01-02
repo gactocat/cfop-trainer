@@ -56,20 +56,6 @@ export function formatMetric(metric: Metric, value: number, { average = false, a
 /** A metric's value as shown (shown-time.ts), for a chart drawn from it: its scale's ticks fall on round values shown. */
 const shownMetric = (metric: Metric, value: number) => (metric === 'time' ? shownMs(value) : metric === 'tps' ? shownTps(value) : value);
 
-/** Time spent, as "3h 12m", "12m 05s" or "45s". */
-function useDuration() {
-  const { t } = useT();
-  return (ms: number) => {
-    const seconds = Math.floor(shownMs(ms) / 1000);
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = seconds % 60;
-    if (h > 0) return t('stats.hoursMinutes', { h, m });
-    if (m > 0) return t('stats.minutesSeconds', { m, s: String(s).padStart(2, '0') });
-    return t('stats.seconds', { s });
-  };
-}
-
 /** Every practice attempt's time, from the three algorithm lists' times. */
 function usePracticeTimes(): string[] {
   const pll = useSyncExternalStore(pllStore.subscribe, pllStore.getSnapshot, pllStore.getServerSnapshot);
@@ -99,14 +85,14 @@ function Section({ area, ...props }: { area: string } & Parameters<typeof Panel>
 
 function Summary({ solves }: { solves: readonly Solve[] }) {
   const { t } = useT();
-  const duration = useDuration();
   const summary = useMemo(() => summaryOf(solves), [solves]);
   const { best, mean } = summary;
   const pairs = [
     best.moves && <Figure key="moves" label={t('stats.bestMoves')} value={String(best.moves.value)} />,
     best.tps && <Figure key="tps" label={t('stats.bestTps')} value={formatTps(best.tps.value)} />,
   ].filter(Boolean);
-  const means = [
+  const figures = [
+    <Figure key="solves" label={t('stats.solves')} value={String(summary.count)} />,
     mean.time !== null && <Figure key="time" label={t('stats.meanTime')} value={formatSolveTime(mean.time, { average: true })} />,
     mean.moves !== null && <Figure key="moves" label={t('stats.meanMoves')} value={mean.moves.toFixed(1)} />,
     mean.tps !== null && <Figure key="tps" label={t('stats.meanTps')} value={formatTps(mean.tps)} />,
@@ -114,7 +100,7 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
   return (
     <Section area="lg:[grid-area:summary] flex flex-col" title={t('stats.summary')} icon={SUMMARY_ICON}>
       {/* The personal bests on a card of their own, Best Time largest in the timer's digits, Best Moves and TPS
-          under it; then Solves and Total Time, and the means: spread over a panel as tall as Records beside it. */}
+          under it; then Solves and the means in one row: spread over a panel as tall as Records beside it. */}
       <div data-ui="StatsSummary" className="flex flex-1 flex-col justify-evenly gap-area py-pair">
         {best.time && (
           <div data-ui="StatsSummary.best" className={`${CARD} px-surface pb-surface pt-surface`}>
@@ -127,12 +113,7 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
             {pairs.length > 0 && <Figures fill className="mt-part">{pairs}</Figures>}
           </div>
         )}
-        <Figures fill>
-          <Figure label={t('stats.solves')} value={String(summary.count)} />
-          <Figure label={t('stats.totalTime')} value={duration(summary.totalMs)} />
-          {summary.totalMoves !== null && <Figure label={t('stats.totalMoves')} value={summary.totalMoves.toLocaleString('en-US')} />}
-        </Figures>
-        {means.length > 0 && <Figures fill>{means}</Figures>}
+        <Figures fill>{figures}</Figures>
       </div>
     </Section>
   );

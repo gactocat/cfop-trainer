@@ -43,10 +43,6 @@ export interface Best { value: number; id: string }
 
 export interface Summary {
   count: number;
-  /** Every solve's time as it took (a DNF's too, a +2 without its two seconds). */
-  totalMs: number;
-  /** The moves of the solves Mean Moves counts (no DNF, none timed by hand) added up; null without any. */
-  totalMoves: number | null;
   best: Record<Metric, Best | null>;
   mean: Record<Metric, number | null>;
 }
@@ -68,11 +64,8 @@ export function summaryOf(solves: readonly Solve[]): Summary {
     const v = metricOf(s, m);
     return v === null ? [] : [v];
   });
-  const moves = valuesOf('moves');
   return {
     count: solves.length,
-    totalMs: solves.reduce((sum, s) => sum + s.record.ms, 0),
-    totalMoves: moves.length ? moves.reduce((sum, v) => sum + v, 0) : null,
     best: Object.fromEntries(metrics.map((m) => [m, bestOf(solves, m)])) as Summary['best'],
     mean: Object.fromEntries(metrics.map((m) => [m, mean(valuesOf(m))])) as Summary['mean'],
   };
